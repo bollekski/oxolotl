@@ -66,6 +66,18 @@ holds for that version only; re-measure before building on it after an Orca upda
 - A plugin loaded from a local folder has the key `local.<id>`, so oxolotl's is `local.oxolotl`.
   (1.4.273, 2026-11-25)
 
+- Every call of Orca's CLI from the worker starts a process of its own, a bash launcher and
+  Electron as Node: `run-list`, `task-list`, `terminal show` and `terminal list` took 530 to
+  570 ms each, eight `run-list` calls at once 2.6 s together, the CPU busy throughout. Host calls
+  (`orca.host.call`) run inside Orca's process. (measured with `orca-ide` outside a terminal,
+  1.4.287, 2026-12-03)
+- Orca's host API offers per the typings: `agents.list` names for each agent `task?: {title}`, the
+  dispatched task, and `stateStartedAt`; `workspace.list {includeStatus}` adds each workspace's
+  agent status (`working`, `permission`, `done`, `active`, `inactive`) in one call;
+  `agent.launch`, `terminal.create`, `terminal.close` and `workspace.create` exist as host
+  calls. No host call reads orchestration runs or tasks. (typings
+  `resources/plugins/types/orca-host.d.ts`, 1.4.287, 2026-12-03)
+
 ## Plugin CLI in an agent's terminal
 
 Measured on Linux in a claude worker's terminal of a run, in the run's worktree; Orca's app ran
