@@ -18,6 +18,18 @@ The project is visible at a glance: a map of branches and leaves, with work at t
 agents shown where they work. Quality is proven, not trusted: every delivery is checked against
 its acceptance criteria by someone other than its builder.
 
+<!--
+Media of the map, hidden until the files exist. Put them under docs/media/ and remove this
+comment's markers:
+
+<p align="center">
+  <img src="docs/media/map-run.gif" alt="A story starts and its agents appear on the map" width="800">
+</p>
+<p align="center">
+  <img src="docs/media/map.png" alt="The map of a project: epics, features and stories" width="800">
+</p>
+-->
+
 ## Install
 
 You need [Orca](https://github.com/stablyai/orca). Install oxolotl from Orca's community plugin

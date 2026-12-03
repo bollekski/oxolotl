@@ -1,7 +1,7 @@
 {
   "name": "oxolotl",
   "version": "0.1.0",
-  "description": "A software factory that carries a project from raw material to reviewed, shipped code.",
+  "description": "A software factory: AI agents build, test and review your stories while a live map shows where they work.",
   "license": "MIT",
   "repository": {
     "type": "git",

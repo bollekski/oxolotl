@@ -4,7 +4,7 @@
   "id": "oxolotl",
   "name": "oxolotl",
   "version": "0.1.0",
-  "description": "The work of a project as a list tree, read from its work store.",
+  "description": "A software factory: AI agents build, test and review your stories while a live map shows where they work.",
   "engines": {
     "orca": ">=1.4.256"
   },
