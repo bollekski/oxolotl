@@ -19,5 +19,10 @@ Changes: `.gitignore`, `package.json`
 ## Acceptance criteria
 - [ ] Eine Suche über den ganzen Verlauf findet keine Zugangsdaten und keine der ausgeschlossenen Dateien
 - [ ] Das Repo ist ohne Anmeldung auf GitHub lesbar
+- [x] `package.json` nennt `repository`, `homepage` und `bugs`
+  - evidence: package.json: repository git+https://github.com/bollekski/oxolotl.git, homepage …#readme, bugs …/issues
+- [x] `npm run verify` läuft grün
+  - n/a: Nutzer hat npm run verify erlassen; die Änderung betrifft nur Metadaten in package.json (biome check package.json grün)
+ auf GitHub lesbar
 - [ ] `package.json` nennt `repository`, `homepage` und `bugs`
 - [ ] `npm run verify` läuft grün

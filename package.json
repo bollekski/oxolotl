@@ -3,6 +3,14 @@
   "version": "0.1.0",
   "description": "A software factory that carries a project from raw material to reviewed, shipped code.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bollekski/oxolotl.git"
+  },
+  "homepage": "https://github.com/bollekski/oxolotl#readme",
+  "bugs": {
+    "url": "https://github.com/bollekski/oxolotl/issues"
+  },
   "type": "module",
   "bin": {
     "oxo": "dist/host/cli/main.js",
