@@ -30,6 +30,11 @@ export const BAR_TEXT_MAX = 64;
 /** The longest `tooltip` `statusBar.update` takes (docs/orca-facts.md, "Status bar"). */
 const BAR_TOOLTIP_MAX = 256;
 
+/**
+ * How long a burst of agent.status.changed stays quiet before the item reads the host again: one
+ * step of a run moves several agents at once, such as a worker that ends and the coordinator it
+ * wakes.
+ */
 const AGENT_QUIET_MS = 100;
 
 const SEPARATOR = " | ";
