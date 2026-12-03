@@ -19,7 +19,8 @@ Changes: `orca-plugin.json`, `README.md`
 - Nachtrag 2026-12-02: Orca lädt den Editor aus dem Bündel `build/editor.ts`, das `npm run build:editor` baut; `.gitignore` schließt `build/` aus, damit Runs beim Merge nicht über das Bündel stolpern. Ein Plugin aus Git findet den Editor nur, wenn der Commit des Versions-Tags das Bündel trägt (`docs/orca-facts.md`, „Panels“).
 
 ## Acceptance criteria
-- [ ] Der Name ist im Katalog noch frei, oder der Nutzer hat über einen neuen entschieden
+- [x] Der Name ist im Katalog noch frei, oder der Nutzer hat über einen neuen entschieden
+  - evidence: 2026-12-03: identities.json, status.json and releases.lock.json of stablyai/orca-community-plugins name no plugin oxolotl; the catalog derives the id from the repo owner, so bollekski.oxolotl is free
 - [ ] Die Einreichung ist angenommen und der Eintrag sichtbar
 - [ ] Der Commit des Versions-Tags trägt `build/editor.ts`, gebaut aus den Quellen dieses Commits
 - [ ] Aus dem Katalog installiert, öffnet das Plugin in Orca den Editor der Karte

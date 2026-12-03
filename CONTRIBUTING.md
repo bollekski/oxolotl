@@ -13,5 +13,10 @@ To publish a release on npm, run `scripts/publish-npm.sh`. The wizard signs you 
 shows the package contents, publishes, and checks the registry and a fresh global
 install.
 
+To list a release in Orca's community plugin catalog, run `scripts/publish-catalog.sh`. The
+wizard tags a release commit that adds `build/editor.ts` to `main` (Orca loads the editor from
+it, and `main` keeps `build/` out of Git), pushes the tag, waits for the listing and walks you
+through installing from the catalog.
+
 Put tests under `test/`. The suite includes `test/architecture/`, which checks
 component boundaries and technology neutrality.

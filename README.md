@@ -21,7 +21,9 @@ its acceptance criteria by someone other than its builder.
 ## Install
 
 You need [Orca](https://github.com/stablyai/orca). Install oxolotl from Orca's community plugin
-catalog and approve it when Orca asks. That is the only step: the plugin brings its own command
+catalog and approve it when Orca asks: under Settings → Plugins → Add marketplace, add
+`https://github.com/stablyai/orca-community-plugins.git` with ref `main` once, then install
+oxolotl from it. That is the only step: the plugin brings its own command
 line, which runs on Orca's runtime, so you need neither Node.js nor npm.
 
 ### Optional: the command line in your own terminal
