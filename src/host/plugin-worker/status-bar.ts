@@ -129,6 +129,7 @@ export function createStatusBar(
     const index = await readRunIndex(orca.storage, path);
     if (index === null) return null;
     for (const run of index.slice(-LISTED_RUNS).reverse()) {
+      if (run.finalTasks !== undefined) continue;
       try {
         if (!(await runnerOf(path).coordinatorClosed(run.coordinator)))
           return { path, run };

@@ -53,8 +53,8 @@ export type Fact = { label: string; value: string; hint: string };
 
 export type RunDetail = {
   runId: string;
-  /** The coordinator's terminal for "Show terminal". */
-  coordinator: string;
+  /** The coordinator's terminal for "Show terminal", when it is known to be open. */
+  coordinator: string | null;
   tasks: TaskRow[];
   facts: Fact[];
   /** Why the runner's state is missing; null when it answered. */
@@ -196,7 +196,10 @@ function detailOf(
   const done = tasks.filter((task) => task.tone === "success").length;
   return {
     runId: run.runId,
-    coordinator: run.coordinator,
+    coordinator:
+      run.now.kind === "known" && !run.now.coordinatorClosed
+        ? run.coordinator
+        : null,
     tasks,
     facts: [
       {

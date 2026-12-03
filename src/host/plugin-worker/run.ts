@@ -6,7 +6,10 @@ import {
   type Runs,
   type StartedRun,
 } from "../../logic/pipeline.contract/index.ts";
-import { RunnerError } from "../../logic/runner.contract/index.ts";
+import {
+  RunnerError,
+  type RunTask,
+} from "../../logic/runner.contract/index.ts";
 import { WorkError } from "../../logic/work.contract/index.ts";
 import type {
   IndexedRun,
@@ -109,6 +112,24 @@ export async function markMerged(
   });
 }
 
+/** Keeps the final tasks of the run once, even when status reads overlap. */
+export async function keepFinalTasks(
+  storage: OrcaStorage,
+  projectDir: string,
+  runId: string,
+  finalTasks: RunTask[],
+): Promise<void> {
+  await updateEntry(storage, runIndexKey(projectDir), (stored) => {
+    const runs = indexedRuns(stored);
+    const run = runs?.findLast((entry) => entry.runId === runId);
+    if (runs === null || run === undefined || run.finalTasks !== undefined)
+      return;
+    return runs.map((entry) =>
+      entry === run ? { ...run, finalTasks } : entry,
+    );
+  });
+}
+
 /** Why the project's run index cannot be listed, for an index that is no list of runs. */
 export function brokenRunIndexCause(projectDir: string): string {
   return `The index of the runs this editor started, under "${runIndexKey(projectDir)}" in the plugin's storage, is no list of runs; the next run started here starts it anew.`;
@@ -132,8 +153,16 @@ function indexedRuns(stored: JsonValue): IndexedRun[] | null {
 function indexedRun(entry: JsonValue): IndexedRun | null {
   if (typeof entry !== "object" || entry === null || Array.isArray(entry))
     return null;
-  const { runId, items, pipeline, worktree, coordinator, started, merged } =
-    entry;
+  const {
+    runId,
+    items,
+    pipeline,
+    worktree,
+    coordinator,
+    started,
+    merged,
+    finalTasks,
+  } = entry;
   if (
     typeof runId !== "string" ||
     !Array.isArray(items) ||
@@ -143,7 +172,9 @@ function indexedRun(entry: JsonValue): IndexedRun | null {
     typeof worktree !== "boolean" ||
     typeof coordinator !== "string" ||
     typeof started !== "string" ||
-    typeof merged !== "boolean"
+    typeof merged !== "boolean" ||
+    (finalTasks !== undefined &&
+      (!Array.isArray(finalTasks) || !finalTasks.every(isFinalTask)))
   )
     return null;
   return {
@@ -154,5 +185,18 @@ function indexedRun(entry: JsonValue): IndexedRun | null {
     coordinator,
     started,
     merged,
+    ...(finalTasks === undefined ? {} : { finalTasks }),
   };
+}
+
+function isFinalTask(entry: JsonValue): entry is RunTask {
+  if (typeof entry !== "object" || entry === null || Array.isArray(entry))
+    return false;
+  const { taskId, title, state, worker } = entry;
+  return (
+    typeof taskId === "string" &&
+    typeof title === "string" &&
+    (state === "completed" || state === "failed") &&
+    (worker === null || typeof worker === "string")
+  );
 }

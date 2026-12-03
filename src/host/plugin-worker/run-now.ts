@@ -9,6 +9,7 @@ import type { OrcaStorage } from "./orca.ts";
 import {
   brokenRunIndexCause,
   type IsUnreadableStore,
+  keepFinalTasks,
   readRunIndex,
 } from "./run.ts";
 
@@ -34,20 +35,26 @@ export async function readRunNow(
   const run = index.findLast((entry) => entry.runId === runId);
   return run === undefined
     ? { kind: "unknown" }
-    : runNow(projectDir, run, sources);
+    : runNow(storage, projectDir, run, sources);
 }
 
 async function runNow(
+  storage: OrcaStorage,
   projectDir: string,
   run: IndexedRun,
   { runnerOf, isRunBranchMerged, unreadable }: RunStatusSources,
 ): Promise<RunNow> {
-  const runner = runnerOf(projectDir);
   try {
-    const [tasks, coordinatorClosed] = await Promise.all([
-      runner.tasksOf(run.runId),
-      runner.coordinatorClosed(run.coordinator),
-    ]);
+    const { tasks, coordinatorClosed } =
+      run.finalTasks === undefined
+        ? await runnerStatus(run, runnerOf(projectDir))
+        : { tasks: run.finalTasks, coordinatorClosed: true };
+    if (
+      run.finalTasks === undefined &&
+      coordinatorClosed &&
+      tasks.every(({ state }) => state !== "open")
+    )
+      await keepFinalTasks(storage, projectDir, run.runId, tasks);
     const merged =
       run.merged ||
       (run.worktree &&
@@ -67,4 +74,11 @@ async function runNow(
       return { kind: "unreadable", cause: error.message };
     throw error;
   }
+}
+
+async function runnerStatus(run: IndexedRun, runner: Runner) {
+  // The coordinator can add tasks until it closes. Read the tasks after checking its terminal.
+  const coordinatorClosed = await runner.coordinatorClosed(run.coordinator);
+  const tasks = await runner.tasksOf(run.runId);
+  return { tasks, coordinatorClosed };
 }

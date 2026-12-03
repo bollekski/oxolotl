@@ -100,17 +100,21 @@ function factNode(fact: Fact): HTMLElement {
 }
 
 /** "Show terminal" of the coordinator, where the user steers the run, and "Merge" once it may. */
-function actions(detail: RunDetail, act: Act): HTMLElement {
+function actions(detail: RunDetail, act: Act): HTMLElement | null {
   const t = texts.runs;
-  const show = actButton(
-    "a-btn secondary",
-    "terminal",
-    act,
-    () => act.showTerminal(detail.coordinator),
-    t.showTerminal,
-  );
-  show.title = t.terminalHint;
-  const buttons = [show];
+  const buttons: HTMLButtonElement[] = [];
+  const { coordinator } = detail;
+  if (coordinator !== null) {
+    const show = actButton(
+      "a-btn secondary",
+      "terminal",
+      act,
+      () => act.showTerminal(coordinator),
+      t.showTerminal,
+    );
+    show.title = t.terminalHint;
+    buttons.push(show);
+  }
   if (detail.merge === "offered") {
     const merge = actButton(
       "a-btn",
@@ -123,7 +127,9 @@ function actions(detail: RunDetail, act: Act): HTMLElement {
     merge.title = t.mergeHint;
     buttons.push(merge);
   }
-  return el("div", "a-acts", el("div", "a-acts-row", ...buttons));
+  return buttons.length === 0
+    ? null
+    : el("div", "a-acts", el("div", "a-acts-row", ...buttons));
 }
 
 /** One task: place, sign, `<id> · <step>`, the item's title on hover or focus, and its state unless done. */
@@ -177,6 +183,7 @@ export function runMain(
   act: Act,
   note: MergeNote | null,
 ): HTMLElement {
+  const controls = row.kind === "ready" ? actions(row.detail, act) : null;
   const head = el(
     "div",
     "a-run-head",
@@ -192,7 +199,7 @@ export function runMain(
       ),
       el("span", "a-meta", texts.runs.started(row.start)),
     ),
-    ...(row.kind === "ready" ? [actions(row.detail, act)] : []),
+    ...(controls === null ? [] : [controls]),
   );
   if (row.kind === "loading")
     return el(
