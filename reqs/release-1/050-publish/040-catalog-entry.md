@@ -3,6 +3,7 @@ type: story
 blocked_by: [release-1/050-publish/0085-axolotl-flow, release-1/050-publish/005-settings-json, release-1/050-publish/008-runs-call-plugin-cli, release-1/050-publish/009-open-project, release-1/070-issue-tracker, release-1/080-setup, release-1/085-size-scale, release-1/087-project-stages]
 skill: mattpocock-skills:wizard
 review: required
+built: 48ffb5085da960b17194b3c0f2354ee74844bde8
 ---
 # Eintrag in Orcas Community-Katalog
 
