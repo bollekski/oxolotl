@@ -55,6 +55,12 @@ holds for that version only; re-measure before building on it after an Orca upda
   `{workspaceId}` named the workspace's agent terminals with `terminalId`, `title`, `agent` and
   `state` (`working`, `done`), and none of a run's worktree, which is a workspace of its own.
   (1.4.273, 2026-11-25)
+- `agents.list` `{workspaceId}` gives each agent `stateStartedAt` and `task: {title}` (cut at 512
+  characters), the title of the orchestration task Orca dispatched to the agent's pane, or
+  `task: null` once that dispatch is `completed`, `failed` or `circuit_broken` and for an agent
+  without one. Orca reads the titles from its orchestration database, at most once a second, in
+  process; the call starts no CLI. It lists at most 50 agents per workspace, newest state first.
+  (code, 1.4.287, 2026-12-03; not measured through a plugin)
 - The host call `terminal.list` `{workspaceId}` answers `{terminals, truncated}`, each terminal
   with `id`, at most 50, in the worker only. `id` is the terminal's handle, as `agent launch`
   answers it. (typings and the app's code, 1.4.273, 2026-11-25)
