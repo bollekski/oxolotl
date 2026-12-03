@@ -75,6 +75,7 @@ function workerWith(options: FakeOrcaHostOptions = {}) {
     runsOf: async (projectDir) => runsOf(projectDir, rec),
     unreadable,
     sessions,
+    agentsChanged: () => {},
   });
   return { host, sessions };
 }

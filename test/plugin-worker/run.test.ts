@@ -76,6 +76,9 @@ function handle(host: FakeOrcaHost, runs: ReturnType<typeof fakeRuns>) {
     runnerOf: () => {
       throw new Error("a start asks the runner through Runs alone");
     },
+    runnerReadsOf: () => {
+      throw new Error("a start asks the runner through Runs alone");
+    },
     workOf: () => Promise.reject(new Error("a start reads no work here")),
     pipelinesOf: () => {
       throw new Error("a start reads no pipelines here");

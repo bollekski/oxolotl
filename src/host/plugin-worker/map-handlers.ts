@@ -22,6 +22,8 @@ type MapStore = Pick<LiveSources, "runsOf" | "unreadable" | "sessions"> & {
   /** The work items of the project in this folder. */
   itemsOf(projectDir: string): Promise<readonly NamedItem[]>;
   focusOf(sources: AgentFocusSources): AgentFocus;
+  /** Hears each agent.status.changed before the map follows it. */
+  agentsChanged(): void;
 };
 
 /** Registers the map's request, the agent states it follows and the tool hook. */
@@ -30,18 +32,23 @@ export function handleMap(orca: OrcaWorker, store: MapStore): void {
     itemsOf: (workspace) => itemsOfWorkspace(orca, store, workspace),
     changed: () => orca.panels.post(events.focusChanged, {}),
   });
-  followAgents(orca, focus);
+  followAgents(orca, focus, store.agentsChanged);
   orca.panels.handle(requests.workLive, async (input) =>
     live(orca, parseProjectRequest(input), { ...store, focus }),
   );
 }
 
-function followAgents(orca: OrcaWorker, focus: AgentFocus): void {
+function followAgents(
+  orca: OrcaWorker,
+  focus: AgentFocus,
+  agentsChanged: () => void,
+): void {
   const logged = (error: unknown) =>
     orca.log(
       `the focus of an agent: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`,
     );
   orca.events.on("agent.status.changed", (event) => {
+    agentsChanged();
     if (event.terminalId === undefined) return;
     return focus
       .status({

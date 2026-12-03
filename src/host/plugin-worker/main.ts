@@ -58,7 +58,6 @@ import {
   type WorkList,
 } from "../plugin-worker.contract/index.ts";
 import { installProjectSkills } from "../project-skills/index.ts";
-import { rememberClosedCoordinators } from "./coordinators.ts";
 import { handleRequests } from "./handlers.ts";
 import { handleMap } from "./map-handlers.ts";
 import { BrokenMapSettingsError, readMapSettings } from "./map-settings.ts";
@@ -70,6 +69,7 @@ import {
   handleRequirementRequests,
   type RequirementsProject,
 } from "./requirements-handlers.ts";
+import { createRunnerCache } from "./runner-reads.ts";
 import { handleRunRequests } from "./runs-handlers.ts";
 import { createSessionTracker } from "./sessions.ts";
 import { handleStartRequests } from "./start-handlers.ts";
@@ -89,7 +89,7 @@ const SESSIONS_EVERY_MS = 5_000;
 
 export default function activate(host: OrcaWorker): void {
   const orca = withLoggedRequestFailures(host);
-  const runStatusOf = rememberClosedCoordinators(runnerOf);
+  const runnerCache = createRunnerCache(runnerOf);
   const sessions = createSessionTracker(orca);
   const pipelinesOf = (projectDir: string) =>
     createPipelines(createJsonProjectSettings({ projectDir }));
@@ -138,10 +138,12 @@ export default function activate(host: OrcaWorker): void {
     runsOf,
     unreadable: isUnreadableStore,
     sessions,
+    agentsChanged: runnerCache.agentsChanged,
   });
   handleRunRequests(orca, {
     runsOf,
-    runnerOf: runStatusOf,
+    runnerOf,
+    runnerReadsOf: runnerCache.readsOf,
     isRunBranchMerged,
     workOf: workIn,
     pipelinesOf,

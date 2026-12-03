@@ -12,7 +12,7 @@ import { WorkStoreError } from "../../src/data/work-store.contract/index.ts";
 import { createMarkdownWorkStore } from "../../src/data/work-store.markdown/index.ts";
 import { pageView } from "../../src/host/plugin-ui/runs/model.ts";
 import { en } from "../../src/host/plugin-ui/texts/en.ts";
-import { rememberClosedCoordinators } from "../../src/host/plugin-worker/coordinators.ts";
+import { createRunnerCache } from "../../src/host/plugin-worker/runner-reads.ts";
 import { handleRunRequests } from "../../src/host/plugin-worker/runs-handlers.ts";
 import type {
   RunMerge,
@@ -55,10 +55,11 @@ afterEach(() => removeRunProject(project));
 
 function worker(storage: Parameters<typeof fakeOrcaHost>[0] = {}) {
   const host = fakeOrcaHost(storage);
-  const runnerOf = rememberClosedCoordinators(() => kept.runner);
+  const cache = createRunnerCache(() => kept.runner);
   handleRunRequests(host.orca, {
     runsOf: async () => runsOf(project, kept),
-    runnerOf,
+    runnerOf: () => kept.runner,
+    runnerReadsOf: cache.readsOf,
     isRunBranchMerged,
     workOf: async (projectDir) =>
       createWork(
@@ -342,7 +343,56 @@ describe("runs.now", () => {
     expect(runnerTasks).not.toHaveBeenCalled();
   });
 
-  it("reads just the requested run and remembers that its coordinator closed", async () => {
+  it("asks for the coordinator and the tasks of a running run at once", async () => {
+    const { ask } = worker();
+    const runId = await started(ask);
+    let answerCoordinator = (_closed: boolean) => {};
+    vi.spyOn(kept.runner, "coordinatorClosed").mockReturnValueOnce(
+      new Promise((resolve) => {
+        answerCoordinator = resolve;
+      }),
+    );
+    const tasks = vi.spyOn(kept.runner, "tasksOf");
+
+    const answer = ask<RunNowAnswer>("runs.now", { runId });
+    await vi.waitFor(() => expect(tasks).toHaveBeenCalledOnce());
+    answerCoordinator(false);
+
+    expect(await answer).toMatchObject({
+      kind: "known",
+      coordinatorClosed: false,
+    });
+    expect(tasks).toHaveBeenCalledOnce();
+  });
+
+  it("reads the tasks of a run that looks ended once more and keeps no final tasks the coordinator added to", async () => {
+    const { ask, host } = worker();
+    const runId = await started(ask);
+    const done = (await kept.runner.tasksOf(runId)).map<RunTask>((task) => ({
+      ...task,
+      state: "completed",
+    }));
+    const added: RunTask = {
+      taskId: "task_late",
+      title: "010-ready fix",
+      state: "open",
+      worker: null,
+    };
+    kept.runner.closed.add("term_1");
+    vi.spyOn(kept.runner, "tasksOf")
+      .mockResolvedValueOnce(done)
+      .mockResolvedValueOnce([...done, added]);
+    const write = vi.spyOn(host.orca.storage, "set");
+
+    expect(await ask<RunNowAnswer>("runs.now", { runId })).toEqual({
+      kind: "known",
+      coordinatorClosed: true,
+      tasks: [...done, added],
+    });
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it("reads just the requested run and remembers its tasks and closed coordinator", async () => {
     const { ask } = worker();
     await started(ask);
     const runId = await started(ask, { items: ["debt/shortcut"] });
@@ -356,7 +406,7 @@ describe("runs.now", () => {
     };
     expect(await ask<RunNowAnswer>("runs.now", { runId })).toEqual(expected);
     expect(await ask<RunNowAnswer>("runs.now", { runId })).toEqual(expected);
-    expect(tasks.mock.calls).toEqual([[runId], [runId]]);
+    expect(tasks.mock.calls).toEqual([[runId]]);
     expect(coordinator.mock.calls).toEqual([["term_2"]]);
   });
 

@@ -90,14 +90,16 @@ function workerWith(options: FakeOrcaHostOptions) {
     locationOf: () => Promise.reject(new Error("not opened here")),
     unreadable,
   });
+  const agentsChanged = vi.fn();
   handleMap(host.orca, {
     focusOf: createAgentFocus,
     itemsOf: (projectDir) => workOf(projectDir).status(),
     runsOf,
     unreadable,
     sessions: createSessionTracker(host.orca),
+    agentsChanged,
   });
-  return host;
+  return Object.assign(host, { agentsChanged });
 }
 
 const workOf = (projectDir: string) =>
@@ -289,6 +291,16 @@ describe("work.live", () => {
       workers: { kind: "workers", workers: [] },
       agents: { kind: "error", cause: "approve agent:read" },
     });
+  });
+});
+
+describe("the runner reads", () => {
+  it("hear every change of an agent's state, one without a terminal included", async () => {
+    const host = workerWith({});
+
+    await host.emit("agent.status.changed", { state: "done" });
+
+    expect(host.agentsChanged).toHaveBeenCalledOnce();
   });
 });
 
