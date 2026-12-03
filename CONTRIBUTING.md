@@ -9,9 +9,11 @@ reloads a development plugin's editor at every file change in the loaded folder,
 so it loads this copy rather than the checkout you edit. The first deploy stops
 with the command that approves the plugin.
 
-To publish a release on npm, run `scripts/publish-npm.sh`. The wizard signs you in,
-shows the package contents, publishes, and checks the registry and a fresh global
-install.
+A pushed tag `vX.Y.Z` publishes that version on npm: `.github/workflows/publish-npm.yml`
+checks that the tag matches `package.json`, runs `npm run verify` and publishes through npm's
+trusted publishing, without a token or one-time password. To publish by hand instead, run
+`scripts/publish-npm.sh`. The wizard signs you in, shows the package contents, publishes, and
+checks the registry and a fresh global install.
 
 To list a release in Orca's community plugin catalog, run `scripts/publish-catalog.sh`. The
 wizard tags a release commit that adds `build/editor.ts` to `main` (Orca loads the editor from
