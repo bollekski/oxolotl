@@ -4,13 +4,11 @@
 // bring it to the front.
 import type { AgentFocus } from "../../logic/agent-focus.contract/index.ts";
 import {
+  type HeldTask,
+  type KnownRun,
   PipelineError,
-  type Runs,
-  type TaskAtWork,
 } from "../../logic/pipeline.contract/index.ts";
-import { RunnerError } from "../../logic/runner.contract/index.ts";
 import type {
-  AgentState,
   IndexedRun,
   LiveWork,
   PeekRequest,
@@ -78,12 +76,14 @@ async function workersOf(
     };
   if (index.length === 0) return { kind: "workers", workers: [] };
   try {
+    const agents = await projectAgents(orca, workspace);
     const runs = await sources.runsOf(projectDir);
-    const tasks = await tasksAtWork(runs, index);
-    const states =
-      tasks.length === 0
-        ? new Map<string, AgentState>()
-        : await terminalStates(orca, workspace);
+    const tasks = await runs.atWork(knownRuns(index), heldTasks(agents));
+    const states = new Map(
+      agents.flatMap(({ terminalId, state }) =>
+        terminalId === null ? [] : [[terminalId, state] as const],
+      ),
+    );
     return {
       kind: "workers",
       workers: tasks.map(({ story, step, agent, worker }) => ({
@@ -96,7 +96,6 @@ async function workersOf(
     };
   } catch (error) {
     if (
-      error instanceof RunnerError ||
       error instanceof PipelineError ||
       sources.unreadable(error) ||
       isHostRefusal(error)
@@ -106,11 +105,11 @@ async function workersOf(
   }
 }
 
-/** Orca's state of each agent terminal in the project's workspaces: a run works in one of its own. */
-async function terminalStates(
+/** The agents of the project's workspaces: a run works in one of its own. */
+async function projectAgents(
   orca: OrcaWorker,
   workspace: Workspace,
-): Promise<Map<string, AgentState>> {
+): Promise<ListedAgent[]> {
   const { workspaces } = await orca.host.call("workspace.list", {});
   const ofProject = workspaces.filter(
     (other) =>
@@ -122,34 +121,23 @@ async function terminalStates(
       orca.host.call("agents.list", { workspaceId: id }),
     ),
   );
-  return new Map(
-    listed
-      .flatMap(({ agents }) => agents)
-      .flatMap(({ terminalId, state }) =>
-        terminalId === null ? [] : [[terminalId, state] as const],
-      ),
+  return listed.flatMap(({ agents }) => agents);
+}
+
+/** Each item of the indexed runs, oldest run first. */
+function knownRuns(index: IndexedRun[]): KnownRun[] {
+  return index.flatMap(({ runId, items, pipeline }) =>
+    items.map((story) => ({ story, runId, pipeline })),
   );
 }
 
-/** The tasks a worker holds now, asked per pipeline: it names each task's step. */
-async function tasksAtWork(
-  runs: Runs,
-  index: IndexedRun[],
-): Promise<TaskAtWork[]> {
-  const pipelines = [...new Set(index.map((run) => run.pipeline))];
-  const tasks = await Promise.all(
-    pipelines.map((pipeline) =>
-      runs.atWork(
-        index
-          .filter((run) => run.pipeline === pipeline)
-          .flatMap(({ runId, items }) =>
-            items.map((story) => ({ story, runId })),
-          ),
-        pipeline,
-      ),
-    ),
+/** The tasks Orca names for agents in a terminal: it names one while the agent's dispatch is open. */
+function heldTasks(agents: ListedAgent[]): HeldTask[] {
+  return agents.flatMap(({ terminalId, task }) =>
+    terminalId === null || task == null
+      ? []
+      : [{ title: task.title, worker: terminalId }],
   );
-  return tasks.flat();
 }
 
 /**

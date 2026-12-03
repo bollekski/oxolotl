@@ -266,14 +266,16 @@ export type DeferredRun = {
   report: SavedRunReport;
 };
 
-/** A run whose tasks `atWork` looks at, for one of its items: the item and the runner's run id. */
-export type KnownRun = { story: string; runId: string };
+/** A run whose workers `atWork` looks for, for one of its items: the item, the runner's run id and the run's pipeline. */
+export type KnownRun = { story: string; runId: string; pipeline: string };
+
+/** A task a worker holds now, as the runner names it: its title and the worker's terminal handle. */
+export type HeldTask = { title: string; worker: string };
 
 /** A task of a story's run that a worker holds now, with its step and that step's agent. */
 export type TaskAtWork = {
   story: string;
   runId: string;
-  taskId: string;
   /** The id of the step the task's title names; the fix step for a task of a fix round. */
   step: string;
   /** The step's agent, or the runner's default agent when the step names none. */
@@ -328,12 +330,13 @@ export interface Runs {
    */
   defer(item: string, pipeline: string): Promise<DeferredRun>;
   /**
-   * The tasks of the given runs that a worker holds now, in the order of the runs and their
-   * tasks; a task counts only when its title starts with its run's item id (`story`). The role comes from
-   * the step the title names in the named pipeline. Throws PipelineError for a task whose title
-   * names no step of the pipeline; the runner's errors pass through.
+   * The held tasks that belong to the given runs, in the order of `held`, without asking the
+   * runner: a task belongs to the last of `runs` whose item id (`story`) starts its title,
+   * followed by a space. The role comes from the step the rest of the title names in that run's
+   * pipeline. Throws PipelineError for an unknown pipeline of any run and for a task whose title
+   * names no step of its run's pipeline.
    */
-  atWork(runs: KnownRun[], pipeline: string): Promise<TaskAtWork[]>;
+  atWork(runs: KnownRun[], held: HeldTask[]): Promise<TaskAtWork[]>;
 }
 
 /** The brief of a pipeline step for one item, which a single session can start from. */

@@ -4,51 +4,8 @@ import {
   type Pipeline,
   PipelineError,
 } from "../../src/logic/pipeline.contract/index.ts";
-import type { Runner, RunTask } from "../../src/logic/runner.contract/index.ts";
 
 // Which agent works on which story: the step in a task's title gives the step, the step the agent.
-
-const refuse = async (): Promise<never> => {
-  throw new Error("atWork only lists tasks");
-};
-
-function runnerWith(tasks: Record<string, RunTask[]>): Runner {
-  return {
-    ownHandleInShell: "$SELF",
-    launchAgent: async () => {
-      throw new Error("These tests start no single session.");
-    },
-    launchAgentInWorktree: async () => {
-      throw new Error("These tests start no single session.");
-    },
-    agentChoices: {},
-    skillInvocation: (_agent, skill) => `/${skill}`,
-    agentSkills: () => {
-      throw new Error("AtWork installs no skills.");
-    },
-    installedAgents: async () => {
-      throw new Error("These tests start no single session.");
-    },
-    defaultAgent: "agent-default",
-    create: refuse,
-    coordinatorClosed: refuse,
-    startCoordinator: refuse,
-    addTasks: refuse,
-    runOf: refuse,
-    tasksOf: async (runId) => {
-      const listed = tasks[runId];
-      if (listed === undefined) throw new Error(`no run ${runId}`);
-      return listed;
-    },
-  };
-}
-
-const task = (title: string, worker: string | null): RunTask => ({
-  taskId: `task ${title}`,
-  title,
-  state: worker === null ? "completed" : "open",
-  worker,
-});
 
 const noAgent = { agent: null, model: null, effort: null };
 const stepOf = (id: string) => ({
@@ -70,39 +27,49 @@ const withAgents: Pipeline = {
   merge: "human",
 };
 
-const atWork = (runner: Runner, runs: { story: string; runId: string }[]) =>
+const refuse = async (): Promise<never> => {
+  throw new Error("atWork only reads pipelines");
+};
+
+const atWork = (
+  runs: { story: string; runId: string; pipeline: string }[],
+  held: { title: string; worker: string }[],
+) =>
   tasksAtWork(
     {
       pipelines: {
-        pipeline: async () => withAgents,
+        pipeline: async (name) => {
+          if (name !== "default")
+            throw new PipelineError(`no pipeline ${name}`);
+          return withAgents;
+        },
         names: refuse,
         check: refuse,
         saveSetups: refuse,
         writeStarter: refuse,
       },
-      runner,
+      runner: { defaultAgent: "agent-default" },
     },
     runs,
-    "default",
+    held,
   );
+
+const run1 = { story: "a/010", runId: "run_1", pipeline: "default" };
 
 describe("atWork", () => {
   it("names step and agent of every held task of the story, a fix round's by the fix step and verify step", async () => {
-    const runner = runnerWith({
-      run_1: [
-        task("a/010 build", null),
-        task("a/010 verify", "term_v"),
-        task("a/010 fix-1", "term_f"),
-        task("a/010 verify-1", "term_v1"),
-        task("other task", "term_x"),
-      ],
-    });
+    const held = [
+      { title: "a/010 verify", worker: "term_v" },
+      { title: "a/010 fix-1", worker: "term_f" },
+      { title: "a/010 verify-1", worker: "term_v1" },
+      { title: "other task", worker: "term_x" },
+      { title: "a/0100 build", worker: "term_y" },
+    ];
 
-    expect(await atWork(runner, [{ story: "a/010", runId: "run_1" }])).toEqual([
+    expect(await atWork([run1], held)).toEqual([
       {
         story: "a/010",
         runId: "run_1",
-        taskId: "task a/010 verify",
         step: "verify",
         agent: "agent-default",
         worker: "term_v",
@@ -110,7 +77,6 @@ describe("atWork", () => {
       {
         story: "a/010",
         runId: "run_1",
-        taskId: "task a/010 fix-1",
         step: "fix",
         agent: "agent-b",
         worker: "term_f",
@@ -118,7 +84,6 @@ describe("atWork", () => {
       {
         story: "a/010",
         runId: "run_1",
-        taskId: "task a/010 verify-1",
         step: "verify",
         agent: "agent-default",
         worker: "term_v1",
@@ -126,11 +91,23 @@ describe("atWork", () => {
     ]);
   });
 
-  it("refuses a held task whose title names no step of the pipeline", async () => {
-    const runner = runnerWith({ run_1: [task("a/010 review", "term_r")] });
+  it("gives the task of an item in two runs to the later run", async () => {
+    const run2 = { ...run1, runId: "run_2" };
 
+    expect(
+      await atWork([run1, run2], [{ title: "a/010 build", worker: "term_b" }]),
+    ).toMatchObject([{ runId: "run_2" }]);
+  });
+
+  it("refuses a held task whose title names no step of the pipeline", async () => {
     await expect(
-      atWork(runner, [{ story: "a/010", runId: "run_1" }]),
+      atWork([run1], [{ title: "a/010 review", worker: "term_r" }]),
     ).rejects.toThrow(PipelineError);
+  });
+
+  it("refuses a run whose pipeline is unknown, while no worker holds its tasks", async () => {
+    await expect(atWork([{ ...run1, pipeline: "gone" }], [])).rejects.toThrow(
+      /gone/,
+    );
   });
 });

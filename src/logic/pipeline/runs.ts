@@ -33,6 +33,6 @@ export function createRuns(dependencies: RunsDependencies): Runs {
     advance: (item, pipeline, from) =>
       advanceRun(dependencies, item, pipeline, from),
     defer: (item, pipeline) => deferRun(dependencies, item, pipeline),
-    atWork: (runs, pipeline) => tasksAtWork(dependencies, runs, pipeline),
+    atWork: (runs, held) => tasksAtWork(dependencies, runs, held),
   };
 }
