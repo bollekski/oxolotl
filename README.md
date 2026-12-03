@@ -18,17 +18,9 @@ The project is visible at a glance: a map of branches and leaves, with work at t
 agents shown where they work. Quality is proven, not trusted: every delivery is checked against
 its acceptance criteria by someone other than its builder.
 
-<!--
-Media of the map, hidden until the files exist. Put them under docs/media/ and remove this
-comment's markers:
-
 <p align="center">
-  <img src="docs/media/map-run.gif" alt="A story starts and its agents appear on the map" width="800">
+  <img src="docs/media/map.png" alt="The map of a project: epics as branches, bugs as leaves, the next work highlighted" width="800">
 </p>
-<p align="center">
-  <img src="docs/media/map.png" alt="The map of a project: epics, features and stories" width="800">
-</p>
--->
 
 ## Install
 
@@ -62,11 +54,148 @@ The npm package also carries the skills for single agent sessions. See
 3. On the map, select a story and click **Start**. Choose **Run** and click **Start run**. Agents
    build, test and review the story; the map shows where they work.
 
+<p align="center">
+  <img src="docs/media/list.png" alt="The list of a project: epics, features, stories and bugs with what each waits for" width="800">
+</p>
+
 With GitHub as the issue tracker, sign in before setup:
 
 ```sh
 gh auth login
 ```
+
+## Pipelines
+
+A pipeline says which agents work on an item and in which order: who builds it, who checks
+it, how often a finding goes back for a fix, and who merges the result. It lives in
+`.oxolotl/pipelines/<name>.json` and composes steps from `.oxolotl/steps/<id>.md`. Setup
+writes the pipeline `default` (build, verify, two fix rounds). The editor's **Pipelines** tab
+shows them, and the `create-pipeline` skill writes a new one with you.
+
+A step is a brief with a frontmatter. `kind` is `build`, `verify` or `fix`; `agent`,
+`model` and `effort` are optional and fall back to the runner's defaults. The brief can use
+the placeholders `{id}`, `{story}`, `{refs}`, `{principles}` and `{verify}`; oxolotl
+appends how the step records its result.
+
+`.oxolotl/steps/build.md`:
+
+```markdown
+---
+kind: build
+agent: codex
+model: gpt-6.2-sol
+effort: medium
+---
+
+Build {id} until every gate passes. Ask the user in this terminal when the item leaves the
+expected behavior unclear.
+
+Item:
+{story}
+
+References:
+{refs}
+
+Principles:
+{principles}
+
+Gates:
+{verify}
+```
+
+`.oxolotl/steps/check-criteria.md`:
+
+```markdown
+---
+kind: verify
+agent: claude
+model: sonnet
+---
+
+Check every acceptance criterion of {id} against the build and run every gate.
+
+Item:
+{story}
+
+Gates:
+{verify}
+```
+
+### A quick pipeline for low risk
+
+One agent builds, another checks the acceptance criteria, and the run merges on its own once
+every item is verified. `.oxolotl/pipelines/quick.json`:
+
+```json
+{
+  "steps": [
+    {
+      "step": "build"
+    },
+    {
+      "step": "check-criteria",
+      "deps": [
+        "build"
+      ]
+    }
+  ],
+  "merge": "auto"
+}
+```
+
+### A careful pipeline for high risk
+
+After the build, two reviews run in parallel: one against the spec, one against the project's
+principles. An unmet verdict sends the item to the fix step, at most twice, and the merge stays
+with you. `coordinator` picks the agent that drives the run.
+`.oxolotl/pipelines/careful.json`:
+
+```json
+{
+  "coordinator": {
+    "agent": "claude",
+    "model": "sonnet"
+  },
+  "steps": [
+    {
+      "step": "build"
+    },
+    {
+      "step": "review-spec",
+      "deps": [
+        "build"
+      ]
+    },
+    {
+      "step": "review-rules",
+      "deps": [
+        "build"
+      ]
+    }
+  ],
+  "fix": {
+    "step": "fix",
+    "rounds": 2
+  },
+  "merge": "human"
+}
+```
+
+`review-spec`, `review-rules` and `fix` are step files like the ones above, with
+`kind: verify` for the reviews and `kind: fix` for the fix. Each `step` names a step file,
+`deps` names the steps it waits for. Without `fix`, the first unmet verdict ends the run.
+
+Choose the pipeline when you start a run, in the editor or on the command line, and check the
+files after an edit:
+
+```sh
+oxo run start 010-shop/030-cart/030-count --pipeline careful
+oxo check
+```
+
+<p align="center">
+  <img src="docs/media/runs.png" alt="The runs of a project: each run's pipeline, worktree and tasks" width="800">
+</p>
 
 ## Settings
 
