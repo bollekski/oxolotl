@@ -114,7 +114,7 @@ describe("barItem", () => {
 });
 
 describe("status bar", () => {
-  it("skips indexed ended runs even when their coordinator terminal is listed", async () => {
+  it("skips an indexed ended run with an open task even when its coordinator terminal is listed", async () => {
     const host = fakeOrcaHost({
       workspaces: [workspace("a")],
       openTerminals: { a: { ids: ["term_open", "term_ended"] } },
@@ -128,7 +128,7 @@ describe("status bar", () => {
               {
                 taskId: "task_2",
                 title: "run_2/item build",
-                state: "failed",
+                state: "open",
                 worker: null,
               },
             ],

@@ -85,10 +85,10 @@ async function runnerStatus(run: IndexedRun, runner: RunnerReads) {
     : { tasks, coordinatorClosed };
 }
 
-/** A run whose coordinator closed and whose tasks are all settled changes no more. */
+/** A run ends when its coordinator is closed and no worker holds a task. */
 function hasEnded(
   coordinatorClosed: boolean,
   tasks: readonly RunTask[],
 ): boolean {
-  return coordinatorClosed && tasks.every(({ state }) => state !== "open");
+  return coordinatorClosed && tasks.every(({ worker }) => worker === null);
 }
