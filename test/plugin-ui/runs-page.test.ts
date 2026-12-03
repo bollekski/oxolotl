@@ -380,3 +380,35 @@ describe("loading the Runs page", () => {
     page.close();
   });
 });
+
+it("shows the terminal button until the coordinator closes", async () => {
+  list.mockResolvedValue(listed("older"));
+  const finished = {
+    kind: "known",
+    coordinatorClosed: true,
+    tasks: [
+      {
+        taskId: "task_1",
+        title: "older build",
+        state: "completed",
+        worker: null,
+      },
+    ],
+  } satisfies RunNowAnswer;
+  status
+    .mockResolvedValueOnce({ ...finished, coordinatorClosed: false })
+    .mockResolvedValue(finished);
+  const { root, page, enter } = await hiddenRuns();
+  const terminalButton = () =>
+    Array.from(root.descendants()).find(
+      (node) => node.dataset.key === "terminal",
+    );
+
+  enter();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(terminalButton()?.textContent).toBe("Show terminal");
+
+  await vi.advanceTimersByTimeAsync(5_000);
+  expect(terminalButton()).toBeUndefined();
+  page.close();
+});
