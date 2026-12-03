@@ -3,6 +3,7 @@ type: story
 blocked_by: [release-1/050-publish/0085-axolotl-flow, release-1/050-publish/005-settings-json, release-1/050-publish/010-license-readme]
 skill: mattpocock-skills:wizard
 review: required
+built: ad078ca9d4ef43365c74c171446d81add01095b5
 ---
 # Frischer Root-Commit vor der Veröffentlichung
 
