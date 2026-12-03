@@ -2,6 +2,7 @@
 type: story
 blocked_by: [release-1/050-publish/0085-axolotl-flow, release-1/050-publish/015-fresh-root-commit, release-1/070-issue-tracker/bugs/060-untrusted-issues]
 skill: mattpocock-skills:wizard
+built: b4fbf7a6811eb705e8207514e3ae17ac4a7439fb
 ---
 # Repo öffentlich machen
 
@@ -17,12 +18,11 @@ Changes: `.gitignore`, `package.json`
 - `repository`, `homepage`, `bugs` in `package.json` zeigen auf das Repo.
 
 ## Acceptance criteria
-- [ ] Eine Suche über den ganzen Verlauf findet keine Zugangsdaten und keine der ausgeschlossenen Dateien
-- [ ] Das Repo ist ohne Anmeldung auf GitHub lesbar
+- [x] Eine Suche über den ganzen Verlauf findet keine Zugangsdaten und keine der ausgeschlossenen Dateien
+  - evidence: git log --all über 12 Commits: git check-ignore --no-index findet keinen Pfad aus .gitignore oder .git/info/exclude; grep nach Token-Mustern (ghp_, github_pat_, npm_, sk-, AKIA, xox, PRIVATE KEY, _authToken) findet 0 Treffer
+- [x] Das Repo ist ohne Anmeldung auf GitHub lesbar
+  - evidence: ohne Anmeldung: api.github.com/repos/bollekski/oxolotl antwortet 200, raw.githubusercontent.com …/main/README.md antwortet 200
 - [x] `package.json` nennt `repository`, `homepage` und `bugs`
   - evidence: package.json: repository git+https://github.com/bollekski/oxolotl.git, homepage …#readme, bugs …/issues
 - [x] `npm run verify` läuft grün
   - n/a: Nutzer hat npm run verify erlassen; die Änderung betrifft nur Metadaten in package.json (biome check package.json grün)
- auf GitHub lesbar
-- [ ] `package.json` nennt `repository`, `homepage` und `bugs`
-- [ ] `npm run verify` läuft grün
