@@ -10,6 +10,7 @@ class RunElement {
   readonly dataset: Record<string, string> = {};
   readonly attributes = new Map<string, string>();
   readonly children: (RunElement | string)[] = [];
+  private onClick: (() => void) | null = null;
 
   get offsetParent(): RunElement | null {
     return this.hidden ? null : this;
@@ -39,7 +40,13 @@ class RunElement {
     this.attributes.set(name, value);
   }
 
-  addEventListener(): void {}
+  addEventListener(type: string, handler: () => void): void {
+    if (type === "click") this.onClick = handler;
+  }
+
+  click(): void {
+    this.onClick?.();
+  }
 
   *descendants(): Iterable<RunElement> {
     for (const child of this.children) {
@@ -143,6 +150,12 @@ function rowState(root: RunElement, runId: string): string | undefined {
     ?.attributes.get("aria-label");
 }
 
+function pickRow(root: RunElement, runId: string): void {
+  const row = rows(root).find((node) => node.dataset.key === `run:${runId}`);
+  if (row === undefined) throw new Error(`Missing run row ${runId}`);
+  row.click();
+}
+
 describe("loading the Runs page", () => {
   it("waits until shown and keeps the first request on returning to the tab", async () => {
     const first = Promise.withResolvers<RunsList>();
@@ -190,12 +203,7 @@ describe("loading the Runs page", () => {
     expect(list).toHaveBeenCalledTimes(3);
     expect(choose).toHaveBeenCalledWith("started");
     expect(currentRun(root)).toBe("run:started");
-    expect(status.mock.calls).toEqual([
-      ["older"],
-      ["latest"],
-      ["older"],
-      ["started"],
-    ]);
+    expect(status.mock.calls).toEqual([["older"], ["older"], ["started"]]);
     page.close();
   });
 
@@ -219,49 +227,52 @@ describe("loading the Runs page", () => {
     page.close();
   });
 
-  it("draws the list and selected detail before the statuses and updates each row in place", async () => {
+  it("draws the list, loads only the selection, and ignores a late answer after a click", async () => {
     const newest = Promise.withResolvers<RunNowAnswer>();
     const older = Promise.withResolvers<RunNowAnswer>();
-    const third = Promise.withResolvers<RunNowAnswer>();
     list.mockResolvedValue(listed("newest", "older", "third"));
     status
-      .mockReturnValueOnce(newest.promise)
       .mockReturnValueOnce(older.promise)
-      .mockReturnValueOnce(third.promise);
+      .mockReturnValueOnce(newest.promise);
     const { root, page, enter } = await hiddenRuns();
 
     enter();
     await vi.advanceTimersByTimeAsync(1);
-    expect(status.mock.calls).toEqual([["newest"], ["older"], ["third"]]);
+    expect(status).toHaveBeenCalledExactlyOnceWith("older");
     expect(rows(root).map((row) => row.dataset.key)).toEqual([
       "run:newest",
       "run:older",
       "run:third",
     ]);
-    expect(
-      rows(root).every((row) => row.title.includes("Reading run status …")),
-    ).toBe(true);
-    expect(root.textContent).toContain("Reading tasks …");
-
-    third.resolve(stopped);
-    newest.reject(new Error("worker unavailable for this run"));
-    await vi.advanceTimersByTimeAsync(1);
-    expect(rowState(root, "third")).toBe("stopped");
-    expect(rowState(root, "newest")).toBe("Orca unreadable");
+    expect(rowState(root, "newest")).toBeUndefined();
+    expect(rowState(root, "third")).toBeUndefined();
     expect(rowState(root, "older")).toBe("Reading run status …");
     expect(root.textContent).toContain("Reading tasks …");
 
-    older.resolve({
+    pickRow(root, "newest");
+    expect(status.mock.calls).toEqual([["older"], ["newest"]]);
+    expect(currentRun(root)).toBe("run:newest");
+    older.resolve({ kind: "unreadable", cause: "stale failure" });
+    await vi.advanceTimersByTimeAsync(1);
+    expect(rowState(root, "older")).toBeUndefined();
+    expect(rowState(root, "newest")).toBe("Reading run status …");
+    expect(root.textContent).toContain("Reading tasks …");
+
+    newest.resolve({
       kind: "known",
       coordinatorClosed: false,
       tasks: [
-        { taskId: "task", title: "older verify", state: "open", worker: null },
+        { taskId: "task", title: "newest verify", state: "open", worker: null },
       ],
     });
     await vi.advanceTimersByTimeAsync(1);
-    expect(rowState(root, "older")).toBe("running");
-    expect(root.textContent).toContain("older · verify");
+    expect(rowState(root, "newest")).toBe("running");
+    expect(root.textContent).toContain("newest · verify");
     expect(root.textContent).not.toContain("Reading tasks …");
+    pickRow(root, "older");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(status.mock.calls).toEqual([["older"], ["newest"], ["older"]]);
+    expect(rowState(root, "older")).toBe("stopped");
     page.close();
   });
 
@@ -285,22 +296,31 @@ describe("loading the Runs page", () => {
     page.close();
   });
 
-  it("polls changing statuses without reloading the list and sends nothing while hidden", async () => {
-    list.mockResolvedValue(listed("closed", "older", "unreadable", "gone"));
+  it("polls only the selected run and sends nothing while hidden", async () => {
+    list.mockResolvedValue(listed("closed", "older", "unreadable"));
     status.mockImplementation(async (id) => {
       if (id === "older") return { ...stopped, coordinatorClosed: false };
       if (id === "unreadable") return { kind: "unreadable", cause: "offline" };
-      if (id === "gone") return { kind: "unknown" };
       return stopped;
     });
     const { root, page, enter } = await hiddenRuns();
 
     enter();
     await vi.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(status.mock.calls).toEqual([["older"], ["older"]]);
+
+    pickRow(root, "unreadable");
+    await vi.advanceTimersByTimeAsync(1);
     expect(rowState(root, "unreadable")).toBe("Orca unreadable");
     status.mockClear();
     await vi.advanceTimersByTimeAsync(5_000);
-    expect(status.mock.calls).toEqual([["older"], ["unreadable"]]);
+    expect(status).toHaveBeenCalledExactlyOnceWith("unreadable");
+    pickRow(root, "closed");
+    await vi.advanceTimersByTimeAsync(1);
+    status.mockClear();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(status).not.toHaveBeenCalled();
     expect(list).toHaveBeenCalledTimes(1);
 
     request.mockClear();
@@ -312,10 +332,11 @@ describe("loading the Runs page", () => {
     enter();
     await vi.advanceTimersByTimeAsync(1);
     expect(list).toHaveBeenCalledTimes(2);
+    expect(status).toHaveBeenCalledExactlyOnceWith("closed");
     page.close();
   });
 
-  it("reads every row again after a failed list, also a run known stopped", async () => {
+  it("reads only the selected run again after a failed list", async () => {
     list
       .mockResolvedValueOnce(listed("open", "closed"))
       .mockRejectedValueOnce(new Error("worker unavailable"))
@@ -334,8 +355,9 @@ describe("loading the Runs page", () => {
     status.mockClear();
     await vi.advanceTimersByTimeAsync(5_000);
     expect(list).toHaveBeenCalledTimes(3);
-    expect(status.mock.calls).toEqual([["open"], ["closed"]]);
-    expect(rowState(root, "closed")).toBe("stopped");
+    expect(status).toHaveBeenCalledExactlyOnceWith("open");
+    expect(rowState(root, "open")).toBe("running");
+    expect(rowState(root, "closed")).toBeUndefined();
     page.close();
   });
 
