@@ -1,0 +1,185 @@
+// The settings a project keeps in its ProjectContext file and its pipeline files
+// (docs/components.md, "Project settings").
+
+/** One labelled gate command of the ProjectContext, such as `test: npm test`. */
+export type VerifyCommand = { label: string; command: string };
+
+export const skillPurposes = [
+  "raw-epic",
+  "raw-feature",
+  "cut",
+  "story",
+  "bug",
+  "verify",
+  "fix",
+  "stage-1",
+  "stage-2",
+  "stage-3",
+  "stage-4",
+  "stage-5",
+  "stage-6",
+  "stage-7",
+] as const;
+export type SkillPurpose = (typeof skillPurposes)[number];
+
+/**
+ * The purposes whose skill an agent starts without a user, from its brief: the model itself calls
+ * the skill, which a skill closed to model invocation refuses.
+ */
+export const runPurposes = [
+  "cut",
+  "story",
+  "bug",
+  "verify",
+  "fix",
+] as const satisfies readonly SkillPurpose[];
+export type SkillMap = Readonly<Partial<Record<SkillPurpose, string>>>;
+
+export interface ProjectStageSettings {
+  /** Stage selection and the settings a stage can require. */
+  stageSettings(): Promise<
+    Pick<ProjectContext, "principles" | "skills" | "verify"> & {
+      file: string;
+      stages: unknown;
+      size: unknown;
+      stack: unknown;
+      rules: unknown;
+    }
+  >;
+}
+
+/** The ProjectContext of the domain model, as far as oxolotl reads it. */
+export type ProjectContext = {
+  /**
+   * The folder of the work store, relative to the project root, with `/` as separator and
+   * without a trailing one, such as `reqs`, or the configured issue tracker.
+   */
+  work: string | { tracker: string; close?: "oxo" | "pr" };
+  /** The language of the project's content, templates and briefs, such as `de`; null when unset. */
+  language: string | null;
+  /** The gates, in the order of the file. */
+  verify: VerifyCommand[];
+  /** The rules no gate can check, in the order of the file. */
+  principles: string[];
+  /** The skill per purpose; a purpose the mapping lacks has no skill. */
+  skills: SkillMap;
+};
+
+/**
+ * What a step does: build the item, verify what a build delivered, or fix what a verify found
+ * (the step of a fix round).
+ */
+export type StepKind = "build" | "verify" | "fix";
+
+/** Who works a task: the agent, its model and its effort; each null leaves it to the runner. */
+export type AgentSetup = {
+  agent: string | null;
+  model: string | null;
+  effort: string | null;
+};
+
+/** One step file: what the step does, as a brief template, and who does it. */
+export type StepSettings = AgentSetup & {
+  /** The file name without its extension. */
+  id: string;
+  /** The file, relative to the project root, with `/` as separator. */
+  file: string;
+  kind: StepKind;
+  /** The brief template, with placeholders for the item, its refs, principles and verify. */
+  brief: string;
+};
+
+/** A step as a pipeline file lists it: the id of a step, and the ids of the steps it waits for. */
+export type PipelineStepSettings = { step: string; deps: string[] };
+
+/**
+ * The step of the fix rounds a run adds after a verify with delivery `unmet`, at most `rounds` times.
+ * A pipeline without it has no fix rounds, such as one whose verify step fixes what it finds.
+ */
+export type FixSettings = { step: string; rounds: number };
+
+/** Who brings a run's branch into the branch it started from: the run itself, or the user. */
+export const mergeGates = ["auto", "human"] as const;
+export type MergeGate = (typeof mergeGates)[number];
+
+/** One pipeline as its file states it; whether it is valid decides the pipeline logic. */
+export type PipelineSettings = {
+  /** The file name without its extension. */
+  name: string;
+  /** The file, relative to the project root, with `/` as separator. */
+  file: string;
+  /** Who coordinates a run of the pipeline. */
+  coordinator: AgentSetup;
+  steps: PipelineStepSettings[];
+  /** null without the key `fix`. */
+  fix: FixSettings | null;
+  merge: MergeGate;
+};
+
+/**
+ * Size and risk as the ProjectContext file states them, unchecked: whether a value is valid
+ * decides the logic that reads it. Each value is undefined without its key.
+ */
+export type ScaleSettings = {
+  /** The ProjectContext file, relative to the project root, with `/` as separator. */
+  file: string;
+  size: unknown;
+  risk: unknown;
+};
+
+export interface ProjectSettings {
+  /** The ProjectContext of the project; the defaults when the project has no file. */
+  context(): Promise<ProjectContext>;
+  /** Every pipeline file of the project, ordered by name; empty when there is none. */
+  pipelines(): Promise<PipelineSettings[]>;
+  /** Every step file of the project, ordered by id; empty when there is none. */
+  steps(): Promise<StepSettings[]>;
+  /** Size and risk of the ProjectContext; each undefined when the project has no file. */
+  scale(): Promise<ScaleSettings>;
+  /**
+   * Writes the pipeline to its file, which it creates or replaces; resolves the file, relative to
+   * the project root. Throws ProjectSettingsError when the file cannot be written.
+   */
+  writePipeline(pipeline: Omit<PipelineSettings, "file">): Promise<string>;
+  /**
+   * Writes the step to its file, which it creates or replaces; resolves the file, relative to the
+   * project root. Throws ProjectSettingsError when the file cannot be written.
+   */
+  writeStep(step: Omit<StepSettings, "file">): Promise<string>;
+  /**
+   * Writes the pipeline to its file only when that file does not exist, checked by the write
+   * itself; resolves the file, relative to the project root, or null for an existing one. Throws
+   * ProjectSettingsError when the file cannot be written.
+   */
+  createPipeline(
+    pipeline: Omit<PipelineSettings, "file">,
+  ): Promise<string | null>;
+  /** Like createPipeline, for a step file. */
+  createStep(step: Omit<StepSettings, "file">): Promise<string | null>;
+}
+
+export type InitializationSettings = {
+  /** The tracker selected for the project, or undefined to keep the current setting. */
+  tracker?: string;
+  /** The selected stages, or undefined to keep the current setting. */
+  stages?: readonly number[];
+  /** A selected skillset and its defaults, or undefined to keep the current selection. */
+  skillset?: { name: string; defaults: SkillMap };
+  defaultSkillset: { name: string; defaults: SkillMap };
+  skills?: SkillMap;
+};
+
+export interface ProjectInitialization {
+  /** Reads the settings and prepares the write for after the project skills are installed. */
+  prepareInitialization(
+    settings: InitializationSettings,
+  ): Promise<{ skillset: string; save: () => Promise<void> }>;
+}
+
+/** Base error of the project settings: a file that cannot be read or holds an invalid value. */
+export class ProjectSettingsError extends Error {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = "ProjectSettingsError";
+  }
+}

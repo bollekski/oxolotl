@@ -1,0 +1,68 @@
+// Where runs work (docs/domain-model.md, "Runs"): the checkout of the project, the commits
+// oxolotl makes there, what it remembers about each run it started, and the merge of a run's
+// branch. The records are local to the clone, never committed, and may be lost.
+
+/** The checkout of the project: its folder and the branch it has checked out. */
+export type Checkout = { path: string; branch: string };
+
+/** What oxolotl remembers about a run it started. */
+export type RunRecord = {
+  runId: string;
+  /** The folder of the checkout the run was started from; without branches, it works there. */
+  checkout: string;
+  /** The runner's handle of the coordinator's terminal. */
+  coordinator: string;
+  /** The run's own branch and the branch it started from; null for a run without a worktree. */
+  branches: { run: string; base: string } | null;
+};
+
+export type BranchMerge =
+  /** `commit` is the tip of the base branch after the merge. */
+  | { outcome: "merged"; commit: string }
+  /** Nothing changed; the files both branches changed in ways that cannot be joined. */
+  | { outcome: "conflict"; files: string[] };
+
+export interface RunCheckouts {
+  /** The checkout of the project. Throws RunCheckoutError when it has no branch checked out. */
+  current(): Promise<Checkout>;
+  /**
+   * Those of the files of the project's checkout that differ from its last commit, untracked ones
+   * too; paths relative to it.
+   */
+  uncommitted(files: string[]): Promise<string[]>;
+  /**
+   * Commits these files of the checkout in the folder alone, paths relative to it; other pending
+   * changes stay as they were. Adds no commit when the files are unchanged.
+   */
+  commit(folder: string, files: string[], message: string): Promise<void>;
+  /**
+   * The text of the file at the commit, its path relative to the project folder; null when the
+   * commit holds no such file. Throws RunCheckoutError for a commit the repository does not hold.
+   */
+  fileAt(commit: string, file: string): Promise<string | null>;
+  /**
+   * The files of the project folder that differ between the two commits, relative to it. Throws
+   * RunCheckoutError for a commit the repository does not hold.
+   */
+  changedFiles(from: string, to: string): Promise<string[]>;
+  record(run: RunRecord): Promise<void>;
+  /** The record of the run; null when this clone holds none. */
+  recordOf(runId: string): Promise<RunRecord | null>;
+  /** The record of every run this clone remembers. */
+  records(): Promise<RunRecord[]>;
+  /**
+   * Merges the branch `branch` into the branch `base`, in the checkout that has `base` checked out.
+   * A conflict leaves `base` and its checkout as they were. Throws RunCheckoutError, changing
+   * nothing, when no checkout has `base`, when a merge is already in progress there, and when the
+   * repository refuses the merge, as over uncommitted changes it would overwrite.
+   */
+  merge(base: string, branch: string): Promise<BranchMerge>;
+}
+
+/** Base error of the run checkouts: the repository refused, or a record is incomplete. */
+export class RunCheckoutError extends Error {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = "RunCheckoutError";
+  }
+}

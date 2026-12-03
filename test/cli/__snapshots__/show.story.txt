@@ -1,0 +1,25 @@
+story release-1/010-alpha/030-verified: Verified story
+parent: release-1/010-alpha
+built: 2222222
+verified: 2222222 verifier-agent
+
+```markdown
+- [ ] a checkbox inside a fence is no criterion
+```
+
+~~~markdown
+```
+- [ ] nor inside a tilde fence that holds a backtick line
+~~~
+
+## Acceptance criteria
+- [x] Token expires
+  - evidence: `auth/token_test.go` TestExpiredToken
+- [X] Audit entry
+  - n/a: audit log dropped
+
+Criteria:
+  1 [x] Token expires
+      evidence: `auth/token_test.go` TestExpiredToken
+  2 [x] Audit entry
+      n/a: audit log dropped

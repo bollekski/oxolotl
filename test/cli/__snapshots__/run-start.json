@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 2,
+  "runs": [
+    {
+      "story": "010-ready",
+      "stories": [
+        "010-ready"
+      ],
+      "pipeline": "default",
+      "runId": "run_1",
+      "worktree": {
+        "path": "/fake/workspaces/run-010-ready",
+        "branch": "run/010-ready"
+      },
+      "tasks": [
+        {
+          "step": "build",
+          "title": "010-ready build",
+          "taskId": "task_1",
+          "story": "010-ready"
+        },
+        {
+          "step": "verify",
+          "title": "010-ready verify",
+          "taskId": "task_2",
+          "story": "010-ready"
+        }
+      ],
+      "coordinator": {
+        "handle": "term_2"
+      }
+    }
+  ]
+}

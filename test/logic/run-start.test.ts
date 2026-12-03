@@ -1,0 +1,936 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { cliName } from "../../src/cross-cutting/product.model/index.ts";
+import type {
+  AgentSetup,
+  ProjectSettings,
+  StepSettings,
+} from "../../src/data/project-settings.contract/index.ts";
+import { createJsonProjectSettings } from "../../src/data/project-settings.json/index.ts";
+import { briefOf } from "../../src/logic/pipeline/brief.ts";
+import {
+  PipelineError,
+  type RunRequest,
+} from "../../src/logic/pipeline.contract/index.ts";
+import {
+  type Runner,
+  RunnerError,
+} from "../../src/logic/runner.contract/index.ts";
+import type { ItemContent } from "../../src/logic/work.contract/index.ts";
+import { writePipeline } from "../cli/project.ts";
+import {
+  type Recording,
+  recording,
+  removeRunProject,
+  runProject,
+  runsOf,
+} from "./run-project.ts";
+import { pluginCli } from "./run-stubs.ts";
+
+// Starts runs over a copy of test/fixtures/run; a fake runner keeps the plan, fake run checkouts
+// keep the commits and records.
+let project: string;
+let kept: Recording;
+
+beforeEach(async () => {
+  project = await runProject();
+  kept = recording(project);
+});
+afterEach(() => removeRunProject(project));
+
+const runs = (settings?: ProjectSettings) => runsOf(project, kept, settings);
+
+const request = (
+  items: string[],
+  over: Partial<RunRequest> = {},
+): RunRequest => ({
+  items,
+  pipeline: "default",
+  worktree: true,
+  parallel: false,
+  max: null,
+  only: {},
+  setups: {},
+  ...over,
+});
+
+async function planOf(items: string[], over: Partial<RunRequest> = {}) {
+  await runs().start(request(items, over));
+  const plan = kept.runner.plans.at(-1);
+  if (plan === undefined) throw new Error("start created no run");
+  return plan;
+}
+
+async function coordinatorBrief(
+  items: string[],
+  over: Partial<RunRequest> = {},
+) {
+  await runs().start(request(items, over));
+  const coordinator = kept.runner.coordinators.at(-1);
+  if (coordinator === undefined)
+    throw new Error("start started no coordinator");
+  return coordinator.brief;
+}
+
+const noAgent: AgentSetup = { agent: null, model: null, effort: null };
+
+it("quotes issue ids in worker commands and skips the work-store commit for an issue", () => {
+  const context = {
+    work: { tracker: "tracker" },
+    language: null,
+    verify: [],
+    principles: [],
+    skills: {},
+  };
+  const item: ItemContent = {
+    id: "#42",
+    type: "story",
+    title: "Work",
+    location: "https://example.test/42",
+    delivery: "open",
+    criteria: [],
+    body: "",
+    built: null,
+    references: [],
+  };
+  const build = briefOf(
+    { kind: "build", id: "build", brief: "{id}" },
+    item,
+    context,
+    cliName,
+  );
+  const verify = briefOf(
+    { kind: "verify", id: "verify", brief: "{id}" },
+    item,
+    context,
+    cliName,
+  );
+  expect(build).toContain("oxo show '#42' --json");
+  expect(build).toContain("oxo built '#42'");
+  expect(build).not.toContain("Commit again");
+  expect(verify).toContain("oxo verified '#42' --by verify");
+});
+
+it("starts a brief with the skill's invocation as its first line, before the project's language", () => {
+  const context = {
+    work: { tracker: "tracker" },
+    language: "de",
+    verify: [],
+    principles: [],
+    skills: { verify: "plugin:check" },
+  };
+  const item: ItemContent = {
+    id: "#42",
+    type: "story",
+    title: "Work",
+    location: "https://example.test/42",
+    delivery: "open",
+    criteria: [],
+    body: "",
+    built: null,
+    references: [],
+  };
+  const brief = briefOf(
+    { kind: "verify", id: "verify", brief: "{id}" },
+    item,
+    context,
+    cliName,
+    (skill) => `/${skill}`,
+  );
+  expect(brief).toMatch(
+    /^\/plugin:check\n\nWrite everything in the language de\.\n\n#42\n/,
+  );
+});
+
+type TestStep = { id: string; kind: "build" | "verify"; deps: string[] };
+
+// A pipeline "custom" of these steps and a fix step, each with a step file of its own.
+function pipelineWith(
+  steps: TestStep[],
+  coordinator: AgentSetup = noAgent,
+): ProjectSettings {
+  const settings = createJsonProjectSettings({ projectDir: project });
+  const files: StepSettings[] = [
+    ...steps.map(({ id, kind }) => ({ id, kind })),
+    { id: "fix", kind: "fix" as const },
+  ].map(({ id, kind }) => ({
+    id,
+    kind,
+    file: `.oxolotl/steps/${id}.md`,
+    brief: id === "fix" ? "f" : id,
+    ...noAgent,
+  }));
+  return {
+    context: () => settings.context(),
+    scale: () => settings.scale(),
+    steps: async () => files,
+    writePipeline: () => Promise.reject(new Error("not written")),
+    writeStep: () => Promise.reject(new Error("not written")),
+    createPipeline: () => Promise.reject(new Error("not written")),
+    createStep: () => Promise.reject(new Error("not written")),
+    pipelines: async () => [
+      {
+        name: "custom",
+        file: ".oxolotl/pipelines/custom.json",
+        coordinator,
+        steps: steps.map(({ id, deps }) => ({ step: id, deps })),
+        fix: { step: "fix", rounds: 1 },
+        merge: "human",
+      },
+    ],
+  };
+}
+
+const step = (
+  id: string,
+  deps: string[],
+  kind: "build" | "verify" = "build",
+): TestStep => ({ id, kind, deps });
+
+const inProject = (file: string) => readFile(join(project, file), "utf8");
+const inWorktree = (file: string) => inProject(join("worktree", file));
+
+describe("run start's coordinator", () => {
+  it("starts exactly one coordinator after the tasks and the review commit, with the agent, model and effort of the pipeline's coordinator", async () => {
+    const settings = pipelineWith(
+      [step("build", []), step("verify", ["build"], "verify")],
+      { agent: "codex", model: "model-x", effort: "high" },
+    );
+    await runs(settings).start(request(["010-ready"], { pipeline: "custom" }));
+    expect(kept.calls).toEqual(["create", "commit", "startCoordinator"]);
+    expect(kept.runner.coordinators).toEqual([
+      expect.objectContaining({
+        runId: "run_1",
+        worktree: join(project, "worktree"),
+        agent: "codex",
+        model: "model-x",
+        effort: "high",
+      }),
+    ]);
+  });
+
+  it("briefs the coordinator with run, item and tasks in the project's language", async () => {
+    const brief = await coordinatorBrief(["010-ready"]);
+    expect(brief).toMatch(/^Write everything in the language de\./);
+    expect(brief).toContain("run_1");
+    expect(brief).toContain("- 010-ready: Ready story");
+    expect(brief).toContain("task_1 build (the runner's default agent)");
+    expect(brief).toContain(
+      "task_2 verify (the runner's default agent; after 010-ready build)",
+    );
+  });
+
+  it("tells the coordinator to call run advance after every verify", async () => {
+    const brief = await coordinatorBrief(["010-ready"]);
+    expect(brief).toContain("After each verify task, run");
+    expect(brief).toContain(
+      "oxo run advance 010-ready --pipeline default --from $SELF --json",
+    );
+  });
+
+  it("quotes pipeline and verify step names as single arguments in the briefs", async () => {
+    await writePipeline(
+      project,
+      {
+        build: { kind: "build", brief: "Build this item." },
+        "peer's-review": { kind: "verify", brief: "Review this item." },
+      },
+      {
+        steps: [{ step: "build" }, { step: "peer's-review", deps: ["build"] }],
+        merge: "human",
+      },
+      "team review",
+    );
+    const brief = await coordinatorBrief(["010-ready"], {
+      pipeline: "team review",
+      worktree: false,
+    });
+    expect
+      .soft(brief)
+      .toContain(
+        "oxo run advance 010-ready --pipeline 'team review' --from $SELF --json",
+      );
+    expect
+      .soft(brief)
+      .toContain("oxo run defer 010-ready --pipeline 'team review'");
+    const verify = kept.runner.plans[0]?.tasks[1]?.brief;
+    expect
+      .soft(verify)
+      .toContain("oxo verified 010-ready --by 'peer'\\''s-review'");
+    expect
+      .soft(verify)
+      .toContain("oxo changes 010-ready --by 'peer'\\''s-review'");
+  });
+
+  it("starts an item's tasks only once run advance answered done for the item before", async () => {
+    const brief = await coordinatorBrief(["010-ready", "050-bug"]);
+    expect(brief).toContain(
+      "An item is done on `done` from advance, or after all its tasks if it has no verify step",
+    );
+    expect(brief).toContain(
+      "oxo run advance <id> --pipeline default --from $SELF --json",
+    );
+  });
+
+  it("tells a coordinator of a run without verify step nothing about run advance", async () => {
+    const brief = await coordinatorBrief(["010-ready", "050-bug"], {
+      only: { verify: [] },
+    });
+    expect(brief).not.toContain("run advance");
+    expect(brief).toContain("end the run after the last item.");
+  });
+
+  it("names the checkout and its branch without a worktree", async () => {
+    const brief = await coordinatorBrief(["010-ready"], { worktree: false });
+    expect(brief).toContain(`in checkout ${project} on branch main`);
+  });
+
+  it("passes the runner's refusal to start the coordinator on, after the run was created", async () => {
+    const refusing: Runner = {
+      ...kept.runner,
+      startCoordinator: async () => {
+        throw new RunnerError("agent_launch_failed", "launch refused");
+      },
+    };
+    const started = runsOf(project, {
+      ...kept,
+      runner: { ...kept.runner, ...refusing },
+    }).start(request(["010-ready"]));
+    await expect(started).rejects.toMatchObject({
+      code: "agent_launch_failed",
+    });
+    expect(kept.calls).toEqual(["create", "commit"]);
+  });
+
+  it("frames user decisions around the item title, open criteria and answers", async () => {
+    const brief = await coordinatorBrief(["010-ready"]);
+    expect(brief).toContain(
+      "Name the item's title, the exact open criteria (or say none remain)",
+    );
+    expect(brief).toContain(".oxolotl/runs/010-ready.md");
+    expect(brief).toContain("present only the decision and its answers");
+    expect(brief).toContain(
+      "provide evidence, record your own verdict, or defer the item",
+    );
+    expect(brief).toContain("stop or defer the item");
+    expect(brief).toContain("oxo run defer 010-ready --pipeline default");
+  });
+
+  it("fits a three-item run in 10 lines, including language and auto-merge", async () => {
+    await writePipeline(
+      project,
+      {
+        build: { kind: "build", brief: "Build this item." },
+        verify: { kind: "verify", brief: "Review this item." },
+      },
+      {
+        steps: [{ step: "build" }, { step: "verify", deps: ["build"] }],
+        merge: "auto",
+      },
+    );
+    const brief = await coordinatorBrief([
+      "010-ready",
+      "050-bug",
+      "todos/later",
+    ]);
+    expect(brief).toContain("The last successful advance merges the branch.");
+    expect(brief).toContain("task_3 build (the runner's default agent)");
+    expect(brief).not.toContain("no_progress");
+    expect(brief).not.toContain("round_open");
+    expect(brief.split("\n")).toHaveLength(10);
+  });
+});
+
+describe("run start's plan", () => {
+  it("plans one task per step of the pipeline, with the pipeline's deps", async () => {
+    const plan = await planOf(["010-ready"]);
+    expect(plan.items).toEqual(["010-ready"]);
+    expect(plan.objective).toBe("010-ready: Ready story");
+    expect(plan.tasks.map(({ title, deps }) => ({ title, deps }))).toEqual([
+      { title: "010-ready build", deps: [] },
+      { title: "010-ready verify", deps: ["010-ready build"] },
+    ]);
+  });
+
+  it("plans the items one after another in one run without a worktree, in the order listed", async () => {
+    const plan = await planOf(["010-ready", "todos/later", "debt/shortcut"], {
+      worktree: false,
+    });
+    expect(plan.objective).toBe(
+      "010-ready todos/later debt/shortcut: Ready story, Later todo, Shortcut",
+    );
+    expect(plan.tasks.map(({ title, deps }) => [title, deps])).toEqual([
+      ["010-ready build", []],
+      ["010-ready verify", ["010-ready build"]],
+      ["todos/later build", ["010-ready verify"]],
+      ["todos/later verify", ["todos/later build"]],
+      ["debt/shortcut build", ["todos/later verify"]],
+      ["debt/shortcut verify", ["debt/shortcut build"]],
+    ]);
+  });
+
+  it("plans the build steps alone when only keeps the verify step from every item, a dep through it kept", async () => {
+    const settings = pipelineWith([
+      step("build", []),
+      step("check", ["build"], "verify"),
+      step("polish", ["check"]),
+    ]);
+    await runs(settings).start(
+      request(["010-ready", "050-bug"], {
+        pipeline: "custom",
+        only: { check: [] },
+      }),
+    );
+    expect(
+      kept.runner.plans[0]?.tasks.map(({ title, deps }) => [title, deps]),
+    ).toEqual([
+      ["010-ready build", []],
+      ["010-ready polish", ["010-ready build"]],
+      ["050-bug build", ["010-ready polish"]],
+      ["050-bug polish", ["050-bug build"]],
+    ]);
+  });
+
+  it("briefs each task with the item, the content of its refs, the principles and the gates, in the project's language", async () => {
+    for (const { brief } of (await planOf(["010-ready"])).tasks) {
+      expect(brief).toMatch(/^Write everything in the language de\./);
+      expect(brief).toContain("010-ready: Ready story");
+      expect(brief).toContain("- [ ] First criterion");
+      expect(brief).toContain("- [x] Second criterion");
+      expect(brief).toContain("--- docs/brief.md (docs/brief.md) ---");
+      expect(brief).toContain("The brief of the ready story.");
+      expect(brief).toContain("- Fail loud.");
+      expect(brief).toContain("- test: npm test");
+      expect(brief).not.toMatch(/\{(story|refs|principles|verify)\}/);
+    }
+  });
+
+  it("calls the CLI in every brief with the command the host gives", async () => {
+    await runsOf(project, kept, undefined, pluginCli).start(
+      request(["010-ready", "todos/later"], { worktree: false }),
+    );
+    const briefs = [
+      ...(kept.runner.plans.at(-1)?.tasks ?? []).map(({ brief }) => brief),
+      kept.runner.coordinators.at(-1)?.brief ?? "",
+    ];
+    expect(briefs).toHaveLength(5);
+    const [build, verify, todo, , coordinator] = briefs;
+    expect(build).toContain(`\`${pluginCli} built 010-ready\``);
+    expect(verify).toContain(`\`${pluginCli} verified 010-ready --by verify\``);
+    expect(todo).toContain(`\`${pluginCli} todo done todos/later\``);
+    expect(coordinator).toContain(`\`${pluginCli} run advance <id>`);
+    expect(coordinator).toContain(`\`${pluginCli} run defer <id>`);
+    for (const brief of briefs)
+      expect(brief).not.toMatch(new RegExp(`(\`| {2})${cliName} `));
+  });
+
+  it("names each item by its id with the CLI's commands to read and mark it, never its file", async () => {
+    const plan = await planOf(["010-ready", "todos/later", "debt/shortcut"], {
+      worktree: false,
+    });
+    expect(plan.tasks).toHaveLength(6);
+    for (const { title, brief } of plan.tasks) {
+      const id = title.slice(0, title.lastIndexOf(" "));
+      expect(brief).toContain(`\`oxo show ${id} --json\``);
+      expect(brief).not.toContain("reqs/");
+      expect(brief).not.toContain(".md:");
+    }
+    const [build, verify] = plan.tasks;
+    expect(build?.brief).toContain(
+      '`oxo criterion 010-ready <n> --evidence "<proof>"`',
+    );
+    expect(verify?.brief).toContain(
+      '`oxo criterion 010-ready <n> --unmet "<reason>"`',
+    );
+  });
+
+  it("tells the builder to tick each criterion it met, commit and record the build", async () => {
+    const [build] = (await planOf(["010-ready"])).tasks;
+    expect(build?.brief).toMatch(
+      /Tick each criterion you met.*\n- Commit your work\.\n- Record the build.*oxo built 010-ready/,
+    );
+    expect(build?.brief).not.toContain("oxo verified");
+  });
+
+  it("tells the verifier to check every criterion, review the code, report findings and record a verdict", async () => {
+    const [, verify] = (await planOf(["010-ready"])).tasks;
+    expect(verify?.brief).toContain("Open each unmet one with");
+    expect(verify?.brief).toContain("--unmet");
+    expect(verify?.brief).toContain(
+      "Check that the build does what the item asks for",
+    );
+    expect(verify?.brief).toContain(
+      "finding outside the criteria into .oxolotl/runs/010-ready.md",
+    );
+    expect(verify?.brief).toContain("oxo verified 010-ready --by verify");
+    expect(verify?.brief).toContain("oxo changes 010-ready --by verify");
+    expect(verify?.brief).not.toContain("oxo built");
+  });
+
+  it("tells both steps to commit after recording, so the record reaches the run's branch", async () => {
+    for (const { brief } of (await planOf(["010-ready"])).tasks) {
+      expect(brief).toMatch(
+        /oxo (built|changes) 010-ready[^\n]*\n- Commit again: [^\n]*work store/,
+      );
+    }
+  });
+
+  it("leaves what to do with unfinished work to the step's template", async () => {
+    const [build] = (await planOf(["010-ready"])).tasks;
+    expect(build?.brief).not.toContain("all the same");
+    expect(build?.brief).toContain(
+      "- Report the task as succeeded once the build is recorded.",
+    );
+  });
+
+  it("leaves asking the user to the step's template and appends only how to record", async () => {
+    const { tasks } = await planOf(["010-ready", "050-bug"]);
+    const build = tasks.find(({ title }) => title === "050-bug build");
+    const [template, finish] = build?.brief.split("\nFinish:\n") ?? [];
+    expect(template).toContain("Ask the user in this terminal");
+    expect(finish).not.toContain("Ask the user");
+    expect(finish).toMatch(
+      /^- Tick each criterion .*\n- Record the build .*\n- Report the task as succeeded once the build is recorded\.$/s,
+    );
+  });
+
+  it("tells a todo's builder to mark it done too, with the todo's text in the brief", async () => {
+    const [build] = (await planOf(["todos/later"])).tasks;
+    expect(build?.brief).toContain("Measure again.");
+    expect(build?.brief).toContain("oxo built todos/later");
+    expect(build?.brief).toContain("oxo todo done todos/later");
+    expect(build?.brief).not.toContain("oxo criterion");
+  });
+
+  it("tells a debt's builder to set it paid with the commit as resolution", async () => {
+    const [build] = (await planOf(["debt/shortcut"])).tasks;
+    expect(build?.brief).toContain("It costs time.");
+    expect(build?.brief).toMatch(/state: paid.*resolution: <sha>/);
+  });
+
+  it("orders the steps so every dep comes first, and refuses a cycle", async () => {
+    await runs(pipelineWith([step("b", ["a"]), step("a", [])])).start(
+      request(["010-ready"], { pipeline: "custom" }),
+    );
+    expect(kept.runner.plans[0]?.tasks.map((task) => task.title)).toEqual([
+      "010-ready a",
+      "010-ready b",
+    ]);
+    await expect(
+      runs(pipelineWith([step("a", ["b"]), step("b", ["a"])])).start(
+        request(["010-ready"], { pipeline: "custom" }),
+      ),
+    ).rejects.toThrow(/the steps a, b wait for each other in a cycle/);
+  });
+});
+
+describe("run start in parallel", () => {
+  it("starts a run of its own for each group of items no blocked_by connects", async () => {
+    const started = await runs().start(
+      request(["010-ready", "todos/later", "050-bug"], { parallel: true }),
+    );
+    expect(started.map((run) => run.stories)).toEqual([
+      ["010-ready", "050-bug"],
+      ["todos/later"],
+    ]);
+    expect(kept.runner.plans.map((plan) => plan.items)).toEqual([
+      ["010-ready", "050-bug"],
+      ["todos/later"],
+    ]);
+    expect(kept.runner.coordinators).toHaveLength(2);
+  });
+
+  it("refuses every item before it starts the first run", async () => {
+    const started = runs().start(
+      request(["010-ready", "todos/later", "040-verified"], { parallel: true }),
+    );
+    await expect(started).rejects.toThrow(
+      "040-verified is not in the frontier",
+    );
+    expect(kept.calls).toEqual([]);
+  });
+
+  it("refuses parallel runs without a worktree", async () => {
+    const started = runs().start(
+      request(["010-ready", "todos/later"], {
+        parallel: true,
+        worktree: false,
+      }),
+    );
+    await expect(started).rejects.toThrow("need a worktree of their own");
+    expect(kept.calls).toEqual([]);
+  });
+
+  it("starts one run of independent items without parallel", async () => {
+    const started = await runs().start(request(["010-ready", "todos/later"]));
+    expect(started.map((run) => run.stories)).toEqual([
+      ["010-ready", "todos/later"],
+    ]);
+  });
+});
+
+describe("run start with a cap and steps per item", () => {
+  it("takes the first items up to the cap and leaves the rest untouched, unchecked too", async () => {
+    const [started] = await runs().start(
+      request(["010-ready", "todos/later", "040-verified"], {
+        max: 2,
+        worktree: false,
+      }),
+    );
+    expect(started?.stories).toEqual(["010-ready", "todos/later"]);
+    expect(kept.runner.plans[0]?.objective).toBe(
+      "010-ready todos/later: Ready story, Later todo",
+    );
+    expect(kept.checkouts.commits[0]?.files).toEqual([
+      "reqs/010-ready.md",
+      "reqs/todos/later.md",
+    ]);
+  });
+
+  it.each([0, 1.5])("refuses the cap %s", async (max) => {
+    const started = runs().start(request(["010-ready"], { max }));
+    await expect(started).rejects.toThrow(PipelineError);
+    await expect(started).rejects.toThrow("from 1, not");
+    expect(kept.calls).toEqual([]);
+  });
+
+  it("reviews only the items that get a verify step; the others are built", async () => {
+    const plan = await planOf(["010-ready", "todos/later", "debt/shortcut"], {
+      only: { verify: ["debt/shortcut"] },
+      worktree: false,
+    });
+    expect(plan.tasks.map(({ title, deps }) => [title, deps])).toEqual([
+      ["010-ready build", []],
+      ["todos/later build", ["010-ready build"]],
+      ["debt/shortcut build", ["todos/later build"]],
+      ["debt/shortcut verify", ["debt/shortcut build"]],
+    ]);
+    expect(await inProject("reqs/debt/shortcut.md")).toContain(
+      "review: required\n",
+    );
+    expect(await inProject("reqs/010-ready.md")).not.toContain("review:");
+    expect(kept.checkouts.commits.map((commit) => commit.files)).toEqual([
+      ["reqs/debt/shortcut.md"],
+    ]);
+  });
+
+  it("tells the coordinator which items need no run advance", async () => {
+    const brief = await coordinatorBrief(["010-ready", "todos/later"], {
+      only: { verify: ["010-ready"] },
+      worktree: false,
+    });
+    expect(brief).toContain("after all its tasks if it has no verify step");
+    expect(brief).toContain("After each verify task");
+  });
+
+  it("writes no review when no item gets the verify step", async () => {
+    const brief = await coordinatorBrief(["010-ready"], {
+      only: { verify: [] },
+    });
+    expect(brief).toContain("An item is done after all its tasks.");
+    expect(kept.checkouts.commits).toEqual([]);
+  });
+
+  it("gives every item the steps only does not name, and a later step's dep on a step left out gives way to that step's deps", async () => {
+    const settings = pipelineWith([
+      step("build", []),
+      step("polish", ["build"]),
+      step("check", ["polish"], "verify"),
+    ]);
+    await runs(settings).start(
+      request(["010-ready"], {
+        pipeline: "custom",
+        only: { polish: [], unknown: [] },
+      }),
+    );
+    expect(
+      kept.runner.plans[0]?.tasks.map(({ title, deps }) => [title, deps]),
+    ).toEqual([
+      ["010-ready build", []],
+      ["010-ready check", ["010-ready build"]],
+    ]);
+  });
+});
+
+describe("run start", () => {
+  it("answers the run with its items and the runner's task ids per item and step", async () => {
+    expect(await runs().start(request(["010-ready", "050-bug"]))).toEqual([
+      {
+        story: "010-ready",
+        stories: ["010-ready", "050-bug"],
+        pipeline: "default",
+        runId: "run_1",
+        worktree: { path: join(project, "worktree"), branch: "run/x" },
+        tasks: [
+          ["build", "010-ready", 1],
+          ["verify", "010-ready", 2],
+          ["build", "050-bug", 3],
+          ["verify", "050-bug", 4],
+        ].map(([stepId, story, number]) => ({
+          step: stepId,
+          taskId: `task_${number}`,
+          title: `${story} ${stepId}`,
+          story,
+        })),
+        coordinator: { handle: "term_1" },
+      },
+    ]);
+  });
+
+  it("writes review: required into each item where the run works and commits those files", async () => {
+    await runs().start(request(["010-ready", "debt/shortcut"]));
+    for (const file of ["reqs/010-ready.md", "reqs/debt/shortcut.md"]) {
+      expect(await inWorktree(file)).toContain("review: required\n");
+      expect(await inProject(file)).not.toContain("review:");
+    }
+    expect(kept.checkouts.commits).toEqual([
+      {
+        folder: join(project, "worktree"),
+        files: ["reqs/010-ready.md", "reqs/debt/shortcut.md"],
+        message: "Require review of 010-ready, debt/shortcut",
+      },
+    ]);
+  });
+
+  it("writes and commits no review for an item that gets no verify step", async () => {
+    await runs().start(request(["010-ready"], { only: { verify: [] } }));
+    expect(await inWorktree("reqs/010-ready.md")).not.toContain("review:");
+    expect(kept.checkouts.commits).toEqual([]);
+  });
+
+  it("starts a worktree from the current branch and remembers both branches", async () => {
+    await runs().start(request(["010-ready"]));
+    expect(kept.runner.plans[0]?.place).toEqual({
+      kind: "worktree",
+      base: "main",
+    });
+    expect(kept.checkouts.saved).toEqual([
+      {
+        runId: "run_1",
+        checkout: project,
+        coordinator: "term_1",
+        branches: { run: "run/x", base: "main" },
+      },
+    ]);
+  });
+
+  it("works in the checkout on its current branch without a worktree", async () => {
+    await runs().start(request(["010-ready"], { worktree: false }));
+    expect(kept.runner.plans[0]?.place).toEqual({
+      kind: "checkout",
+      path: project,
+      branch: "main",
+    });
+    expect(await inProject("reqs/010-ready.md")).toContain(
+      "review: required\n",
+    );
+    expect(kept.checkouts.saved[0]?.branches).toBeNull();
+  });
+
+  it("refuses a second run without worktree while one works in the checkout", async () => {
+    await runs().start(request(["010-ready"], { worktree: false }));
+    const second = runs().start(request(["todos/later"], { worktree: false }));
+    await expect(second).rejects.toThrow(PipelineError);
+    await expect(second).rejects.toThrow(
+      `The run run_1 still works in ${project} without a worktree`,
+    );
+    expect(kept.runner.plans).toHaveLength(1);
+  });
+
+  it("starts a run with a worktree beside one that works in the checkout", async () => {
+    await runs().start(request(["010-ready"], { worktree: false }));
+    await runs().start(request(["todos/later"]));
+    expect(kept.runner.plans).toHaveLength(2);
+  });
+
+  it.each([
+    [
+      "its tasks all settled",
+      () => {
+        for (const task of kept.runner.tasks.get("run_1") ?? [])
+          task.state = "completed";
+      },
+    ],
+    [
+      "its coordinator's terminal closed",
+      () => void kept.runner.closed.add("term_1"),
+    ],
+    [
+      "the runner no longer knows it",
+      () => void kept.runner.tasks.delete("run_1"),
+    ],
+  ])("starts the next run in the checkout once %s", async (_, settle) => {
+    await runs().start(request(["010-ready"], { worktree: false }));
+    settle();
+    await runs().start(request(["todos/later"], { worktree: false }));
+    expect(kept.runner.plans).toHaveLength(2);
+  });
+
+  it("accepts an item blocked by one listed before it", async () => {
+    const plan = await planOf(["010-ready", "050-bug"]);
+    expect(plan.items).toEqual(["010-ready", "050-bug"]);
+  });
+
+  it.each([
+    [
+      ["020-blocked"],
+      "020-blocked is not in the frontier: it is blocked by 010-ready",
+    ],
+    [
+      ["050-bug", "010-ready"],
+      "050-bug is not in the frontier: it is blocked by 010-ready",
+    ],
+    [["060-built"], "060-built is not in the frontier: it is built"],
+    [["todos/finished"], "todos/finished is done since 2026-11-01 10:00"],
+    [["debt/paid"], "debt/paid is paid"],
+    [["010-ready", "010-ready"], "010-ready is listed twice"],
+    [[], "A run needs at least one item"],
+    [["999-missing"], "No work item or debt has the id 999-missing"],
+  ])("refuses %j, names why and changes nothing", async (items, reason) => {
+    await expect(runs().start(request(items))).rejects.toThrow(reason);
+    expect(kept.calls).toEqual([]);
+  });
+
+  it("refuses a run with a worktree over uncommitted items, and takes them without one", async () => {
+    kept.checkouts.uncommitted = async (files) => files;
+    await expect(runs().start(request(["010-ready"]))).rejects.toThrow(
+      "Not committed: reqs/010-ready.md. The run's worktree starts from the last commit of main; commit these files, or start without a worktree.",
+    );
+    expect(kept.calls).toEqual([]);
+    await runs().start(request(["010-ready"], { worktree: false }));
+    expect(kept.runner.plans).toHaveLength(1);
+  });
+
+  it("plans a pipeline without a verify step and writes no review", async () => {
+    await runs(pipelineWith([step("build", [])])).start(
+      request(["010-ready"], { pipeline: "custom" }),
+    );
+    expect(kept.runner.plans[0]?.tasks.map((task) => task.title)).toEqual([
+      "010-ready build",
+    ]);
+    expect(kept.checkouts.commits).toEqual([]);
+  });
+});
+
+describe("run start of an item without its build step", () => {
+  const builtOnly = (items: string[], over: Partial<RunRequest> = {}) =>
+    request(items, { only: { build: [] }, ...over });
+
+  it("plans the verify step alone on a built item and requires its review", async () => {
+    const [run] = await runs().start(builtOnly(["060-built"]));
+    expect(run?.tasks).toEqual([
+      {
+        step: "verify",
+        taskId: "task_1",
+        title: "060-built verify",
+        story: "060-built",
+      },
+    ]);
+    expect(kept.runner.plans[0]?.tasks[0]?.deps).toEqual([]);
+    expect(kept.runner.plans[0]?.tasks[0]?.brief).toContain("Built: abc1234");
+    expect(await inWorktree("reqs/060-built.md")).toContain(
+      "review: required\n",
+    );
+    expect(kept.runner.coordinators[0]?.brief).toContain(
+      "oxo run advance 060-built",
+    );
+  });
+
+  it("works in the checkout without a worktree", async () => {
+    await runs().start(builtOnly(["060-built"], { worktree: false }));
+    expect(await inProject("reqs/060-built.md")).toContain(
+      "review: required\n",
+    );
+  });
+
+  it("lets only name the first step for some items: the others keep every step", async () => {
+    await runs().start(
+      request(["060-built", "todos/later"], {
+        only: { build: ["todos/later"] },
+        worktree: false,
+      }),
+    );
+    expect(
+      kept.runner.plans[0]?.tasks.map(({ title, deps }) => [title, deps]),
+    ).toEqual([
+      ["060-built verify", []],
+      ["todos/later build", ["060-built verify"]],
+      ["todos/later verify", ["todos/later build"]],
+    ]);
+  });
+
+  it.each([
+    ["010-ready", "open"],
+    ["030-unmet", "unmet"],
+    ["040-verified", "verified"],
+  ])("refuses %s, which is %s", async (item, delivery) => {
+    await expect(runs().start(builtOnly([item]))).rejects.toThrow(
+      `${item} is not built: its delivery is ${delivery}`,
+    );
+    expect(kept.calls).toEqual([]);
+  });
+
+  it("refuses an item that only leaves without any step", async () => {
+    const started = runs().start(
+      request(["010-ready"], { only: { build: [], verify: [] } }),
+    );
+    await expect(started).rejects.toThrow("010-ready gets no step");
+    expect(kept.calls).toEqual([]);
+  });
+});
+
+describe("run start with setups", () => {
+  it("names the setup of a step and of the fix step in the coordinator's brief, only for the steps the run sets", async () => {
+    const brief = await coordinatorBrief(["010-ready"], {
+      setups: {
+        verify: { model: "model-v", effort: "high" },
+        fix: { model: "model-f", effort: null },
+      },
+    });
+    expect(brief).toContain("task_1 build (the runner's default agent)");
+    expect(brief).toContain(
+      "verify (model model-v, effort high; after 010-ready build)",
+    );
+    expect(brief).toContain("fix uses model model-f");
+  });
+
+  it("keeps the agent of a step whose model and effort the setup overrides", async () => {
+    const settings = pipelineWith([step("build", [])]);
+    const withAgent: ProjectSettings = {
+      ...settings,
+      steps: async () =>
+        (await settings.steps()).map((file) => ({ ...file, agent: "codex" })),
+    };
+    await runs(withAgent).start(
+      request(["010-ready"], {
+        pipeline: "custom",
+        setups: { build: { model: "model-b", effort: "low" } },
+      }),
+    );
+    expect(kept.runner.coordinators[0]?.brief).toContain(
+      "build (agent codex, model model-b, effort low)",
+    );
+  });
+
+  it("names a step's kind where its name differs", async () => {
+    await runs(
+      pipelineWith([step("build", []), step("check", ["build"], "verify")]),
+    ).start(request(["010-ready"], { pipeline: "custom" }));
+    expect(kept.runner.coordinators[0]?.brief).toContain(
+      "check (verify step, ",
+    );
+  });
+
+  it("refuses a setup for a step the pipeline lacks and changes nothing", async () => {
+    const started = runs().start(
+      request(["010-ready"], {
+        setups: { polish: { model: "model-p", effort: null } },
+      }),
+    );
+    await expect(started).rejects.toThrow(
+      'The pipeline "default" has no step polish',
+    );
+    expect(kept.calls).toEqual([]);
+  });
+});

@@ -1,0 +1,1224 @@
+#!/usr/bin/env node
+// Composition root of the CLI.
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { parseArgs } from "node:util";
+import {
+  cliName,
+  configDir,
+  contextFile,
+  formerContextFile,
+} from "../../cross-cutting/product.model/index.ts";
+import { projectStages } from "../../cross-cutting/stage.model/index.ts";
+import { createMarkdownDocumentStore } from "../../data/document-store.markdown/index.ts";
+import {
+  runPurposes,
+  type SkillMap,
+  skillPurposes,
+} from "../../data/project-settings.contract/index.ts";
+import {
+  createJsonProjectSettings,
+  createJsonProjectSettingsReadOnce,
+} from "../../data/project-settings.json/index.ts";
+import type { RunReports } from "../../data/run-reports.contract/index.ts";
+import { createGitRunReports } from "../../data/run-reports.git/index.ts";
+import {
+  checkGitHubConnection,
+  githubDefaultBranch,
+} from "../../data/work-store.github/index.ts";
+import { planRqmMigration } from "../../logic/migration.rqm/index.ts";
+import { createPipelines } from "../../logic/pipeline/index.ts";
+import {
+  defaultPipelineName,
+  everyStep,
+  type Pipeline,
+  type Pipelines,
+  type RunRequest,
+  type Runs,
+} from "../../logic/pipeline.contract/index.ts";
+import { createOrcaRunner } from "../../logic/runner.orca/index.ts";
+import { createScale } from "../../logic/scale/index.ts";
+import type { Scale } from "../../logic/scale.contract/index.ts";
+import { createBundledSkillset } from "../../logic/skillset.bundled/index.ts";
+import type { Skillset } from "../../logic/skillset.contract/index.ts";
+import { createMattPocockSkillset } from "../../logic/skillset.matt-pocock/index.ts";
+import { createStages } from "../../logic/stages/index.ts";
+import type { Stages } from "../../logic/stages.contract/index.ts";
+import { deliveriesToClose } from "../../logic/work/index.ts";
+import type {
+  VerdictLinePrefix,
+  Work,
+} from "../../logic/work.contract/index.ts";
+import { ownInvocation } from "../cli-invocation/index.ts";
+import {
+  createProjectRuns,
+  localMinute,
+  statOf,
+  workOf,
+  workStoreOf,
+} from "../composition/index.ts";
+import { ensureEditorMarker } from "../editor-marker/index.ts";
+import { installProjectSkills, lockedSkills } from "../project-skills/index.ts";
+import { parseAddRequest, renderAddJson, renderAddLine } from "./add.ts";
+import {
+  type CheckFinding,
+  exitCodeOf,
+  renderCheckJson,
+  renderCheckList,
+} from "./check.ts";
+import { projectFileOf, renderDebtsJson, renderDebtsList } from "./debts.ts";
+import {
+  renderEditJson,
+  renderMoveJson,
+  renderRemoveJson,
+  renderRemoveLines,
+  renderSetJson,
+  renderUnsetJson,
+} from "./edit.ts";
+import { type CommandHelp, renderCommandHelp, renderOverview } from "./help.ts";
+import {
+  knownProjectAgents,
+  parseStages,
+  projectAgents,
+  writeProjectInstructions,
+} from "./init.ts";
+import {
+  headCommit,
+  parseSha,
+  parseVerifier,
+  renderBuiltJson,
+  renderBuiltLine,
+  renderChangesJson,
+  renderChangesLine,
+  renderVerifiedJson,
+  renderVerifiedLine,
+} from "./mark.ts";
+import {
+  applyChanges,
+  plannedChanges,
+  renderMigrateJson,
+  renderMigrateList,
+} from "./migrate.ts";
+import { renderNextJson, renderNextList } from "./next.ts";
+import { projectRootOf } from "./root.ts";
+import {
+  renderRunAdvanceJson,
+  renderRunAdvanceLines,
+  renderRunDeferJson,
+  renderRunDeferLines,
+  renderRunMergeJson,
+  renderRunMergeLines,
+  renderRunStartJson,
+  renderRunStartLines,
+} from "./run.ts";
+import {
+  parseCriterionNumber,
+  renderCriterionJson,
+  renderCriterionLine,
+  renderShowJson,
+  renderShowText,
+} from "./show.ts";
+import { setupSkillset } from "./skillsets.ts";
+import { renderStatusJson, renderStatusTree } from "./status.ts";
+import { type Texts, textsFor } from "./texts/index.ts";
+import { deliveriesOnBranch, renderToClose } from "./to-close.ts";
+import {
+  isOpen,
+  keepTodos,
+  parseWork,
+  projectTodos,
+  renderFailures,
+  renderProjectsTodoList,
+  renderTodoAddJson,
+  renderTodoAddLine,
+  renderTodoDoneJson,
+  renderTodoDoneLine,
+  renderTodoList,
+  renderTodoListJson,
+  todosUnder,
+} from "./todo.ts";
+
+type Outcome = {
+  output: string;
+  exitCode: number;
+  /** Written to stderr after the output, such as the projects --root could not read. */
+  diagnostics?: string;
+};
+
+/** The project around the working directory. */
+type Project = {
+  dir: string;
+  workDir: string | null;
+  work: Work;
+  pipelines: Pipelines;
+  checkSettings: () => Promise<CheckFinding[]>;
+  scale: Scale;
+  stages: Stages;
+  reports: RunReports;
+  runs: Runs;
+  workClose: "oxo" | "pr" | null;
+  deliveriesToClose: () => ReturnType<typeof deliveriesToClose>;
+};
+
+const optionSpecs = {
+  tracker: { type: "string" },
+  stages: { type: "string" },
+  skillset: { type: "string" },
+  map: { type: "string", multiple: true },
+  skill: { type: "string" },
+  sha: { type: "string" },
+  by: { type: "string" },
+  source: { type: "string", short: "s" },
+  due: { type: "string" },
+  when: { type: "string" },
+  all: { type: "boolean" },
+  root: { type: "string" },
+  path: { type: "string" },
+  "dry-run": { type: "boolean" },
+  pipeline: { type: "string" },
+  from: { type: "string" },
+  step: { type: "string", multiple: true },
+  model: { type: "string", multiple: true },
+  effort: { type: "string", multiple: true },
+  "no-worktree": { type: "boolean" },
+  parallel: { type: "boolean" },
+  evidence: { type: "string" },
+  unmet: { type: "string" },
+  na: { type: "string" },
+  parent: { type: "string" },
+  "blocked-by": { type: "string", multiple: true },
+  refs: { type: "string", multiple: true },
+  disposition: { type: "string" },
+  trigger: { type: "string", multiple: true },
+  paths: { type: "string", multiple: true },
+  area: { type: "string" },
+  size: { type: "string" },
+  "to-close": { type: "boolean" },
+} as const;
+type OptionName = keyof typeof optionSpecs;
+type Options = { json: boolean } & {
+  [Name in OptionName]?: (typeof optionSpecs)[Name] extends { type: "boolean" }
+    ? boolean
+    : (typeof optionSpecs)[Name] extends { multiple: true }
+      ? string[]
+      : string;
+};
+
+type Invocation = {
+  /** Opens the project around the working directory; fails outside a git repository. */
+  open(): Promise<Project>;
+  /** The work of the project in `dir`; null when it has no work store. */
+  workAt(dir: string): Promise<Work | null>;
+  /** All of stdin; throws UsageError when stdin is a terminal. */
+  stdin(): Promise<string>;
+  /** Local time as YYYY-MM-DD HH:MM. */
+  now(): string;
+  /** The texts for people, in the user's language. */
+  texts: Texts;
+  /** The positional arguments after the command name. */
+  ids: string[];
+  options: Options;
+};
+type Command = {
+  /** What the command does, for --help. */
+  summary: string;
+  /** The arguments after the command name, for the usage line. */
+  synopsis: string;
+  /** Option names besides --json. */
+  options: OptionName[];
+  /** How many positional arguments the command takes, such as ids; "several" is one and more. */
+  positionals: 0 | 1 | 2 | "one-or-two" | "several";
+  /** Throws UsageError for a missing argument before it changes anything. */
+  run(invocation: Invocation): Promise<Outcome>;
+};
+
+const defaultSkillset = createBundledSkillset();
+const skillsets: readonly Skillset[] = [
+  defaultSkillset,
+  createMattPocockSkillset(),
+];
+
+function skillsetOf(name: string): Skillset {
+  const skillset = skillsets.find((candidate) => candidate.name === name);
+  if (skillset === undefined) {
+    throw new UsageError(
+      `pass one of ${skillsets.map(({ name }) => name).join(", ")} to --skillset`,
+    );
+  }
+  return skillset;
+}
+
+function parseSkillMap(entries: string[]): SkillMap | null {
+  const mapping = [];
+  for (const entry of entries) {
+    const [key, skill, extra] = entry.split("=");
+    const purpose = skillPurposes.find((candidate) => candidate === key);
+    if (purpose === undefined || !skill?.trim() || extra !== undefined)
+      return null;
+    mapping.push([purpose, skill.trim()]);
+  }
+  return Object.fromEntries(mapping);
+}
+
+const commands: Record<string, Command> = {
+  init: {
+    summary: "Sets up project settings, agent instructions and bundled skills.",
+    synopsis: `[--tracker local|github] [--stages all|none|<n>,...] [--skillset ${skillsets.map(({ name }) => name).join("|")}] [--map <purpose>=<skill>]... [--json]`,
+    options: ["tracker", "stages", "skillset", "map"],
+    positionals: 0,
+    run: async ({ options }) => {
+      const { tracker } = options;
+      if (
+        tracker !== undefined &&
+        tracker !== "local" &&
+        tracker !== "github"
+      ) {
+        return {
+          output: "",
+          exitCode: 2,
+          diagnostics: `${cliName} init: pass local or github to --tracker.\n`,
+        };
+      }
+      const stages =
+        options.stages === undefined ? undefined : parseStages(options.stages);
+      if (stages === null) {
+        return {
+          output: "",
+          exitCode: 2,
+          diagnostics: `${cliName} init: pass all, none, or a comma-separated list from ${projectStages[0]} to ${projectStages[projectStages.length - 1]} to --stages.\n`,
+        };
+      }
+      const selected =
+        options.skillset === undefined
+          ? undefined
+          : skillsetOf(options.skillset);
+      const skills =
+        options.map === undefined ? undefined : parseSkillMap(options.map);
+      if (skills === null) {
+        throw new UsageError(
+          "pass a supported purpose and a skill name to --map, such as story=tdd",
+        );
+      }
+      const dir = projectRootOf(process.cwd());
+      if (tracker === "github") checkGitHubConnection(dir);
+      const settings = createJsonProjectSettings({ projectDir: dir });
+      const { save, skillset: name } = await settings.prepareInitialization({
+        tracker,
+        stages,
+        skillset: selected,
+        defaultSkillset,
+        skills,
+      });
+      const skillset = skillsetOf(name);
+      const pipelines = createPipelines(settings);
+      await pipelines.writeStarter();
+      const runner = runnerFor(dir);
+      const agents = await projectAgents(pipelines, runner);
+      const missing = await setupSkillset(dir, skillset, agents);
+      const installedSkills = await installProjectSkills(dir, agents);
+      const instructionDiagnostics = await writeProjectInstructions(
+        dir,
+        skillset.agentInstructions,
+        runner,
+      );
+      await save();
+      await ensureEditorMarker(dir);
+      const diagnostics = missing
+        .map(
+          (command) =>
+            `${cliName} init: ${name} is missing for a pipeline agent. Run ${command} in ${dir}.\n`,
+        )
+        .join("");
+      const output = options.json
+        ? `${JSON.stringify({ schemaVersion: 1, file: contextFile, installedSkills })}\n`
+        : `Project initialized in ${dir}.\n${installedSkills.map((path) => `Installed ${path}.\n`).join("")}`;
+      return {
+        output,
+        exitCode: 0,
+        diagnostics: diagnostics + instructionDiagnostics,
+      };
+    },
+  },
+  status: {
+    summary:
+      "The selected project stages, work tree and open debts. With --to-close, the delivered open issues for the current PR.",
+    synopsis: "[--to-close] [--json]",
+    options: ["to-close"],
+    positionals: 0,
+    run: async ({ open, texts, options }) => {
+      const {
+        work,
+        workDir,
+        scale,
+        stages,
+        workClose,
+        dir,
+        deliveriesToClose,
+      } = await open();
+      if (options["to-close"]) {
+        if (workClose !== "pr")
+          throw new Error(
+            `${contextFile}: --to-close requires work.close set to "pr". Use it in a project that closes issues through a PR.`,
+          );
+        const deliveries = await deliveriesToClose();
+        const items =
+          deliveries.length === 0
+            ? []
+            : deliveriesOnBranch(
+                dir,
+                await githubDefaultBranch(dir),
+                deliveries,
+              );
+        return { output: renderToClose(items, options.json), exitCode: 0 };
+      }
+      const [project, stageStatus, items, debts] = await Promise.all([
+        scale.status(),
+        stages.status(),
+        work.status(options.json && workDir === null),
+        work.debts(),
+      ]);
+      const output = options.json
+        ? renderStatusJson(project, stageStatus, items, debts)
+        : renderStatusTree(project, stageStatus, items, debts, texts);
+      return { output, exitCode: 0 };
+    },
+  },
+  next: {
+    summary:
+      "The first open project stage and unblocked open stories, bugs and due todos.",
+    synopsis: "[--json]",
+    options: [],
+    positionals: 0,
+    run: async ({ open, texts, options }) => {
+      const { work, stages } = await open();
+      const [items, stage] = await Promise.all([work.next(), stages.next()]);
+      const output = options.json
+        ? renderNextJson(items, stage)
+        : renderNextList(items, stage, texts);
+      return { output, exitCode: 0 };
+    },
+  },
+  check: {
+    summary:
+      "Structural findings of the work store, pipeline files and project settings. Exits 1 on an error; run it after every edit and before a commit.",
+    synopsis: "[--json]",
+    options: [],
+    positionals: 0,
+    run: async ({ open, texts, options }) => {
+      const { work, pipelines, checkSettings, scale, stages } = await open();
+      const findings = (
+        await Promise.all([
+          work.check(),
+          pipelines.check(),
+          checkSettings(),
+          scale.check(),
+          stages.check(),
+        ])
+      ).flat();
+      const output = options.json
+        ? renderCheckJson(findings)
+        : renderCheckList(findings, texts);
+      return { output, exitCode: exitCodeOf(findings) };
+    },
+  },
+  debts: {
+    summary: "The open debts that apply when reading <file>.",
+    synopsis: "--path <file> [--json]",
+    options: ["path"],
+    positionals: 0,
+    run: async ({ open, options }) => {
+      const path = requiredOption(options.path, "path");
+      const { dir, work } = await open();
+      const file = await projectFileOf(dir, path, process.cwd());
+      const debts = await work.readDebts(file);
+      const output = options.json
+        ? renderDebtsJson(file, debts)
+        : renderDebtsList(debts);
+      return { output, exitCode: 0 };
+    },
+  },
+  show: {
+    summary:
+      "One work item or debt: its title, text, criteria with their verdict lines, and every fact it stores.",
+    synopsis: "<id> [--json]",
+    options: [],
+    positionals: 1,
+    run: async ({ open, texts, ids, options }) => {
+      const id = onlyId(ids);
+      const { work, reports } = await open();
+      const record = await work.show(id);
+      const report = await reports.load(record.id);
+      const output = options.json
+        ? renderShowJson(record, report)
+        : renderShowText(record, report, texts);
+      return { output, exitCode: 0 };
+    },
+  },
+  criterion: {
+    summary:
+      "Ticks criterion <n> of a story or bug with an evidence or n/a line below it, or opens it with an unmet line; the line replaces its earlier evidence, unmet or n/a lines. A criterion with an overruled line stays as it is, and the command exits 1.",
+    synopsis:
+      "<id> <n> (--evidence <text> | --unmet <text> | --na <text>) [--json]",
+    options: ["evidence", "unmet", "na"],
+    positionals: 2,
+    run: async ({ open, texts, ids, options }) => {
+      const [id, numberText] = ids as [string, string];
+      const { prefix, text } = verdictLineOf(options);
+      const number = parseCriterionNumber(numberText);
+      const { work } = await open();
+      const verdict = await work.markCriterion(id, number, prefix, text);
+      const output = options.json
+        ? renderCriterionJson(id, number, verdict)
+        : renderCriterionLine(id, number, verdict, texts);
+      return { output, exitCode: 0 };
+    },
+  },
+  built: {
+    summary:
+      "The builder's last step: stores the commit as built (HEAD, or --sha) and removes the verdict on the earlier build.",
+    synopsis: "<id> [--sha <sha>] [--json]",
+    options: ["sha"],
+    positionals: 1,
+    run: async ({ open, texts, ids, options }) => {
+      const id = onlyId(ids);
+      const { dir, work } = await open();
+      const sha = commitOf(options.sha, dir);
+      await work.markBuilt(id, sha);
+      const output = options.json
+        ? renderBuiltJson(id, sha)
+        : renderBuiltLine(id, sha, texts);
+      return { output, exitCode: 0 };
+    },
+  },
+  verified: {
+    summary:
+      "The verifier's last step when the build holds: stores the commit and the verifier, who is never the builder, and removes changes.",
+    synopsis: "<id> --by <verifier> [--sha <sha>] [--json]",
+    options: ["sha", "by"],
+    positionals: 1,
+    run: async ({ open, texts, ids, options }) => {
+      const id = onlyId(ids);
+      const verifier = parseVerifier(requiredOption(options.by, "by"));
+      const { dir, work } = await open();
+      const sha = commitOf(options.sha, dir);
+      await work.markVerified(id, sha, verifier);
+      const output = options.json
+        ? renderVerifiedJson(id, sha, verifier)
+        : renderVerifiedLine(id, sha, verifier, texts);
+      return { output, exitCode: 0 };
+    },
+  },
+  changes: {
+    summary:
+      "The verifier's last step when a criterion is unmet or the review has a finding: stores the commit and the verifier and removes verified.",
+    synopsis: "<id> --by <verifier> [--sha <sha>] [--json]",
+    options: ["sha", "by"],
+    positionals: 1,
+    run: async ({ open, texts, ids, options }) => {
+      const id = onlyId(ids);
+      const verifier = parseVerifier(requiredOption(options.by, "by"));
+      const { dir, work } = await open();
+      const sha = commitOf(options.sha, dir);
+      await work.markChanges(id, sha, verifier);
+      const output = options.json
+        ? renderChangesJson(id, sha, verifier)
+        : renderChangesLine(id, sha, verifier, texts);
+      return { output, exitCode: 0 };
+    },
+  },
+  add: {
+    summary:
+      "Adds an epic, feature, story, bug or debt. Give <name> locally; omit it in a GitHub project. Stdin: the title on the first line, the body after it. --parent, --blocked-by, --disposition and --skill fit an item, --trigger, --paths, --area and --size a debt; repeat a list option for each entry.",
+    synopsis:
+      "<type> [<name>] [--parent <id>] [--blocked-by <id>]... [--refs <ref>]... [--disposition <role>] [--skill <name>] [--trigger <trigger>]... [--paths <glob>]... [--area <area>] [--size S|M|L] [--json] < work",
+    options: [
+      "parent",
+      "blocked-by",
+      "refs",
+      "disposition",
+      "skill",
+      "trigger",
+      "paths",
+      "area",
+      "size",
+    ],
+    positionals: "one-or-two",
+    run: async ({ open, stdin, texts, ids, options }) => {
+      const type = onlyId(ids);
+      const name = ids[1] ?? null;
+      const { work, workDir } = await open();
+      if (workDir !== null && name === null)
+        return {
+          output: "",
+          exitCode: 2,
+          diagnostics: `Usage: ${cliName} add <type> <name> [--parent <id>] [--json] < work\n`,
+        };
+      if (workDir === null && name !== null)
+        return {
+          output: "",
+          exitCode: 2,
+          diagnostics: `${cliName} add: omit <name> in a GitHub project. The tracker assigns the id.\n`,
+        };
+      const request = parseAddRequest(
+        type,
+        name,
+        options,
+        parseWork(await stdin()),
+      );
+      const id = await work.add(request);
+      const output = options.json
+        ? renderAddJson(id, request.type)
+        : renderAddLine(id, texts);
+      return { output, exitCode: 0 };
+    },
+  },
+  edit: {
+    summary:
+      "Replaces the title and text of a work item or debt and keeps its stored facts. Stdin: the title on the first line, the text after it. A story's or bug's criteria are those of the new text. Changes nothing and exits 1 when check would find something new.",
+    synopsis: "<id> [--json] < work",
+    options: [],
+    positionals: 1,
+    run: async ({ open, stdin, texts, ids, options }) => {
+      const id = onlyId(ids);
+      const { work } = await open();
+      const { title, body } = parseWork(await stdin());
+      await work.editText(id, title, body);
+      const output = options.json
+        ? renderEditJson(id)
+        : `${texts.edited(id)}\n`;
+      return { output, exitCode: 0 };
+    },
+  },
+  set: {
+    summary:
+      "Sets a stored fact of a work item or debt, every other byte of the file kept: one value, or one or more entries of blocked_by, refs, trigger or paths. built, verified and changes have commands of their own. Changes nothing and exits 1 for a fact the record does not carry, and when check would find something new.",
+    synopsis: "<id> <fact> <value>... [--json]",
+    options: [],
+    positionals: "several",
+    run: async ({ open, texts, ids, options }) => {
+      const [id, fact, ...values] = ids;
+      if (id === undefined || fact === undefined || values.length === 0) {
+        throw new UsageError("set needs an id, a fact and a value");
+      }
+      const { work } = await open();
+      await work.setFact(id, fact, values);
+      const output = options.json
+        ? renderSetJson(id, fact, values)
+        : `${texts.factSet(id, fact, values.join(", "))}\n`;
+      return { output, exitCode: 0 };
+    },
+  },
+  unset: {
+    summary:
+      "Removes a stored fact of a work item or debt, every other byte of the file kept; refuses like set.",
+    synopsis: "<id> <fact> [--json]",
+    options: [],
+    positionals: 2,
+    run: async ({ open, texts, ids, options }) => {
+      const [id, fact] = ids as [string, string];
+      const { work } = await open();
+      await work.removeFact(id, fact);
+      const output = options.json
+        ? renderUnsetJson(id, fact)
+        : `${texts.factRemoved(id, fact)}\n`;
+      return { output, exitCode: 0 };
+    },
+  },
+  move: {
+    summary:
+      "Moves a work item under an existing parent. Locally, <to> also lets you choose a new id. References follow when an id changes.",
+    synopsis: "<id> (<to> | --parent <id>) [--json]",
+    options: ["parent"],
+    positionals: "one-or-two",
+    run: async ({ open, texts, ids, options }) => {
+      const id = onlyId(ids);
+      const target = ids[1];
+      const { parent } = options;
+      if ((target === undefined) === (parent === undefined))
+        throw new UsageError("pass a destination or --parent");
+      const { work, workDir } = await open();
+      let to: string;
+      if (parent !== undefined) to = await work.moveUnder(id, parent);
+      else if (target !== undefined && workDir !== null) {
+        to = target;
+        await work.move(id, to);
+      } else {
+        return {
+          output: "",
+          exitCode: 2,
+          diagnostics: `${cliName} move: use --parent <id> in a GitHub project.\n`,
+        };
+      }
+      const output = options.json
+        ? renderMoveJson(id, to)
+        : `${texts.moved(id, workDir === null && parent !== undefined ? parent : to)}\n`;
+      return { output, exitCode: 0 };
+    },
+  },
+  remove: {
+    summary:
+      "Deletes a work item or debt and lists remaining references. Locally, deletion includes the item's children.",
+    synopsis: "<id> [--json]",
+    options: [],
+    positionals: 1,
+    run: async ({ open, texts, ids, options }) => {
+      const id = onlyId(ids);
+      const { work } = await open();
+      const left = await work.discard(id);
+      const output = options.json
+        ? renderRemoveJson(id, left)
+        : renderRemoveLines(id, left, texts);
+      return { output, exitCode: 0 };
+    },
+  },
+  "todo add": {
+    summary:
+      "Adds a todo. Stdin: the title on the first line, the body after it. --due is the first day it is due, --when the event it waits for.",
+    synopsis: "-s <source> [--due YYYY-MM-DD] [--when <event>] [--json] < work",
+    options: ["source", "due", "when"],
+    positionals: 0,
+    run: async ({ open, stdin, now, texts, options }) => {
+      const source = requiredOption(options.source, "source");
+      const { work } = await open();
+      const todo = await work.addTodo(
+        {
+          ...parseWork(await stdin()),
+          source,
+          due: options.due ?? null,
+          when: options.when ?? null,
+        },
+        now(),
+      );
+      const output = options.json
+        ? renderTodoAddJson(todo)
+        : renderTodoAddLine(todo, texts);
+      return { output, exitCode: 0 };
+    },
+  },
+  "todo done": {
+    summary: "Marks a todo done.",
+    synopsis: "<id> [--json]",
+    options: [],
+    positionals: 1,
+    run: async ({ open, now, texts, ids, options }) => {
+      const id = onlyId(ids);
+      const { work } = await open();
+      const done = now();
+      await work.markDone(id, done);
+      const output = options.json
+        ? renderTodoDoneJson(id, done)
+        : renderTodoDoneLine(id, done, texts);
+      return { output, exitCode: 0 };
+    },
+  },
+  "todo list": {
+    summary:
+      "Lists the open todos; --all adds the done ones, --root lists every project below <dir>.",
+    synopsis: "[--all] [--root <dir>] [--json]",
+    options: ["all", "root"],
+    positionals: 0,
+    run: async ({ open, workAt, texts, options }) => {
+      const { projects, failures } =
+        options.root === undefined
+          ? {
+              projects: [
+                await open().then(({ dir, work }) => projectTodos(dir, work)),
+              ],
+              failures: [],
+            }
+          : await todosUnder(options.root, workAt);
+      const shown = options.all ? projects : keepTodos(projects, isOpen);
+      const output = options.json
+        ? renderTodoListJson(shown)
+        : options.root === undefined
+          ? renderTodoList(
+              shown.flatMap((project) => project.todos),
+              texts,
+            )
+          : renderProjectsTodoList(shown, texts);
+      return {
+        output,
+        exitCode: failures.length === 0 ? 0 : 1,
+        diagnostics: renderFailures(failures),
+      };
+    },
+  },
+  "run start": {
+    summary:
+      'Starts a run of stories, bugs, todos and debts, worked in the order given: a worktree on a branch of its own (--no-worktree: the current checkout), a run, the tasks of the pipeline (--pipeline, default "default"), and their coordinator. Every item gets every step of the pipeline; --step, repeated, takes only the steps named. An item that gets a verify step gets review: required; one without a build step must be built. The run adds no step the pipeline does not list. --model and --effort, each <step>=<value> and repeatable, set a step\'s model and effort for this run. --parallel starts a run with a worktree of its own per group of items that no blocked_by connects, so independent items run in parallel. Run it in an Orca terminal.',
+    synopsis:
+      "<id>... [--pipeline <name>] [--step <step>]... [--model <step>=<model>]... [--effort <step>=<effort>]... [--no-worktree | --parallel] [--json]",
+    options: ["pipeline", "step", "model", "effort", "no-worktree", "parallel"],
+    positionals: "several",
+    run: async ({ open, texts, ids, options }) => {
+      const { runs, pipelines } = await open();
+      const name = options.pipeline ?? defaultPipelineName;
+      const pipeline = await pipelines.pipeline(name);
+      const started = await runs.start({
+        items: ids,
+        pipeline: name,
+        worktree: options["no-worktree"] !== true,
+        parallel: options.parallel === true,
+        max: null,
+        only: onlySteps(pipeline, options.step, ids),
+        setups: stepSetups(pipeline, options.model, options.effort),
+      });
+      const output = options.json
+        ? renderRunStartJson(started)
+        : renderRunStartLines(started, texts);
+      return { output, exitCode: 0 };
+    },
+  },
+  "run merge": {
+    summary:
+      "Merges the branch of a finished run into the branch it started from. Refused while a task of the run still works; a conflict changes nothing, names the files and exits 1.",
+    synopsis: "<run> [--json]",
+    options: [],
+    positionals: 1,
+    run: async ({ open, texts, ids, options }) => {
+      const runId = onlyId(ids);
+      const { runs } = await open();
+      const merged = await runs.merge(runId);
+      const output = options.json
+        ? renderRunMergeJson(merged)
+        : renderRunMergeLines(merged, texts);
+      return { output, exitCode: merged.outcome === "merged" ? 0 : 1 };
+    },
+  },
+  "run advance": {
+    summary:
+      "The decision after a verify task of a run: done for a verified item; for an unmet one, a fix task followed by the required checks until the pipeline's fix rounds (--pipeline, default \"default\") are used up. With merge: auto, the coordinator's last successful advance merges the run after all checks passed. --from is the handle of the calling terminal. Run it where the run works.",
+    synopsis: "<id> --from <handle> [--pipeline <name>] [--json]",
+    options: ["from", "pipeline"],
+    positionals: 1,
+    run: async ({ open, texts, ids, options }) => {
+      const id = onlyId(ids);
+      const from = requiredOption(options.from, "from");
+      const { runs } = await open();
+      const advanced = await runs.advance(
+        id,
+        options.pipeline ?? defaultPipelineName,
+        from,
+      );
+      const output = options.json
+        ? renderRunAdvanceJson(advanced)
+        : renderRunAdvanceLines(advanced, texts);
+      return { output, exitCode: 0 };
+    },
+  },
+  "run defer": {
+    summary: `Defers an item at any point in its run. Commits an end report in ${configDir}runs/<id>.md so the item can be picked up later. Run it where the run works.`,
+    synopsis: "<id> [--pipeline <name>] [--json]",
+    options: ["pipeline"],
+    positionals: 1,
+    run: async ({ open, texts, ids, options }) => {
+      const id = onlyId(ids);
+      const { runs } = await open();
+      const deferred = await runs.defer(
+        id,
+        options.pipeline ?? defaultPipelineName,
+      );
+      const output = options.json
+        ? renderRunDeferJson(deferred)
+        : renderRunDeferLines(deferred, texts);
+      return { output, exitCode: 0 };
+    },
+  },
+  migrate: {
+    summary:
+      "Lifts a project from the earlier rqm format. Needs a committed tree and does not commit: review the diff, run check, commit. --dry-run lists the changes and writes nothing.",
+    synopsis: "[--dry-run] [--json]",
+    options: ["dry-run"],
+    positionals: 0,
+    run: async ({ open, texts, options }) => {
+      const { dir, workDir } = await open();
+      if (workDir === null)
+        throw new Error(
+          "Migration requires a local work store. Use migrate in a project that stores its work locally.",
+        );
+      const dryRun = options["dry-run"] === true;
+      const changes = await plannedChanges({
+        projectDir: dir,
+        workDir,
+        head: headCommit(dir),
+        plan: planRqmMigration,
+      });
+      if (!dryRun) await applyChanges(dir, changes);
+      const output = options.json
+        ? renderMigrateJson(changes, dryRun)
+        : renderMigrateList(changes, dryRun, texts);
+      return { output, exitCode: 0 };
+    },
+  },
+};
+
+const usage = `${Object.entries(commands)
+  .map(([name, command]) => `Usage: ${cliName} ${name} ${command.synopsis}`)
+  .join("\n")}\n`;
+
+class UsageError extends Error {}
+
+const helpEntries: CommandHelp[] = Object.entries(commands).map(
+  ([name, { synopsis, summary }]) => ({ name, synopsis, summary }),
+);
+
+/**
+ * The help the arguments ask for, or null when they do not ask for any.
+ * The command is named the way it runs, so ids and option values after it do not count.
+ */
+function helpOf(args: string[]): string | null {
+  const asked =
+    args[0] === "help" || args.some((arg) => arg === "--help" || arg === "-h");
+  if (!asked) return null;
+  const named = args[0] === "help" ? args.slice(1) : args;
+  const [first, second] = named;
+  if (first === undefined || first.startsWith("-")) {
+    return renderOverview(cliName, helpEntries);
+  }
+  const group = helpEntries.filter((entry) =>
+    entry.name.startsWith(`${first} `),
+  );
+  if (group.length > 0 && (second === undefined || second.startsWith("-"))) {
+    return renderCommandHelp(cliName, group);
+  }
+  const { name } = commandOf(named);
+  return renderCommandHelp(
+    cliName,
+    helpEntries.filter((entry) => entry.name === name),
+  );
+}
+
+function onlyId(ids: string[]): string {
+  const [id] = ids;
+  if (id === undefined) throw new UsageError("missing id");
+  return id;
+}
+
+/** `only` of a run that takes the steps named, each for every item; every step without a name. */
+function onlySteps(
+  pipeline: Pipeline,
+  named: string[] | undefined,
+  ids: string[],
+): RunRequest["only"] {
+  if (named === undefined) return {};
+  const steps = pipeline.steps.map((step) => step.id);
+  const unknown = named.filter((step) => !steps.includes(step));
+  if (unknown.length > 0)
+    throw new UsageError(
+      `--step ${unknown.join(", ")}: no step of the pipeline "${pipeline.name}"; name one of ${steps.join(", ")}`,
+    );
+  return Object.fromEntries(
+    steps.map((step) => [step, named.includes(step) ? ids : []]),
+  );
+}
+
+/** The model and effort per step that --model and --effort set; the rest keeps the step's own. */
+function stepSetups(
+  pipeline: Pipeline,
+  models: string[] | undefined,
+  efforts: string[] | undefined,
+): RunRequest["setups"] {
+  const setups: RunRequest["setups"] = {};
+  const own = (id: string) =>
+    everyStep(pipeline).find((step) => step.id === id);
+  const set = (
+    entries: string[] | undefined,
+    field: "model" | "effort",
+  ): void => {
+    for (const entry of entries ?? []) {
+      const match = /^([^=]+)=(.+)$/.exec(entry);
+      if (match?.[1] === undefined || match[2] === undefined)
+        throw new UsageError(
+          `--${field} ${entry}: write <step>=<${field}>, such as build=${field === "model" ? "sonnet" : "high"}`,
+        );
+      const [, id, value] = match;
+      const step = own(id);
+      // An unknown step reaches the run's start, which names the steps of the pipeline.
+      const base = setups[id] ?? {
+        model: step?.model ?? null,
+        effort: step?.effort ?? null,
+      };
+      setups[id] = { ...base, [field]: value };
+    }
+  };
+  set(models, "model");
+  set(efforts, "effort");
+  return setups;
+}
+
+function requiredOption(value: string | undefined, name: string): string {
+  if (value === undefined) throw new UsageError(`missing --${name}`);
+  return value;
+}
+
+/** The one verdict line given with --evidence, --unmet or --na. */
+function verdictLineOf(options: Options): {
+  prefix: VerdictLinePrefix;
+  text: string;
+} {
+  const given = (
+    [
+      ["evidence", options.evidence],
+      ["unmet", options.unmet],
+      ["n/a", options.na],
+    ] as const
+  ).flatMap(([prefix, text]) => (text === undefined ? [] : [{ prefix, text }]));
+  const [line] = given;
+  if (line === undefined || given.length > 1) {
+    throw new UsageError("pass exactly one of --evidence, --unmet, --na");
+  }
+  return line;
+}
+
+/** The commit given with --sha, else the commit of HEAD. */
+function commitOf(sha: string | undefined, projectDir: string): string {
+  return sha === undefined ? headCommit(projectDir) : parseSha(sha);
+}
+
+async function readStdin(): Promise<string> {
+  if (process.stdin.isTTY) throw new UsageError("stdin is a terminal");
+  const chunks: Buffer[] = [];
+  for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+function parseInvocation(
+  command: Command,
+  args: string[],
+): Pick<Invocation, "ids" | "options"> {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: {
+      json: { type: "boolean", default: false },
+      ...Object.fromEntries(
+        command.options.map((name) => [name, optionSpecs[name]]),
+      ),
+    },
+  });
+  const fits =
+    command.positionals === "several"
+      ? positionals.length > 0
+      : command.positionals === "one-or-two"
+        ? positionals.length === 1 || positionals.length === 2
+        : positionals.length === command.positionals;
+  if (!fits) throw new UsageError("wrong number of arguments");
+  return { ids: positionals, options: values as Options };
+}
+
+function isParseArgsError(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    "code" in error &&
+    typeof error.code === "string" &&
+    error.code.startsWith("ERR_PARSE_ARGS_")
+  );
+}
+
+/**
+ * The version in package.json. It lies three folders above this file both in the sources and in
+ * the build, so the CLI finds it in the repository, the plugin folder and the npm package alike.
+ */
+function packageVersion(): string {
+  const manifestUrl = new URL("../../../package.json", import.meta.url);
+  const manifest: unknown = JSON.parse(readFileSync(manifestUrl, "utf8"));
+  const version =
+    typeof manifest === "object" && manifest !== null && "version" in manifest
+      ? manifest.version
+      : undefined;
+  if (typeof version !== "string") {
+    throw new Error(`${manifestUrl.pathname} has no string field version`);
+  }
+  return version;
+}
+
+async function run(args: string[]): Promise<number> {
+  try {
+    if (args.length === 1 && args[0] === "--version") {
+      process.stdout.write(`${packageVersion()}\n`);
+      return 0;
+    }
+    const help = helpOf(args);
+    if (help !== null) {
+      process.stdout.write(help);
+      return 0;
+    }
+    return await runCommand(args);
+  } catch (error) {
+    if (error instanceof UsageError || isParseArgsError(error)) {
+      process.stderr.write(usage);
+      return 2;
+    }
+    throw error;
+  }
+}
+
+/** The command the arguments name, two words such as "todo add" before one. */
+function commandOf(args: string[]): {
+  name: string;
+  command: Command;
+  rest: string[];
+} {
+  const [first, second] = args;
+  const twoWords = `${first} ${second}`;
+  if (second !== undefined && Object.hasOwn(commands, twoWords)) {
+    return {
+      name: twoWords,
+      command: commands[twoWords] as Command,
+      rest: args.slice(2),
+    };
+  }
+  if (first !== undefined && Object.hasOwn(commands, first)) {
+    return {
+      name: first,
+      command: commands[first] as Command,
+      rest: args.slice(1),
+    };
+  }
+  throw new UsageError(`unknown command ${args.join(" ")}`);
+}
+
+/** The settings of the project in `projectDir`, its ProjectContext file read once for the command. */
+async function settingsIn(projectDir: string) {
+  const settings = createJsonProjectSettingsReadOnce({ projectDir });
+  return { settings, selection: (await settings.context()).work };
+}
+
+/** The work of the project in `projectDir`, over one reading of its ProjectContext file. */
+async function workIn(projectDir: string): Promise<Work> {
+  const { settings, selection } = await settingsIn(projectDir);
+  return workOf(projectDir, workStoreOf(projectDir, selection), settings);
+}
+
+function runnerFor(dir: string) {
+  // In an Orca terminal the shim `orca` is on PATH (docs/orca-facts.md, "Plugin worker").
+  return createOrcaRunner({ cli: "orca", repoDir: dir });
+}
+
+async function openProject(
+  command: string,
+  options: Options,
+): Promise<Project> {
+  const dir = projectRootOf(process.cwd());
+  const { settings, selection } = await settingsIn(dir);
+  const workDir = typeof selection === "string" ? selection : null;
+  const store = workStoreOf(dir, selection, issueReading(command, options));
+  const work = workOf(dir, store, settings);
+  const pipelines = createPipelines(settings);
+  const runner = runnerFor(dir);
+  const cli = ownInvocation();
+  const inspect = store.inspect;
+  const reports = createGitRunReports({ projectDir: dir });
+  return {
+    dir,
+    workDir,
+    workClose:
+      typeof selection === "string" ? null : (selection.close ?? "oxo"),
+    deliveriesToClose: () => deliveriesToClose(store),
+    work,
+    pipelines,
+    checkSettings: async () => {
+      const issue = await settings.contextVersionIssue();
+      if (issue !== null)
+        return [
+          {
+            rule: "project-settings-schema-version",
+            severity: "error",
+            id: issue.file,
+            ...issue,
+          },
+        ];
+      const { skills } = await settings.context();
+      const locked = await lockedSkills(
+        dir,
+        homedir(),
+        runPurposes.flatMap((purpose) => {
+          const skill = skills[purpose];
+          return skill === undefined ? [] : [{ purpose, skill }];
+        }),
+        await knownProjectAgents(pipelines, runner),
+      );
+      return locked.map((found) => ({
+        rule: "run-skill-not-invocable",
+        severity: "warning",
+        id: contextFile,
+        file: contextFile,
+        ...found,
+      }));
+    },
+    scale: createScale({
+      settings,
+      store:
+        command === "check" && inspect !== undefined
+          ? { list: async () => (await inspect()).items }
+          : store,
+    }),
+    stages: createStages({
+      settings,
+      documents: createMarkdownDocumentStore({ projectDir: dir }),
+    }),
+    reports,
+    runs: createProjectRuns({
+      projectDir: dir,
+      work,
+      settings,
+      runner,
+      cli,
+      workAt: workIn,
+    }),
+  };
+}
+
+function issueReading(command: string, options: Options) {
+  if (command === "debts") return { readDebtCache: true as const };
+  if (command !== "add") return {};
+  const { parent, "blocked-by": blockers = [] } = options;
+  return {
+    referencedIds: parent === undefined ? blockers : [parent, ...blockers],
+  };
+}
+
+/**
+ * The work of the project in `dir`; null for a folder without settings, which is no project. A
+ * folder with settings only at the former place counts, so reading it reports the move.
+ */
+async function workAt(dir: string): Promise<Work | null> {
+  const settingsFiles = await Promise.all(
+    [contextFile, formerContextFile].map((file) => statOf(join(dir, file))),
+  );
+  if (settingsFiles.every((stats) => stats === null)) return null;
+  const { settings, selection } = await settingsIn(dir);
+  const work = () => workOf(dir, workStoreOf(dir, selection), settings);
+  if (typeof selection !== "string") return work();
+  const folder = await statOf(join(dir, selection));
+  return folder?.isDirectory() ? work() : null;
+}
+
+async function runCommand(args: string[]): Promise<number> {
+  const { name, command, rest } = commandOf(args);
+  const parsed = parseInvocation(command, rest);
+  const { output, exitCode, diagnostics } = await command.run({
+    open: () => openProject(name, parsed.options),
+    workAt,
+    stdin: readStdin,
+    now: localMinute,
+    texts: textsFor(process.env),
+    ...parsed,
+  });
+  process.stdout.write(output);
+  if (diagnostics) process.stderr.write(diagnostics);
+  return exitCode;
+}
+
+run(process.argv.slice(2)).then(
+  (code) => {
+    process.exitCode = code;
+  },
+  (error: unknown) => {
+    process.stderr.write(
+      `${cliName}: ${error instanceof Error ? error.message : String(error)}\n`,
+    );
+    process.exitCode = 1;
+  },
+);

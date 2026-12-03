@@ -1,0 +1,10 @@
+Fehler reqs/debt/no-trigger.md: Die Schuld nennt keinen trigger und erreicht so keinen Agenten. Setze trigger: auf einen oder mehrere von read, plan, merge, release, review.
+Fehler reqs/debt/read-without-paths.md: trigger read braucht die Dateien, deren Lesen die Schuld zeigt. Setze paths: auf ihre Globs, oder entferne read.
+Fehler reqs/feature/010-unknown-blocker.md: blocked_by nennt "feature/999-missing", das der Work Store nicht kennt. Korrigiere die ID oder entferne sie.
+Fehler reqs/feature/020-cycle-a.md: Die blocked_by-Einträge von feature/020-cycle-a, feature/030-cycle-b blockieren einander im Kreis. Entferne Einträge, bis keiner mehr auf sich selbst wartet.
+Fehler reqs/feature/050-unknown-prefix.md: Zeile "- proof: a screenshot" unter Kriterium "Unknown prefixes fail" hat kein bekanntes Präfix. Beginne sie mit - evidence:, - unmet:, - n/a:, - overruled:.
+Fehler reqs/feature/050-unknown-prefix.md: Zeile "- a line without a prefix" unter Kriterium "Unknown prefixes fail" hat kein bekanntes Präfix. Beginne sie mit - evidence:, - unmet:, - n/a:, - overruled:.
+Warnung reqs/feature/060-many-criteria.md: 11 Kriterien, mehr als 10. Teile die Einheit (story) nach ihren Verhalten auf.
+Fehler reqs/feature/070-unknown-ref.md: refs nennt "docs/missing.md", das auf kein Dokument und keine Entscheidung zeigt. Nenne eine Markdown-Datei unter docs/, etwa docs/architecture.md, oder eine Entscheidung als ADR-NNNN.
+Fehler reqs/feature/070-unknown-ref.md: refs nennt "ADR-0042", das auf kein Dokument und keine Entscheidung zeigt. Nenne eine Markdown-Datei unter docs/, etwa docs/architecture.md, oder eine Entscheidung als ADR-NNNN.
+Fehler reqs/feature/070-unknown-ref.md: refs nennt "../secret.md", das auf kein Dokument und keine Entscheidung zeigt. Nenne eine Markdown-Datei unter docs/, etwa docs/architecture.md, oder eine Entscheidung als ADR-NNNN.

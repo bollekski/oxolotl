@@ -1,0 +1,501 @@
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  RunnerError,
+  type RunPlan,
+} from "../../src/logic/runner.contract/index.ts";
+import { createOrcaRunner } from "../../src/logic/runner.orca/index.ts";
+
+// Runs the Orca runner against test/fake-orca/orca, which records each call.
+const fakeOrca = join(import.meta.dirname, "../fake-orca/orca");
+
+type Call = {
+  args: string[];
+  terminalHandle: string | null;
+  stdin: string | null;
+};
+
+let dir: string;
+let log: string;
+const saved = { ...process.env };
+
+beforeEach(async () => {
+  dir = await mkdtemp(join(tmpdir(), "oxolotl-orca-"));
+  log = join(dir, "calls.jsonl");
+  process.env.FAKE_ORCA_LOG = log;
+  // Inside an Orca terminal the variable is set; the runner must not pass it on.
+  process.env.ORCA_TERMINAL_HANDLE = "term_outer";
+});
+
+afterEach(async () => {
+  process.env = { ...saved };
+  await rm(dir, { recursive: true, force: true });
+});
+
+async function calls(): Promise<Call[]> {
+  return (await readFile(log, "utf8"))
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as Call);
+}
+
+const plan: RunPlan = {
+  items: ["release-1/010-a"],
+  objective: "release-1/010-a: A",
+  place: { kind: "worktree", base: "main" },
+  tasks: [
+    {
+      key: "build",
+      title: "release-1/010-a build",
+      brief: "Build it.",
+      deps: [],
+    },
+    {
+      key: "verify",
+      title: "release-1/010-a verify",
+      brief: "Verify it.",
+      deps: ["build"],
+    },
+  ],
+};
+
+const runner = () => createOrcaRunner({ cli: fakeOrca, repoDir: "/repo" });
+
+describe("Orca runner", () => {
+  it.each([
+    ["claude", "claude", ".claude/skills"],
+    ["claude-agent-teams", "claude", ".claude/skills"],
+    ["codex", "codex", ".agents/skills"],
+    ["agy", "antigravity", ".agents/skills"],
+    ["antigravity", "antigravity", ".agents/skills"],
+  ])(
+    "resolves %s to a canonical name and project skills folder",
+    (agent, name, folder) => {
+      const skills = runner().agentSkills(agent);
+      expect(skills.name).toBe(name);
+      expect(skills.projectFolders[0]).toBe(folder);
+    },
+  );
+
+  it.each([
+    ["claude", "/plugin:skill"],
+    ["codex", "$plugin:skill"],
+  ])("invokes a namespaced skill as %s calls it: %s", (agent, invocation) => {
+    expect(runner().skillInvocation(agent, "plugin:skill")).toBe(invocation);
+    expect(runner().skillInvocation(agent, "/plugin:skill")).toBe(invocation);
+  });
+
+  it("reports agents without a known project skills folder", () => {
+    expect(() => runner().agentSkills("unknown")).toThrow(
+      'Pipeline agent "unknown" has no known project skills folder.',
+    );
+  });
+
+  it("creates worktree, sender terminal, run and one task per step, deps as task ids, then closes the sender", async () => {
+    const created = await runner().create(plan);
+    expect(created).toEqual({
+      runId: "run_1",
+      worktree: {
+        path: "/fake/workspaces/run-release-1-010-a",
+        branch: "run/release-1/010-a",
+      },
+      tasks: [
+        { key: "build", taskId: "task_1" },
+        { key: "verify", taskId: "task_2" },
+      ],
+    });
+    const made = await calls();
+    expect(made.map((call) => call.args.slice(0, 2).join(" "))).toEqual([
+      "repo add",
+      "worktree create",
+      "terminal create",
+      "orchestration run-create",
+      "orchestration task-create",
+      "orchestration task-create",
+      "terminal close",
+    ]);
+    const [, , , , build, verify, close] = made;
+    expect(close?.args).toEqual(
+      expect.arrayContaining(["--terminal", "term_1"]),
+    );
+    expect(build?.args).toContain("term_1");
+    expect(build?.stdin).toBe("Build it.");
+    expect(build?.args).not.toContain("--deps");
+    expect(verify?.args).toEqual(
+      expect.arrayContaining(["--deps", '["task_1"]', "--run", "run_1"]),
+    );
+  });
+
+  it("starts the worktree from the plan's base branch", async () => {
+    await runner().create(plan);
+    const [, worktree] = await calls();
+    expect(worktree?.args).toEqual(
+      expect.arrayContaining([
+        "--branch",
+        "run/release-1/010-a",
+        "--base-branch",
+        "main",
+      ]),
+    );
+  });
+
+  it("creates the run in an existing checkout without a worktree", async () => {
+    const created = await runner().create({
+      ...plan,
+      place: { kind: "checkout", path: "/repo", branch: "main" },
+    });
+    expect(created.worktree).toEqual({ path: "/repo", branch: "main" });
+    const made = await calls();
+    expect(made.map((call) => call.args.slice(0, 2).join(" "))).toEqual([
+      "terminal create",
+      "orchestration run-create",
+      "orchestration task-create",
+      "orchestration task-create",
+      "terminal close",
+    ]);
+    expect(made[0]?.args).toContain("path:/repo");
+  });
+
+  it("finds a run by any id its objective lists, in the full objective", async () => {
+    process.env.FAKE_ORCA_RUNS = JSON.stringify([
+      {
+        id: "run_many",
+        objective: "release-1/020-b release-1/010-a: B",
+        tasks: [
+          { id: "task_a", status: "ready", title: "release-1/010-a build" },
+          { id: "task_b", status: "ready", title: "release-1/020-b build" },
+        ],
+      },
+    ]);
+    expect(await runner().runOf("release-1/010-a")).toMatchObject({
+      runId: "run_many",
+      tasks: [{ taskId: "task_a" }],
+    });
+    const [list] = await calls();
+    expect(list?.args).toContain("--full");
+  });
+
+  it("does not take an id named after the colon for a listed one", async () => {
+    process.env.FAKE_ORCA_RUNS = JSON.stringify([
+      { id: "run_1", objective: "release-1/020-b: after release-1/010-a" },
+    ]);
+    expect(await runner().runOf("release-1/010-a")).toBeNull();
+  });
+
+  it("tells whether a coordinator's terminal is closed", async () => {
+    process.env.FAKE_ORCA_CLOSED = "term_gone";
+    expect(await runner().coordinatorClosed("term_gone")).toBe(true);
+    expect(await runner().coordinatorClosed("term_open")).toBe(false);
+  });
+
+  it("counts a handle Orca no longer knows as closed, and passes other refusals on", async () => {
+    process.env.FAKE_ORCA_FAIL = "terminal show=terminal_handle_stale";
+    expect(await runner().coordinatorClosed("term_old")).toBe(true);
+    process.env.FAKE_ORCA_FAIL = "terminal show=runtime_access_denied";
+    await expect(runner().coordinatorClosed("term_old")).rejects.toMatchObject({
+      code: "runtime_access_denied",
+    });
+  });
+
+  it("launches the coordinator in the worktree and binds its terminal to the run", async () => {
+    const started = await runner().startCoordinator({
+      runId: "run_1",
+      worktree: "/fake/workspaces/run-a",
+      agent: "codex",
+      model: "gpt-x",
+      effort: "high",
+      brief: "Coordinate `run_1`.",
+    });
+    expect(started).toEqual({ handle: "term_2" });
+    const [launch, bind] = await calls();
+    expect(launch?.args).toEqual([
+      "agent",
+      "launch",
+      "--surface",
+      "terminal",
+      "--worktree",
+      "path:/fake/workspaces/run-a",
+      "--agent",
+      "codex",
+      "--model",
+      "gpt-x",
+      "--effort",
+      "high",
+      "--prompt",
+      "Coordinate `run_1`.",
+      "--json",
+    ]);
+    expect(launch?.terminalHandle).toBeNull();
+    expect(bind).toMatchObject({
+      args: [
+        "orchestration",
+        "run-use",
+        "--id",
+        "run_1",
+        "--from",
+        "term_2",
+        "--json",
+      ],
+      terminalHandle: null,
+    });
+  });
+
+  it("launches claude without model and effort when the role names none", async () => {
+    await runner().startCoordinator({
+      runId: "run_1",
+      worktree: "/w",
+      agent: null,
+      model: null,
+      effort: null,
+      brief: "b",
+    });
+    const [launch] = await calls();
+    expect(launch?.args).toEqual(expect.arrayContaining(["--agent", "claude"]));
+    expect(launch?.args).not.toContain("--model");
+    expect(launch?.args).not.toContain("--effort");
+  });
+
+  it("closes the coordinator and fails startup when Orca refuses to bind it", async () => {
+    process.env.FAKE_ORCA_FAIL = "orchestration run-use=consumer_fenced";
+    await expect(
+      runner().startCoordinator({
+        runId: "run_1",
+        worktree: "/w",
+        agent: null,
+        model: null,
+        effort: null,
+        brief: "b",
+      }),
+    ).rejects.toMatchObject({ code: "consumer_fenced" });
+    expect((await calls()).at(-1)?.args).toEqual([
+      "terminal",
+      "close",
+      "--terminal",
+      "term_2",
+      "--json",
+    ]);
+  });
+
+  it("launches a single agent session in the workspace and answers its terminal", async () => {
+    const started = await runner().launchAgent({
+      workspace: "/project",
+      agent: "claude",
+      model: "haiku",
+      effort: null,
+      prompt: "/capture the idea",
+    });
+    expect(started).toEqual({ handle: "term_2" });
+    const [launch] = await calls();
+    expect(launch?.args).toEqual([
+      "agent",
+      "launch",
+      "--surface",
+      "terminal",
+      "--worktree",
+      "path:/project",
+      "--agent",
+      "claude",
+      "--model",
+      "haiku",
+      "--prompt",
+      "/capture the idea",
+      "--json",
+    ]);
+  });
+
+  it.each([
+    ["codex", "/capture x", "codex", "$capture x"],
+    ["codex", "Fix a/b", "codex", "Fix a/b"],
+    ["agy", "/capture x", "antigravity", "/capture x"],
+  ])(
+    "writes a session of %s with the prompt %j as the agent takes it",
+    async (agent, prompt, orcaAgent, sent) => {
+      await runner().launchAgent({
+        workspace: "/project",
+        agent,
+        model: null,
+        effort: null,
+        prompt,
+      });
+      const [launch] = await calls();
+      expect(launch?.args).toEqual(
+        expect.arrayContaining(["--agent", orcaAgent, "--prompt", sent]),
+      );
+    },
+  );
+
+  it("launches a single session in a new worktree of its own from the base branch", async () => {
+    const started = await runner().launchAgentInWorktree({
+      item: "release-1/010-a",
+      base: "main",
+      agent: "claude",
+      model: null,
+      effort: null,
+      prompt: "Work on it.",
+    });
+    expect(started).toEqual({
+      handle: "term_2",
+      worktree: {
+        path: "/fake/workspaces/session-release-1-010-a",
+        branch: "session/release-1/010-a",
+      },
+    });
+    const made = await calls();
+    expect(made.map((call) => call.args.slice(0, 2).join(" "))).toEqual([
+      "repo add",
+      "worktree create",
+      "agent launch",
+    ]);
+    const [, worktree, launch] = made;
+    expect(worktree?.args).toEqual(
+      expect.arrayContaining([
+        "--branch",
+        "session/release-1/010-a",
+        "--base-branch",
+        "main",
+      ]),
+    );
+    expect(launch?.args).toEqual(
+      expect.arrayContaining([
+        "--worktree",
+        "path:/fake/workspaces/session-release-1-010-a",
+        "--prompt",
+        "Work on it.",
+      ]),
+    );
+  });
+
+  it("names the installed agents it starts as a launch takes them", async () => {
+    process.env.FAKE_ORCA_AGENTS = "antigravity,another-agent,claude";
+    expect(await runner().installedAgents()).toEqual(["claude", "agy"]);
+  });
+
+  it("calls Orca without the terminal handle of its own environment", async () => {
+    await runner().create(plan);
+    for (const call of await calls()) expect(call.terminalHandle).toBeNull();
+  });
+
+  it("finds the newest run of the story by its objective, across pages, with the story's tasks", async () => {
+    const filler = Array.from({ length: 50 }, (_, index) => ({
+      id: `run_other_${index}`,
+      objective: "release-1/010-ab: another story",
+      tasks: [],
+    }));
+    process.env.FAKE_ORCA_RUNS = JSON.stringify([
+      ...filler,
+      {
+        id: "run_new",
+        objective: "release-1/010-a: A",
+        tasks: [
+          { id: "task_b", status: "completed", title: "release-1/010-a build" },
+          { id: "task_x", status: "ready", title: "unrelated" },
+          { id: "task_f", status: "failed", title: "release-1/010-a fix-1" },
+          {
+            id: "task_v",
+            status: "dispatched",
+            title: "release-1/010-a verify",
+            deps: '["task_b"]',
+            dispatchId: "ctx_v",
+            assignee: "term_v",
+          },
+          { id: "task_r", status: "blocked", title: "release-1/010-a review" },
+        ],
+      },
+      { id: "run_old", objective: "release-1/010-a: A", tasks: [] },
+    ]);
+    expect(await runner().runOf("release-1/010-a")).toEqual({
+      runId: "run_new",
+      tasks: [
+        {
+          taskId: "task_b",
+          title: "release-1/010-a build",
+          state: "completed",
+          worker: null,
+        },
+        {
+          taskId: "task_f",
+          title: "release-1/010-a fix-1",
+          state: "failed",
+          worker: null,
+        },
+        {
+          taskId: "task_v",
+          title: "release-1/010-a verify",
+          state: "open",
+          worker: "term_v",
+        },
+        {
+          taskId: "task_r",
+          title: "release-1/010-a review",
+          state: "open",
+          worker: null,
+        },
+      ],
+    });
+    const listed = (await calls()).filter(
+      (call) => call.args[1] === "run-list",
+    );
+    expect(listed).toHaveLength(2);
+    expect(listed[1]?.args).toEqual(expect.arrayContaining(["--cursor", "50"]));
+  });
+
+  it("finds no run for a story that has none", async () => {
+    process.env.FAKE_ORCA_RUNS = JSON.stringify([
+      { id: "run_1", objective: "release-1/020-b: B", tasks: [] },
+    ]);
+    expect(await runner().runOf("release-1/010-a")).toBeNull();
+  });
+
+  it("adds tasks to a run from the given terminal, deps as task ids", async () => {
+    const added = await runner().addTasks("run_7", "term_coord", [
+      {
+        key: "fix-1",
+        title: "release-1/010-a fix-1",
+        brief: "Fix it.",
+        deps: [],
+      },
+      {
+        key: "verify-1",
+        title: "release-1/010-a verify-1",
+        brief: "Verify it.",
+        deps: ["fix-1"],
+      },
+    ]);
+    expect(added).toEqual([
+      { key: "fix-1", taskId: "task_1" },
+      { key: "verify-1", taskId: "task_2" },
+    ]);
+    const [fix, verify] = await calls();
+    expect(fix?.args).toEqual(
+      expect.arrayContaining(["--run", "run_7", "--from", "term_coord"]),
+    );
+    expect(fix?.stdin).toBe("Fix it.");
+    expect(verify?.args).toEqual(
+      expect.arrayContaining(["--deps", '["task_1"]']),
+    );
+    expect(fix?.terminalHandle).toBeNull();
+  });
+
+  it("throws Orca's error code and still closes the sender", async () => {
+    process.env.FAKE_ORCA_FAIL = "orchestration run-create=run_not_found";
+    const created = runner().create(plan);
+    await expect(created).rejects.toBeInstanceOf(RunnerError);
+    await expect(created).rejects.toMatchObject({ code: "run_not_found" });
+    await expect(created).rejects.toThrow(
+      /orchestration run-create failed with run_not_found/,
+    );
+    expect((await calls()).at(-1)?.args.slice(0, 2)).toEqual([
+      "terminal",
+      "close",
+    ]);
+  });
+
+  it("answers the created run when Orca refuses to close the sender", async () => {
+    process.env.FAKE_ORCA_FAIL = "terminal close=terminal_handle_stale";
+    const created = await runner().create(plan);
+    expect(created.runId).toBe("run_1");
+    expect(created.tasks).toHaveLength(2);
+  });
+});

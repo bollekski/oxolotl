@@ -1,0 +1,46 @@
+reqs/HISTORY.md
+  move to docs/requirements-history.md
+reqs/debt/flaky-cache.md
+  drop line "Size: M"
+  set area: code
+  set trigger: [read]
+  set size: M
+  set state: open
+reqs/debt/slow-build.md
+  drop line "Size: S"
+  set area: code
+  set trigger: [review]
+  set size: S
+  set state: open
+reqs/release-1.md
+  drop status: doing
+reqs/release-1/010-archived.md
+  drop status: done
+reqs/release-1/020-shop.md
+  drop status: doing
+  rename triage to disposition
+  drop release-1/010-archived from blocked_by: archived without units, it would never finish
+reqs/release-1/020-shop/010-finished.md
+  drop status: done
+  set review: required
+  set built: <HEAD>
+reqs/release-1/020-shop/020-started.md
+  drop status: doing
+  drop release-1/010-archived from blocked_by: archived without units, it would never finish
+  set built: <HEAD>
+  set verified: <HEAD> rqm-migration
+  add "- unmet: offen bei der Migration aus rqm" below criterion "Checkout sends a receipt"
+reqs/release-1/020-shop/030-open.md
+  drop status: todo
+reqs/release-1/020-shop/bugs/010-crash.md
+  drop status: wontfix
+  rename triage to disposition
+reqs/release-1/030-raw.md
+  drop status: raw
+reqs/todos/010-open.md
+  drop status: todo
+reqs/todos/020-done.md
+  drop status: done
+.claude/rules/debt
+  delete
+Migrated 14 files. Review the diff, run check and commit.

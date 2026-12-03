@@ -1,0 +1,177 @@
+{
+  "schemaVersion": 2,
+  "items": [
+    {
+      "id": "release-1/010-alpha/050-after-verified",
+      "type": "story",
+      "title": "Waits for a verified story",
+      "parent": "release-1/010-alpha",
+      "blockedBy": [
+        "release-1/010-alpha/030-verified"
+      ],
+      "delivery": "open",
+      "delivered": false,
+      "awaitsReview": false,
+      "maturity": null,
+      "due": null,
+      "done": null,
+      "disposition": null,
+      "blocked": [],
+      "progress": {
+        "units": {
+          "open": 1,
+          "built": 0,
+          "verified": 0,
+          "unmet": 0,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 0,
+          "total": 1
+        }
+      }
+    },
+    {
+      "id": "release-1/010-alpha/060-after-wontfix",
+      "type": "story",
+      "title": "Waits for a dropped story",
+      "parent": "release-1/010-alpha",
+      "blockedBy": [
+        "release-1/010-alpha/070-dropped"
+      ],
+      "delivery": "open",
+      "delivered": false,
+      "awaitsReview": false,
+      "maturity": null,
+      "due": null,
+      "done": null,
+      "disposition": null,
+      "blocked": [],
+      "progress": {
+        "units": {
+          "open": 1,
+          "built": 0,
+          "verified": 0,
+          "unmet": 0,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 0,
+          "total": 1
+        }
+      }
+    },
+    {
+      "id": "release-1/010-alpha/bugs/010-crash",
+      "type": "bug",
+      "title": "Crash on empty input",
+      "parent": "release-1/010-alpha",
+      "blockedBy": [],
+      "delivery": "open",
+      "delivered": false,
+      "awaitsReview": false,
+      "maturity": null,
+      "due": null,
+      "done": null,
+      "disposition": "ready-for-agent",
+      "blocked": [],
+      "progress": {
+        "units": {
+          "open": 1,
+          "built": 0,
+          "verified": 0,
+          "unmet": 0,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 0,
+          "total": 1
+        }
+      }
+    },
+    {
+      "id": "release-1-notes",
+      "type": "story",
+      "title": "Story on the top level",
+      "parent": null,
+      "blockedBy": [],
+      "delivery": "open",
+      "delivered": false,
+      "awaitsReview": false,
+      "maturity": null,
+      "due": null,
+      "done": null,
+      "disposition": null,
+      "blocked": [],
+      "progress": {
+        "units": {
+          "open": 1,
+          "built": 0,
+          "verified": 0,
+          "unmet": 0,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 0,
+          "total": 1
+        }
+      }
+    },
+    {
+      "id": "todos/010-plain",
+      "type": "todo",
+      "title": "Todo without due",
+      "parent": null,
+      "blockedBy": [],
+      "delivery": "open",
+      "delivered": false,
+      "awaitsReview": false,
+      "maturity": null,
+      "due": null,
+      "done": null,
+      "disposition": null,
+      "blocked": [],
+      "progress": {
+        "units": {
+          "open": 0,
+          "built": 0,
+          "verified": 0,
+          "unmet": 0,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 0,
+          "total": 0
+        }
+      }
+    },
+    {
+      "id": "todos/020-due-past",
+      "type": "todo",
+      "title": "Todo due in the past",
+      "parent": null,
+      "blockedBy": [],
+      "delivery": "open",
+      "delivered": false,
+      "awaitsReview": false,
+      "maturity": null,
+      "due": "2000-01-01",
+      "done": null,
+      "disposition": null,
+      "blocked": [],
+      "progress": {
+        "units": {
+          "open": 0,
+          "built": 0,
+          "verified": 0,
+          "unmet": 0,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 0,
+          "total": 0
+        }
+      }
+    }
+  ]
+}

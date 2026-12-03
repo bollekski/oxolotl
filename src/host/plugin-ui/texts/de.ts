@@ -1,0 +1,795 @@
+import {
+  editorMarker,
+  name,
+} from "../../../cross-cutting/product.model/index.ts";
+import { en, type Texts } from "./en.ts";
+
+// German texts. Work Store, Work Item and the like stay as the domain model names them.
+
+const pluginSettings = `Orca unter Einstellungen › Plugins › ${name}`;
+
+export const de: Texts = {
+  pipelines: {
+    tab: "Pipelines",
+    title: "Pipelines",
+    loading: "Pipelines, Schritte und Agenten werden gelesen …",
+    errorTitle: "Pipelines nicht lesbar",
+    pipelineLabel: "Pipeline wählen",
+    pipelineFile: (file) => `Pipeline-Datei ${file}`,
+    unusable:
+      "Diese Pipeline ist nicht nutzbar, darum lässt sich nicht bearbeiten, wer ihre Schritte ausführt.",
+    coordinator: "Koordinator",
+    fixStep: (step) => `${step} · bei Befunden`,
+    stepFile: (file) => `Step-Datei ${file}`,
+    sharedWith: (pipelines) =>
+      `auch in Pipeline ${pipelines.join(", ")}; eine Änderung wirkt dort mit`,
+    agentLabel: "Agent",
+    modelLabel: "Modell",
+    effortLabel: "Effort",
+    runnerDefault: (agent) => `Vorgabe (${agent})`,
+    agentDefault: "Vorgabe des Agenten",
+    notInstalled: (agent) => `${agent} (nicht installiert)`,
+    noEffort: (agent) =>
+      `${agent} kennt keinen Effort; sein Modell trägt die Stufe`,
+    agentsFailed: "Installierte Agenten unbekannt",
+    effortWithoutModel: (name) =>
+      `${name}: Ein Effort braucht ein Modell. Wähl ein Modell oder leere den Effort.`,
+    save: "Speichern",
+    saving: "Speichert …",
+    reset: "Änderungen verwerfen",
+    saved: (files) => `Gespeichert in ${files.join(", ")}.`,
+    saveFailed: "Nicht gespeichert",
+  },
+  runs: {
+    tab: "Läufe",
+    title: "Läufe",
+    loading: "Läufe werden gelesen …",
+    loadingStatus: "Laufstatus wird gelesen …",
+    loadingTasks: "Tasks werden gelesen …",
+    emptyTitle: "Noch kein Lauf in diesem Projekt.",
+    emptyHint:
+      "Läufe, die du in diesem Editor startest, erscheinen hier, die neuesten zehn.",
+    errorTitle: "Läufe nicht lesbar",
+    requestFailed: `Im Plugin ist ein Fehler aufgetreten; sein Log in Orca nennt die Ursache. Prüfen, ob das Plugin ${name} in Orca aktiv ist, dann diesen Editor erneut öffnen.`,
+    started: (start) => `Gestartet ${start}`,
+    dateTime: (at) => `${at.day}.${at.month}.${at.year} ${at.time}`,
+    state: {
+      running: "läuft",
+      finished: "fertig",
+      stopped: "angehalten",
+      unknown: "unbekannt",
+      unreadable: "Orca nicht lesbar",
+    },
+    merged: "gemergt",
+    runUnder: (ancestor, count) =>
+      `${ancestor} · ${count} ${count === 1 ? "Work Item" : "Work Items"}`,
+    runMixed: (first, more) => `${first} + ${more} weitere`,
+    tasksTitle: "Tasks",
+    noTasks: "Der Lauf hat keine Task.",
+    tasksOrder:
+      "Work Item · Step, in der geplanten Reihenfolge; Stand von Orca.",
+    task: {
+      waiting: "wartet",
+      running: "läuft",
+      done: "fertig",
+      failed: "gescheitert",
+    },
+    tasksLabel: "Tasks",
+    doneOf: (done, total) => `${done} von ${total}`,
+    tasksHint: "fertig",
+    pipelineLabel: "Pipeline",
+    coordinatorHint: "ihr Koordinator steuert den Lauf",
+    placeLabel: "Arbeitet in",
+    inWorktree: "eigenem Worktree",
+    inCheckout: "dem Checkout",
+    runLabel: "Lauf",
+    runHint: "in Orca",
+    showTerminal: "Terminal zeigen",
+    terminalHint:
+      "Holt den Tab des Koordinators nach vorn. Dort wird der Lauf gesteuert.",
+    terminalNotFocused:
+      "Orca wechselte nicht zum Terminal; eine andere Ansicht nahm den Fokus. Erneut versuchen.",
+    merge: "Mergen",
+    merging: "Wird gemergt …",
+    mergeHint: "Mergt den Branch des Laufs in den Branch, von dem er startete",
+    closeToMerge:
+      "Alle Tasks sind fertig. Das Terminal des Koordinators schließen, dann mergen.",
+    mergeDone: (branch, base) => `${branch} in ${base} gemergt.`,
+    conflict: (branch, base) => `${branch} steht im Konflikt mit ${base}`,
+    conflictNext: (base) =>
+      `Nichts geändert. Von Hand in ${base} mergen und diese Dateien auflösen.`,
+    runUnknown: (run) =>
+      `Orca kennt den Lauf ${run} nicht mehr, etwa nach einem Neustart; der Stand seiner Tasks ist weg.`,
+    runUnreadable: (cause) =>
+      `Orcas Stand des Laufs ist nicht lesbar: ${cause} Die Seite fragt in 5 s erneut.`,
+    titlesUnreadable: (cause) => `Titel nicht gelesen: ${cause}`,
+    actionFailed: (action) => `${action} fehlgeschlagen`,
+  },
+  compose: {
+    open: "Lauf zusammenstellen",
+    title: "Lauf zusammenstellen",
+    close: "Schließen",
+    loading: "Work Items werden gelesen …",
+    offerLabel: "Angebot",
+    search: "Suche  /",
+    searchLabel: "Angebot nach Titel oder ID durchsuchen",
+    tasks: "Stories und Bugs",
+    debts: "Schulden",
+    todos: "Todos",
+    someChosen: (n, of) => `${n} von ${of}`,
+    blocked: "blockiert",
+    bug: "Bug",
+    due: (day) => `fällig ${day}`,
+    noOffers:
+      "Nichts zu starten: Im Work Store ist keine Story, kein Bug, Todo oder keine Schuld offen.",
+    noHits: (query) => `Kein Work Item passt zu „${query}“.`,
+    clearSearch: "Suche leeren",
+    picksTitle: "Auswahl",
+    picksOrder: "Reihenfolge der Arbeit",
+    reorderHint: "Am Griff ziehen oder Pfeiltasten nutzen",
+    noPicks: "Noch kein Work Item gewählt.",
+    noPicksTitle:
+      "Work Items erscheinen hier in der Reihenfolge, in der der Lauf sie bearbeitet.",
+    noPicksHint: "Im Angebot anhaken; jedes neue kommt ans Ende.",
+    grip: (title) => `${title} verschieben`,
+    remove: (title) => `${title} entfernen`,
+    dropped: (count) =>
+      count === 1
+        ? "1 Work Item des letzten Starts ist nicht mehr wählbar"
+        : `${count} Work Items des letzten Starts sind nicht mehr wählbar`,
+    beyondCap: "über der Grenze",
+    without: (steps) => `ohne ${steps.join(", ")}`,
+    stepsPerItem: "Steps je Work Item:",
+    stepAll: (step) => `${step}: alle`,
+    stepSome: (step, n, of) => `${step}: ${n} von ${of}`,
+    stepAllLabel: (step, all) =>
+      all
+        ? `Step ${step} für alle Work Items ausschalten`
+        : `Step ${step} für alle Work Items einschalten`,
+    chipLabel: (step, title) => `Step ${step} für ${title}`,
+    pipelineTitle: "Pipeline",
+    pipelineLabel: "Pipeline wählen",
+    steps: (steps) => `Steps: ${steps.join(", ")}`,
+    worktree: "Worktree anlegen",
+    worktreeHint:
+      "Der Lauf arbeitet in einem neuen Worktree auf eigenem Branch; ohne ihn in diesem Checkout auf dem aktuellen Branch.",
+    parallel: "Parallel",
+    parallelHint:
+      "Work Items, die nicht aufeinander warten, bekommen je einen Lauf mit eigenem Worktree und Branch und werden einzeln gemergt. Läufe, die dieselben Dateien ändern, können beim Merge kollidieren.",
+    paramsTitle: "Parameter",
+    change: "Ändern",
+    collapse: "Einklappen",
+    noTags: "Keine Grenze, jeder Schritt mit eigenem Modell und Effort",
+    setupsTitle: "Modell und Effort je Schritt",
+    setupsHint:
+      "Sie gelten nur für diesen Lauf; dauerhaft ändert sie die Seite Pipelines.",
+    tagSetup: (step, model, effort) =>
+      `${step}: ${[model, effort].filter((part) => part !== "").join(" · ") || "Standard des Agenten"}`,
+    setupEffort: (step) =>
+      `${step}: Effort braucht ein Modell. Trag eins ein oder leer den Effort.`,
+    max: "Höchstens Work Items",
+    tagMax: (max) => `höchstens ${max}`,
+    numberInvalid: "„Höchstens Work Items“ nimmt eine ganze Zahl ab 1.",
+    counts: (items, steps) =>
+      [
+        items === 1 ? "1 Work Item" : `${items} Work Items`,
+        ...steps.map(([step, n]) => `${step} ${n}`),
+      ].join(" · "),
+    preTitle: "Voraussetzungen",
+    preOk: "erfüllt",
+    preMissing: "fehlt",
+    checking: "Voraussetzungen werden geprüft …",
+    preMet: (count) => (count === 1 ? "1 erfüllt" : `alle ${count} erfüllt`),
+    preMoreMet: (count) => `${count} weitere erfüllt`,
+    preShow: "Zeigen",
+    preHide: "Ausblenden",
+    pipelineValid: (pipeline) => `Pipeline ${pipeline} ist gültig`,
+    pipelineBroken: (pipeline) => `Pipeline ${pipeline}`,
+    canRun: (id) => `${id} kann laufen`,
+    cannotRun: (id) => `${id} kann hier nicht laufen`,
+    obstacle: {
+      closed:
+        "Keine offene Story, kein Bug, Todo und keine Schuld hat diese ID.",
+      delivery: (delivery) =>
+        `Stand ${delivery}; ein Lauf startet nur für eine offene Story oder einen offenen Bug.`,
+      blocked: (by) =>
+        `Blockiert von ${by.join(", ")}. Die Blocker davor einreihen.`,
+      disposition: (disposition) =>
+        `Markiert als ${disposition}; ein Lauf startet erst, wenn sie bereit ist.`,
+      outside: "Nicht in der Frontier.",
+    },
+    finding: {
+      "unknown-step": (step) =>
+        `nennt den Step "${step}", zu dem keine Step-Datei existiert. Lege die Datei an oder nenne einen vorhandenen Step.`,
+      "wrong-kind": (step, kind, place) =>
+        place === "fix"
+          ? `nennt "${step}" als fix-Step, doch der Step hat die Art ${kind}. Nenne einen Step der Art fix.`
+          : `listet "${step}" unter steps, doch der Step hat die Art fix, die nur fix nimmt. Nenne ihn unter fix, oder liste einen build- oder verify-Step.`,
+      "unknown-dep": (step, dep) =>
+        `Step "${step}" wartet auf "${dep}", das kein Step der Pipeline ist. Korrigiere die ID oder entferne sie aus deps.`,
+      "duplicate-step": (step) =>
+        `Die Step-ID "${step}" kommt mehrfach vor. Gib jedem Step eine eigene ID.`,
+      "round-step-id": (step) =>
+        `Step "${step}" hat eine ID wie eine Task einer Fix-Runde, fix oder mit -<Zahl> am Ende, deshalb würde run advance die Runden falsch zählen. Benenne den Step um.`,
+      "dep-cycle": (steps) =>
+        `Die Steps ${steps.join(", ")} warten im Kreis aufeinander. Entferne eine ihrer deps.`,
+      "missing-pipeline": () =>
+        "Das Projekt hat keine Pipeline-Datei. Führe init aus, das sie und ihre fehlenden Steps anlegt.",
+    },
+    missing: (count) =>
+      `Start gesperrt: ${count === 1 ? "1 Voraussetzung fehlt" : `${count} Voraussetzungen fehlen`}.`,
+    checkFailed: "Start gesperrt: Die Voraussetzungen sind nicht lesbar.",
+    cancel: "Abbrechen",
+    start: "Lauf starten",
+    starting: "Startet …",
+    errorTitle: "Start fehlgeschlagen",
+    runnerAnswered: (code, cause) => `Orca meldet ${code}: ${cause}`,
+    offerErrorTitle: "Angebot nicht lesbar",
+    read: {
+      open: (title) => `${title} lesen`,
+      region: (title) => `${title}, nur lesend`,
+      back: "Zurück",
+      close: "Leser schließen",
+      editor: "Im Editor öffnen",
+      loading: "Datei wird gelesen …",
+      errorTitle: "Datei nicht lesbar",
+      errorHint:
+        "Der Text des Work Items ließ sich nicht lesen. Die Datei prüfen und erneut lesen; die Meldung steht unten.",
+      retry: "Erneut lesen",
+      emptyTitle: "Noch kein Text",
+      emptyHint:
+        "Das Work Item hat keinen Text unter seinem Titel. Im Editor schreiben.",
+      editorTitle: "Nicht im Editor geöffnet",
+      taskOpen: "offen",
+      taskDone: "erledigt",
+    },
+  },
+  memory: {
+    loadFailed: (cause) =>
+      `${cause} Der Editor öffnete wie beim ersten Start; deine nächste Änderung ersetzt den Eintrag.`,
+    saveFailed: (cause) =>
+      `Der Zustand des Editors wurde nicht gespeichert: ${cause}`,
+  },
+  settings: {
+    tab: "Einstellungen",
+    loading: "Projekteinstellungen werden gelesen …",
+    error: "Die Projekteinstellungen ließen sich nicht lesen.",
+    errorNext:
+      "Die genannte Datei korrigieren oder ins Plugin-Log schauen, dann die Einstellungen erneut öffnen.",
+    uninitialized:
+      "Hier stehen die Standardwerte. Im Projektstamm oxo init ausführen oder Einrichten wählen.",
+    setup: "Einrichten",
+    createPipeline: "Pipeline anlegen",
+    backend: "Backend",
+    localBackend: "Lokal",
+    skillset: "Skillset",
+    size: "Größe",
+    risk: "Risiko",
+    unset: "Unbestimmt",
+    risks: { low: "Niedrig", medium: "Mittel", high: "Hoch" },
+    stages: "Stufen",
+    stage: (number, name) => `${number}. ${name}`,
+    stageNames: {
+      1: "North Star",
+      2: "Größe",
+      3: "Factory-Entscheidung",
+      4: "Architektur",
+      5: "Stack",
+      6: "Regelwerk",
+      7: "Regelpakete",
+    },
+    noStages: "Keine Stufen gewählt.",
+    reached: "Erreicht",
+    open: "Offen",
+    start: "Starten",
+    startStage: (stage) => `Stufe ${stage} starten`,
+    stageUnavailable: (number) =>
+      `Stufe ${number} ist nicht mehr offen. Öffne die Einstellungen erneut, um die aktuellen Stufen zu sehen.`,
+    gates: "Gates",
+    noGates: "Keine Gates festgelegt.",
+    merge: (pipeline) => `Merge · ${pipeline}`,
+    mergeModes: { auto: "Automatisch", human: "Von Hand" },
+    skills: "Zuordnung der Skills",
+    noSkills: "Keine Skills zugeordnet.",
+    starting: "Operator wird gestartet …",
+    started: "Operator gestartet.",
+    launchFailed: "Der Operator ließ sich nicht starten.",
+    launchNext:
+      "Die Operator-Einstellungen des Plugins prüfen und erneut versuchen.",
+    typeYourself: (command) =>
+      `Der Agent startet diesen Skill nur aus einer einzelnen getippten Zeile, und diese Zeile ist dafür zu lang. Öffne eine Agent-Session im Projekt und tippe: ${command}`,
+  },
+  start: {
+    title: "Starten",
+    open: "Starten",
+    openHint: "Öffnet die Startaktionen",
+    close: "Schließen",
+    cancel: "Abbrechen",
+    go: {
+      pipeline: "Lauf starten",
+      single: "Session starten",
+    },
+    starting: "Startet …",
+    modeLabel: "Was starten",
+    modes: { pipeline: "Lauf", single: "Session" },
+    modeHint: {
+      pipeline:
+        "Führe die gewählten Schritte der Pipeline für diesen Eintrag aus.",
+      single:
+        "Starte eine Agent-Session für diesen Eintrag mit Agent, Modell und Prompt deiner Wahl.",
+    },
+    override: {
+      label: "Override",
+      hint: "Starte eine Operator-Session für eine direkte Änderung am Projekt.",
+    },
+    stage: {
+      label: "Stufe",
+      hint: "Öffne die Einstellungen, um eine offene Projektstufe zu starten.",
+    },
+    pipelineTitle: "Pipeline",
+    pipelineLabel: "Pipeline wählen",
+    pipelinesLoading: "Pipelines und Agenten werden gelesen …",
+    pipelinesFailed: "Pipelines nicht lesbar",
+    coordinator: "Koordinator",
+    stepsLabel: "Schritte der Pipeline",
+    setup: (model, effort) =>
+      `${model ?? "Standardmodell"} · ${effort ?? "Standard-Effort"}`,
+    unusable:
+      "Die Vorbedingungen sagen, warum diese Pipeline nicht nutzbar ist.",
+    installed: "Installierte Agenten",
+    noneInstalled: "keiner",
+    agentsFailed: "Agenten nicht lesbar",
+    stepsHint:
+      "Hak die Schritte an, die dieser Lauf nimmt. Der Fix-Schritt läuft, wenn ein Verify den Eintrag unerfüllt findet. Modell und Effort gelten nur für diesen Lauf; dauerhaft ändert sie die Seite Pipelines.",
+    stepOn: (step) => `Schritt ${step} ausführen`,
+    fixStep: (step) => `${step} · bei Befunden`,
+    noEffort: (agent) =>
+      `${agent} nimmt keinen Effort; sein Modell trägt die Stufe`,
+    worktree: "Worktree anlegen",
+    worktreeHint: {
+      pipeline:
+        "Der Lauf arbeitet in einem neuen Worktree auf eigenem Branch; ohne in diesem Checkout auf seinem aktuellen Branch.",
+      single:
+        "Die Session arbeitet in einem neuen Worktree auf eigenem Branch; ohne in diesem Workspace.",
+    },
+    checksTitle: "Vorbedingungen",
+    checking: "Vorbedingungen werden geprüft …",
+    checksFailed: "Vorbedingungen nicht prüfbar",
+    allMet: (n) =>
+      n === 1
+        ? "Die Vorbedingung ist erfüllt."
+        : `Alle ${n} Vorbedingungen erfüllt.`,
+    met: (n) => `${n} weitere erfüllt.`,
+    notBuilt: (delivery) =>
+      `Der Eintrag ist ${delivery}; ein Lauf ohne Build-Schritt startet nur für einen gebauten.`,
+    agentLabel: "Agent",
+    modelLabel: "Modell",
+    effortLabel: "Effort",
+    agentDefault: "Standard des Agenten",
+    showOptions: (field) => `Vorschläge für ${field} zeigen`,
+    templateLabel: "Vorlage",
+    templateSetting: "Session starten (Einstellung)",
+    templateStep: (step, pipeline) =>
+      `Schritt ${step} der Pipeline ${pipeline}`,
+    noTemplates: "Keine Vorlage lesbar. Schreib den Prompt selbst.",
+    templatesFailed: "Vorlagen der Schritte nicht lesbar",
+    settingsFailed: "Einstellungen des Plugins nicht nutzbar",
+    promptLabel: "Prompt",
+    promptHint:
+      "Gefüllt aus der Vorlage; du kannst ihn ändern. Eine andere Vorlage füllt ihn neu.",
+    lockPipelinesLoading: "Wartet auf die Pipelines …",
+    lockPipelinesFailed: "Ohne lesbare Pipelines startet kein Lauf.",
+    lockChecking: "Wartet auf die Vorbedingungen …",
+    lockChecksFailed: "Die Vorbedingungen sind nicht prüfbar.",
+    lockMissing: (n) =>
+      n === 1 ? "Eine Vorbedingung fehlt." : `${n} Vorbedingungen fehlen.`,
+    lockNoStep: "Hak mindestens einen Schritt an.",
+    lockStepEffort: (step) =>
+      `${step}: Effort braucht ein Modell. Trag eins ein oder leer den Effort.`,
+    lockAgentsLoading: "Wartet auf die Agenten …",
+    lockAgentsFailed: "Ohne lesbare Agenten startet keine Session.",
+    lockNoAgent: "Kein Agent installiert.",
+    lockSettingsLoading: "Wartet auf die Vorlagen …",
+    lockEffort:
+      "Effort braucht ein Modell: trag eins ein oder leer den Effort.",
+    lockPrompt: "Der Prompt ist leer.",
+    noAgent:
+      "Orca listet keinen Agenten, den dieses Plugin startet. Installier einen und öffne den Dialog neu.",
+    errorTitle: "Nicht gestartet",
+    runnerAnswered: (code, cause) => `Orca antwortete ${code}: ${cause}`,
+    startedRun: (pipeline, id) =>
+      `Lauf mit der Pipeline ${pipeline} über ${id} gestartet.`,
+    startedSession: (agent, id) =>
+      `Session mit ${agent} für ${id} gestartet, in einem neuen Tab.`,
+    toRuns: "Zu den Läufen",
+    sessionsFailed: (reason) =>
+      `Einzelne Sessions nicht gelesen, ihre Badges fehlen womöglich. ${reason}`,
+    dismiss: "Hinweis schließen",
+    requestFailed:
+      "Im Plugin ist ein Fehler aufgetreten; sein Log in Orca nennt die Ursache. Öffne den Dialog neu.",
+  },
+  loading: "Work Store wird gelesen …",
+  setUp: {
+    title: "Lass uns dieses Projekt einrichten",
+    intro: `Dieses Projekt ist noch nicht für ${name} eingerichtet. Das dauert ein paar Minuten. Du brauchst nur eine Vorstellung davon, was du bauen willst, oder ein Projekt, das es schon gibt.`,
+    steps:
+      "Klick auf den Knopf, dann öffnet sich neben dieser Ansicht eine Agent-Session. Sie fragt, mit welchem Skillset du arbeitest und ob deine Arbeit als Dateien im Repo oder in einem Issue-Tracker liegt. Dann führt sie dich durch den North Star, also was du baust und für wen, und durch die Größe, also wie groß und riskant es ist, und empfiehlt daraus die weiteren Stages. Sobald die Einstellungen geschrieben sind, erscheinen hier Karte, Läufe und Pipelines.",
+    action: "Einrichtung starten",
+    starting: "Session wird geöffnet …",
+    started:
+      "Die Session ist offen. Beantworte ihre Fragen; sobald die Einrichtung fertig ist, wechselt diese Ansicht von selbst.",
+    failed: "Die Session ließ sich nicht öffnen.",
+  },
+  emptyTitle: "Noch keine Work Items.",
+  emptyDescription: (workDir, contextFile) =>
+    `Work Items kommen aus ${workDir}/, dem Work Root aus ${contextFile}. Sie erscheinen hier, sobald das erste da ist.`,
+  openContext: (contextFile) => `${contextFile} öffnen`,
+  openingContext: (contextFile) => `${contextFile} wird geöffnet …`,
+  openContextFailed: (contextFile) => `${contextFile} ließ sich nicht öffnen.`,
+  storeErrorTitle: "Der Work Store ließ sich nicht lesen.",
+  storeErrorNext: "Datei korrigieren, dann diesen Editor erneut öffnen.",
+  requestErrorTitle: "Die Liste ließ sich nicht laden.",
+  requestErrorNext:
+    "Das Log des Plugins in Orca ansehen, dann diesen Editor erneut öffnen.",
+  workspaceErrorTitle: "Unklar, welches Projekt dieser Editor zeigt.",
+  noFocusedWorkspace: "Orca zeigt keinen Workspace.",
+  noFocusedWorkspaceNext:
+    "Den Workspace des Projekts in Orca öffnen, dann diesen Editor erneut.",
+  ambiguousWorkspace: (count, name, branch) =>
+    `Orca listet ${count} Workspaces namens „${name}“ auf Branch „${branch}“, daher ist das fokussierte Projekt unklar.`,
+  ambiguousWorkspaceNext: (marker) =>
+    `Den absoluten Ordner des Projekts in ${marker} schreiben und die Datei erneut öffnen.`,
+  unlistedWorkspace: (path) =>
+    `Orca listet keinen Workspace unter ${path}, dem Ordner aus der Markerdatei.`,
+  unlistedWorkspaceNext:
+    "Den Ordner in Orca als Projekt hinzufügen oder die Markerdatei korrigieren.",
+  markerErrorTitle: "Die Markerdatei ließ sich nicht lesen.",
+  notInEditor: "Diese Seite läuft nur als Orca-Editor der Markerdatei.",
+  markerErrorNext: (marker) => `${marker} in Orca erneut öffnen.`,
+  kinds: {
+    epic: "Epic",
+    feature: "Feature",
+    story: "Story",
+    bug: "Bug",
+    todo: "Todo",
+    debt: "Schuld",
+  },
+  requirements: {
+    tabsLabel: "Einträge",
+    tabs: { tree: "Baum", todos: "Todos", debts: "Schulden" },
+    search: "Suchen  /",
+    searchLabel: "Baum nach Titel oder ID durchsuchen, Taste /",
+    chipsLabel: "Filter",
+    chips: {
+      next: "Als Nächstes",
+      waiting: "Wartet",
+      bugs: "Bugs",
+      review: "◎ Review offen",
+    },
+    chipHint: "Filtert den Baum, ein zweiter Klick hebt den Filter auf",
+    signal: {
+      quiet: (count) =>
+        count === 1
+          ? "1 Hinweis von Prüfung oder git"
+          : `${count} Hinweise von Prüfung oder git`,
+      error: (count) =>
+        count === 1
+          ? "1 Fehler von Prüfung oder git"
+          : `${count} Fehler von Prüfung oder git`,
+    },
+    create: "Neu",
+    createHint: "Idee, Bug, Schuld oder Todo erfassen",
+    noMatch: "Kein Eintrag passt zu Suche und Filter.",
+    empty: {
+      tree: "Kein offener Eintrag im Baum. Erfasse einen mit „Neu“.",
+      todos: "Kein offenes Todo. Lege eines mit „Neu“ an.",
+      debts: "Keine Schuld. Erfasse eine mit „Neu“.",
+    },
+    row: {
+      treeLabel:
+        "Requirements-Baum. Pfeile bewegen und klappen, Home und End springen, Enter öffnet die Datei.",
+      state: {
+        todo: "offen",
+        doing: "in Arbeit",
+        done: "erledigt",
+        blocked: "wartet",
+        raw: "nicht ausformuliert",
+        wontfix: "verworfen",
+      },
+      next: (state) => `als Nächstes, ${state}`,
+      progress: {
+        criteria: (done, total) => `${done} von ${total} Kriterien abgehakt`,
+        units: (done, total) => `${done} von ${total} geliefert`,
+      },
+      triage: {
+        "needs-triage": "Triage",
+        "needs-info": "Frage offen",
+        "ready-for-human": "für dich",
+      },
+      review: "◎ Review offen",
+      unmet: "Nicht erfüllt",
+      waitsFor: (slug) => `wartet auf ${slug}`,
+      bug: "Bug",
+      due: (date) => `fällig ${date}`,
+      noDue: "ohne Datum",
+      size: (size) => `Größe ${size}`,
+      debtState: {
+        open: "offen",
+        accepted: "akzeptiert",
+        paid: "bezahlt",
+        superseded: "abgelöst",
+      },
+      expand: "Aufklappen",
+      collapse: "Zuklappen",
+      finished: (count) => `✓ ${count}`,
+      showFinished: (count) =>
+        count === 1
+          ? "1 erledigten Eintrag zeigen"
+          : `${count} erledigte Einträge zeigen`,
+      hideFinished: (count) =>
+        count === 1
+          ? "1 erledigten Eintrag ausblenden"
+          : `${count} erledigte Einträge ausblenden`,
+      finishedEntries: (count) =>
+        count === 1
+          ? "✓ 1 erledigter Eintrag"
+          : `✓ ${count} erledigte Einträge`,
+      openHint: "Klick öffnet die Datei in Orcas Editor",
+    },
+    check: {
+      title: (errors, warnings) =>
+        `Die Prüfung meldet ${errors === 1 ? "1 Fehler" : `${errors} Fehler`} und ${warnings === 1 ? "1 Warnung" : `${warnings} Warnungen`}`,
+      hint: "Klick auf eine Meldung öffnet die Datei.",
+      failed: "Prüfung des Work Store gescheitert",
+      severity: { error: "Fehler", warning: "Warnung" },
+      findings: {
+        "invalid-record": ({ message }) => message,
+        "invalid-parent": ({ parent, type }) =>
+          `${type} hat den ungültigen Eltern-Eintrag ${parent}. Verschiebe den Eintrag oder entferne seinen Eltern-Eintrag.`,
+        "unknown-blocker": ({ blocker }) =>
+          `blocked_by nennt „${blocker}“, das der Work Store nicht führt. Korrigiere die ID oder entferne sie.`,
+        "unknown-ref": ({ ref }) =>
+          `refs nennt „${ref}“, das auf kein Dokument und keine Entscheidung zeigt. Nenne eine Markdown-Datei unter docs/, etwa docs/brief.md, oder eine Entscheidung als ADR-NNNN.`,
+        "unknown-debt": ({ debt }) =>
+          `pays nennt „${debt}“, das keine Schuld des Work Store ist. Korrigiere die ID oder entferne pays.`,
+        "blocker-cycle": ({ members }) =>
+          `blocked_by von ${members.join(", ")} blockieren sich im Kreis. Entferne Einträge, bis keiner auf sich selbst wartet.`,
+        "unknown-line-prefix": ({ line, criterion, prefixes }) =>
+          `Zeile „${line}“ unter dem Kriterium „${criterion}“ hat kein bekanntes Präfix. Beginne sie mit ${prefixes.map((prefix) => `„- ${prefix}:“`).join(", ")}.`,
+        "too-many-criteria": ({ count, limit }) =>
+          `${count} Kriterien, mehr als ${limit}. Teile den Eintrag nach seinen Verhaltensweisen.`,
+        "debt-without-trigger": ({ triggers }) =>
+          `Die Schuld nennt keinen trigger und erreicht so keinen Agenten. Setze trigger: auf eines von ${triggers.join(", ")}.`,
+        "read-debt-without-paths": () =>
+          "Der trigger read braucht die Dateien, bei deren Lesen die Schuld auftaucht. Setze paths: auf ihre Globs oder streiche read.",
+      },
+    },
+    uncommitted: {
+      title: (count, workDir) =>
+        count === 1
+          ? `1 uncommittete Datei unter ${workDir}/`
+          : `${count} uncommittete Dateien unter ${workDir}/`,
+      hint: `${name} committet nichts. Der Knopf öffnet Orcas Source Control oder schließt sie, wenn sie offen ist.`,
+      show: "Source Control zeigen",
+      failed: "Uncommittete Dateien nicht gezählt",
+    },
+    detailsFailed: "Befunde und uncommittete Dateien nicht gelesen",
+    failed: {
+      open: (id) => `${id} nicht geöffnet`,
+      done: (id) => `${id} nicht erledigt`,
+      sourceControl: "Source Control nicht geöffnet",
+    },
+    capture: {
+      title: "Neu erfassen",
+      description:
+        "Idee, Bug und Schuld starten eine Agent-Session in einem neuen Tab, mit dem Prompt aus den Einstellungen des Plugins.",
+      label: "Eine Zeile",
+      placeholder: "Die Idee, der Fehler oder die Schuld",
+      kinds: { idea: "Idee", bug: "Bug", debt: "Schuld" },
+      todo: "Todo anlegen …",
+      cancel: "Abbrechen",
+      failed: "Agent-Session nicht gestartet",
+    },
+    settingFault: {
+      promptEmpty: (setting) =>
+        `Die Einstellung ${setting} ist leer. Trage in ${pluginSettings} einen Prompt mit {text} ein.`,
+      promptWithoutText: (setting) =>
+        `Die Einstellung ${setting} enthält kein {text}, die Eingabe ginge verloren. Ergänze {text} in ${pluginSettings}.`,
+      notText: (setting) =>
+        `Die Einstellung ${setting} ist kein Text. Korrigiere sie in ${pluginSettings}.`,
+      unknownAgent: (value, known) =>
+        `Die Einstellung agent ist „${value}“, erwartet eines von ${known.join(", ")}. Korrigiere sie in ${pluginSettings}.`,
+      effortWithoutModel: (effort, model) =>
+        `Die Einstellung ${effort} ist gesetzt, ${model} aber leer: Ein Effort braucht ein Model. Setze ${model} oder leere ${effort} in ${pluginSettings}.`,
+    },
+    markDone: "Erledigt",
+    markDoneHint: "Setzt das Todo auf erledigt, committet nichts",
+    todoForm: {
+      title: "Todo anlegen",
+      description: `Legt ein Todo im Work Store an, Quelle ${name}. ${name} committet nichts.`,
+      work: "Arbeit",
+      workPlaceholder: "Was ist zu tun?",
+      due: "Due",
+      dueHint: "Der Tag, ab dem es fällig ist.",
+      when: "When",
+      whenPlaceholder: "Auf welches Ereignis wartet es?",
+      whenHint: "Ohne Due: Wiedervorlage in 182 Tagen.",
+      measures: "Maßnahmen",
+      measuresHint: "Eine Zeile je Maßnahme, darf leer bleiben.",
+      cancel: "Abbrechen",
+      submit: "Anlegen",
+      failed: "Todo nicht angelegt",
+    },
+    move: "Verschieben",
+    moveHint: "Gibt dem Eintrag eine neue ID, auch umbenennen",
+    moveForm: {
+      title: "Verschieben oder umbenennen",
+      newId: "Neue ID",
+      newIdHint: `Der Unterbaum zieht mit, jedes blocked_by, pays und refs darauf folgt. Erwähnungen im Fließtext bleiben stehen. ${name} committet nichts.`,
+      cancel: "Abbrechen",
+      submit: "Verschieben",
+      failed: "Nicht verschoben",
+    },
+    remove: "Löschen",
+    removeHint: "Löscht den Eintrag samt Unterbaum, fragt vorher",
+    removeForm: {
+      title: "Löschen?",
+      goes: (count) =>
+        count === 1 ? "Dieser Eintrag geht" : `Geht mit: ${count} Einträge`,
+      hint: `Löschen nimmt den Unterbaum mit und wird verweigert, solange ein blocked_by darauf zeigt. ${name} committet nichts.`,
+      debtHint:
+        "Eine Schuld zu löschen wird auch verweigert, solange ein pays oder refs sie nennt.",
+      cancel: "Abbrechen",
+      submit: "Löschen",
+      failed: "Nicht gelöscht",
+    },
+    requestFailed: `Im Plugin ist ein Fehler aufgetreten; sein Log in Orca nennt die Ursache. Öffne ${editorMarker} neu.`,
+  },
+  views: {
+    label: "Ansicht",
+    map: "Karte",
+    list: "Liste",
+  },
+  // Agents keep their product names.
+  agentName: en.agentName,
+  unknownAgent: "Agent",
+  map: {
+    reviewSign: "◎ Review offen",
+    reviewsOpen: (count) =>
+      count === 1 ? "◎ 1 Review offen" : `◎ ${count} Reviews offen`,
+    reviewsHint: "Springt zum nächsten Stern mit offenem Review",
+    composeRunHint:
+      "Stellt einen Lauf aus den offenen Stories dieses Features zusammen",
+    badge: {
+      session: "Session",
+      live: (what, state) => (state === null ? what : `${what} · ${state}`),
+      label: (agent, what, state) =>
+        `${agent}: ${what}${state === null ? "" : `, ${state}`}. Ein Klick zeigt die letzten Zeilen des Terminals.`,
+      agents: (count) => (count === 1 ? "1 Agent" : `${count} Agenten`),
+      failed: (reason) =>
+        `Worker der Läufe nicht gelesen: ${reason} Die Karte fragt bei der nächsten Änderung eines Agenten erneut; bleibt das, das Log des Plugins in Orca ansehen.`,
+    },
+    focusFailed: (agent, reason) =>
+      `Ort von „${agent}“ unbekannt, sein Logo kann falsch sitzen. ${reason}`,
+    agents: {
+      title: "Agenten",
+      count: (count) => `Agenten ${count}`,
+      hint: "Agenten in diesem Workspace ohne Work Item auf der Karte: ein- oder ausklappen",
+      loading: "Lädt die Agenten …",
+      empty:
+        "Kein Agent ohne Work Item. Agenten, die du in Orca startest, erscheinen hier.",
+      untitled: "Agent ohne Titel",
+      noTerminal: "Orca nennt kein Terminal, Einblick nicht möglich",
+      failed: (reason) =>
+        `Agenten nicht gelesen: ${reason} Nennt Orca eine fehlende Freigabe, ${name} in Orca unter Einstellungen › Plugins freigeben; die Liste fragt bei der nächsten Änderung eines Agenten erneut.`,
+    },
+    kinds: { project: "Projekt", epic: "Epic", feature: "Feature" },
+    caption: (done, total, next) =>
+      `${done} von ${total} erledigt · ${next} als Nächstes`,
+    reached: (total) => `Alle ${total} erledigt · Ziel erreicht`,
+    empty:
+      "Auf dieser Ebene ist noch nichts geplant. Ihre Stories und Features erscheinen hier.",
+    back: "Zurück",
+    backArrow: "← ",
+    crumbs: "Ebenen",
+    crumbSep: "›",
+    cut: "…",
+    field: (title) => `Karte ${title}`,
+    ring: (done, total) => `${done} von ${total}`,
+    tip: (id, details) => [id, ...details].join(" · "),
+    deliveries: {
+      open: "offen",
+      built: "gebaut",
+      verified: "verifiziert",
+      unmet: "nicht erfüllt",
+      accepted: "abgenommen",
+    },
+    starLabel: (title, tip) => `${title} · ${tip}`,
+    errorTitle: "Die Karte ließ sich nicht zeichnen.",
+    unknownBlocker: (item, blocker) =>
+      `${item} nennt ${blocker} als Blocker. Dieses Work Item fehlt im Work Store.`,
+    missingLevel: (level) =>
+      `Im Work Store fehlt ein Epic oder Feature mit der ID ${level}.`,
+    invalidLevel: (level, type) =>
+      `${level} hat den Typ ${type}. Eine Kartenebene braucht ein Epic oder Feature.`,
+    errorNext:
+      "Das genannte Work Item korrigieren, dann diesen Editor erneut öffnen.",
+    horizontal: "Waagrecht",
+    motion: "Bewegung",
+    reload: "Neu laden",
+    reloading: "Wird neu geladen …",
+    refreshInterval: "Aktualisierungsintervall",
+    refreshOff: "Aus",
+    refreshSeconds: (seconds) => `${seconds} s`,
+    trackerEmpty:
+      "Der Issue-Tracker enthält keine Work Items. Lege ein Issue an und lade die Karte neu.",
+    trackerErrorNext: "Führe den genannten Schritt aus und lade die Karte neu.",
+    // The pulse controls behind the head's button „Puls-Regler“.
+    pulse: {
+      button: "Puls-Regler",
+      eyebrow: "Puls",
+      title: "Takt der Bahnen",
+      fields: {
+        length: { label: "Länge", unit: "px" },
+        speed: { label: "Tempo", unit: "px/s" },
+        gap: { label: "Abstand", unit: "px" },
+        core: { label: "Kern", unit: "px" },
+        glow: { label: "Schein", unit: "px" },
+        opacity: { label: "Deckkraft", unit: "" },
+      },
+      range: (min, max) => `${min} bis ${max}`,
+      longerThanGap: "Länge höchstens Abstand",
+      reset: "Zurücksetzen",
+      close: "Schließen",
+    },
+    // Shown while the keyboard is on a star.
+    keys: "Pfeile: nächster Stern · Enter: öffnen · Esc: schließen, eine Ebene hoch · Doppelklick ins Feld: Ruhelage",
+    saveFailed: (reason) => `Einstellung nicht gespeichert: ${reason}`,
+    agentState: {
+      working: "● arbeitet",
+      waiting: "? wartet auf dich",
+      blocked: "! blockiert",
+      done: "✓ fertig",
+    },
+    peek: {
+      open: "Einblick",
+      openHint:
+        "Zeigt die letzten Zeilen des Terminals, ohne den Tab zu wechseln",
+      title: (name) => `Einblick: ${name}`,
+      loading: "Lädt die letzten Zeilen …",
+      empty: "Das Terminal hat noch nichts ausgegeben.",
+      denied: `Einblick braucht die Freigabe, Terminals zu lesen. Gib ${name} in Orca unter Einstellungen › Plugins frei, dann öffne den Einblick erneut.`,
+      errorTitle: "Terminal nicht gelesen",
+      errorNext:
+        "Schließ den Einblick und öffne ihn erneut, oder wechsle in Orcas Tabs zum Terminal.",
+      toTerminal: "Zum Terminal",
+      close: "Schließen",
+      lines: "Letzte Zeilen des Terminals, nur lesend",
+    },
+    // The node panel of a selected star.
+    node: {
+      label: (title) => `Knoten ${title}`,
+      states: { closed: "erledigt", free: "frei", blocked: "blockiert" },
+      progress: (done, total) => `${done} von ${total} Kriterien abgehakt`,
+      waitsFor: (names) =>
+        names.length === 0
+          ? "durch seine Disposition für dich zurückgehalten"
+          : `wartet auf ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} und ${names[names.length - 1]}`}`,
+      frees: (titles) => `gibt frei: ${titles.join(", ")}`,
+      open: "Öffnen",
+      openHint: "Öffnet die Datei in Orcas Editor",
+      openFailed: (id) => `${id} ließ sich nicht öffnen.`,
+      close: "Schließen",
+      terminal: "Terminal zeigen",
+      terminalHint: "Holt das Terminal des Agenten in Orca nach vorn",
+      terminalFailed:
+        "Das Terminal kam nicht nach vorn. Wechsle in Orcas Terminal-Tabs zu ihm.",
+      terminalNotFocused:
+        "Orca wechselte nicht zum Terminal; eine andere Ansicht nahm den Fokus. Erneut versuchen.",
+    },
+    unknownAnswer: (method) =>
+      `plugin.request ${method}: Der Worker antwortet in einer Form, die dieser Editor nicht kennt. „orca plugin restart local.${name}“ ausführen, dann diesen Editor erneut öffnen.`,
+    requestFailed:
+      "Im Plugin ist ein Fehler aufgetreten; sein Log in Orca nennt die Ursache. Diesen Editor erneut öffnen.",
+  },
+};

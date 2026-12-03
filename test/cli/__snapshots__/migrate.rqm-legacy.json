@@ -1,0 +1,224 @@
+{
+  "schemaVersion": 1,
+  "dryRun": true,
+  "files": [
+    {
+      "file": "reqs/HISTORY.md",
+      "edits": [
+        {
+          "edit": "move",
+          "to": "docs/requirements-history.md"
+        }
+      ]
+    },
+    {
+      "file": "reqs/debt/flaky-cache.md",
+      "edits": [
+        {
+          "edit": "drop-line",
+          "line": "Size: M"
+        },
+        {
+          "edit": "set-key",
+          "key": "area",
+          "value": "code"
+        },
+        {
+          "edit": "set-key",
+          "key": "trigger",
+          "value": "[read]"
+        },
+        {
+          "edit": "set-key",
+          "key": "size",
+          "value": "M"
+        },
+        {
+          "edit": "set-key",
+          "key": "state",
+          "value": "open"
+        }
+      ]
+    },
+    {
+      "file": "reqs/debt/slow-build.md",
+      "edits": [
+        {
+          "edit": "drop-line",
+          "line": "Size: S"
+        },
+        {
+          "edit": "set-key",
+          "key": "area",
+          "value": "code"
+        },
+        {
+          "edit": "set-key",
+          "key": "trigger",
+          "value": "[review]"
+        },
+        {
+          "edit": "set-key",
+          "key": "size",
+          "value": "S"
+        },
+        {
+          "edit": "set-key",
+          "key": "state",
+          "value": "open"
+        }
+      ]
+    },
+    {
+      "file": "reqs/release-1.md",
+      "edits": [
+        {
+          "edit": "drop-key",
+          "key": "status",
+          "value": "doing"
+        }
+      ]
+    },
+    {
+      "file": "reqs/release-1/010-archived.md",
+      "edits": [
+        {
+          "edit": "drop-key",
+          "key": "status",
+          "value": "done"
+        }
+      ]
+    },
+    {
+      "file": "reqs/release-1/020-shop.md",
+      "edits": [
+        {
+          "edit": "drop-key",
+          "key": "status",
+          "value": "doing"
+        },
+        {
+          "edit": "rename-key",
+          "from": "triage",
+          "to": "disposition"
+        },
+        {
+          "edit": "drop-blocker",
+          "blocker": "release-1/010-archived"
+        }
+      ]
+    },
+    {
+      "file": "reqs/release-1/020-shop/010-finished.md",
+      "edits": [
+        {
+          "edit": "drop-key",
+          "key": "status",
+          "value": "done"
+        },
+        {
+          "edit": "set-key",
+          "key": "review",
+          "value": "required"
+        },
+        {
+          "edit": "set-key",
+          "key": "built",
+          "value": "<HEAD>"
+        }
+      ]
+    },
+    {
+      "file": "reqs/release-1/020-shop/020-started.md",
+      "edits": [
+        {
+          "edit": "drop-key",
+          "key": "status",
+          "value": "doing"
+        },
+        {
+          "edit": "drop-blocker",
+          "blocker": "release-1/010-archived"
+        },
+        {
+          "edit": "set-key",
+          "key": "built",
+          "value": "<HEAD>"
+        },
+        {
+          "edit": "set-key",
+          "key": "verified",
+          "value": "<HEAD> rqm-migration"
+        },
+        {
+          "edit": "add-line",
+          "line": "- unmet: offen bei der Migration aus rqm",
+          "criterion": "Checkout sends a receipt"
+        }
+      ]
+    },
+    {
+      "file": "reqs/release-1/020-shop/030-open.md",
+      "edits": [
+        {
+          "edit": "drop-key",
+          "key": "status",
+          "value": "todo"
+        }
+      ]
+    },
+    {
+      "file": "reqs/release-1/020-shop/bugs/010-crash.md",
+      "edits": [
+        {
+          "edit": "drop-key",
+          "key": "status",
+          "value": "wontfix"
+        },
+        {
+          "edit": "rename-key",
+          "from": "triage",
+          "to": "disposition"
+        }
+      ]
+    },
+    {
+      "file": "reqs/release-1/030-raw.md",
+      "edits": [
+        {
+          "edit": "drop-key",
+          "key": "status",
+          "value": "raw"
+        }
+      ]
+    },
+    {
+      "file": "reqs/todos/010-open.md",
+      "edits": [
+        {
+          "edit": "drop-key",
+          "key": "status",
+          "value": "todo"
+        }
+      ]
+    },
+    {
+      "file": "reqs/todos/020-done.md",
+      "edits": [
+        {
+          "edit": "drop-key",
+          "key": "status",
+          "value": "done"
+        }
+      ]
+    },
+    {
+      "file": ".claude/rules/debt",
+      "edits": [
+        {
+          "edit": "delete"
+        }
+      ]
+    }
+  ]
+}

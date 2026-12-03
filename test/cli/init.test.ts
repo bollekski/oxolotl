@@ -1,0 +1,350 @@
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  contextFile,
+  editorMarker,
+} from "../../src/cross-cutting/product.model/index.ts";
+import { writeContextFile } from "../settings-file.ts";
+import {
+  cli,
+  gitProject,
+  projectBinPath,
+  removeProject,
+  stubAgentDiscovery,
+  writePipeline,
+} from "./project.ts";
+
+const defaultSkills = {
+  skillset: "oxolotl",
+  skills: {
+    "raw-epic": "shape",
+    "raw-feature": "shape",
+    cut: "shape",
+    "stage-1": "stage-north-star",
+    "stage-2": "stage-sizing",
+    "stage-3": "stage-factory",
+    "stage-4": "stage-architecture",
+    "stage-5": "stage-stack",
+    "stage-6": "stage-principles",
+    "stage-7": "stage-rules",
+  },
+};
+
+const judgements = { verify: {}, principles: [] };
+
+const installedSkills = [
+  "create-pipeline",
+  "map-skills",
+  "override",
+  "oxolotl",
+  "setup",
+  "shape",
+  "stage-architecture",
+  "stage-factory",
+  "stage-north-star",
+  "stage-principles",
+  "stage-rules",
+  "stage-sizing",
+  "stage-stack",
+];
+
+let project: string;
+
+beforeEach(async () => {
+  project = await gitProject();
+  await stubAgentDiscovery(project);
+});
+
+afterEach(async () => {
+  await removeProject(project);
+});
+
+function run(args: string[], token = "", cwd = project) {
+  return spawnSync(process.execPath, [cli, ...args], {
+    cwd,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      PATH: projectBinPath(project),
+      GITHUB_TOKEN: token,
+      GH_TOKEN: "",
+    },
+  });
+}
+
+function setOrigin(url: string) {
+  execFileSync("git", ["remote", "add", "origin", url], { cwd: project });
+}
+
+async function config() {
+  return JSON.parse(await readFile(join(project, contextFile), "utf8"));
+}
+
+async function stubGh(script: string) {
+  await writeFile(join(project, "bin", "gh"), `#!/bin/sh\n${script}\n`, {
+    mode: 0o755,
+  });
+}
+
+describe("init", () => {
+  it("initializes the Git root from a subfolder and makes status usable", async () => {
+    const subdir = join(project, "nested");
+    await mkdir(subdir);
+    const result = run(["init"], "", subdir);
+    expect(result.stderr).toBe("");
+    expect(result.status).toBe(0);
+    expect(await readFile(join(project, "CLAUDE.md"), "utf8")).toBe(
+      "@AGENTS.md\n",
+    );
+    const instructions = await readFile(join(project, "AGENTS.md"), "utf8");
+    for (const pointer of [
+      "north-star.md",
+      "docs/rules/",
+      "rules",
+      "oxolotl",
+      "oxo",
+      `verify\` in \`${contextFile}`,
+    ]) {
+      expect(instructions).toContain(pointer);
+    }
+    expect(await config()).toEqual({
+      schemaVersion: 1,
+      work: "reqs",
+      stages: [],
+      ...judgements,
+      ...defaultSkills,
+    });
+    expect(await readdir(join(project, ".claude/skills"))).toEqual(
+      installedSkills,
+    );
+    expect(
+      await readFile(join(project, ".claude/skills/shape/levels.md"), "utf8"),
+    ).toBe(
+      await readFile(
+        new URL("../../skills/shape/levels.md", import.meta.url),
+        "utf8",
+      ),
+    );
+    expect(await readdir(join(project, ".oxolotl/pipelines"))).toEqual([
+      "default.json",
+    ]);
+    expect(await readdir(join(project, ".oxolotl/steps"))).toEqual([
+      "build.md",
+      "fix.md",
+      "verify.md",
+    ]);
+    expect(run(["status", "--json"]).status).toBe(0);
+  });
+
+  it("creates the editor's marker file empty and leaves an existing one as it is", async () => {
+    expect(run(["init"]).status).toBe(0);
+    expect(await readFile(join(project, editorMarker), "utf8")).toBe("");
+
+    await writeFile(join(project, editorMarker), "/elsewhere\n");
+    expect(run(["init"]).status).toBe(0);
+    expect(await readFile(join(project, editorMarker), "utf8")).toBe(
+      "/elsewhere\n",
+    );
+  });
+
+  it("skips the pointer when the installed agents read AGENTS.md directly", async () => {
+    await stubAgentDiscovery(project, ["codex", "antigravity"]);
+
+    const result = run(["init"]);
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stderr).toBe("");
+    expect(await readdir(project)).not.toContain("CLAUDE.md");
+    expect(await readdir(project)).not.toContain("GEMINI.md");
+    expect(await readFile(join(project, "AGENTS.md"), "utf8")).toContain(
+      "## Project workflow",
+    );
+  });
+
+  it("reports a runner refusal and completes setup without pointers", async () => {
+    await stubAgentDiscovery(project, {
+      code: "runtime_unavailable",
+      message: "The runner is offline",
+    });
+
+    const result = run(["init", "--json"]);
+    expect(result.status, result.stderr).toBe(0);
+    expect(JSON.parse(result.stdout)).toMatchObject({ file: contextFile });
+    expect(result.stderr).toContain("skipped agent instruction pointers");
+    expect(result.stderr).toContain("The runner is offline");
+    expect(result.stderr).toContain("rerun oxo init");
+    expect(await readdir(project)).not.toContain("CLAUDE.md");
+    expect(await config()).toMatchObject(defaultSkills);
+  });
+
+  it("reports an unavailable runner CLI and completes setup without pointers", async () => {
+    await writeFile(
+      join(project, "bin", "orca"),
+      "#!/bin/sh\necho 'Runner CLI unavailable' >&2\nexit 1\n",
+    );
+
+    const result = run(["init"]);
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stderr).toContain("skipped agent instruction pointers");
+    expect(result.stderr).toContain("Runner CLI unavailable");
+    expect(result.stderr).toContain("rerun oxo init");
+    expect(await readdir(project)).not.toContain("CLAUDE.md");
+  });
+
+  it("installs the stage and pipeline skills with the sizing reference", async () => {
+    expect(run(["init"]).status).toBe(0);
+    const skillsFolder = join(project, ".claude/skills");
+    for (const skill of installedSkills) {
+      const source = new URL(`../../skills/${skill}/SKILL.md`, import.meta.url);
+      expect(
+        await readFile(join(skillsFolder, skill, "SKILL.md"), "utf8"),
+      ).toBe(await readFile(source, "utf8"));
+    }
+    expect(
+      await readFile(
+        join(skillsFolder, "stage-sizing", "size-scale.md"),
+        "utf8",
+      ),
+    ).toBe(
+      await readFile(
+        new URL("../../skills/stage-sizing/size-scale.md", import.meta.url),
+        "utf8",
+      ),
+    );
+  });
+
+  it("refreshes and reports bundled files for each agent and keeps other files", async () => {
+    await writePipeline(
+      project,
+      {
+        build: { kind: "build", agent: "claude", brief: "Build" },
+        verify: { kind: "verify", agent: "codex", brief: "Verify" },
+        fix: { kind: "fix", agent: "claude", brief: "Fix" },
+      },
+      {
+        coordinator: { agent: "agy" },
+        steps: [{ step: "build" }, { step: "verify", deps: ["build"] }],
+        fix: { step: "fix", rounds: 0 },
+        merge: "human",
+      },
+    );
+    const original = { work: "plan/", stages: [4], custom: { keep: true } };
+    const source = JSON.stringify(original);
+    await writeContextFile(project, source);
+    const localSkill = join(project, ".claude/skills/oxolotl");
+    await mkdir(localSkill, { recursive: true });
+    await writeFile(join(localSkill, "SKILL.md"), "Local edits\n");
+    await writeFile(join(localSkill, "local.md"), "Keep this\n");
+
+    const pipelineFile = join(project, ".oxolotl/pipelines/default.json");
+    const pipelineBefore = await readFile(pipelineFile, "utf8");
+    const initialized = run(["init"]);
+    expect(initialized.status, initialized.stderr).toBe(0);
+    const installed = initialized.stdout
+      .split("\n")
+      .filter((line) => line.startsWith("Installed "));
+    expect(installed).toContain("Installed .claude/skills/shape/levels.md.");
+    expect(installed).toContain(
+      "Installed .agents/skills/shape/agents/openai.yaml.",
+    );
+    expect(installed).toContain(
+      "Installed .agents/skills/stage-sizing/size-scale.md.",
+    );
+    expect(new Set(installed).size).toBe(installed.length);
+    expect(await readFile(pipelineFile, "utf8")).toBe(pipelineBefore);
+    expect(
+      await readFile(join(project, ".oxolotl/steps/build.md"), "utf8"),
+    ).toBe("---\nkind: build\nagent: claude\n---\n\nBuild\n");
+    expect(await readFile(join(project, contextFile), "utf8")).toBe(source);
+    expect(await readFile(join(localSkill, "SKILL.md"), "utf8")).toBe(
+      await readFile(
+        new URL("../../skills/oxolotl/SKILL.md", import.meta.url),
+        "utf8",
+      ),
+    );
+    expect(await readFile(join(localSkill, "local.md"), "utf8")).toBe(
+      "Keep this\n",
+    );
+    expect(await readdir(join(project, ".agents/skills"))).toEqual(
+      installedSkills,
+    );
+    const repeated = run([
+      "init",
+      "--tracker",
+      "local",
+      "--stages",
+      "all",
+      "--json",
+    ]);
+    expect(repeated.status, repeated.stderr).toBe(0);
+    expect(JSON.parse(repeated.stdout)).toMatchObject({
+      file: contextFile,
+      installedSkills: installed.map((line) =>
+        line.slice("Installed ".length, -1),
+      ),
+    });
+    expect(await config()).toEqual({
+      ...original,
+      stages: [1, 2, 3, 4, 5, 6, 7],
+    });
+  });
+
+  it("records the GitHub tracker and updates only stages without rechecking login", async () => {
+    setOrigin("git@github.com:owner/repo.git");
+    expect(
+      run(["init", "--tracker", "github", "--stages", "1,2,5"], "fixture")
+        .status,
+    ).toBe(0);
+    expect(await config()).toEqual({
+      schemaVersion: 1,
+      ...judgements,
+      ...defaultSkills,
+      work: { tracker: "github" },
+      stages: [1, 2, 5],
+    });
+    await stubGh("exit 1");
+    expect(run(["init", "--stages", "none"]).status).toBe(0);
+    expect(await config()).toEqual({
+      schemaVersion: 1,
+      ...judgements,
+      ...defaultSkills,
+      work: { tracker: "github" },
+      stages: [],
+    });
+  });
+
+  it("accepts a token from the GitHub CLI", async () => {
+    setOrigin("https://github.com/owner/repo.git");
+    await stubGh(
+      '[ "$*" = "auth token --hostname github.com" ] || exit 2\nprintf fixture',
+    );
+    expect(run(["init", "--tracker", "github"]).status).toBe(0);
+  });
+
+  it.each([
+    [null, "GitHub remote"],
+    ["https://github.com.example.com/owner/repo.git", "GitHub remote"],
+    ["https://github.com/owner/repo.git", "gh auth login"],
+  ])(
+    "rejects an unusable GitHub setup at %s before writing files",
+    async (origin, hint) => {
+      if (origin !== null) setOrigin(origin);
+      await stubGh("exit 1");
+      const before = await readdir(project);
+      const result = run(["init", "--tracker", "github"]);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain(hint);
+      expect(await readdir(project)).toEqual(before);
+    },
+  );
+
+  it.each([
+    ["--stages", "8"],
+    ["--stages", "1,,2"],
+    ["--tracker", "unknown"],
+  ])("rejects %s %s before writing files", async (flag, value) => {
+    expect(run(["init", flag, value]).status).toBe(2);
+    expect(await readdir(project)).toEqual([".git", "bin"]);
+  });
+});

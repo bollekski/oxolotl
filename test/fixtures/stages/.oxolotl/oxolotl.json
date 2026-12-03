@@ -1,0 +1,14 @@
+{
+  "work": "reqs",
+  "stages": [1, 2, 4],
+  "verify": {},
+  "principles": [],
+  "skills": {
+    "stage-1": "stage-brief",
+    "stage-2": "stage-sizing",
+    "stage-3": "stage-factory",
+    "stage-4": "stage-architecture",
+    "stage-5": "stage-stack",
+    "stage-6": "stage-principles"
+  }
+}

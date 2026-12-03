@@ -1,0 +1,569 @@
+// The dialog "Start" without DOM: what the user changed, the answers of the worker, and what
+// dialog.ts draws from both: defaults, the steps with their model and effort, templates, the filled
+// prompt, the start conditions, why the start is locked and what it sends.
+// test/plugin-ui/start-model.test.ts checks it.
+import type { RunRequest } from "../../../logic/pipeline.contract/index.ts";
+import type {
+  AgentOffers,
+  PipelineLine,
+  RunsCheck,
+  SessionLaunchRequest,
+  StartChoice,
+  StartMode,
+  StartPipelines,
+  StartSettings,
+  StepLine,
+} from "../../plugin-worker.contract/index.ts";
+import { findingText, obstacleText } from "../runs/compose-model.ts";
+import {
+  changedSetups,
+  effortWithoutModel,
+  fieldValue,
+  type SetupRow,
+  setupRow,
+  type TypedSetup,
+} from "../step-setups.ts";
+import type { Texts } from "../texts/index.ts";
+
+/**
+ * The entry the dialog starts at; `built`: its build is there, so a run starts without the build
+ * steps unless the user turns them on.
+ */
+export type StartTarget = { id: string; title: string; built: boolean };
+
+export type { TypedSetup };
+
+/**
+ * What the user changed in the open dialog. A null field follows the remembered choice, else the
+ * default; a null `prompt` follows the template. `steps` and `setups` hold, per step of the
+ * chosen pipeline, whether the run takes it and its model and effort; a step they do not name
+ * follows the default.
+ */
+export type StartDraft = {
+  mode: StartMode | null;
+  pipeline: string | null;
+  steps: Record<string, boolean>;
+  setups: Record<string, TypedSetup>;
+  worktree: boolean | null;
+  agent: string | null;
+  model: string | null;
+  effort: string | null;
+  template: string | null;
+  prompt: string | null;
+};
+
+export const EMPTY_DRAFT: StartDraft = {
+  mode: null,
+  pipeline: null,
+  steps: {},
+  setups: {},
+  worktree: null,
+  agent: null,
+  model: null,
+  effort: null,
+  template: null,
+  prompt: null,
+};
+
+/** Another agent: model and effort belonged to the old one and follow the new one's defaults. */
+export function pickAgent(draft: StartDraft, agent: string): StartDraft {
+  return { ...draft, agent, model: null, effort: null };
+}
+
+/** Another pipeline: the steps and setups belonged to the old one. */
+export function pickPipeline(draft: StartDraft, pipeline: string): StartDraft {
+  return { ...draft, pipeline, steps: {}, setups: {} };
+}
+
+/** A step turned on or off for the run. */
+export function pickStep(
+  draft: StartDraft,
+  step: string,
+  on: boolean,
+): StartDraft {
+  return { ...draft, steps: { ...draft.steps, [step]: on } };
+}
+
+/** Model and effort of a step typed for the run. */
+export function typeSetup(
+  draft: StartDraft,
+  step: string,
+  setup: TypedSetup,
+): StartDraft {
+  return { ...draft, setups: { ...draft.setups, [step]: setup } };
+}
+
+/** Another template: the prompt is filled from it anew, what was typed goes. */
+export function pickTemplate(draft: StartDraft, template: string): StartDraft {
+  return { ...draft, template, prompt: null };
+}
+
+type Answered<Answer> = Exclude<Answer, { kind: "no-workspace" }>;
+type Failed = { kind: "error"; cause: string };
+
+/** The worker's answers, each null until it came; a failed one leaves the others usable. */
+export type StartLists = {
+  pipelines: Answered<StartPipelines> | null;
+  settings: Answered<StartSettings> | Failed | null;
+};
+
+/** The answer of `runs.check` and the pipeline it answers for. */
+export type ChecksAnswer = { pipeline: string; answer: Answered<RunsCheck> };
+
+/** A template the dialog offers; `key` names it in the remembered choice. */
+export type Template = { key: string; label: string; text: string };
+
+/**
+ * A step of the chosen pipeline as the dialog shows it. `on` whether the run takes it, null for
+ * the fix step, which runs when a verify finds the entry unmet.
+ */
+export type StepRow = SetupRow & { on: boolean | null };
+
+export type PipelineView =
+  | { kind: "loading" }
+  | { kind: "error"; cause: string }
+  | {
+      kind: "ok";
+      names: string[];
+      chosen: PipelineLine;
+      agents: AgentOffers;
+      /** Empty for a pipeline that cannot be used. */
+      steps: StepRow[];
+    };
+
+type AgentsView =
+  | { kind: "loading" }
+  | { kind: "error"; cause: string }
+  | { kind: "none" }
+  | { kind: "ok"; agents: string[]; chosen: string };
+
+type MissingCheck = { label: string; reason: string };
+
+export type CheckView =
+  | { kind: "none" }
+  | { kind: "checking" }
+  | { kind: "error"; cause: string }
+  | { kind: "list"; missing: MissingCheck[]; met: number };
+
+/** What "Start" sends: a run or a single session. */
+export type StartCall =
+  | { kind: "run"; request: RunRequest }
+  | { kind: "session"; request: Omit<SessionLaunchRequest, "project"> };
+
+export type StartView = {
+  modes: StartMode[];
+  mode: StartMode;
+  pipeline: PipelineView;
+  worktree: boolean;
+  agents: AgentsView;
+  model: string;
+  effort: string;
+  /** Why the settings give no defaults, in words; null while they do. */
+  settingsFault: string | null;
+  /** Why the steps give no templates; null while they do. */
+  templatesFailure: string | null;
+  templates: Template[];
+  template: string | null;
+  prompt: string;
+  checks: CheckView;
+  /** The pipeline whose start conditions `runs.check` should answer now; null in single mode or before the pipelines. */
+  checkFor: string | null;
+  /** Why "Start" is locked; null when it starts. */
+  lock: string | null;
+  /** What "Start" sends; null while locked. */
+  start: StartCall | null;
+  /** What the editor remembers on a start. */
+  choice: StartChoice;
+};
+
+export type StartInput = {
+  target: StartTarget;
+  draft: StartDraft;
+  /** The choice of the last start in this project; null on the first. */
+  last: StartChoice | null;
+  lists: StartLists;
+  checks: ChecksAnswer | null;
+  /** Words a fault of the plugin's settings. */
+  faultText(
+    fault: Extract<
+      Extract<StartSettings, { kind: "settings" }>["defaults"],
+      { kind: "setting" }
+    >["fault"],
+  ): string;
+};
+
+export function startView(input: StartInput, texts: Texts): StartView {
+  const { target, draft, last, lists } = input;
+  const modes: StartMode[] = ["pipeline", "single"];
+  const mode = draft.mode ?? "pipeline";
+  const pipeline = pipelineView(
+    lists.pipelines,
+    draft.pipeline ?? last?.pipeline ?? null,
+    target,
+    draft,
+  );
+  const worktree = draft.worktree ?? last?.worktree ?? true;
+  const session = sessionView(input, texts);
+  const checkFor =
+    mode === "pipeline" && pipeline.kind === "ok" ? pipeline.chosen.name : null;
+  const builds =
+    pipeline.kind === "ok" &&
+    pipeline.steps.some((step) => step.on === true && step.kind === "build");
+  const checks = checkView(input, checkFor, builds, texts);
+  const lock =
+    mode === "pipeline"
+      ? pipelineLock(pipeline, checks, texts)
+      : sessionLock(session, lists, texts);
+  const view = {
+    modes,
+    mode,
+    pipeline,
+    worktree,
+    ...session,
+    checks,
+    checkFor,
+    lock,
+  };
+  return {
+    ...view,
+    start: lock === null ? callOf(target, view) : null,
+    choice: {
+      pipeline:
+        pipeline.kind === "ok"
+          ? pipeline.chosen.name
+          : (last?.pipeline ?? "default"),
+      worktree,
+      agent:
+        session.agents.kind === "ok"
+          ? session.agents.chosen
+          : (last?.agent ?? null),
+      model: session.model,
+      effort: session.effort,
+      template: session.template ?? last?.template ?? null,
+    },
+  };
+}
+
+/** The chosen pipeline: the one asked for, else `default`, else the first. */
+function pipelineView(
+  answer: StartLists["pipelines"],
+  wanted: string | null,
+  target: StartTarget,
+  draft: StartDraft,
+): PipelineView {
+  if (answer === null) return { kind: "loading" };
+  if (answer.kind === "error") return answer;
+  const named = (name: string | null) =>
+    answer.pipelines.find((pipeline) => pipeline.name === name);
+  const chosen = named(wanted) ?? named("default") ?? answer.pipelines[0];
+  if (chosen === undefined)
+    throw new Error(
+      "start model: start.pipelines answered no pipeline, though a project without one answers an error; a bug in src/host/plugin-worker/start-handlers.ts, report it",
+    );
+  return {
+    kind: "ok",
+    names: answer.pipelines.map((pipeline) => pipeline.name),
+    chosen,
+    agents: answer.agents,
+    steps: stepRows(chosen, answer.agents, target, draft),
+  };
+}
+
+/**
+ * The steps of the pipeline, then its fix step. A built entry starts without the build steps, any
+ * other with every step; what the user typed stands over the step's own model and effort.
+ */
+function stepRows(
+  { usable }: PipelineLine,
+  agents: AgentOffers,
+  target: StartTarget,
+  draft: StartDraft,
+): StepRow[] {
+  if (usable === null) return [];
+  const offers = agents.kind === "agents" ? agents.agents : [];
+  const row = (step: StepLine, on: boolean | null): StepRow => ({
+    ...setupRow(step, offers, draft.setups[step.id]),
+    on,
+  });
+  return [
+    ...usable.steps.map((step) =>
+      row(
+        step,
+        draft.steps[step.id] ?? !(target.built && step.kind === "build"),
+      ),
+    ),
+    ...(usable.fix === null ? [] : [row(usable.fix, null)]),
+  ];
+}
+
+type SessionPart = Pick<
+  StartView,
+  | "agents"
+  | "model"
+  | "effort"
+  | "settingsFault"
+  | "templatesFailure"
+  | "templates"
+  | "template"
+  | "prompt"
+>;
+
+function sessionView(input: StartInput, texts: Texts): SessionPart {
+  const { draft, last, lists } = input;
+  const settings = lists.settings?.kind === "settings" ? lists.settings : null;
+  const defaults =
+    settings?.defaults.kind === "defaults" ? settings.defaults : null;
+  const agents = agentsView(lists.pipelines, [
+    draft.agent,
+    last?.agent,
+    defaults?.agent,
+  ]);
+  const chosen = agents.kind === "ok" ? agents.chosen : null;
+  const remembered = last !== null && last.agent === chosen ? last : null;
+  const preset = chosen === null ? undefined : defaults?.byAgent[chosen];
+  const model = draft.model ?? remembered?.model ?? preset?.model ?? "";
+  const effort = draft.effort ?? remembered?.effort ?? preset?.effort ?? "";
+  const templates = templatesOf(settings, texts);
+  const offered = (key: string | null | undefined) =>
+    templates.find((template) => template.key === key);
+  const template =
+    offered(draft.template) ?? offered(last?.template) ?? templates[0];
+  return {
+    agents,
+    model,
+    effort,
+    settingsFault: faultOf(input),
+    templatesFailure: failureOf(lists.settings),
+    templates,
+    template: template?.key ?? null,
+    prompt: draft.prompt ?? template?.text ?? "",
+  };
+}
+
+/** The chosen agent among the installed ones: the first wanted one that is installed, else the first. */
+function agentsView(
+  answer: StartLists["pipelines"],
+  wanted: (string | null | undefined)[],
+): AgentsView {
+  if (answer === null) return { kind: "loading" };
+  if (answer.kind === "error") return answer;
+  if (answer.agents.kind === "error") return answer.agents;
+  const agents = answer.agents.agents.map((offer) => offer.agent);
+  const chosen =
+    wanted.find(
+      (agent): agent is string =>
+        typeof agent === "string" && agents.includes(agent),
+    ) ?? agents[0];
+  return chosen === undefined
+    ? { kind: "none" }
+    : { kind: "ok", agents, chosen };
+}
+
+/** The prompt of the setting first, then the brief of every pipeline step; each text once. */
+function templatesOf(
+  settings: Extract<StartSettings, { kind: "settings" }> | null,
+  texts: Texts,
+): Template[] {
+  if (settings === null) return [];
+  const t = texts.start;
+  const { defaults, steps } = settings;
+  const set =
+    defaults.kind === "defaults" && defaults.prompt !== null
+      ? [{ key: "setting", label: t.templateSetting, text: defaults.prompt }]
+      : [];
+  const briefs =
+    steps.kind === "prompts"
+      ? steps.prompts.map(({ pipeline, step, prompt }) => ({
+          key: `${pipeline}/${step}`,
+          label: t.templateStep(step, pipeline),
+          text: prompt,
+        }))
+      : [];
+  return [...set, ...briefs].filter(
+    (template, index, all) =>
+      all.findIndex((other) => other.text === template.text) === index,
+  );
+}
+
+function faultOf({ lists, faultText }: StartInput): string | null {
+  return lists.settings?.kind === "settings" &&
+    lists.settings.defaults.kind === "setting"
+    ? faultText(lists.settings.defaults.fault)
+    : null;
+}
+
+function failureOf(settings: StartLists["settings"]): string | null {
+  if (settings === null) return null;
+  if (settings.kind === "error") return settings.cause;
+  return settings.steps.kind === "error" ? settings.steps.cause : null;
+}
+
+/**
+ * The start conditions of the run over the item along the pipeline; `builds`: the run takes a
+ * build step, else it checks a build that must be there.
+ */
+function checkView(
+  { checks }: StartInput,
+  pipeline: string | null,
+  builds: boolean,
+  texts: Texts,
+): CheckView {
+  if (pipeline === null) return { kind: "none" };
+  if (checks === null || checks.pipeline !== pipeline)
+    return { kind: "checking" };
+  const { answer } = checks;
+  if (answer.kind === "error") return answer;
+  const conditions = [
+    ...pipelineConditions(pipeline, answer.pipeline, texts),
+    ...answer.items.map(({ id, obstacle }) =>
+      itemCondition(id, obstacle, builds, texts),
+    ),
+  ];
+  const missing = conditions.filter((condition) => condition !== null);
+  return { kind: "list", missing, met: conditions.length - missing.length };
+}
+
+/** One entry per condition of the pipeline: null when it is met. */
+function pipelineConditions(
+  name: string,
+  checked: Extract<RunsCheck, { kind: "checks" }>["pipeline"],
+  texts: Texts,
+): (MissingCheck | null)[] {
+  const c = texts.compose;
+  const label = c.pipelineBroken(name);
+  switch (checked.kind) {
+    case "error":
+      return [{ label, reason: checked.cause }];
+    case "findings":
+      return checked.findings.map((finding) => ({
+        label: `${label} · ${finding.file}`,
+        reason: findingText(finding, texts),
+      }));
+    case "ok":
+      return [null];
+  }
+}
+
+function itemCondition(
+  id: string,
+  obstacle: Extract<RunsCheck, { kind: "checks" }>["items"][number]["obstacle"],
+  builds: boolean,
+  texts: Texts,
+): MissingCheck | null {
+  if (obstacle === null) return builds ? null : notBuiltYet(id, texts);
+  const label = texts.compose.cannotRun(id);
+  if (builds) return { label, reason: obstacleText(obstacle, texts) };
+  // A built entry is outside the frontier; a run without a build step asks only that it is built.
+  if (obstacle.kind !== "delivery" || obstacle.delivery === "built")
+    return null;
+  return {
+    label,
+    reason: texts.start.notBuilt(texts.map.deliveries[obstacle.delivery]),
+  };
+}
+
+/** An entry the start check lets through is open; without a build step it would have nothing to check. */
+function notBuiltYet(id: string, texts: Texts): MissingCheck {
+  return {
+    label: texts.compose.cannotRun(id),
+    reason: texts.start.notBuilt(texts.map.deliveries.open),
+  };
+}
+
+function pipelineLock(
+  pipeline: PipelineView,
+  checks: CheckView,
+  texts: Texts,
+): string | null {
+  const t = texts.start;
+  if (pipeline.kind === "loading") return t.lockPipelinesLoading;
+  if (pipeline.kind === "error") return t.lockPipelinesFailed;
+  const { steps } = pipeline;
+  if (steps.length > 0 && !steps.some((step) => step.on === true))
+    return t.lockNoStep;
+  const loose = effortWithoutModel(steps);
+  if (loose !== null) return t.lockStepEffort(loose);
+  switch (checks.kind) {
+    case "none":
+    case "checking":
+      return t.lockChecking;
+    case "error":
+      return t.lockChecksFailed;
+    case "list":
+      return checks.missing.length === 0
+        ? null
+        : t.lockMissing(checks.missing.length);
+  }
+}
+
+function sessionLock(
+  { agents, model, effort, prompt }: SessionPart,
+  lists: StartLists,
+  texts: Texts,
+): string | null {
+  const t = texts.start;
+  if (agents.kind === "loading") return t.lockAgentsLoading;
+  if (agents.kind === "error") return t.lockAgentsFailed;
+  if (agents.kind === "none") return t.lockNoAgent;
+  if (effort.trim() !== "" && model.trim() === "") return t.lockEffort;
+  // Until the templates came, an empty prompt is no fault of the user's.
+  if (prompt.trim() === "")
+    return lists.settings === null ? t.lockSettingsLoading : t.lockPrompt;
+  return null;
+}
+
+/** What "Start" sends; called only without a lock, which vouches for the pipeline or the agent. */
+function callOf(
+  { id }: StartTarget,
+  view: Omit<StartView, "start" | "choice">,
+): StartCall {
+  const { mode, pipeline, agents, worktree } = view;
+  if (mode === "single") {
+    if (agents.kind !== "ok")
+      throw new Error(
+        "start model: a session without agent, which sessionLock should have locked",
+      );
+    return {
+      kind: "session",
+      request: {
+        item: id,
+        agent: agents.chosen,
+        model: fieldValue(view.model),
+        effort: fieldValue(view.effort),
+        prompt: view.prompt.trim(),
+        worktree,
+      },
+    };
+  }
+  if (pipeline.kind !== "ok")
+    throw new Error(
+      "start model: a run without pipelines, which pipelineLock should have locked",
+    );
+  return {
+    kind: "run",
+    request: {
+      items: [id],
+      pipeline: pipeline.chosen.name,
+      worktree,
+      parallel: false,
+      max: null,
+      only: Object.fromEntries(
+        pipeline.steps
+          .filter((step) => step.on === false)
+          .map((step) => [step.id, []]),
+      ),
+      setups:
+        pipeline.chosen.usable === null
+          ? {}
+          : changedSetups(
+              [
+                ...pipeline.chosen.usable.steps,
+                ...(pipeline.chosen.usable.fix === null
+                  ? []
+                  : [pipeline.chosen.usable.fix]),
+              ],
+              pipeline.steps,
+            ),
+    },
+  };
+}

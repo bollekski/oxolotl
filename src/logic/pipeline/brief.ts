@@ -1,0 +1,228 @@
+import { runReportOf } from "../../cross-cutting/product.model/index.ts";
+import type { ProjectContext } from "../../data/project-settings.contract/index.ts";
+import type { Step, StepKind } from "../pipeline.contract/index.ts";
+import type { Runner } from "../runner.contract/index.ts";
+import type { ItemContent } from "../work.contract/index.ts";
+import { shellWord } from "./shell-word.ts";
+
+const placeholder = /\{(id|story|refs|principles|verify)\}/g;
+type Placeholder = "id" | "story" | "refs" | "principles" | "verify";
+
+/** What a brief needs of its step; a fix task takes the fix step. */
+export type BriefStep = Pick<Step, "id" | "brief"> & {
+  kind: StepKind;
+};
+
+type SkillInvocation = (skill: string) => string;
+
+/**
+ * A task's brief: the template with the placeholders filled, then how the step records its
+ * result with `cli`, the command that calls the CLI, in the project's language. With a skill, the
+ * brief starts with its invocation as the first line: an agent then starts the skill as a user would,
+ * which a skill closed to invocation by the model requires, and takes the rest as its arguments.
+ */
+export function briefOf(
+  step: BriefStep,
+  item: ItemContent,
+  context: ProjectContext,
+  cli: string,
+  invokeSkill?: SkillInvocation,
+): string {
+  const values = placeholderValues(item, context);
+  const filled = step.brief.replace(
+    placeholder,
+    (_, name: Placeholder) => values[name],
+  );
+  const skill =
+    step.kind === "verify" ? context.skills?.verify : item.effectiveSkill?.name;
+  const brief = inLanguage(
+    `${filled}\n\n${finishOf(step, item, cli, typeof context.work === "string")}`,
+    context.language,
+  );
+  return skill === undefined || invokeSkill === undefined
+    ? brief
+    : `${invokeSkill(skill)}\n\n${brief}`;
+}
+
+/** How the agent of the step calls a skill. */
+export function skillInvocationFor(
+  runner: Runner,
+  { agent }: Pick<Step, "agent">,
+): SkillInvocation {
+  return (skill) => runner.skillInvocation(agent, skill);
+}
+
+// A run's decision reads the facts of the build and its review from the item
+// (docs/domain-model.md), so every brief names how to read the item and record them; a pipeline's
+// own brief text cannot forget it. What the step does and how carefully is the template's alone.
+function finishOf(
+  step: BriefStep,
+  item: ItemContent,
+  cli: string,
+  local: boolean,
+): string {
+  const read = readLine(item, cli);
+  switch (step.kind) {
+    case "build":
+      return [read, "", "Finish:", ...buildFinish(item, cli, local)].join("\n");
+    case "fix":
+      return [
+        read,
+        "",
+        "Fix:",
+        `- The findings are in ${runReportOf(item.id)}${hasCriteria(item) ? ", the open criteria carry their `unmet` lines" : ""}.`,
+        "",
+        "Finish:",
+        ...buildFinish(item, cli, local),
+      ].join("\n");
+    case "verify":
+      return [
+        read,
+        "",
+        "Finish:",
+        ...verifyFinish(step.id, item, cli, local),
+      ].join("\n");
+  }
+}
+
+// The brief names the item by its id only: the work store may hold it in a file or elsewhere, and
+// the CLI reads and writes it either way.
+function readLine(item: ItemContent, cli: string): string {
+  return `Read the ${item.type} ${item.id} with \`${show(item, cli)}\`: its text${hasCriteria(item) ? ", its criteria by number with their verdict lines" : ""} and every fact it stores.`;
+}
+
+function show(item: ItemContent, cli: string): string {
+  return `${cli} show ${shellWord(item.id)} --json`;
+}
+
+/** The command that writes a verdict line below a criterion, with placeholders for number and text. */
+function criterion(
+  item: ItemContent,
+  cli: string,
+  option: "evidence" | "unmet" | "na",
+  text: string,
+): string {
+  return `\`${cli} criterion ${shellWord(item.id)} <n> --${option} "<${text}>"\``;
+}
+
+function buildFinish(item: ItemContent, cli: string, local: boolean): string[] {
+  return [
+    ...(hasCriteria(item)
+      ? [
+          `- Tick each criterion you met with ${criterion(item, cli, "evidence", "proof")}, <n> its number in \`${show(item, cli)}\`, and leave every other one open. The command leaves a criterion with an \`overruled\` line as it is.`,
+        ]
+      : []),
+    "- Commit your work.",
+    `- Record the build in this checkout: \`${cli} built ${shellWord(item.id)}\`.`,
+    ...closing(item, cli),
+    ...(local
+      ? [
+          "- Commit again: the criterion and recording commands write into the work store.",
+        ]
+      : []),
+    "- Report the task as succeeded once the build is recorded.",
+  ];
+}
+
+/** What the builder of a todo or debt records beside `built`. */
+function closing(item: ItemContent, cli: string): string[] {
+  const id = shellWord(item.id);
+  switch (item.type) {
+    case "story":
+    case "bug":
+      return [];
+    case "todo":
+      return [
+        `- Mark the todo done: \`${cli} todo done ${id}\`. Skip this when it carries \`done\` already.`,
+      ];
+    case "debt":
+      return [
+        `- Set \`state: paid\` with \`${cli} set ${id} state paid\`. Write \`resolution: <sha>\` with \`${cli} set ${id} resolution <sha>\`, using the commit you recorded as built.`,
+      ];
+  }
+}
+
+function verifyFinish(
+  verifier: string,
+  item: ItemContent,
+  cli: string,
+  local: boolean,
+): string[] {
+  const report = runReportOf(item.id);
+  const record = (verdict: string) =>
+    `\`${cli} ${verdict} ${shellWord(item.id)} --by ${shellWord(verifier)}\``;
+  const commit = local
+    ? "Commit the report and what the criterion commands wrote into the work store,"
+    : "Commit any changes to the report,";
+  return [
+    ...(hasCriteria(item)
+      ? [
+          `- Record your verdict on each criterion; \`${show(item, cli)}\` gives each its number <n>. Tick each met one with ${criterion(item, cli, "evidence", "proof")}, or with ${criterion(item, cli, "na", "why it no longer applies")}. Open each unmet one with ${criterion(item, cli, "unmet", "reason")}. The command leaves a criterion with an \`overruled\` line as it is and says so.`,
+        ]
+      : []),
+    `- Write each finding outside the criteria into ${report}. Keep there only findings that still hold; without any finding, add none.`,
+    `- ${commit} then record your verdict in this checkout: ${record("verified")} when ${hasCriteria(item) ? "every criterion is met" : "the work is done"} and you have no finding, else ${record("changes")}.`,
+    ...(local
+      ? ["- Commit again: recording writes the verdict into the work store."]
+      : []),
+    "- Report the task as succeeded once the verdict is recorded, whichever it is.",
+  ];
+}
+
+function hasCriteria(item: ItemContent): boolean {
+  return item.type === "story" || item.type === "bug";
+}
+
+/** The brief with the project's language before it; unchanged when the project sets none. */
+export function inLanguage(brief: string, language: string | null): string {
+  return language === null
+    ? brief
+    : `Write everything in the language ${language}.\n\n${brief}`;
+}
+
+function placeholderValues(
+  item: ItemContent,
+  context: ProjectContext,
+): Record<Placeholder, string> {
+  return {
+    id: item.id,
+    story: itemText(item),
+    refs: listOrNone(
+      item.references.map(
+        ({ ref, document }) =>
+          `--- ${ref} (${document.file}) ---\n${document.content.trim()}`,
+      ),
+      "\n\n",
+    ),
+    principles: listOrNone(
+      context.principles.map((principle) => `- ${principle}`),
+      "\n",
+    ),
+    verify: listOrNone(
+      context.verify.map(({ label, command }) => `- ${label}: ${command}`),
+      "\n",
+    ),
+  };
+}
+
+/** The item as `{story}` fills it in: a story's criteria, a todo's or debt's text. */
+function itemText(item: ItemContent): string {
+  return [
+    `${item.id}: ${item.title}`,
+    ...(item.built === null ? [] : [`Built: ${item.built}`]),
+    "",
+    ...(hasCriteria(item)
+      ? [
+          "Acceptance criteria:",
+          ...item.criteria.map(
+            (criterion) =>
+              `- [${criterion.ticked ? "x" : " "}] ${criterion.text}`,
+          ),
+        ]
+      : [item.body]),
+  ].join("\n");
+}
+
+function listOrNone(entries: string[], separator: string): string {
+  return entries.length === 0 ? "(none)" : entries.join(separator);
+}

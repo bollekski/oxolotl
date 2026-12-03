@@ -1,0 +1,211 @@
+=== .oxolotl/oxolotl.json
+{
+  "schemaVersion": 1,
+  "work": "reqs",
+  "stages": [],
+  "verify": {},
+  "principles": [],
+  "skills": {}
+}
+=== .oxolotl/pipelines/default.json
+{
+  "steps": [
+    {
+      "step": "build"
+    },
+    {
+      "step": "verify",
+      "deps": ["build"]
+    }
+  ],
+  "fix": {
+    "step": "fix",
+    "rounds": 2
+  },
+  "merge": "human"
+}
+=== .oxolotl/steps/build.md
+---
+kind: build
+---
+
+Build the item until every gate passes. Ask the user in this terminal for clarification if the item's text or the findings leave the expected behavior unclear and the repository does not clarify it, and wait for the answer before continuing the work or recording the build.
+
+Item:
+{story}
+
+References:
+{refs}
+
+Principles:
+{principles}
+
+Gates:
+{verify}
+=== .oxolotl/steps/fix.md
+---
+kind: fix
+---
+
+Fix every unmet criterion and every finding of the item until every gate passes. Ask the user in this terminal for clarification if the item's text or the findings leave the expected behavior unclear and the repository does not clarify it, and wait for the answer before continuing the work or recording the build.
+
+Item:
+{story}
+
+References:
+{refs}
+
+Principles:
+{principles}
+
+Gates:
+{verify}
+=== .oxolotl/steps/verify.md
+---
+kind: verify
+---
+
+Check that the build does what the item asks for: every acceptance criterion of a story or bug, the text of a todo or debt. Review the code of the build against the principles and the rules of the project. Run every gate.
+
+Item:
+{story}
+
+References:
+{refs}
+
+Principles:
+{principles}
+
+Gates:
+{verify}
+=== docs/requirements-history.md
+# History
+
+- release-1/010-archived: archived at 1a2b3c4
+=== reqs/debt/flaky-cache.md
+---
+paths:
+  - src/cache/**
+area: code
+trigger: [read]
+size: M
+state: open
+---
+# Flaky cache
+
+## Damage
+The cache drops entries under load.
+
+## Exit
+A test with parallel writes passes.
+
+## Interest
+- 2026-11-10: lost an hour
+=== reqs/debt/slow-build.md
+---
+area: code
+trigger: [review]
+size: S
+state: open
+---
+# Slow build
+
+## Damage
+The build takes four minutes.
+
+## Exit
+The build takes under one minute.
+
+## Interest
+=== reqs/release-1/010-archived.md
+---
+type: feature
+archive: 1a2b3c4
+---
+# Archived feature
+
+## Goal
+Shipped long ago.
+=== reqs/release-1/020-shop/010-finished.md
+---
+type: story
+review: required
+skill: mattpocock-skills:tdd
+built: <HEAD>
+---
+# Finished story
+
+## Acceptance criteria
+- [x] The cart holds items
+- [x] The cart shows the sum
+=== reqs/release-1/020-shop/020-started.md
+---
+type: story
+blocked_by: [release-1/020-shop/010-finished]
+built: <HEAD>
+verified: <HEAD> rqm-migration
+---
+# Started story
+
+## Acceptance criteria
+- [x] Checkout takes a card
+- [ ] Checkout sends a receipt
+  - unmet: offen bei der Migration aus rqm
+
+```markdown
+- [x] not a criterion, inside a fence
+```
+=== reqs/release-1/020-shop/030-open.md
+---
+type: story
+blocked_by: [release-1/020-shop/020-started]
+owner: someone
+---
+# Open story
+
+## Acceptance criteria
+- [ ] Refunds work
+=== reqs/release-1/020-shop/bugs/010-crash.md
+---
+type: bug
+disposition: wontfix
+---
+# Crash on empty cart
+
+## Acceptance criteria
+- [ ] Empty cart does not crash
+=== reqs/release-1/020-shop.md
+---
+type: feature
+disposition: ready-for-agent
+---
+# Shop
+
+## Spec
+A shop.
+=== reqs/release-1/030-raw.md
+---
+type: feature
+prototype: Which payment provider?
+---
+# Raw feature
+=== reqs/release-1.md
+---
+type: epic
+---
+# Release 1
+=== reqs/todos/010-open.md
+---
+type: todo
+source: spec 020-shop
+created: 2026-11-01 10:00
+---
+# Call the bank
+=== reqs/todos/020-done.md
+---
+type: todo
+source: spec 020-shop
+created: 2026-11-01 10:00
+done: 2026-11-02 09:30
+---
+# Pick a font

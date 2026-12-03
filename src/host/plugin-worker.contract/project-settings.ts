@@ -1,0 +1,68 @@
+import {
+  projectStages,
+  type StageNumber,
+} from "../../cross-cutting/stage.model/index.ts";
+import type { ScaleStatus } from "../../logic/scale.contract/index.ts";
+import type { StageStatus } from "../../logic/stages.contract/index.ts";
+import {
+  type ProjectRequest,
+  parseProjectRequest,
+  type WorkspaceProblem,
+} from "./project.ts";
+import type { SettingFault } from "./requirements.ts";
+
+export const projectSettingsRequests = {
+  read: "project.settings",
+  launch: "operator.launch",
+} as const;
+
+type ProjectGate = { source: string } & (
+  | { kind: "verify"; label: string; command: string }
+  | { kind: "merge"; pipeline: string; mode: "auto" | "human" }
+);
+
+export type ProjectSettingsView = Pick<ScaleStatus, "size" | "risk"> & {
+  initialized: boolean;
+  backend: string;
+  skillset: string;
+  stages: StageStatus[];
+  gates: ProjectGate[];
+  skills: Readonly<Record<string, string>>;
+};
+
+type SettingsFailure =
+  | { kind: "error"; cause: string }
+  | { kind: "no-workspace"; problem: WorkspaceProblem };
+
+export type ProjectSettingsAnswer =
+  | { kind: "settings"; settings: ProjectSettingsView }
+  | SettingsFailure;
+
+export type OperatorTarget =
+  | "setup"
+  | "create-pipeline"
+  | "override"
+  | StageNumber;
+export type OperatorRequest = ProjectRequest & { target: OperatorTarget };
+export type OperatorLaunch =
+  | { kind: "launched"; terminal: string }
+  | { kind: "setting"; fault: SettingFault }
+  | { kind: "stage-unavailable"; stage: StageNumber }
+  | { kind: "type-yourself"; command: string }
+  | SettingsFailure;
+
+export function parseOperatorRequest(input: unknown): OperatorRequest {
+  const { project } = parseProjectRequest(input);
+  const { target } = input as { target?: unknown };
+  if (
+    target === "setup" ||
+    target === "create-pipeline" ||
+    target === "override"
+  )
+    return { project, target };
+  const stage = projectStages.find((stage) => stage === target);
+  if (stage !== undefined) return { project, target: stage };
+  throw new Error(
+    "operator.launch: send setup, create-pipeline, override or the number of an open stage as target.",
+  );
+}

@@ -1,0 +1,422 @@
+import { execFileSync, spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { contextFile } from "../../src/cross-cutting/product.model/index.ts";
+import { cli, gitProject, removeProject, writePipeline } from "./project.ts";
+
+// Runs the built CLI over a committed copy of test/fixtures/run on the branch main, with
+// test/fake-orca first on PATH, which makes real git worktrees below a folder of the test.
+const fakeOrcaDir = join(import.meta.dirname, "../fake-orca");
+
+let project: string;
+let workspaces: string;
+/** Handles of terminals the fake runner reports as closed. */
+let closed: string;
+/** The runs the fake runner lists. */
+let listed: unknown[];
+
+const gitIn = (folder: string, ...args: string[]) =>
+  execFileSync("git", args, { cwd: folder, encoding: "utf8" }).trim();
+const git = (...args: string[]) => gitIn(project, ...args);
+
+beforeEach(async () => {
+  project = await gitProject("run");
+  workspaces = await mkdtemp(join(tmpdir(), "oxolotl-workspaces-"));
+  closed = "";
+  listed = [];
+  git("symbolic-ref", "HEAD", "refs/heads/main");
+  git("config", "user.name", "Test");
+  git("config", "user.email", "test@example.com");
+  await writeFile(
+    join(project, "reqs/050-built.md"),
+    "---\ntype: story\nbuilt: abc1234\n---\n# Built story\n\n- [x] Met\n",
+  );
+  await writeFile(join(project, ".gitignore"), ".orca-calls.jsonl\n");
+  git("add", ".");
+  git("commit", "--quiet", "-m", "fixture");
+});
+afterEach(async () => {
+  await removeProject(project);
+  await removeProject(workspaces);
+});
+
+function run(args: string[], fail?: string) {
+  const result = spawnSync("node", [cli, "run", ...args], {
+    cwd: project,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      PATH: `${fakeOrcaDir}:${process.env.PATH}`,
+      FAKE_ORCA_LOG: join(project, ".orca-calls.jsonl"),
+      FAKE_ORCA_WORKSPACES: workspaces,
+      FAKE_ORCA_CLOSED: closed,
+      FAKE_ORCA_RUNS: JSON.stringify(listed),
+      ...(fail === undefined ? {} : { FAKE_ORCA_FAIL: fail }),
+    },
+  });
+  return {
+    status: result.status,
+    stdout: result.stdout.replaceAll(workspaces, "/fake/workspaces"),
+    stderr: result.stderr,
+  };
+}
+
+const calls = (): string[][] =>
+  readFileSync(join(project, ".orca-calls.jsonl"), "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => (JSON.parse(line) as { args: string[] }).args);
+
+const optionOf = (args: string[], name: string) =>
+  args[args.indexOf(`--${name}`) + 1];
+
+const worktree = (item: string) => join(workspaces, `run-${item}`);
+
+/** What the runner lists for run_1: the tasks of the item, all in this status. */
+function runListed(item: string, status: string) {
+  listed = [
+    {
+      id: "run_1",
+      objective: `${item}: Item`,
+      tasks: [{ id: "task_1", status, title: `${item} build` }],
+    },
+  ];
+}
+
+describe("run start", () => {
+  it("--json matches the snapshot of schema version 2, runs with story beside stories and tasks[].story", async () => {
+    const result = run(["start", "010-ready", "--json"]);
+    expect(result.stderr).toBe("");
+    expect(result.status).toBe(0);
+    await expect(result.stdout).toMatchFileSnapshot(
+      "__snapshots__/run-start.json",
+    );
+  });
+
+  it("prints the run and its tasks", () => {
+    expect(run(["start", "010-ready"]).stdout).toBe(
+      "started 010-ready: run_1 in /fake/workspaces/run-010-ready\n  task_1 010-ready build\n  task_2 010-ready verify\n  coordinator term_2\n",
+    );
+  });
+
+  it.each([undefined, "special-build", null])(
+    "passes build and verify skills to workers in their agent syntax (item skill %s)",
+    async (skill) => {
+      const noSkills = skill === null;
+      const settingsPath = join(project, contextFile);
+      const settings = JSON.parse(await readFile(settingsPath, "utf8"));
+      await writeFile(
+        settingsPath,
+        JSON.stringify({
+          ...settings,
+          language: undefined,
+          skills: noSkills
+            ? {}
+            : { story: "mapped-build", verify: "mapped-verify" },
+        }),
+      );
+      if (skill) {
+        const path = join(project, "reqs/010-ready.md");
+        const source = await readFile(path, "utf8");
+        await writeFile(
+          path,
+          source.replace("type: story", `type: story\nskill: ${skill}`),
+        );
+      }
+      await writePipeline(
+        project,
+        {
+          build: { kind: "build", agent: "codex", brief: "Build as usual." },
+          verify: {
+            kind: "verify",
+            agent: "claude",
+            brief: "Verify as usual.",
+          },
+          fix: { kind: "fix", agent: "codex", brief: "Fix as usual." },
+        },
+        {
+          coordinator: {},
+          steps: [{ step: "build" }, { step: "verify", deps: ["build"] }],
+          fix: { step: "fix", rounds: 1 },
+          merge: "human",
+        },
+      );
+      git("add", ".");
+      git("commit", "--quiet", "-m", "Configure worker skills");
+
+      const result = run(["start", "010-ready", "--json"]);
+      expect(result.status, result.stderr).toBe(0);
+      const briefs = readFileSync(join(project, ".orca-calls.jsonl"), "utf8")
+        .trimEnd()
+        .split("\n")
+        .map(
+          (line) =>
+            JSON.parse(line) as { args: string[]; stdin: string | null },
+        )
+        .filter(({ args }) => args[1] === "task-create")
+        .map(({ stdin }) => stdin);
+      expect(briefs).toEqual([
+        expect.stringMatching(
+          noSkills
+            ? /^Build as usual\./
+            : new RegExp(`^\\$${skill ?? "mapped-build"}\n\n`),
+        ),
+        expect.stringMatching(
+          noSkills ? /^Verify as usual\./ : /^\/mapped-verify\n\n/,
+        ),
+      ]);
+    },
+  );
+
+  it("creates a worktree from the current branch and commits review: required there, not on main", () => {
+    const main = git("rev-parse", "main");
+    run(["start", "010-ready"]);
+    const create = calls().find(
+      (args) => args[1] === "create" && args[0] === "worktree",
+    );
+    expect(optionOf(create ?? [], "base-branch")).toBe("main");
+    const there = worktree("010-ready");
+    expect(gitIn(there, "log", "-1", "--format=%s")).toBe(
+      "Require review of 010-ready",
+    );
+    expect(gitIn(there, "show", "HEAD:reqs/010-ready.md")).toContain(
+      "review: required",
+    );
+    expect(git("rev-parse", "main")).toBe(main);
+    expect(git("status", "--porcelain")).toBe("");
+  });
+
+  it("takes several ids and creates a task per item and step, deps as task ids", () => {
+    const result = run(["start", "010-ready", "020-blocked", "--json"]);
+    expect(result.stderr).toBe("");
+    expect(JSON.parse(result.stdout).runs[0].stories).toEqual([
+      "010-ready",
+      "020-blocked",
+    ]);
+    const tasks = calls().filter((args) => args[1] === "task-create");
+    expect(tasks.map((args) => optionOf(args, "task-title"))).toEqual([
+      "010-ready build",
+      "010-ready verify",
+      "020-blocked build",
+      "020-blocked verify",
+    ]);
+    expect(optionOf(tasks[2] ?? [], "deps")).toBe('["task_2"]');
+    const objective = calls().find((args) => args[1] === "run-create");
+    expect(optionOf(objective ?? [], "objective")).toMatch(
+      /^010-ready 020-blocked: /,
+    );
+  });
+
+  it("launches one coordinator in the run's worktree after the tasks and binds it", () => {
+    run(["start", "010-ready"]);
+    const commands = calls();
+    const launches = commands.filter((args) => args[0] === "agent");
+    expect(launches).toHaveLength(1);
+    expect(commands.slice(-2).map((args) => args.slice(0, 2))).toEqual([
+      ["agent", "launch"],
+      ["orchestration", "run-use"],
+    ]);
+    expect(optionOf(launches[0] ?? [], "worktree")).toBe(
+      `path:${worktree("010-ready")}`,
+    );
+  });
+
+  it("--step build plans the build step alone and writes no review", () => {
+    const main = git("rev-parse", "main");
+    const result = run(["start", "010-ready", "--step", "build", "--json"]);
+    expect(result.stderr).toBe("");
+    expect(
+      JSON.parse(result.stdout).runs[0].tasks.map(
+        (task: { step: string }) => task.step,
+      ),
+    ).toEqual(["build"]);
+    expect(gitIn(worktree("010-ready"), "rev-parse", "HEAD")).toBe(main);
+  });
+
+  it("--step verify plans the verify step alone on a built item and requires its review", () => {
+    const result = run(["start", "050-built", "--step", "verify", "--json"]);
+    expect(result.stderr).toBe("");
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      schemaVersion: 2,
+      runs: [
+        {
+          story: "050-built",
+          stories: ["050-built"],
+          tasks: [{ step: "verify", title: "050-built verify" }],
+        },
+      ],
+    });
+    expect(
+      gitIn(worktree("050-built"), "show", "HEAD:reqs/050-built.md"),
+    ).toContain("review: required");
+  });
+
+  it("exits 1 for an item without a build step that is not built", () => {
+    const result = run(["start", "010-ready", "--step", "verify"]);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("010-ready is not built");
+  });
+
+  it("exits 2 for a step the pipeline does not have and calls no runner", () => {
+    const result = run(["start", "010-ready", "--step", "lint"]);
+    expect(result.status).toBe(2);
+    expect(() => calls()).toThrow();
+  });
+
+  it("--model and --effort override a step's setup for this run, visible in the coordinator's brief", () => {
+    const result = run([
+      "start",
+      "010-ready",
+      "--model",
+      "verify=small-model",
+      "--effort",
+      "verify=low",
+    ]);
+    expect(result.stderr).toBe("");
+    const launch = readFileSync(join(project, ".orca-calls.jsonl"), "utf8")
+      .trimEnd()
+      .split("\n")
+      .map(
+        (line) => JSON.parse(line) as { args: string[]; stdin: string | null },
+      )
+      .find(({ args }) => args[0] === "agent");
+    expect(JSON.stringify(launch)).toContain("small-model");
+  });
+
+  it("exits 2 for --model without a step name and calls no runner", () => {
+    const result = run(["start", "010-ready", "--model", "small-model"]);
+    expect(result.status).toBe(2);
+    expect(() => calls()).toThrow();
+  });
+
+  it("exits 1 for --parallel with --no-worktree and calls no runner", () => {
+    const result = run(["start", "010-ready", "--parallel", "--no-worktree"]);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("need a worktree of their own");
+    expect(() => calls()).toThrow();
+  });
+
+  it("--no-worktree works in the checkout and commits review: required on its branch", () => {
+    const result = run(["start", "010-ready", "--no-worktree", "--json"]);
+    expect(result.stderr).toBe("");
+    expect(JSON.parse(result.stdout).runs[0].worktree).toEqual({
+      path: git("rev-parse", "--show-toplevel"),
+      branch: "main",
+    });
+    expect(git("log", "-1", "--format=%s")).toBe("Require review of 010-ready");
+    expect(calls().filter((args) => args[0] === "worktree")).toEqual([]);
+  });
+
+  it("--no-worktree refuses a second run while one works in the checkout", () => {
+    run(["start", "010-ready", "--no-worktree"]);
+    runListed("010-ready", "ready");
+    const second = run([
+      "start",
+      "050-built",
+      "--step",
+      "verify",
+      "--no-worktree",
+    ]);
+    expect(second.status).toBe(1);
+    expect(second.stderr).toMatch(
+      /The run run_1 still works in .* without a worktree/,
+    );
+  });
+
+  it("exits 1 for a story outside the frontier, names why and calls no runner", () => {
+    const result = run(["start", "020-blocked"]);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      "020-blocked is not in the frontier: it is blocked by 010-ready",
+    );
+    expect(() => calls()).toThrow();
+  });
+
+  it("exits 1 and names Orca's error code", () => {
+    const result = run(
+      ["start", "010-ready"],
+      "orchestration task-create=run_not_found",
+    );
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("run_not_found");
+  });
+
+  it.each([["start"], ["start", "--step", "build"], ["merge"]])(
+    "exits 2 with the usage for %j",
+    (...args) => {
+      expect(run(args.flat()).status).toBe(2);
+    },
+  );
+
+  it("shows in the help", () => {
+    expect(run(["start", "--help"]).stdout).toContain(
+      "run start <id>... [--pipeline <name>] [--step <step>]... [--model <step>=<model>]... [--effort <step>=<effort>]... [--no-worktree | --parallel] [--json]",
+    );
+  });
+});
+
+describe("run merge", () => {
+  /** A started run whose builder committed a file in the worktree. */
+  async function builtRun(content = "from the run\n") {
+    run(["start", "010-ready"]);
+    const there = worktree("010-ready");
+    await writeFile(join(there, "feature.txt"), content);
+    gitIn(there, "add", "feature.txt");
+    gitIn(there, "commit", "--quiet", "-m", "build");
+    runListed("010-ready", "completed");
+  }
+
+  it("--json merges the finished run's branch into the branch it started from", async () => {
+    await builtRun();
+    const result = run(["merge", "run_1", "--json"]);
+    expect(result.stderr).toBe("");
+    expect(result.status).toBe(0);
+    expect(JSON.parse(result.stdout)).toEqual({
+      schemaVersion: 1,
+      runId: "run_1",
+      branch: "run/010-ready",
+      base: "main",
+      outcome: "merged",
+      commit: git("rev-parse", "main"),
+    });
+    expect(await readFile(join(project, "feature.txt"), "utf8")).toBe(
+      "from the run\n",
+    );
+  });
+
+  it("exits 1 on a conflict, names the files and leaves the branch as it was", async () => {
+    await builtRun();
+    await writeFile(join(project, "feature.txt"), "from main\n");
+    git("add", "feature.txt");
+    git("commit", "--quiet", "-m", "main");
+    const main = git("rev-parse", "main");
+    const result = run(["merge", "run_1"]);
+    expect(result.status).toBe(1);
+    expect(result.stdout).toBe(
+      "run/010-ready conflicts with main, which is unchanged. Merge it by hand and resolve these files:\n  - feature.txt\n",
+    );
+    expect(git("rev-parse", "main")).toBe(main);
+    expect(git("status", "--porcelain")).toBe("");
+  });
+
+  it("exits 1 while a task of the run still works and says what to do", async () => {
+    await builtRun();
+    runListed("010-ready", "ready");
+    const result = run(["merge", "run_1"]);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      'The run run_1 still works on "010-ready build". Wait',
+    );
+    closed = "term_2";
+    expect(run(["merge", "run_1"]).status).toBe(0);
+  });
+
+  it("exits 1 for a run it holds no record of", () => {
+    const result = run(["merge", "run_9"]);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("no record of the run run_9");
+  });
+});

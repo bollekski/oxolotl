@@ -1,0 +1,234 @@
+# Components
+
+The cut of oxolotl into components (ADR-0008), with the layer each sits in and whether release 1
+builds it. Every component has a contract and at least one implementation, under
+`src/<layer>/<name>.contract/` and `src/<layer>/<name>[.<technique>]/`. References point
+downwards, to CrossCutting, or sideways within a layer without forming a cycle (ADR-0008).
+
+    Host    cli · cli-invocation · composition · editor-marker · plugin-worker · plugin-ui · read hooks
+     ↓
+    Logic   pipeline ──→ work, runner        (side references, ADR-0008)
+            work · stages · runner.orca · agent-focus · migration.rqm
+     ↓
+    Data    work-store.markdown · work-store.github · document-store.markdown · project-settings.json
+            run-reports.git · run-checkouts.git
+
+    CrossCutting   product.model (name and derived paths) · stage.model (stage numbers)
+
+| Component | Layer | Purpose | Release 1 |
+| --- | --- | --- | --- |
+| `cli` | Host | Commands for humans and agents; `--json` with `schemaVersion` (ADR-0009); own composition root | yes |
+| Project skill paths | Host | `oxo init` installs and refreshes the packaged skills in each pipeline agent's first project skills folder, as supplied by the runner | yes |
+| `plugin-worker` | Host | Orca plugin worker: requests from panels and editors (the Requirements page's changes and captures included), hooks, starting runs, verify-only runs and single agent sessions, whose prompts and agent defaults it reads from the plugin settings; follows Orca's agent states and the tool hook `agent.tool.after` for the map's badges; own composition root; calls Logic in-process; shows the running run and its step in the status bar, else the product name, and opens the editor of the focused workspace on a click, creating its marker file when missing, or shows on the item why it could not; keeps the runs it started in `orca.storage`, an index that may be lost, the single sessions it started per project folder under `sessions:<project folder>` (it asks Orca whether their terminals are still listed and posts `sessions.changed`), and per project folder under `map.settings:<project folder>` the map settings (level shown last, pulse, horizontal, motion, issue tracker refresh interval) and the editor's state (page, requirements tab, search, open nodes, chosen run, last composed run, last choice of the dialog "Start") | yes |
+| `plugin-ui` | Host | The custom editor: the Requirements page (tree, todos, debts, search, filters, findings, uncommitted files, actions, capture), the map of the work, agents where they work, the Runs page with the dialog "Compose run", and the dialog "Start" over one entry (a run, a review or a single agent session) | yes |
+| `composition` | Host | What the composition roots of `cli` and `plugin-worker` wire alike: the clock, the work store the project settings select, the work and the runs of a project | yes |
+| `cli-invocation` | Host | How a run's briefs call the CLI (see "CLI in a run") | yes |
+| `editor-marker` | Host | Creates the empty marker file `editorMarker` for `oxo init` and the status-bar item's click, leaving an existing one as it is | yes |
+| read hooks | Host | One thin script per agent that asks the CLI for the debts of a file read | Claude Code only |
+| `work` | Logic | Derived dimensions (delivery, maturity, progress, blocked, disposition), `check`, frontier, and the changes of the work store: new todos, done, move and delete with the references they keep sound | yes |
+| `pipeline` | Logic | Plans runs of stories, bugs, todos and debts as task graphs, one run per group of independent items on a parallel start and one item after another within a run, starts a verify-only run, renders each step's brief and starts a single agent session on an item, advances a run after a verify (ADR-0012), defers an item with an end report and merges its branch (`docs/domain-model.md`, "Runs") | yes |
+| `scale` | Logic | Size and risk of the project (`skills/stage-sizing/size-scale.md`): checks `size` and `risk`, proposes stages from size and risk (the single source of that mapping) and the factory decision, and warns of growth beyond the guide values | yes |
+| `stages` | Logic | Checks the selected stages and derives progress and effective skills from project settings and document and decision records | yes |
+| `agent-focus` | Logic | Which work item each agent session of the host works on: per turn, from the agent starting to work until it waits again, the first item a tool call names by its whole id, as `oxo show <id>` or a write command does; kept in memory | yes |
+| `skillset.contract` | Logic | Default skill mappings, project setup files and per-agent installation guidance | yes |
+| `skillset.bundled` | Logic | Implements the `oxolotl` skillset, maps shaping to the bundled skill and needs no external installation | yes |
+| `skillset.matt-pocock` | Logic | Maps the Matt Pocock skills and supplies the agent instructions and install commands | yes |
+| `runner.orca` | Logic | Orca as foreign service: runs with a new worktree or in a checkout, tasks, single agent sessions in a workspace or a new worktree, the installed agents it starts, coordinator launch and whether its terminal is closed, steps and coordinator to Orca agents, task lookup by item id, the newest run listing an item in its objective, adding tasks to a run (`docs/domain-model.md`, "Runs") | yes |
+| `migration.rqm` | Logic | Plans the one-time lift of a project from the earlier rqm format into the work store (`docs/domain-model.md`, "Changes against the earlier rqm format"); pure, `cli migrate` reads and writes the files | yes |
+| `work-store.markdown` | Data | Work items and debt as Markdown with frontmatter; stored facts only; writes, moves and deletes their files, watches its folder for `watch` of the contract, and asks `run-checkouts` which records are uncommitted and commits them for `uncommitted` and `commit`. It alone knows the files: the contract hands out ids and a record's `location`, the place the user changes it, which this adapter fills with the file relative to the project folder; outside it, code only shows or opens a location (`test/architecture/record-files.test.ts`) | yes |
+| `work-store.github` | Data | Reads and writes GitHub Issues, including their native parent, blocker and closure facts. Uses issue URLs as record locations, and reports unreadable issues to check. The CLI and plugin worker select it from the project settings. The map refreshes on demand, and at the saved interval when the most recently updated issue changed. A marker under the common Git directory announces local writes to the editor and invalidates the 60-second snapshot used by `oxo debts --path`. See [API facts](github-facts.md). | yes |
+| `document-store.markdown` | Data | Documents under `docs/` and decisions under `docs/adr/`. Resolves references and reads document kinds, `north-star.md` at the root included, and decision categories for the stages | yes |
+| `product.model` | CrossCutting | The product name and everything derived from it: CLI name, ProjectContext file, config folder, plugin id (see "Product name") | yes |
+| `project-settings.json` | Data | `.oxolotl/oxolotl.json`, `.oxolotl/pipelines/*.json` and `.oxolotl/steps/*.md` (see "Project settings") | yes |
+| `run-reports.git` | Data | The report of an item's run, `.oxolotl/runs/<id>.md` where the run works: the verifier's findings, read and saved with the end report of a deferred run, committed alone on its branch | yes |
+| `run-checkouts.git` | Data | Git for runs: the project's current branch, uncommitted item files, the commit of `review: required` where a run works, the merge of a run's branch, and per run a record of its coordinator's terminal, checkout and branches (see "Run records") | yes |
+
+## GitHub work store
+
+Set `"work": {"tracker": "github"}` in `.oxolotl/oxolotl.json`. Git's `origin` identifies the
+repository and issue IDs use `#<number>`. A string such as `"reqs/"` selects a local folder.
+Omitting the work key selects the local `reqs/` folder.
+
+The issue title supplies the record title. Put the Markdown body, including any criteria and
+indented verdict lines, before the optional facts block. The block is a single HTML comment at
+the end of the body with `<!-- oxolotl` and `-->` on their own lines.
+
+```markdown
+## Acceptance criteria
+
+- [x] Invalid references appear in check
+  - evidence: Offline CLI test
+
+<!-- oxolotl
+review: required
+refs: [docs/guide.md]
+pays: #25
+-->
+```
+
+The block uses the local store's flat frontmatter syntax. Write each fact once, using
+`key: value` for a single value and `key: [one, two]` or indented list lines for a list.
+Facts are type-specific. Type, parent and blockers come from GitHub relationships and issue
+metadata. GitHub's closing reason can override delivery or disposition. Issue creation uses an
+enabled type of the corresponding name where available, with a matching label as the fallback.
+If a write is interrupted after some steps succeeded, the CLI reports the changed issue and
+how to finish the write.
+
+Set `"work": {"tracker": "github", "close": "pr"}` to let GitHub close delivered issues through
+the PR. `oxo status --to-close` prints closing lines for delivered open issues whose build or
+verification commit is on the current branch and outside the default branch's history. Fetch
+`origin` before generating the list. The default `"close": "oxo"` closes issues on delivery.
+
+## Product name
+
+"oxolotl" is the product name. The code names it in exactly one place,
+`src/cross-cutting/product.model/`, which exports the name and everything derived from it:
+
+- `name`: `oxolotl`
+- `cliName`: the CLI binary, `oxo`
+- `settingsExtension`: the extension of the settings files, `.json`
+- `contextFile`: the ProjectContext file, `.oxolotl/oxolotl.json`
+- `formerContextFile`: where the ProjectContext file lay before, `oxolotl.json` at the project root
+- `configDir`: the folder for pipelines and run reports, `.oxolotl/`
+- `pipelinesDir`: the folder of the pipeline files, `.oxolotl/pipelines/`
+- `stepsDir` and `stepExtension`: the folder and extension of the step files, `.oxolotl/steps/`, `.md`
+- `runReportOf(item)`: the report of an item's run, `.oxolotl/runs/<id>.md`
+- `runConfigSection`: the section of the local git config for run records, `oxolotl-run`
+- `pluginId`: the id in Orca's plugin manifest
+- `editorExtension`: the file type of the plugin's editor, `.oxo`
+- `editorMarker`: the marker file whose opening shows the editor, `.oxolotl/plugin.oxo`
+- `readHookBinOf(agent)`: the binary of an agent's read hook, `oxo-read-hook-<agent>`; `package.json` lists one per file under `src/host/read-hooks/`
+
+No other file in `src/` writes the name or one of these paths as a literal; the architecture test
+fails on any other occurrence. `package.json` and the Orca plugin manifest cannot import the
+model, so a test compares them with it. Docs write the name out, so they stay readable.
+
+A rename touches the model, `package.json`, the plugin manifest and one replace across `docs/`
+and `README`.
+
+## Run records
+
+A run names no worktree and no base branch to its runner afterwards, so `run-checkouts.git`
+remembers them in the local git config under `oxolotl-run.<runId>`: `checkout`,
+`coordinator` (the runner's handle of its terminal) and, for a run with a worktree, `branch` and
+`base`. Every worktree of the clone shares the records, no commit carries them, and they may be
+lost: `run merge` then refuses the run, and its branch is merged by hand.
+
+- A worktree starts from the branch the project's checkout has checked out; a checkout without a
+  branch is refused, and so are item files that differ from the last commit.
+- A run **works** while a worker holds one of its tasks, or a task is open and the coordinator's
+  terminal is open. `run merge` refuses a working run, and `run start --no-worktree` a second
+  working run in the same checkout.
+- `run merge` merges in the checkout that has the base branch checked out. It tries the merge
+  first without touching that checkout, so a conflict changes nothing.
+- A run without a worktree commits `review: required` together with whatever else is pending in
+  those item files.
+
+## Project settings
+
+`project-settings.json` reads two kinds of JSON file in the project, with `JSON.parse` and no
+package, and the step files with their plain `key: value` frontmatter, so the plugin runs without
+`node_modules`. A file that is no valid JSON fails with its path, the parser's reason and
+"Fix the file."
+
+- `.oxolotl/oxolotl.json` is the ProjectContext of the domain model. oxolotl reads
+  `work` (a local folder or tracker, defaulting to `reqs/`), `stages` and, for the briefs,
+  `verify`, `principles` and `skills`, and the optional `language`. The `skills` object maps purposes such as
+  `story` and `verify` to skill names; a purpose without a key has no skill, an unknown key fails.
+  A missing settings file fails every command with "Run init". A missing required key names
+  itself and an example. While an `oxolotl.json` still lies at the project root,
+  oxolotl reads neither file: every command that needs the settings, `check` and `init` among them,
+  fails with its path and the next step, `git mv oxolotl.json .oxolotl/oxolotl.json`.
+- `oxo init` writes `work`, `stages`, `verify`, `principles`, `skillset` and `skills`, and the
+  starter pipeline `default` with the steps `build`, `verify` and `fix`, each only where no file
+  exists; without flags it keeps existing settings. Fresh projects use a
+  local work store under `reqs/`, no stages, no gates and principles, and the bundled skillset,
+  whose defaults map every stage to its stage skill. `--skillset` selects an adapter and
+  supplies its default mapping. `--map <purpose>=<skill>` overrides individual entries and
+  can be repeated. Setup with `--tracker github` checks the GitHub remote `origin` and a token
+  from `GITHUB_TOKEN` or `gh auth token` before saving `"work": {"tracker": "github"}`.
+- `oxo init` maintains a marked block in `AGENTS.md` with pointers to project guidance, the
+  operator skill and the configured gates, plus instructions from the selected skillset. It
+  appends `@AGENTS.md` to the project instructions file of each installed agent that needs a
+  pointer. If the runner cannot list installed agents, init reports that on stderr and skips the
+  pointers. It copies the package's `skills/` files into
+  each distinct pipeline agent skills folder and lists every destination in its output
+  (`installedSkills` with `--json`). Starting a bundled operator from the plugin refreshes
+  the chosen agent's copies. Rerun init after an update to refresh every pipeline agent's copies.
+- `.oxolotl/steps/<id>.md` defines one step: a frontmatter between two `---` lines with `kind`
+  (`build`, `verify` or `fix`) and optional `agent`, `model` and `effort`, then the brief
+  template with the placeholders `{id}`, `{story}`, `{refs}`, `{principles}` and `{verify}`;
+  `{story}` is the item of the task, whatever its type. oxolotl appends to every brief only the
+  protocol: how to read the item and how the step of its kind records its result. What the step
+  does and how carefully (asking the user, reviewing against the principles, resolving findings)
+  stands in the template alone.
+- `.oxolotl/pipelines/<name>.json` composes one pipeline from steps: `coordinator` (`agent`,
+  `model`, `effort`, all optional), `steps` (each `{"step": "<id>", "deps": [...]}`), `fix`
+  (`{"step": "<id>", "rounds": <n>}`, the number of fix rounds after `unmet`, which a verdict
+  `changes` gives too; optional: without it the pipeline has no fix rounds, and `run advance`
+  answers `limit_reached` at the first `unmet`) and `merge` (`"auto"` merges the run's branch
+  once every item is verified, `"human"` leaves it to the user; required). A run without
+  `--pipeline` follows `default`; a project without any pipeline file fails with "Run init". A
+  pipeline file with the former key `roles` fails
+  with the steps to migrate it, one with the former key `gates` names `merge` in its place.
+  Pipelines stay out of the ProjectContext, which holds judgements,
+  not flow.
+- In `.oxolotl/oxolotl.json`, `language` is a text such as `de`, `verify` maps each label to its
+  command (`"verify": {"test": "npm test"}`), and `principles` is a list of texts.
+- `size` and `risk` of `.oxolotl/oxolotl.json` pass through Data as written, and `logic/scale` decides
+  their validity, so `check` reports a wrong value instead of stopping on it. A `.oxolotl/oxolotl.json`
+  with the former key `gates` fails and names where the merge gate went.
+
+The plugin worker hears the work store's changes through `watch` of its contract, and watches
+`.oxolotl/oxolotl.json`, the pipeline files `*.json` and the step files `*.md` next to the work store
+itself: a change of any posts `work.changed`. A pipeline or step folder that appears later is
+watched from the next renewal of `work.watch`.
+
+Whether a pipeline is valid (every step and dep it names exists, `steps` lists build and verify
+steps and `fix` names a fix step, and step ids are unique and unlike a fix round's) is decided in
+`logic/pipeline`, not in Data; Data rejects only a file of the wrong shape.
+
+## Contracts between the parts
+
+- **CLI JSON** is the only versioned contract (ADR-0009), guarded by snapshot tests.
+- **Editor and worker** talk through `plugin.request`, and the worker tells the editor of
+  changes through `panels.post` (`src/host/plugin-worker.contract/`, `events`); internal, ships
+  together, unversioned. Every request names the editor's project folder. An editor on an empty
+  marker file asks `project.focused` for it when it opens, and again only when it is on screen
+  while the focus names another workspace, because Orca keeps the editors of other projects open.
+  Orca's request budget counts all editors together, so an editor paces what events make it ask and
+  asks only while it is on screen (`src/host/plugin-ui/paced.ts`).
+- **oxolotl and Orca** meet at Orca's plugin API (the worker's host calls, the editor's frame)
+  and at Orca's CLI (`orca-ide` from the worker); what oxolotl relies on is in
+  `docs/orca-facts.md`.
+
+## CLI in a run
+
+Every brief of a run or a single agent session tells its agent to call the CLI (`built`,
+`verified`, `run advance` and the like). `logic/pipeline` writes the command the host hands it
+(`cli` in `RunsDependencies` and `SessionsDependencies`); `src/host/cli-invocation/` decides it:
+
+- The plugin worker brings the CLI as sources in the plugin folder and needs no installed one:
+  `env ELECTRON_RUN_AS_NODE=1 "<process.execPath>" "<plugin folder>/src/host/cli/main.ts"`, with
+  Orca's own runtime (`docs/orca-facts.md`, "Plugin CLI in an agent's terminal"). Both paths stand
+  in double quotes, as a path may hold spaces; a path with `"`, `$`, a backtick or a backslash is
+  refused.
+- The CLI writes itself the way it runs: the built npm package as `oxo` on `PATH`, so a run
+  that `oxo run start` starts keeps calling `oxo`; run from its sources, the same
+  command as the plugin's with its own runtime. A fix round that `run advance` adds therefore
+  calls the CLI the way the run's coordinator called it.
+
+## Agent adapter
+
+The agent adapter of the domain model is split by purpose: mapping steps and the coordinator to
+Orca agents is part of `runner.orca` (steps name their agent in the step file, the coordinator in
+the pipeline file); one without `agent` gets the default agent of the runner, which
+`runner.orca` sets. Through `runner.contract`, the adapter resolves agent
+aliases, supplies project and user skill locations for setup, and formats skill invocations for run
+briefs. The skillset supplies its installation commands and marker files. The read hooks are Host scripts, one per agent,
+on the agent's event for reading a file: Claude Code on `Read` (release 1); Codex on `Bash`, parsing
+the paths from the command, because it reads through the shell; agy on `view_file` (CLI only,
+per a forum report). Each hook lives in `src/host/read-hooks/<agent>.ts`, runs
+`oxo debts --path <file> --json` of the same install and words the context for its agent.
+Claude Code's hook runs on `PostToolUse` with matcher `Read` and returns
+`hookSpecificOutput.additionalContext`; a failing CLI leaves the read without context, exit 0.

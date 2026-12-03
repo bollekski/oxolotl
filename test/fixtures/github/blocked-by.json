@@ -1,0 +1,16 @@
+{
+  "9": [
+    {
+      "number": 3,
+      "html_url": "https://github.com/example/work/issues/3",
+      "repository_url": "https://api.github.com/repos/example/work"
+    }
+  ],
+  "24": [
+    {
+      "number": 96,
+      "html_url": "https://github.com/example/work/issues/96",
+      "repository_url": "https://api.github.com/repos/example/work"
+    }
+  ]
+}

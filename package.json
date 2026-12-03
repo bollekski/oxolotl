@@ -1,0 +1,38 @@
+{
+  "name": "oxolotl",
+  "version": "0.1.0",
+  "description": "A software factory that carries a project from raw material to reviewed, shipped code.",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "oxo": "dist/host/cli/main.js",
+    "oxo-read-hook-claude-code": "dist/host/read-hooks/claude-code.js"
+  },
+  "files": [
+    "dist/",
+    "skills/"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && npm run build:editor",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "test": "vitest run",
+    "build:editor": "rolldown --config rolldown.config.ts",
+    "deploy": "sh scripts/deploy.sh",
+    "verify": "npm run build:editor && npm run typecheck && npm run lint && npm run test",
+    "audit:tests": "stryker run; node scripts/test-audit.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.8",
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/vitest-runner": "^10.1.1",
+    "@types/node": "^24.19.2",
+    "rolldown": "^1.3.3",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.1"
+  }
+}

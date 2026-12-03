@@ -1,0 +1,122 @@
+#!/usr/bin/env node
+// A stand-in for Orca's CLI in tests. It appends each call as a JSON line {args, terminalHandle,
+// stdin} to $FAKE_ORCA_LOG and answers in the shapes measured in docs/orca-facts.md.
+// FAKE_ORCA_FAIL="<command>=<code>", such as "orchestration run-create=run_not_found", makes that
+// command answer {ok:false,error} with exit 1.
+// FAKE_ORCA_RUNS holds the runs that run-list and task-list answer, newest first, as JSON
+// [{id, objective, tasks: [{id, status, title}]}]; run-list pages them by --limit and --cursor.
+// FAKE_ORCA_CLOSED holds the handles of closed terminals, comma separated.
+// FAKE_ORCA_AGENTS holds the ids "agent installed" answers, comma separated.
+import { execFileSync } from "node:child_process";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
+
+const log = process.env.FAKE_ORCA_LOG;
+if (!log) {
+  process.stderr.write("fake orca: set FAKE_ORCA_LOG to the file the calls go to.\n");
+  process.exit(2);
+}
+
+const args = process.argv.slice(2);
+const firstOption = args.findIndex((arg) => arg.startsWith("--"));
+const command = args.slice(0, firstOption === -1 ? args.length : firstOption).join(" ");
+const option = (name) => {
+  const index = args.indexOf(`--${name}`);
+  return index === -1 ? undefined : args[index + 1];
+};
+const stdin = option("spec-file") === "-" ? readFileSync(0, "utf8") : null;
+
+const earlier = existsSync(log)
+  ? readFileSync(log, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line))
+  : [];
+appendFileSync(
+  log,
+  `${JSON.stringify({ args, terminalHandle: process.env.ORCA_TERMINAL_HANDLE ?? null, stdin })}\n`,
+);
+
+const [failing, code] = (process.env.FAKE_ORCA_FAIL ?? "").split("=");
+if (failing === command) {
+  process.stdout.write(
+    JSON.stringify({ ok: false, error: { code, message: `fake ${command} refused` } }),
+  );
+  process.exit(1);
+}
+
+const taskNumber =
+  earlier.filter((call) => call.args[1] === "task-create").length + 1;
+// With FAKE_ORCA_WORKSPACES set, "worktree create" makes a real git worktree below that folder,
+// on the branch and from the base the call names; without it, the path is only answered.
+const createWorktree = () => {
+  const root = process.env.FAKE_ORCA_WORKSPACES;
+  const path = `${root ?? "/fake/workspaces"}/${option("name")}`;
+  if (root !== undefined) {
+    const repo = option("repo").replace(/^path:/, "");
+    execFileSync(
+      "git",
+      ["worktree", "add", "--quiet", "-b", option("branch"), path, option("base-branch")],
+      { cwd: repo, stdio: ["ignore", "ignore", "inherit"] },
+    );
+  }
+  return {
+    worktree: {
+      id: `repo_1::${path}`,
+      path,
+      branch: `refs/heads/${option("branch")}`,
+      head: "0000000000000000000000000000000000000000",
+      baseRef: option("base-branch"),
+    },
+  };
+};
+
+const results = {
+  "repo add": () => ({ repo: { id: "repo_1" } }),
+  "worktree create": createWorktree,
+  "terminal create": () => ({ terminal: { handle: "term_1" } }),
+  "terminal close": () => ({
+    close: { handle: option("terminal"), tabId: "tab_1", ptyKilled: true },
+  }),
+  "agent installed": () => ({
+    agents: (process.env.FAKE_ORCA_AGENTS ?? "claude,codex,antigravity")
+      .split(",")
+      .map((id) => ({ id, name: id, default: id === "claude" })),
+  }),
+  "agent launch": () => ({ outcome: { handle: "term_2", paneKey: "pane_2" } }),
+  "orchestration run-create": () => ({ runId: "run_1" }),
+  "orchestration run-use": () => ({ runId: option("id") }),
+  "orchestration task-create": () => ({
+    taskId: `task_${taskNumber}`,
+    status: option("deps") === undefined ? "ready" : "pending",
+  }),
+};
+const runs = JSON.parse(process.env.FAKE_ORCA_RUNS ?? "[]");
+results["orchestration run-list"] = () => {
+  const start = Number(option("cursor") ?? "0");
+  const end = start + Number(option("limit") ?? "10");
+  return {
+    runs: runs.slice(start, end).map(({ id, objective }) => ({ id, objective })),
+    ...(end < runs.length ? { nextCursor: String(end) } : {}),
+  };
+};
+const listedRun = runs.find((run) => run.id === option("run"));
+if (command === "orchestration task-list" && listedRun === undefined) {
+  process.stdout.write(
+    JSON.stringify({ ok: false, error: { code: "run_not_found", message: option("run") } }),
+  );
+  process.exit(1);
+}
+results["orchestration task-list"] = () => ({ tasks: listedRun.tasks, runId: listedRun.id });
+// Terminals in FAKE_ORCA_CLOSED (handles, comma separated) were closed.
+const closed = (process.env.FAKE_ORCA_CLOSED ?? "").split(",");
+results["terminal show"] = () => ({
+  terminal: {
+    handle: option("terminal"),
+    connected: !closed.includes(option("terminal")),
+  },
+});
+const result = results[command];
+if (result === undefined) {
+  process.stdout.write(
+    JSON.stringify({ ok: false, error: { code: "unknown_command", message: command } }),
+  );
+  process.exit(1);
+}
+process.stdout.write(JSON.stringify({ ok: true, result: result() }));

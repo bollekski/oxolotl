@@ -1,0 +1,640 @@
+{
+  "schemaVersion": 4,
+  "size": null,
+  "risk": null,
+  "proposedStages": null,
+  "factory": null,
+  "growth": null,
+  "stages": [],
+  "items": [
+    {
+      "id": "release-1",
+      "type": "epic",
+      "title": "Release one",
+      "parent": null,
+      "blockedBy": [],
+      "delivery": null,
+      "delivered": null,
+      "awaitsReview": null,
+      "maturity": "cut",
+      "due": null,
+      "done": null,
+      "disposition": null,
+      "blocked": [],
+      "progress": {
+        "units": {
+          "open": 7,
+          "built": 1,
+          "verified": 1,
+          "unmet": 1,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 3,
+          "total": 13
+        }
+      }
+    },
+    {
+      "id": "release-1/010-alpha",
+      "type": "feature",
+      "title": "Alpha feature",
+      "parent": "release-1",
+      "blockedBy": [],
+      "delivery": null,
+      "delivered": null,
+      "awaitsReview": null,
+      "maturity": "cut",
+      "due": null,
+      "done": null,
+      "disposition": null,
+      "blocked": [],
+      "progress": {
+        "units": {
+          "open": 5,
+          "built": 1,
+          "verified": 1,
+          "unmet": 1,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 3,
+          "total": 11
+        }
+      }
+    },
+    {
+      "id": "release-1/010-alpha/010-open",
+      "type": "story",
+      "title": "Open story",
+      "parent": "release-1/010-alpha",
+      "blockedBy": [
+        "release-1/010-alpha/020-built"
+      ],
+      "delivery": "open",
+      "delivered": false,
+      "awaitsReview": false,
+      "maturity": null,
+      "due": null,
+      "done": null,
+      "disposition": null,
+      "blocked": [
+        "release-1/010-alpha/020-built"
+      ],
+      "progress": {
+        "units": {
+          "open": 1,
+          "built": 0,
+          "verified": 0,
+          "unmet": 0,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 0,
+          "total": 2
+        }
+      }
+    },
+    {
+      "id": "release-1/010-alpha/020-built",
+      "type": "story",
+      "title": "Built story",
+      "parent": "release-1/010-alpha",
+      "blockedBy": [],
+      "delivery": "built",
+      "delivered": false,
+      "awaitsReview": true,
+      "maturity": null,
+      "due": null,
+      "done": null,
+      "disposition": null,
+      "blocked": [],
+      "progress": {
+        "units": {
+          "open": 0,
+          "built": 1,
+          "verified": 0,
+          "unmet": 0,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 0,
+          "total": 1
+        }
+      }
+    },
+    {
+      "id": "release-1/010-alpha/030-verified",
+      "type": "story",
+      "title": "Verified story",
+      "parent": "release-1/010-alpha",
+      "blockedBy": [],
+      "delivery": "verified",
+      "delivered": true,
+      "awaitsReview": false,
+      "maturity": null,
+      "due": null,
+      "done": null,
+      "disposition": null,
+      "blocked": [],
+      "progress": {
+        "units": {
+          "open": 0,
+          "built": 0,
+          "verified": 1,
+          "unmet": 0,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 2,
+          "total": 2
+        }
+      }
+    },
+    {
+      "id": "release-1/010-alpha/040-unmet",
+      "type": "story",
+      "title": "Unmet story",
+      "parent": "release-1/010-alpha",
+      "blockedBy": [],
+      "delivery": "unmet",
+      "delivered": false,
+      "awaitsReview": false,
+      "maturity": null,
+      "due": null,
+      "done": null,
+      "disposition": null,
+      "blocked": [],
+      "progress": {
+        "units": {
+          "open": 0,
+          "built": 0,
+          "verified": 0,
+          "unmet": 1,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 1,
+          "total": 2
+        }
+      }
+    },
+    {
+      "id": "release-1/010-alpha/050-after-verified",
+      "type": "story",
+      "title": "Waits for a verified story",
+      "parent": "release-1/010-alpha",
+      "blockedBy": [
+        "release-1/010-alpha/030-verified"
+      ],
+      "delivery": "open",
+      "delivered": false,
+      "awaitsReview": false,
+      "maturity": null,
+      "due": null,
+      "done": null,
+      "disposition": null,
+      "blocked": [],
+      "progress": {
+        "units": {
+          "open": 1,
+          "built": 0,
+          "verified": 0,
+          "unmet": 0,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 0,
+          "total": 1
+        }
+      }
+    },
+    {
+      "id": "release-1/010-alpha/060-after-wontfix",
+      "type": "story",
+      "title": "Waits for a dropped story",
+      "parent": "release-1/010-alpha",
+      "blockedBy": [
+        "release-1/010-alpha/070-dropped"
+      ],
+      "delivery": "open",
+      "delivered": false,
+      "awaitsReview": false,
+      "maturity": null,
+      "due": null,
+      "done": null,
+      "disposition": null,
+      "blocked": [],
+      "progress": {
+        "units": {
+          "open": 1,
+          "built": 0,
+          "verified": 0,
+          "unmet": 0,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 0,
+          "total": 1
+        }
+      }
+    },
+    {
+      "id": "release-1/010-alpha/070-dropped",
+      "type": "story",
+      "title": "Dropped story",
+      "parent": "release-1/010-alpha",
+      "blockedBy": [],
+      "delivery": "open",
+      "delivered": false,
+      "awaitsReview": false,
+      "maturity": null,
+      "due": null,
+      "done": null,
+      "disposition": "wontfix",
+      "blocked": [],
+      "progress": {
+        "units": {
+          "open": 0,
+          "built": 0,
+          "verified": 0,
+          "unmet": 0,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 0,
+          "total": 0
+        }
+      }
+    },
+    {
+      "id": "release-1/010-alpha/bugs/010-crash",
+      "type": "bug",
+      "title": "Crash on empty input",
+      "parent": "release-1/010-alpha",
+      "blockedBy": [],
+      "delivery": "open",
+      "delivered": false,
+      "awaitsReview": false,
+      "maturity": null,
+      "due": null,
+      "done": null,
+      "disposition": "ready-for-agent",
+      "blocked": [],
+      "progress": {
+        "units": {
+          "open": 1,
+          "built": 0,
+          "verified": 0,
+          "unmet": 0,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 0,
+          "total": 1
+        }
+      }
+    },
+    {
+      "id": "release-1/010-alpha/bugs/020-unclear",
+      "type": "bug",
+      "title": "Unclear report",
+      "parent": "release-1/010-alpha",
+      "blockedBy": [],
+      "delivery": "open",
+      "delivered": false,
+      "awaitsReview": false,
+      "maturity": null,
+      "due": null,
+      "done": null,
+      "disposition": "needs-info",
+      "blocked": [],
+      "progress": {
+        "units": {
+          "open": 1,
+          "built": 0,
+          "verified": 0,
+          "unmet": 0,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 0,
+          "total": 1
+        }
+      }
+    },
+    {
+      "id": "release-1/020-beta",
+      "type": "feature",
+      "title": "Beta feature",
+      "parent": "release-1",
+      "blockedBy": [
+        "release-1/010-alpha"
+      ],
+      "delivery": null,
+      "delivered": null,
+      "awaitsReview": null,
+      "maturity": "cut",
+      "due": null,
+      "done": null,
+      "disposition": null,
+      "blocked": [
+        "release-1/010-alpha"
+      ],
+      "progress": {
+        "units": {
+          "open": 1,
+          "built": 0,
+          "verified": 0,
+          "unmet": 0,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 0,
+          "total": 1
+        }
+      }
+    },
+    {
+      "id": "release-1/020-beta/010-waiting",
+      "type": "story",
+      "title": "Story of a blocked feature",
+      "parent": "release-1/020-beta",
+      "blockedBy": [],
+      "delivery": "open",
+      "delivered": false,
+      "awaitsReview": false,
+      "maturity": null,
+      "due": null,
+      "done": null,
+      "disposition": null,
+      "blocked": [
+        "release-1/010-alpha"
+      ],
+      "progress": {
+        "units": {
+          "open": 1,
+          "built": 0,
+          "verified": 0,
+          "unmet": 0,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 0,
+          "total": 1
+        }
+      }
+    },
+    {
+      "id": "release-1/030-gamma",
+      "type": "feature",
+      "title": "Gamma feature",
+      "parent": "release-1",
+      "blockedBy": [],
+      "delivery": null,
+      "delivered": null,
+      "awaitsReview": null,
+      "maturity": "cut",
+      "due": null,
+      "done": null,
+      "disposition": "needs-triage",
+      "blocked": [],
+      "progress": {
+        "units": {
+          "open": 1,
+          "built": 0,
+          "verified": 0,
+          "unmet": 0,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 0,
+          "total": 1
+        }
+      }
+    },
+    {
+      "id": "release-1/030-gamma/010-untriaged",
+      "type": "story",
+      "title": "Story of an untriaged feature",
+      "parent": "release-1/030-gamma",
+      "blockedBy": [],
+      "delivery": "open",
+      "delivered": false,
+      "awaitsReview": false,
+      "maturity": null,
+      "due": null,
+      "done": null,
+      "disposition": "needs-triage",
+      "blocked": [],
+      "progress": {
+        "units": {
+          "open": 1,
+          "built": 0,
+          "verified": 0,
+          "unmet": 0,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 0,
+          "total": 1
+        }
+      }
+    },
+    {
+      "id": "release-1/040-raw",
+      "type": "feature",
+      "title": "Raw feature",
+      "parent": "release-1",
+      "blockedBy": [],
+      "delivery": null,
+      "delivered": null,
+      "awaitsReview": null,
+      "maturity": "raw",
+      "due": null,
+      "done": null,
+      "disposition": null,
+      "blocked": [],
+      "progress": {
+        "units": {
+          "open": 0,
+          "built": 0,
+          "verified": 0,
+          "unmet": 0,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 0,
+          "total": 0
+        }
+      }
+    },
+    {
+      "id": "release-1-notes",
+      "type": "story",
+      "title": "Story on the top level",
+      "parent": null,
+      "blockedBy": [],
+      "delivery": "open",
+      "delivered": false,
+      "awaitsReview": false,
+      "maturity": null,
+      "due": null,
+      "done": null,
+      "disposition": null,
+      "blocked": [],
+      "progress": {
+        "units": {
+          "open": 1,
+          "built": 0,
+          "verified": 0,
+          "unmet": 0,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 0,
+          "total": 1
+        }
+      }
+    },
+    {
+      "id": "todos/010-plain",
+      "type": "todo",
+      "title": "Todo without due",
+      "parent": null,
+      "blockedBy": [],
+      "delivery": "open",
+      "delivered": false,
+      "awaitsReview": false,
+      "maturity": null,
+      "due": null,
+      "done": null,
+      "disposition": null,
+      "blocked": [],
+      "progress": {
+        "units": {
+          "open": 0,
+          "built": 0,
+          "verified": 0,
+          "unmet": 0,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 0,
+          "total": 0
+        }
+      }
+    },
+    {
+      "id": "todos/020-due-past",
+      "type": "todo",
+      "title": "Todo due in the past",
+      "parent": null,
+      "blockedBy": [],
+      "delivery": "open",
+      "delivered": false,
+      "awaitsReview": false,
+      "maturity": null,
+      "due": "2000-01-01",
+      "done": null,
+      "disposition": null,
+      "blocked": [],
+      "progress": {
+        "units": {
+          "open": 0,
+          "built": 0,
+          "verified": 0,
+          "unmet": 0,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 0,
+          "total": 0
+        }
+      }
+    },
+    {
+      "id": "todos/030-due-future",
+      "type": "todo",
+      "title": "Todo due in the future",
+      "parent": null,
+      "blockedBy": [],
+      "delivery": "open",
+      "delivered": false,
+      "awaitsReview": false,
+      "maturity": null,
+      "due": "2999-12-31",
+      "done": null,
+      "disposition": null,
+      "blocked": [],
+      "progress": {
+        "units": {
+          "open": 0,
+          "built": 0,
+          "verified": 0,
+          "unmet": 0,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 0,
+          "total": 0
+        }
+      }
+    },
+    {
+      "id": "todos/040-done",
+      "type": "todo",
+      "title": "Done todo",
+      "parent": null,
+      "blockedBy": [],
+      "delivery": "open",
+      "delivered": true,
+      "awaitsReview": false,
+      "maturity": null,
+      "due": null,
+      "done": "2026-11-02",
+      "disposition": null,
+      "blocked": [],
+      "progress": {
+        "units": {
+          "open": 0,
+          "built": 0,
+          "verified": 0,
+          "unmet": 0,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 0,
+          "total": 0
+        }
+      }
+    }
+  ],
+  "debts": [
+    {
+      "id": "debt/accepted-shortcut",
+      "title": "Accepted shortcut",
+      "size": null,
+      "state": "accepted",
+      "trigger": [
+        "review"
+      ],
+      "delivery": "open",
+      "delivered": false,
+      "awaitsReview": false
+    },
+    {
+      "id": "debt/flaky-parser",
+      "title": "Flaky parser",
+      "size": "M",
+      "state": "open",
+      "trigger": [
+        "read",
+        "plan"
+      ],
+      "delivery": "open",
+      "delivered": false,
+      "awaitsReview": false
+    }
+  ]
+}

@@ -1,0 +1,183 @@
+import {
+  type Checkout,
+  RunCheckoutError,
+  type RunCheckouts,
+} from "../run-checkouts.contract/index.ts";
+import { git, gitOr } from "./git.ts";
+import { mergeBranch } from "./merge.ts";
+import { readRecords, writeRecord } from "./records.ts";
+
+type GitRunCheckoutsSettings = {
+  /** The project root: a checkout of a git repository. */
+  projectDir: string;
+};
+
+export function createGitRunCheckouts({
+  projectDir,
+}: GitRunCheckoutsSettings): RunCheckouts {
+  return {
+    current: () => currentCheckout(projectDir),
+    uncommitted: (files) => uncommittedOf(projectDir, files),
+    commit: commitFiles,
+    fileAt: (commit, file) => fileAt(projectDir, commit, file),
+    changedFiles: (from, to) => changedFiles(projectDir, from, to),
+    record: (run) => writeRecord(projectDir, run),
+    recordOf: async (runId) =>
+      (await readRecords(projectDir)).find((run) => run.runId === runId) ??
+      null,
+    records: () => readRecords(projectDir),
+    merge: (base, branch) => mergeBranch(projectDir, base, branch),
+  };
+}
+
+/** Whether the run's branch tip is in the history of the branch it started from. */
+export async function isRunBranchMerged(
+  projectDir: string,
+  runId: string,
+): Promise<boolean> {
+  const record = await createGitRunCheckouts({ projectDir }).recordOf(runId);
+  if (record === null || record.branches === null) return false;
+  const { base, run } = record.branches;
+  const [baseTip, runTip] = await Promise.all([
+    branchTip(projectDir, base),
+    branchTip(projectDir, run),
+  ]);
+  if (baseTip === null || runTip === null) return false;
+  // merge-base --is-ancestor exits 1 when the run's tip is outside the base's history.
+  const { exit } = await gitOr(
+    projectDir,
+    ["merge-base", "--is-ancestor", runTip, baseTip],
+    [1],
+  );
+  return exit === 0;
+}
+
+async function branchTip(
+  projectDir: string,
+  branch: string,
+): Promise<string | null> {
+  // rev-parse --verify --quiet exits 1 when the branch is absent.
+  const { exit, stdout } = await gitOr(
+    projectDir,
+    ["rev-parse", "--verify", "--quiet", `refs/heads/${branch}`],
+    [1],
+  );
+  return exit === 1 ? null : stdout.trim();
+}
+
+async function currentCheckout(projectDir: string): Promise<Checkout> {
+  const path = (await git(projectDir, ["rev-parse", "--show-toplevel"])).trim();
+  // symbolic-ref --quiet exits 1 for a detached HEAD.
+  const head = await gitOr(
+    projectDir,
+    ["symbolic-ref", "--quiet", "--short", "HEAD"],
+    [1],
+  );
+  if (head.exit === 1) {
+    throw new RunCheckoutError(
+      `${path} has no branch checked out (detached HEAD). Check out a branch, then start the run.`,
+    );
+  }
+  return { path, branch: head.stdout.trim() };
+}
+
+async function uncommittedOf(
+  projectDir: string,
+  files: string[],
+): Promise<string[]> {
+  const status = await git(projectDir, [
+    // Writes no refreshed index, so a repeated look never takes the lock from the user's git.
+    "--no-optional-locks",
+    "status",
+    "--porcelain",
+    "--null",
+    "--no-renames",
+    "--untracked-files=all",
+    "--",
+    ...files,
+  ]);
+  // Each entry is two status letters, a space and the path.
+  return status
+    .split("\0")
+    .filter(Boolean)
+    .map((entry) => entry.slice(3));
+}
+
+async function fileAt(
+  projectDir: string,
+  commit: string,
+  file: string,
+): Promise<string | null> {
+  const id = await commitId(projectDir, commit);
+  // ls-tree reads the path relative to the folder and lists nothing for a missing file.
+  const listed = await git(projectDir, [
+    "ls-tree",
+    "--name-only",
+    id,
+    "--",
+    file,
+  ]);
+  if (listed.trim() === "") return null;
+  return git(projectDir, ["show", `${id}:./${file}`]);
+}
+
+async function changedFiles(
+  projectDir: string,
+  from: string,
+  to: string,
+): Promise<string[]> {
+  const [before, after] = await Promise.all([
+    commitId(projectDir, from),
+    commitId(projectDir, to),
+  ]);
+  const names = await git(projectDir, [
+    "diff",
+    "--name-only",
+    "--no-renames",
+    "--relative",
+    "-z",
+    before,
+    after,
+  ]);
+  return names.split("\0").filter(Boolean);
+}
+
+/** The commit's id; a RunCheckoutError names a commit the repository does not hold. */
+async function commitId(projectDir: string, commit: string): Promise<string> {
+  // rev-parse --verify --quiet exits 1 for an unknown object.
+  const parsed = await gitOr(
+    projectDir,
+    ["rev-parse", "--verify", "--quiet", `${commit}^{commit}`],
+    [1],
+  );
+  if (parsed.exit === 1) {
+    throw new RunCheckoutError(
+      `The repository at ${projectDir} holds no commit ${commit}. Fetch it, or record the build again with a commit of this repository.`,
+    );
+  }
+  return parsed.stdout.trim();
+}
+
+async function commitFiles(
+  folder: string,
+  files: string[],
+  message: string,
+): Promise<void> {
+  await git(folder, ["add", "--", ...files]);
+  // diff --cached --quiet exits 1 for a difference.
+  const staged = await gitOr(
+    folder,
+    ["diff", "--cached", "--quiet", "--", ...files],
+    [1],
+  );
+  if (staged.exit === 0) return;
+  await git(folder, [
+    "commit",
+    "--quiet",
+    "--only",
+    "-m",
+    message,
+    "--",
+    ...files,
+  ]);
+}

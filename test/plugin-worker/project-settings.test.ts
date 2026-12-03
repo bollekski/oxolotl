@@ -1,0 +1,146 @@
+import { rm } from "node:fs/promises";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { contextFile } from "../../src/cross-cutting/product.model/index.ts";
+import activate from "../../src/host/plugin-worker/main.ts";
+import {
+  projectSettingsRequests,
+  requests,
+} from "../../src/host/plugin-worker.contract/index.ts";
+import { gitProject, removeProject } from "../cli/project.ts";
+import { fakeOrcaHost } from "../fake-orca-host/index.ts";
+import { settingsJson, writeContextFile } from "../settings-file.ts";
+
+let project: string;
+beforeEach(async () => {
+  project = await gitProject("stages");
+});
+afterEach(() => removeProject(project));
+
+function worker() {
+  const host = fakeOrcaHost();
+  activate(host.orca);
+  return {
+    host,
+    read: () => host.request(projectSettingsRequests.read, { project }),
+    watch: () => host.request(requests.workWatch, { project }),
+  };
+}
+
+describe("project.settings", () => {
+  it("shows the effective stage skills, current scale and the sources of project and pipeline gates", async () => {
+    await writeContextFile(
+      project,
+      settingsJson({
+        work: { tracker: "github" },
+        skillset: "example",
+        size: "m",
+        risk: "high",
+        verify: { check: "npm run verify" },
+        stages: [1, 2],
+        skills: { "stage-1": "stage-brief", "stage-2": "custom-sizing" },
+      }),
+    );
+
+    expect(await worker().read()).toEqual({
+      kind: "settings",
+      settings: {
+        initialized: true,
+        backend: "github",
+        skillset: "example",
+        size: "m",
+        risk: "high",
+        stages: [
+          {
+            number: 1,
+            reached: true,
+            effectiveSkill: { name: "stage-brief", source: "map" },
+          },
+          {
+            number: 2,
+            reached: false,
+            effectiveSkill: { name: "custom-sizing", source: "map" },
+          },
+        ],
+        gates: [
+          {
+            kind: "verify",
+            label: "check",
+            command: "npm run verify",
+            source: contextFile,
+          },
+          {
+            kind: "merge",
+            pipeline: "default",
+            mode: "human",
+            source: ".oxolotl/pipelines/default.json",
+          },
+        ],
+        skills: { "stage-1": "stage-brief", "stage-2": "custom-sizing" },
+      },
+    });
+  });
+
+  it("shows init defaults in a project without settings and refreshes when the file first appears", async () => {
+    await rm(join(project, ".oxolotl"), { recursive: true });
+    await rm(join(project, "reqs"), { recursive: true });
+    const { host, read, watch } = worker();
+    expect(await read()).toMatchObject({
+      kind: "settings",
+      settings: {
+        initialized: false,
+        backend: "local",
+        skillset: "oxolotl",
+        size: null,
+        risk: null,
+        gates: [],
+        stages: [],
+        skills: { "stage-2": "stage-sizing" },
+      },
+    });
+    expect(await watch()).toMatchObject({ kind: "unwatched" });
+
+    await writeContextFile(project, settingsJson({ size: "xs", risk: "low" }));
+
+    await vi.waitFor(() =>
+      expect(host.posts).toContainEqual({
+        event: "work.changed",
+        payload: { project },
+      }),
+    );
+    expect(await read()).toMatchObject({
+      kind: "settings",
+      settings: { initialized: true, size: "xs", risk: "low" },
+    });
+  });
+
+  it("posts work.changed for a settings edit and reads the new settings", async () => {
+    const { host, read, watch } = worker();
+    expect(await watch()).toMatchObject({ kind: "watching" });
+
+    await writeContextFile(
+      project,
+      settingsJson({ size: "s", risk: "medium" }),
+    );
+
+    await vi.waitFor(() =>
+      expect(host.posts).toContainEqual({
+        event: "work.changed",
+        payload: { project },
+      }),
+    );
+    expect(await read()).toMatchObject({
+      kind: "settings",
+      settings: { initialized: true, size: "s", risk: "medium" },
+    });
+  });
+
+  it("reports invalid settings with the source file", async () => {
+    await writeContextFile(project, "{");
+
+    expect(await worker().read()).toMatchObject({
+      kind: "error",
+      cause: expect.stringContaining(`${contextFile}: invalid JSON`),
+    });
+  });
+});

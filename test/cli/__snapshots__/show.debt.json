@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "debt/flaky-parser",
+  "type": "debt",
+  "title": "Flaky parser",
+  "parent": null,
+  "blockedBy": null,
+  "refs": [],
+  "disposition": null,
+  "reviewRequired": false,
+  "built": null,
+  "verified": null,
+  "changes": null,
+  "pays": null,
+  "source": null,
+  "created": null,
+  "due": null,
+  "when": null,
+  "done": null,
+  "trigger": [
+    "read",
+    "plan"
+  ],
+  "paths": [
+    "src/parser/**"
+  ],
+  "size": "M",
+  "state": "open",
+  "body": "## Damage\nThe parser drops the last line without a newline.\n\n## Exit\nA test reads a file without a trailing newline.",
+  "criteria": [],
+  "report": null
+}

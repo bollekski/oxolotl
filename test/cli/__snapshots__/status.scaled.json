@@ -1,0 +1,195 @@
+{
+  "schemaVersion": 4,
+  "size": "xs",
+  "risk": "low",
+  "proposedStages": [
+    1,
+    2,
+    3,
+    7
+  ],
+  "factory": "no",
+  "growth": {
+    "size": "xs",
+    "epics": {
+      "count": 1,
+      "limit": 0
+    },
+    "features": {
+      "count": 4,
+      "limit": 3
+    }
+  },
+  "stages": [],
+  "items": [
+    {
+      "id": "release-1",
+      "type": "epic",
+      "title": "Release one",
+      "parent": null,
+      "blockedBy": [],
+      "delivery": null,
+      "delivered": null,
+      "awaitsReview": null,
+      "maturity": "cut",
+      "due": null,
+      "done": null,
+      "disposition": null,
+      "blocked": [],
+      "progress": {
+        "units": {
+          "open": 1,
+          "built": 0,
+          "verified": 0,
+          "unmet": 0,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 0,
+          "total": 1
+        }
+      }
+    },
+    {
+      "id": "release-1/010-alpha",
+      "type": "feature",
+      "title": "Feature alpha",
+      "parent": "release-1",
+      "blockedBy": [],
+      "delivery": null,
+      "delivered": null,
+      "awaitsReview": null,
+      "maturity": "cut",
+      "due": null,
+      "done": null,
+      "disposition": null,
+      "blocked": [],
+      "progress": {
+        "units": {
+          "open": 1,
+          "built": 0,
+          "verified": 0,
+          "unmet": 0,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 0,
+          "total": 1
+        }
+      }
+    },
+    {
+      "id": "release-1/010-alpha/010-one",
+      "type": "story",
+      "title": "One story",
+      "parent": "release-1/010-alpha",
+      "blockedBy": [],
+      "delivery": "open",
+      "delivered": false,
+      "awaitsReview": false,
+      "maturity": null,
+      "due": null,
+      "done": null,
+      "disposition": null,
+      "blocked": [],
+      "progress": {
+        "units": {
+          "open": 1,
+          "built": 0,
+          "verified": 0,
+          "unmet": 0,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 0,
+          "total": 1
+        }
+      }
+    },
+    {
+      "id": "release-1/020-beta",
+      "type": "feature",
+      "title": "Feature beta",
+      "parent": "release-1",
+      "blockedBy": [],
+      "delivery": null,
+      "delivered": null,
+      "awaitsReview": null,
+      "maturity": "raw",
+      "due": null,
+      "done": null,
+      "disposition": null,
+      "blocked": [],
+      "progress": {
+        "units": {
+          "open": 0,
+          "built": 0,
+          "verified": 0,
+          "unmet": 0,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 0,
+          "total": 0
+        }
+      }
+    },
+    {
+      "id": "release-1/030-gamma",
+      "type": "feature",
+      "title": "Feature gamma",
+      "parent": "release-1",
+      "blockedBy": [],
+      "delivery": null,
+      "delivered": null,
+      "awaitsReview": null,
+      "maturity": "raw",
+      "due": null,
+      "done": null,
+      "disposition": null,
+      "blocked": [],
+      "progress": {
+        "units": {
+          "open": 0,
+          "built": 0,
+          "verified": 0,
+          "unmet": 0,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 0,
+          "total": 0
+        }
+      }
+    },
+    {
+      "id": "release-1/040-delta",
+      "type": "feature",
+      "title": "Feature delta",
+      "parent": "release-1",
+      "blockedBy": [],
+      "delivery": null,
+      "delivered": null,
+      "awaitsReview": null,
+      "maturity": "raw",
+      "due": null,
+      "done": null,
+      "disposition": null,
+      "blocked": [],
+      "progress": {
+        "units": {
+          "open": 0,
+          "built": 0,
+          "verified": 0,
+          "unmet": 0,
+          "accepted": 0
+        },
+        "criteria": {
+          "ticked": 0,
+          "total": 0
+        }
+      }
+    }
+  ],
+  "debts": []
+}

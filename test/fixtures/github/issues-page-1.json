@@ -1,0 +1,92 @@
+[
+  {
+    "number": 10,
+    "author_association": "COLLABORATOR",
+    "html_url": "https://github.com/example/work/issues/10",
+    "repository_url": "https://api.github.com/repos/example/work",
+    "title": "Later",
+    "body": null,
+    "state": "open",
+    "state_reason": null,
+    "type": {
+      "name": "Story"
+    },
+    "labels": [
+      {
+        "name": "story"
+      }
+    ]
+  },
+  {
+    "number": 9,
+    "author_association": "COLLABORATOR",
+    "html_url": "https://github.com/example/work/issues/9",
+    "repository_url": "https://api.github.com/repos/example/work",
+    "title": "First",
+    "body": "## Criteria\n- [x] Tested\n  - evidence: Offline scenario\n\n<!-- oxolotl\nreview: required\nskill: tdd\npays: #13\nrefs: [docs/brief.md]\n-->",
+    "state": "open",
+    "state_reason": null,
+    "type": {
+      "name": "Story"
+    },
+    "labels": [
+      {
+        "name": "story"
+      }
+    ]
+  },
+  {
+    "number": 3,
+    "author_association": "COLLABORATOR",
+    "html_url": "https://github.com/example/work/issues/3",
+    "repository_url": "https://api.github.com/repos/example/work",
+    "title": "Closed",
+    "body": "<!-- oxolotl\nreview: required\nchanges: abcdef1 reviewer\n-->",
+    "state": "closed",
+    "state_reason": "completed",
+    "type": {
+      "name": "Story"
+    },
+    "labels": [
+      {
+        "name": "story"
+      }
+    ]
+  },
+  {
+    "number": 2,
+    "author_association": "MEMBER",
+    "html_url": "https://github.com/example/work/issues/2",
+    "repository_url": "https://api.github.com/repos/example/work",
+    "title": "Feature",
+    "body": null,
+    "state": "open",
+    "state_reason": null,
+    "type": {
+      "name": "Feature"
+    },
+    "labels": [
+      {
+        "name": "feature"
+      }
+    ]
+  },
+  {
+    "number": 1,
+    "author_association": "OWNER",
+    "html_url": "https://github.com/example/work/issues/1",
+    "repository_url": "https://api.github.com/repos/example/work",
+    "title": "Epic",
+    "body": null,
+    "state": "open",
+    "state_reason": null,
+    "type": {
+      "name": "Epic"
+    },
+    "labels": [
+      {
+        "name": "epic"
+      }
+    ]
+  }
+]

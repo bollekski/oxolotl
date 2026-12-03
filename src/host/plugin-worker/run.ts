@@ -1,0 +1,158 @@
+// Starts runs for the editor through the same Runs contract as `run start` of the CLI, and keeps
+// the runs it started in Orca's storage: an index that may be lost (docs/domain-model.md, "Runs").
+import {
+  PipelineError,
+  type RunRequest,
+  type Runs,
+  type StartedRun,
+} from "../../logic/pipeline.contract/index.ts";
+import { RunnerError } from "../../logic/runner.contract/index.ts";
+import { WorkError } from "../../logic/work.contract/index.ts";
+import type {
+  IndexedRun,
+  RunsStarted,
+} from "../plugin-worker.contract/index.ts";
+import type { JsonValue, OrcaStorage, OrcaWorker } from "./orca.ts";
+import { updateEntry } from "./storage.ts";
+
+/** The runs of the project in this folder, the contract `run start` of the CLI uses; main.ts binds it. */
+export type RunsOf = (projectDir: string) => Promise<Runs>;
+
+/** The storage key of the index of runs the worker started in the project in `projectDir`. */
+export function runIndexKey(projectDir: string): string {
+  return `runs:${projectDir}`;
+}
+
+/** Whether an error says that the project's files cannot be read; main.ts binds it to the stores. */
+export type IsUnreadableStore = (error: unknown) => error is Error;
+
+type StartStore = { runsOf: RunsOf; unreadable: IsUnreadableStore };
+
+/** Starts the runs and adds each to the index; says why when the project, its files or the runner refuse it. */
+export async function startIndexedRun(
+  orca: OrcaWorker,
+  projectDir: string,
+  request: RunRequest,
+  store: StartStore,
+): Promise<RunsStarted> {
+  let started: StartedRun[];
+  try {
+    started = await (await store.runsOf(projectDir)).start(request);
+  } catch (error) {
+    if (error instanceof RunnerError)
+      return { kind: "runner-failed", code: error.code, cause: error.message };
+    if (
+      error instanceof PipelineError ||
+      error instanceof WorkError ||
+      store.unreadable(error)
+    )
+      return { kind: "refused", cause: error.message };
+    throw error;
+  }
+  for (const run of started)
+    await indexRun(orca, projectDir, {
+      runId: run.runId,
+      items: run.stories,
+      pipeline: run.pipeline,
+      worktree: request.worktree,
+      coordinator: run.coordinator.handle,
+      started: new Date().toISOString(),
+      merged: false,
+    });
+  const [first] = started;
+  if (first === undefined)
+    throw new Error(
+      `runs.start of ${projectDir} started no run and named no reason. The Runs contract starts at least one run or throws.`,
+    );
+  return { kind: "started", runId: first.runId };
+}
+
+/**
+ * Appends the run to the project's index. The run has started either way, so a failing storage
+ * only goes to the plugin's log; an index that is no list of runs starts anew, logged as well.
+ */
+async function indexRun(
+  orca: OrcaWorker,
+  projectDir: string,
+  run: IndexedRun,
+): Promise<void> {
+  const key = runIndexKey(projectDir);
+  try {
+    await updateEntry(orca.storage, key, (stored) => {
+      const runs = stored === null ? [] : indexedRuns(stored);
+      if (runs === null)
+        orca.log(
+          `the run index under "${key}" is no list of runs, so it starts anew: ${JSON.stringify(stored)}`,
+        );
+      return [...(runs ?? []), run];
+    });
+  } catch (error) {
+    orca.log(
+      `run ${run.runId} of ${run.items.join(", ")} started, but Orca's storage did not keep it under "${key}": ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+}
+
+/** Notes in the index that the run's branch is merged. */
+export async function markMerged(
+  storage: OrcaStorage,
+  projectDir: string,
+  runId: string,
+): Promise<void> {
+  await updateEntry(storage, runIndexKey(projectDir), (stored) => {
+    const runs = stored === null ? null : indexedRuns(stored);
+    // An index lost or broken since the list was read keeps what it holds.
+    if (runs === null) return stored ?? [];
+    return runs.map((run) =>
+      run.runId === runId ? { ...run, merged: true } : run,
+    );
+  });
+}
+
+/** Why the project's run index cannot be listed, for an index that is no list of runs. */
+export function brokenRunIndexCause(projectDir: string): string {
+  return `The index of the runs this editor started, under "${runIndexKey(projectDir)}" in the plugin's storage, is no list of runs; the next run started here starts it anew.`;
+}
+
+/** The runs the worker started in the project, oldest first; null when the index is no list of runs. */
+export async function readRunIndex(
+  storage: OrcaStorage,
+  projectDir: string,
+): Promise<IndexedRun[] | null> {
+  const stored = await storage.get(runIndexKey(projectDir));
+  return stored === null ? [] : indexedRuns(stored);
+}
+
+function indexedRuns(stored: JsonValue): IndexedRun[] | null {
+  if (!Array.isArray(stored)) return null;
+  const runs = stored.map(indexedRun);
+  return runs.every((run) => run !== null) ? runs : null;
+}
+
+function indexedRun(entry: JsonValue): IndexedRun | null {
+  if (typeof entry !== "object" || entry === null || Array.isArray(entry))
+    return null;
+  const { runId, items, pipeline, worktree, coordinator, started, merged } =
+    entry;
+  if (
+    typeof runId !== "string" ||
+    !Array.isArray(items) ||
+    items.length === 0 ||
+    !items.every((item) => typeof item === "string") ||
+    typeof pipeline !== "string" ||
+    typeof worktree !== "boolean" ||
+    typeof coordinator !== "string" ||
+    typeof started !== "string" ||
+    typeof merged !== "boolean"
+  )
+    return null;
+  return {
+    runId,
+    items,
+    pipeline,
+    worktree,
+    coordinator,
+    started,
+    merged,
+  };
+}

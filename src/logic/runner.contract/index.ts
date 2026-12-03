@@ -1,0 +1,215 @@
+// The runner that carries a run (ADR-0006, ADR-0012): a worktree on a branch of its own or an
+// existing checkout, a run, and one task per planned step. The pipeline plans the run, the runner
+// creates it.
+
+/** One task of a run plan. */
+export type PlannedTask = {
+  /** The key the plan gives the task, unique in the plan, such as the id of its step. */
+  key: string;
+  title: string;
+  /** The task's spec, as the worker gets it. */
+  brief: string;
+  /** Keys of tasks earlier in the plan that this one waits for. */
+  deps: string[];
+};
+
+/** Where a run works. */
+type RunPlace =
+  /** A new worktree on a branch of its own, starting from the branch `base`. */
+  | { kind: "worktree"; base: string }
+  /** The existing checkout in this folder, on its current branch. */
+  | { kind: "checkout"; path: string; branch: string };
+
+export type RunPlan = {
+  /** The ids of the items the run works, in their order. */
+  items: [string, ...string[]];
+  /**
+   * What the run is for, one line: the ids of the items separated by spaces, a colon and a space,
+   * then any text; runOf finds the run by it.
+   */
+  objective: string;
+  place: RunPlace;
+  /** Ordered so that every dep comes before the task that waits for it. */
+  tasks: PlannedTask[];
+};
+
+/** A task of the plan as the runner created it. */
+export type CreatedTask = { key: string; taskId: string };
+
+export type CreatedRun = {
+  runId: string;
+  /** Where the run works: its new worktree, or the checkout the plan named. */
+  worktree: { path: string; branch: string };
+  /** In the order of the plan. */
+  tasks: CreatedTask[];
+};
+
+/** A task of an existing run, as the runner lists it. */
+export type RunTask = {
+  taskId: string;
+  title: string;
+  /** open until its worker finished it (completed) or gave up on it (failed). */
+  state: RunTaskState;
+  /** The runner's handle of the terminal whose worker holds the task now; null while none does. */
+  worker: string | null;
+};
+
+export type RunTaskState = "open" | "completed" | "failed";
+
+/** An existing run, seen for one item: the tasks whose titles start with the item's id. */
+export type StoryRun = { runId: string; tasks: RunTask[] };
+
+/** An agent session to start in a workspace. */
+export type AgentLaunch = {
+  /** The folder of the workspace, the agent's working directory. */
+  workspace: string;
+  /** The runner's name of the agent; null for the runner's default. */
+  agent: string | null;
+  /** null leaves it to the agent; an effort needs a model. */
+  model: string | null;
+  effort: string | null;
+  /**
+   * The agent's first prompt. A skill it calls with a leading `/` is written the way the agent
+   * calls skills; everything else arrives as it is.
+   */
+  prompt: string;
+};
+
+/** An agent session as the runner started it. */
+export type StartedAgent = {
+  /** The runner's handle of the session's terminal. */
+  handle: string;
+};
+
+/** An agent session to start in a new worktree on a branch of its own. */
+export type WorktreeAgentLaunch = Omit<AgentLaunch, "workspace"> & {
+  /** The id of the item the session works on; the worktree and its branch are named after it. */
+  item: string;
+  /** The branch the worktree starts from. */
+  base: string;
+};
+
+/** An agent session as the runner started it in a new worktree. */
+export type StartedWorktreeAgent = StartedAgent & {
+  worktree: { path: string; branch: string };
+};
+
+/** The coordinator of a run: an agent where the run works, which works the run's tasks. */
+export type CoordinatorStart = {
+  /** The run whose tasks this coordinator owns. */
+  runId: string;
+  /** The folder where the run works, the coordinator's working directory. */
+  worktree: string;
+  /** The agent, model and effort of the role `coordinator`; null leaves it to the runner. */
+  agent: string | null;
+  model: string | null;
+  effort: string | null;
+  /** The coordinator's first prompt, as it arrives. */
+  brief: string;
+};
+
+/** A coordinator as the runner started it. */
+export type StartedCoordinator = {
+  /** The runner's handle of the coordinator's terminal. */
+  handle: string;
+};
+
+/** An agent's canonical name and skill locations, relative to the project or user directory. */
+export type AgentSkills = {
+  readonly name: string;
+  /** Project instructions file relative to the project root, or null if the agent reads AGENTS.md. */
+  readonly instructionsFile: string | null;
+  /** The first folder is where setup installs project skills. */
+  readonly projectFolders: readonly [string, ...string[]];
+  readonly userFolders: readonly string[];
+  /** Glob patterns for the roots where marketplaces store user plugins. */
+  readonly userPluginRoots: readonly string[];
+};
+
+export interface Runner {
+  /**
+   * Creates the run and every task of the plan, and the worktree of a plan that asks for one.
+   * Throws RunnerError when the runner refuses a step; what it created before stays.
+   */
+  create(plan: RunPlan): Promise<CreatedRun>;
+  /**
+   * The newest run whose objective lists the item's id, with the item's tasks; null when the
+   * runner holds none.
+   */
+  runOf(item: string): Promise<StoryRun | null>;
+  /**
+   * Whether the coordinator's terminal is closed, so nothing works the run's open tasks any more.
+   * A handle the runner no longer knows counts as closed.
+   */
+  coordinatorClosed(handle: string): Promise<boolean>;
+  /** Every task of the run. Throws UnknownRunError when the runner does not know the run. */
+  tasksOf(runId: string): Promise<RunTask[]>;
+  /**
+   * Adds the planned tasks to an existing run in the order of the plan, sent from the terminal of
+   * the given handle; deps name keys of these tasks. Throws RunnerError when the runner refuses a
+   * task; the tasks created before it stay.
+   */
+  addTasks(
+    runId: string,
+    from: string,
+    tasks: PlannedTask[],
+  ): Promise<CreatedTask[]>;
+  /** Starts an agent session in a terminal. Throws RunnerError when the runner refuses it. */
+  launchAgent(launch: AgentLaunch): Promise<StartedAgent>;
+  /**
+   * Creates a worktree and starts an agent session in it. Throws RunnerError when the runner
+   * refuses a step; a worktree created before stays.
+   */
+  launchAgentInWorktree(
+    launch: WorktreeAgentLaunch,
+  ): Promise<StartedWorktreeAgent>;
+  /**
+   * The agents installed on this machine that this runner starts, by the names a launch and a
+   * pipeline role take. Throws RunnerError when the runner refuses to say.
+   */
+  installedAgents(): Promise<string[]>;
+  /**
+   * The models and efforts to offer for each agent this runner starts, by the names a launch and a
+   * pipeline role take. An offer, not a limit: a role may name another model.
+   */
+  readonly agentChoices: Readonly<Record<string, AgentChoices>>;
+  /**
+   * Resolves the name or alias used in a pipeline. Throws RunnerError when the agent has no known
+   * skills folder. Does not require the agent or runner to be installed.
+   */
+  agentSkills(agent: string): AgentSkills;
+  /** A skill invocation as the named agent or the runner's default agent writes it. */
+  skillInvocation(agent: string | null, skill: string): string;
+  /** Starts the coordinator of a created run. Throws RunnerError when the runner refuses it. */
+  startCoordinator(start: CoordinatorStart): Promise<StartedCoordinator>;
+  /**
+   * How an agent this runner started writes its own handle in a shell command, such as the
+   * `--from` of `run advance` in the coordinator's brief.
+   */
+  readonly ownHandleInShell: string;
+  /** The agent the runner starts for a role that names none. */
+  readonly defaultAgent: string;
+}
+
+/** What to offer for an agent's model and effort; null efforts: the agent takes no effort. */
+export type AgentChoices = { models: string[]; efforts: string[] | null };
+
+/** The runner refused a step and named the reason with a code of its own. */
+export class RunnerError extends Error {
+  /** The runner's own code for the refusal. */
+  readonly code: string;
+
+  constructor(code: string, message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = "RunnerError";
+    this.code = code;
+  }
+}
+
+/** The runner holds no run of the id a caller named. */
+export class UnknownRunError extends RunnerError {
+  constructor(code: string, message: string, options?: { cause?: unknown }) {
+    super(code, message, options);
+    this.name = "UnknownRunError";
+  }
+}

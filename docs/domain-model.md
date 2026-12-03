@@ -1,0 +1,301 @@
+# Domain model v2
+
+Decided with the user on 2026-11-23 in four rounds: status dimensions, a home for the results of
+stages 1 to 6, debt as a record of its own, and the language of section names. The component cut
+follows; this document names concepts, not components.
+
+## Principles
+
+- **Store facts, derive the rest.** Files hold atomic facts only. Status, progress, maturity and
+  blockades are computed on every read and never written back. No cache until a measurement asks
+  for one.
+- **Nothing is mirrored.** The execution of work lives in the runner (its runs and tasks), the
+  workflow state of a remote ticket lives in its source. oxolotl reads both and copies neither.
+- **Keys are English, content is not.** Frontmatter keys and enum values are English. Section
+  headings are not part of the model, so content can be written in any language.
+- **Compatible, not prescriptive.** Where a common skill convention exists (ADRs in `docs/adr/`,
+  the five triage roles, `GLOSSARY.md`), the model uses its shape, so such skills work unchanged.
+  No skill set is required.
+- **Unknown keys pass through.** The core ignores frontmatter keys it does not know and keeps them,
+  so pipelines and skills can carry their own hints (such as `prototype`) without the core
+  knowing them.
+
+## Records
+
+| Record | What it is | Lives in |
+| --- | --- | --- |
+| Work item | epic, feature (containers); story, bug (units); todo | work store |
+| Document | prose: North Star, sizing, rules, glossary, raw material | document store |
+| Decision | one choice and why, with the alternatives it beat | `docs/adr/` |
+| ProjectContext | machine-readable judgements: language, stack, verify gates, principles | project root |
+| Debt | a known shortcoming with scope, trigger and state | work store |
+
+Verification is a value object on these records, not a record of its own.
+
+## Work items
+
+Stored facts:
+
+- `id` (opaque string), `type`, title (the H1), parent (from the source's layout).
+- `blocked_by`: IDs of work items.
+- `first_delivered: true` (epic, feature): the container once had at least one unit and every
+  unit below it was delivered or `wontfix`. A build or verification records this first delivery.
+  Adding a unit or moving an item below a container also records the delivery of any qualifying
+  ancestor created before this fact existed.
+- `disposition`: `needs-triage | needs-info | ready-for-agent | ready-for-human | wontfix`.
+  Inherited from the nearest ancestor that carries one.
+- `refs`: documents and decisions the item rests on, each as a path under `docs/` (`docs/architecture.md`)
+  or as `ADR-NNNN`.
+- **Criteria** (story, bug): every top-level checkbox of the body is a criterion. Indented lines
+  under it are its evidence. More than ten criteria is a warning, not an error.
+- `review: required` (story, bug, todo, debt): a verify step reviews the build. A run writes it
+  into each item that gets a verify step, in the run's checkout.
+- `built: <sha>` (story, bug, todo, debt): the builder's commit, set when the builder finishes;
+  setting it removes the verdict on the earlier build.
+- `verified: <sha> <verifier>` or `changes: <sha> <verifier>` (story, bug, todo, debt): the
+  verifier's verdict on the build. The verifier is never the builder. Each verify writes one of
+  the two and removes the other.
+- `skill: <name>` (work item): the skill chosen for this item. It takes precedence over the
+  mapping in ProjectContext.
+- `pays: <debt-id>` (story, bug): the debt this work pays.
+- Todo: `source`, `created`, `due`, `when`, `done`.
+
+The spec of a feature is its body.
+
+### The builder ticks, the verifier checks
+
+The builder ticks each criterion it met. The verifier checks every criterion against the build,
+leaves a met one ticked or unticks an unmet one, and writes one line below it:
+
+```markdown
+- [x] An expired token is refused
+  - evidence: `auth/token_test.go` TestExpiredToken
+- [ ] Refresh rotates the token
+  - unmet: refresh returns the old token
+- [x] Every login writes an audit entry
+  - n/a: audit log dropped by ADR-0007
+```
+
+The verifier also reviews the code against the principles and rules of the project. A finding
+outside the criteria goes into the run's report, `.oxolotl/runs/<id>.md` in the run's
+checkout, and makes the verdict `changes`. The SHA stands once in the verdict, not per
+criterion. A human overrules a single verdict by
+changing the tick and adding `- overruled: <who> <date> <reason>`; a later verification leaves
+overruled criteria untouched. Line prefixes (`evidence`, `unmet`, `n/a`, `overruled`) are
+keys and stay English; the text after them is in the project language.
+
+### Derived dimensions
+
+| Dimension | Values | Derived from |
+| --- | --- | --- |
+| delivery (story, bug, todo, debt) | `open`, `built`, `verified`, `unmet` | `built`, the verdict, ticks |
+| maturity (epic, feature) | `raw`, `cut` | children |
+| progress | counts of units per delivery value; ticked/total criteria | the tree |
+| blocked | yes/no plus blockers | `blocked_by` of the item and its ancestors |
+| disposition | as stored, inherited | ancestors |
+| execution | task status of the runner | the runner, read by run id |
+| source state | the remote ticket's workflow state | the remote source |
+
+- **delivery**: `built` once `built` is set; `verified` once `verified` is set and every
+  criterion is ticked; `unmet` when `changes` is set, or `verified` is set and a criterion is
+  open. An item is **delivered** when it
+  is `built` without `review: required`, or `verified`. A done todo and a paid or
+  superseded debt without `review: required` are delivered too, also without `built`. A `built`
+  item with `review: required` and no verdict awaits its review.- **maturity**: `cut` when the container has stories or features below it, else `raw`.
+- A human accepts work through a criterion of a story with `disposition: ready-for-human`.
+- **blocked**: a target blocks until it is delivered or `wontfix`. A container with a recorded
+  first delivery stays settled as a blocker when work is added under it. Its progress still
+  includes the new work.
+- A `wontfix` unit counts towards neither progress nor blockades.
+- For a remote feature the source state is shown as is. `check` warns when the source says done
+  while local units are not delivered.
+
+## Documents
+
+`kind` is an open list: `north-star`, `sizing`, `rule`, `glossary`, `raw`, and whatever a pipeline
+needs. The North Star is `north-star.md` at the root; every other document lies under `docs/`.
+Frontmatter: `kind`, `sources` (IDs of the documents it was drawn from). Raw
+material additionally carries `origin` (who, when, where from).
+
+The document store is an interface. Its first implementation is Markdown under `docs/` in the
+project repository, searched with grep; every search result names document and location. Raw
+material lives there too in the first release. Confidentiality comes later as a second store
+behind the same interface. The glossary is `GLOSSARY.md` at the root.
+
+## Decisions
+
+One decision per file, `docs/adr/NNNN-slug.md`, in the shape common ADR skills write: an H1
+and a paragraph is a valid decision. Optional frontmatter: `category` (`factory`, `architecture`, `stack`,
+`implementation`, `tradeoff`, `tooling`, `security`, `scope`), `refs` (the work items or run
+it came from), `supersedes`, `status`. Optional sections name the options considered and the
+consequences.
+
+- State: the `status` the decision carries, as common ADR skills write it (`proposed`,
+  `accepted`, `superseded by ADR-NNNN`).
+- An accepted decision is never edited. A change is a new decision that supersedes it.
+- Agents record decisions they make during a run as proposed decisions with `refs` to the
+  story.
+
+## ProjectContext
+
+`skillset` selects the skillset that supplies project setup and default skills. `skills` maps
+purposes such as `story`, `bug` and `verify` to skill names. Steps of kind build and fix use
+the item's skill or its mapped skill; steps of kind verify use their own mapping. A code review is
+no step of its own: a verify step whose brief asks for it does it.
+
+One machine-readable file per project with judgements and mechanisms only: never a copy of what
+the repository already states, because such a copy is wrong the day after.
+
+- `language`: the language of the project's content, templates and agent briefs. The UI
+  language is the user's own setting.
+- `stack` and `architecture`: the choices, each pointing to its decision.
+- `verify`: labelled commands (build, test, lint, architecture tests). They are the gates; what
+  can be checked becomes a gate, not a prompt rule.
+- `principles`: the project's own rules for clean code, architecture and UI/UX that no gate can
+  check.
+- `rules`: the adopted rule packages, each a technology-neutral rule file under `docs/rules/`
+  (fail-loud, clean code, architecture). Stage 7 offers them by size; `principles` holds only
+  what they leave out.
+- `size` (`xs` to `xxl`), `risk` (`low | medium | high`) and `sizing` (the sizing document),
+  each unset until the sizing. Size proposes stages and the factory decision; risk guides the
+  setup of the pipelines.
+
+Principles and decisions reach agents through the pipeline: each step's brief gets the parts it
+needs. For interactive sessions, `AGENTS.md` points to the ProjectContext.
+
+## Stages 1 to 7
+
+Stage progress is derived. A stage is reached when all its records exist.
+
+| Stage | Required records |
+| --- | --- |
+| 1. North Star | `north-star.md` at the root with `kind: north-star`. It quotes the user's original request. |
+| 2. Sizing | A document with `kind: sizing` and `size` set in ProjectContext. |
+| 3. Factory | A decision with `category: factory`. |
+| 4. Architecture | At least one decision with `category: architecture`. |
+| 5. Stack | At least one decision with `category: stack` and `stack` set in ProjectContext. |
+| 6. Principles | At least one principle in `principles` and one gate in `verify` in ProjectContext. |
+| 7. Rule packages | `rules` in ProjectContext, a list of rule files; an empty list deselects every package. |
+
+`stages` in ProjectContext lists the stages the user chooses, in the order the project goes
+through them. An empty list starts the project at the work tree. Its items
+point to project records through `refs`.
+
+The mapping `skills.stage-<n>` sets a stage's effective skill; a selected stage without one is an
+error. init writes the skillset's defaults, which name a skill for every stage.
+The stage skill writes its records with the user's consent in an interactive session.
+
+## Size and risk
+
+Two separate axes, each unset until set by hand or through the sizing in stage 2.
+
+- **Size** (`xs` to `xxl`) is a judgement against anchors in `skills/stage-sizing/size-scale.md`. It
+  proposes stages and the factory decision and never decides them; a `medium` or `high` risk
+  adds principles and gates (stage 6) to the proposal for `xs` and `s`. `check` warns when the work tree
+  outgrows the guide values of the size.
+- **Risk** (`low | medium | high`) states what a defect costs. It acts on no run: the guided
+  setup reads it to propose the pipeline, such as a verify step that reviews the code and
+  `merge: human` for a risky project. What a run does stands in its pipeline and step files.
+
+## Debt
+
+A record of its own in the work store. Only a human deletes a debt, through oxolotl, and the
+deletion is refused while a `pays` or `refs` names it.
+
+- `area`: `code`, `architecture`, `process`, `operations`, `security`, `docs` (open list).
+- `trigger`: any of `read`, `plan`, `merge`, `release`, `review`. Required.
+- `paths`: globs. Required with `read`.
+- `refs`: work items or decisions the debt concerns.
+- `size`: `S | M | L`.
+- `state`: `open | accepted | paid | superseded`, with `resolution` (commit or work item) once
+  paid or superseded. A debt is also paid when a story with `pays` naming it is delivered.
+- Body: damage, exit, interest, in the project language.
+
+How a debt reaches an agent, by trigger:
+
+- `read`: a hook of the agent asks the core for the debts of the file read and injects them. One
+  thin hook script per agent, on the agent's event for reading a file (`docs/components.md`,
+  "Agent adapter").
+- `plan`: the pipeline injects matching debts into the planning brief. `paths` and `refs`
+  narrow which work it applies to; without both it applies to every plan.
+- `merge`, `release`: the pipeline shows them at that gate.
+- `review`: they appear in the periodic review list.
+
+Debt never enters the frontier; a run works a debt only when the user chooses it. A small debt
+(S) an agent pays along the way by setting `state: paid` with the commit; a run that works a debt
+pays it the same way; anything else is paid by a story with `pays`.
+
+## Runs
+
+A run works one or more work items (stories, bugs, todos, debts) in the order chosen, one after
+another. By default it works in a worktree on a branch of its own, and several runs spread over
+several worktrees. Started without a worktree, it works in the workspace's checkout on its
+current branch; one such run works in a checkout at a time.
+
+- **Parallel.** A start makes one run of all its items. A parallel start splits them into
+  groups that no `blocked_by` connects and starts a run per group, each in a worktree of its
+  own, so independent items run in parallel, each branch merged on its own. Two items share a
+  group when one waits for the other: a blocker of the item or of an ancestor is the other item
+  or a container that holds it. Each group keeps the order chosen. A parallel start needs a
+  worktree and checks every item before its first run.
+
+- **Steps.** A step says in its brief template what it does (build, verify or fix) and names the
+  agent, model and effort that work it. A pipeline is composed of steps and names its fix step and
+  coordinator. A run plans per item one task per step of its pipeline, in the order of their deps.
+  A start may name, per step, the items that get it; a step it does not name runs for every item,
+  every item gets at least one step, and a dep on a step left out gives way to that step's own
+  deps. An item that gets a verify step is reviewed: the run writes `review: required` into it in
+  its checkout, and fix rounds follow an unmet verdict. An item without a build step must be
+  `built`. A start may set a step's model and effort for this run only.
+- **Cap.** A start may cap the number of items: the run takes the first ones in the order chosen
+  and leaves the others untouched.
+- **Finish.** The builder of a story or bug sets `built`. The builder of a todo also sets
+  `done`, the builder of a debt `state: paid` with the commit as `resolution`.
+- **Tasks.** oxolotl stores no link from an item to its run. Every task it creates has a title
+  that starts with its item's id, and the runner finds an item's tasks by that prefix. A run's
+  objective starts with the ids of its items, separated by spaces, and a colon, and the runner
+  finds the newest run of an item by an objective that lists its id.
+- **Fix rounds.** A fix round adds the tasks `<id> fix-<n>` and `<id> <verify step>-<n>`;
+  `run advance` counts the rounds from these titles. The fix task reads the open criteria and
+  the findings in the run's report. A fix round that changed no file beside the item's record
+  and its report leads to no further round: the user proves or overrules the open criteria, or
+  defers the run.
+- **Report.** `.oxolotl/runs/<id>.md` in the run's checkout holds the verifier's findings.
+  `run defer` records deferral at any point in an item's run. Its end report lists the open
+  criteria with any `unmet` lines, the rounds and the item's tasks.
+- **Merge.** The user merges a finished run's branch into the branch the run started from, through
+  oxolotl. The merge is refused while a task of the run still works; a conflict is reported and
+  leaves that branch as it was.
+
+A `run:` key in the item would mean a commit per start and merge conflicts between parallel
+runs. The plugin worker keeps the runs it started in the host's plugin storage as an index that
+may be lost: per run its id, items, pipeline, coordinator, start, whether it has a worktree and
+whether it was merged.
+
+Besides runs, the user can start a **single session** on one item: one agent with a prompt, no
+task, no coordinator, and nothing written into the item. It works in the workspace's checkout, or
+in a worktree on a branch of its own that starts from the current branch; like a run's worktree,
+that one is refused while the item's file differs from the last commit. The prompt starts from a
+plugin setting or from the brief of a pipeline step. The plugin worker keeps the single sessions
+it started in the host's plugin storage.
+
+## Language
+
+- Code, docs of oxolotl, keys, enum values and line prefixes are English.
+- The core reads no heading. It evaluates frontmatter, the H1 title and top-level checkboxes.
+  Sections are conventions of templates and skills, written in the project language.
+- Body checks that depend on headings (required sections, a `Changes:` line) leave the core and
+  belong to the templates or skills that define those sections.
+
+## Changes against the earlier rqm format
+
+- `status:` is no longer stored, and nothing writes into ancestors.
+- `review: pending` gives way to `review: required`, `built` and the verdict `verified` or `changes`.
+- `triage` is renamed `disposition`; `prototype` passes through.
+- Debt carries full frontmatter and is no longer itself an agent's rule file; paid debt stays.
+- `offer` leaves the core and becomes pipeline policy.
+
+## Open
+
+- Mapping a remote source's workflow and storing criteria of remote items.
+- A second document store for confidential raw material.

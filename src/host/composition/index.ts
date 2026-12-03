@@ -1,0 +1,114 @@
+// What both composition roots, the CLI and the plugin worker, wire alike: the clock, the work
+// store a project selects, its work and its runs.
+import type { Stats } from "node:fs";
+import { stat } from "node:fs/promises";
+import { createMarkdownDocumentStore } from "../../data/document-store.markdown/index.ts";
+import type {
+  ProjectContext,
+  ProjectSettings,
+} from "../../data/project-settings.contract/index.ts";
+import { createJsonProjectSettings } from "../../data/project-settings.json/index.ts";
+import { createGitRunCheckouts } from "../../data/run-checkouts.git/index.ts";
+import { createGitRunReports } from "../../data/run-reports.git/index.ts";
+import type { WorkStore } from "../../data/work-store.contract/index.ts";
+import { createGitHubWorkStore } from "../../data/work-store.github/index.ts";
+import {
+  createMarkdownRecordReader,
+  createMarkdownWorkStore,
+} from "../../data/work-store.markdown/index.ts";
+import { createPipelines, createRuns } from "../../logic/pipeline/index.ts";
+import type { Runs } from "../../logic/pipeline.contract/index.ts";
+import type { Runner } from "../../logic/runner.contract/index.ts";
+import { createWork } from "../../logic/work/index.ts";
+import type { Work } from "../../logic/work.contract/index.ts";
+
+const pad = (value: number) => String(value).padStart(2, "0");
+
+/** Today in the local time zone as YYYY-MM-DD. */
+export function localDate(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+/** Now in the local time zone as YYYY-MM-DD HH:MM, as todos store it. */
+export function localMinute(): string {
+  const now = new Date();
+  return `${localDate()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+}
+
+/** How the GitHub work store reads, where a composition root asks for more than the default. */
+type IssueReading = {
+  readDebtCache?: true;
+  refreshIntervalMs?: number;
+  referencedIds?: readonly string[];
+};
+
+/** The work store the project's settings select: a folder of Markdown files or an issue tracker. */
+export function workStoreOf(
+  projectDir: string,
+  selection: ProjectContext["work"],
+  reading: IssueReading = {},
+): WorkStore {
+  if (typeof selection !== "string")
+    return createGitHubWorkStore({
+      projectDir,
+      records: createMarkdownRecordReader(),
+      close: selection.close ?? "oxo",
+      ...reading,
+    });
+  return createMarkdownWorkStore({
+    projectDir,
+    workDir: selection,
+    checkouts: createGitRunCheckouts({ projectDir }),
+  });
+}
+
+export function workOf(
+  projectDir: string,
+  store: WorkStore,
+  settings: ProjectSettings,
+): Work {
+  return createWork(
+    store,
+    createMarkdownDocumentStore({ projectDir }),
+    localDate,
+    settings,
+  );
+}
+
+type RunsWiring = {
+  projectDir: string;
+  work: Work;
+  settings: ProjectSettings;
+  runner: Runner;
+  /** How a run's briefs call the CLI. */
+  cli: string;
+  /** The work of the project in another folder, such as a run's checkout. */
+  workAt(folder: string): Promise<Work>;
+};
+
+/** The runs of the project. */
+export function createProjectRuns(wiring: RunsWiring): Runs {
+  const { projectDir, settings } = wiring;
+  return createRuns({
+    work: wiring.work,
+    pipelines: createPipelines(settings),
+    settings,
+    pipelinesAt: async (folder) =>
+      createPipelines(createJsonProjectSettings({ projectDir: folder })),
+    runner: wiring.runner,
+    reports: createGitRunReports({ projectDir }),
+    checkouts: createGitRunCheckouts({ projectDir }),
+    workAt: wiring.workAt,
+    cli: wiring.cli,
+  });
+}
+
+/** The stats of `path`; null when nothing is there. */
+export async function statOf(path: string): Promise<Stats | null> {
+  return stat(path).catch((error: unknown) => {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT")
+      return null;
+    throw error;
+  });
+}

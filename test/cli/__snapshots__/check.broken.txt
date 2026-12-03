@@ -1,0 +1,10 @@
+error reqs/debt/no-trigger.md: the debt names no trigger, so it reaches no agent. Set trigger: to any of read, plan, merge, release, review.
+error reqs/debt/read-without-paths.md: trigger read needs the files whose reading shows the debt. Set paths: to their globs, or drop read.
+error reqs/feature/010-unknown-blocker.md: blocked_by names "feature/999-missing", which the work store does not list. Correct the id or remove it.
+error reqs/feature/020-cycle-a.md: blocked_by entries of feature/020-cycle-a, feature/030-cycle-b block each other in a cycle. Remove entries until none of them waits on itself.
+error reqs/feature/050-unknown-prefix.md: line "- proof: a screenshot" under criterion "Unknown prefixes fail" has no known prefix. Start it with - evidence:, - unmet:, - n/a:, - overruled:.
+error reqs/feature/050-unknown-prefix.md: line "- a line without a prefix" under criterion "Unknown prefixes fail" has no known prefix. Start it with - evidence:, - unmet:, - n/a:, - overruled:.
+warning reqs/feature/060-many-criteria.md: 11 criteria, more than 10. Split the story along its behaviours.
+error reqs/feature/070-unknown-ref.md: refs names "docs/missing.md", which points to no document and no decision. Name a Markdown file under docs/, such as docs/architecture.md, or a decision as ADR-NNNN.
+error reqs/feature/070-unknown-ref.md: refs names "ADR-0042", which points to no document and no decision. Name a Markdown file under docs/, such as docs/architecture.md, or a decision as ADR-NNNN.
+error reqs/feature/070-unknown-ref.md: refs names "../secret.md", which points to no document and no decision. Name a Markdown file under docs/, such as docs/architecture.md, or a decision as ADR-NNNN.

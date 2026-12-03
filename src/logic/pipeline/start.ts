@@ -1,0 +1,369 @@
+import type { Checkout } from "../../data/run-checkouts.contract/index.ts";
+import {
+  everyStep,
+  type Pipeline,
+  PipelineError,
+  type RunRequest,
+  type StartedRun,
+  type StartedTask,
+  type Step,
+} from "../pipeline.contract/index.ts";
+import type { CreatedTask } from "../runner.contract/index.ts";
+import type { ItemContent, ItemStatus, Work } from "../work.contract/index.ts";
+import { requireCommitted } from "./committed.ts";
+import { coordinatorBriefOf } from "./coordinator-brief.ts";
+import { independentGroups } from "./groups.ts";
+import {
+  keptSteps,
+  objectiveOf,
+  type PlannedItem,
+  type PlannedStep,
+  plannedSteps,
+  stepsInDepOrder,
+} from "./plan.ts";
+import { asRefusal } from "./refusal.ts";
+import type { RunsDependencies } from "./runs.ts";
+import { workingTasksOf } from "./working.ts";
+
+// Starting runs (docs/domain-model.md, "Runs"): everything that refuses them comes before the
+// first change. A parallel start gives each group of items no blocked_by connects a run of its own.
+
+export async function startRuns(
+  dependencies: RunsDependencies,
+  request: RunRequest,
+): Promise<StartedRun[]> {
+  const pipeline = withSetups(
+    await dependencies.pipelines.pipeline(request.pipeline),
+    request.setups,
+  );
+  const steps = stepsInDepOrder(pipeline);
+  if (request.parallel && !request.worktree) {
+    throw new PipelineError(
+      "Parallel runs each need a worktree of their own. Start with a worktree, or without parallel.",
+    );
+  }
+  const ids = takenIds(request);
+  const planned = ids.map((id) => ({
+    id,
+    steps: stepsFor(steps, id, request.only),
+  }));
+  const accepted = await acceptedItems(dependencies.work, planned);
+  const items = mapItems(accepted, (content) => ({
+    content,
+    steps: stepsFor(steps, content.id, request.only),
+  }));
+  const { worktree, parallel } = request;
+  const checkout = await startableCheckout(
+    dependencies,
+    items.map(({ content }) => content.id),
+    worktree,
+  );
+  const groups = parallel
+    ? independentGroups(
+        mapItems(items, (item) => ({ ...item, id: item.content.id })),
+        await dependencies.work.status(),
+      )
+    : [items];
+  const started: StartedRun[] = [];
+  for (const group of groups)
+    started.push(
+      await launch(dependencies, {
+        pipeline,
+        items: group,
+        worktree,
+        checkout,
+      }),
+    );
+  return started;
+}
+
+/** The checkout the runs start from, once it allows them: committed items, or no run at work in it. */
+async function startableCheckout(
+  dependencies: RunsDependencies,
+  ids: string[],
+  worktree: boolean,
+): Promise<Checkout> {
+  const checkout = await asRefusal(dependencies.checkouts.current());
+  if (worktree)
+    await requireCommitted(dependencies.work, ids, checkout.branch, "run");
+  else await requireIdleCheckout(dependencies, checkout.path);
+  return checkout;
+}
+
+/** The pipeline with the model and effort of each step the run sets in place of the step's own. */
+function withSetups(
+  pipeline: Pipeline,
+  setups: RunRequest["setups"],
+): Pipeline {
+  const known = everyStep(pipeline).map((step) => step.id);
+  const unknown = Object.keys(setups).filter((id) => !known.includes(id));
+  if (unknown.length > 0) {
+    throw new PipelineError(
+      `The pipeline "${pipeline.name}" has no step ${unknown.join(", ")}, so the run cannot set its model and effort. Name one of ${known.join(", ")}.`,
+    );
+  }
+  const tuned = <T extends { id: string }>(step: T): T => {
+    const setup = setups[step.id];
+    return setup === undefined ? step : { ...step, ...setup };
+  };
+  return {
+    ...pipeline,
+    steps: pipeline.steps.map(tuned),
+    fix: pipeline.fix === null ? null : tuned(pipeline.fix),
+  };
+}
+
+/** The ids the run takes: the first `max` of the request, all without a cap. */
+function takenIds({ items, max }: RunRequest): string[] {
+  if (max === null) return items;
+  if (!Number.isInteger(max) || max < 1) {
+    throw new PipelineError(
+      `A run takes at most a whole number of items from 1, not ${max}. Raise the cap or leave it out.`,
+    );
+  }
+  return items.slice(0, max);
+}
+
+/** The steps the item gets: every one `only` does not keep from it. */
+function stepsFor(
+  steps: Step[],
+  item: string,
+  only: RunRequest["only"],
+): Step[] {
+  return keptSteps(
+    steps,
+    (step) =>
+      !Object.hasOwn(only, step.id) || only[step.id]?.includes(item) === true,
+  );
+}
+
+type NonEmpty<T> = [T, ...T[]];
+
+function mapItems<T, U>([first, ...rest]: NonEmpty<T>, map: (item: T) => U) {
+  const mapped: NonEmpty<U> = [map(first), ...rest.map(map)];
+  return mapped;
+}
+
+/** The items a run takes, in the order of the ids; throws for the first one it refuses. */
+async function acceptedItems(
+  work: Work,
+  planned: { id: string; steps: Step[] }[],
+): Promise<NonEmpty<ItemContent>> {
+  const ids = planned.map(({ id }) => id);
+  const repeated = ids.find((id, index) => ids.indexOf(id) !== index);
+  if (repeated !== undefined) {
+    throw new PipelineError(
+      `${repeated} is listed twice. List each item of the run once.`,
+    );
+  }
+  const items: ItemContent[] = [];
+  for (const [index, { id, steps }] of planned.entries()) {
+    if (steps.length === 0) {
+      throw new PipelineError(
+        `${id} gets no step of the pipeline. Give it at least one step, or leave it out of the run.`,
+      );
+    }
+    items.push(
+      steps.some((step) => step.kind === "build")
+        ? await acceptedItem(work, id, ids.slice(0, index))
+        : await builtItem(work, id),
+    );
+  }
+  const [first, ...rest] = items;
+  if (first === undefined) {
+    throw new PipelineError("A run needs at least one item. Name one.");
+  }
+  return [first, ...rest];
+}
+
+/** An item that gets no build step: its build is there to check. */
+async function builtItem(work: Work, id: string): Promise<ItemContent> {
+  const item = await work.content(id);
+  if (item.delivery !== "built") {
+    throw new PipelineError(
+      `${id} is not built: its delivery is ${item.delivery}. Without a build step a run checks an item with delivery built; give ${id} a build step.`,
+    );
+  }
+  return item;
+}
+
+async function acceptedItem(
+  work: Work,
+  id: string,
+  earlier: string[],
+): Promise<ItemContent> {
+  const item = await work.content(id);
+  switch (item.type) {
+    case "todo":
+      if (item.done !== null) {
+        throw new PipelineError(
+          `${id} is done since ${item.done}. A run takes an open todo.`,
+        );
+      }
+      return item;
+    case "debt":
+      if (item.state === "paid" || item.state === "superseded") {
+        const payer = item.paidBy === null ? "" : ` by ${item.paidBy}`;
+        throw new PipelineError(
+          `${id} is ${item.state}${payer}. A run takes an open or accepted debt.`,
+        );
+      }
+      return item;
+    case "story":
+    case "bug":
+      await requireFrontier(work, id, earlier);
+      return item;
+  }
+}
+
+async function requireFrontier(
+  work: Work,
+  id: string,
+  earlier: string[],
+): Promise<void> {
+  const frontier = await work.next(earlier);
+  if (frontier.some((item) => item.id === id)) return;
+  const item = (await work.status()).find((candidate) => candidate.id === id);
+  throw new PipelineError(
+    `${id} is not in the frontier: ${reasonOutside(item, earlier)}. Start a run of a story or bug that next lists, or list its blockers before it.`,
+  );
+}
+
+function reasonOutside(
+  item: ItemStatus | undefined,
+  earlier: string[],
+): string {
+  if (item === undefined) return "no work item has this id";
+  if (item.delivery !== "open") return `it is ${item.delivery}`;
+  const blockers = item.blocked.filter((blocker) => !earlier.includes(blocker));
+  if (blockers.length > 0) return `it is blocked by ${blockers.join(", ")}`;
+  if (item.disposition !== null) return `it is marked ${item.disposition}`;
+  return "the frontier leaves it out";
+}
+
+type Launch = {
+  pipeline: Pipeline;
+  items: NonEmpty<{ content: ItemContent; steps: Step[] }>;
+  worktree: boolean;
+  checkout: Checkout;
+};
+
+/** Whether a verify step reviews the item: it gets one. */
+function isReviewed({ steps }: PlannedItem): boolean {
+  return steps.some((step) => step.kind === "verify");
+}
+
+async function launch(
+  dependencies: RunsDependencies,
+  { pipeline, items: planned, worktree, checkout }: Launch,
+): Promise<StartedRun> {
+  const { settings, runner, checkouts } = dependencies;
+  const context = await settings.context();
+  const items = mapItems(planned, ({ content }) => content);
+  const tasks = plannedSteps(planned, context, dependencies.cli, runner);
+  const ids = mapItems(items, ({ id }) => id);
+  const [first] = items;
+  const created = await runner.create({
+    items: ids,
+    objective: objectiveOf(items),
+    place: worktree
+      ? { kind: "worktree", base: checkout.branch }
+      : { kind: "checkout", ...checkout },
+    tasks: tasks.map(({ task }) => task),
+  });
+  const reviewed = planned.filter(isReviewed).map(({ content }) => content);
+  if (reviewed.length > 0) {
+    await requireReviewIn(dependencies, created.worktree.path, reviewed);
+  }
+  const made = withTaskIds(tasks, created.tasks);
+  const coordinator = await runner.startCoordinator({
+    runId: created.runId,
+    worktree: created.worktree.path,
+    ...pipeline.coordinator,
+    brief: coordinatorBriefOf({
+      pipeline,
+      runId: created.runId,
+      place: { ...created.worktree, isWorktree: worktree },
+      items: planned.map((item) => ({
+        id: item.content.id,
+        title: item.content.title,
+        reviewed: isReviewed(item),
+      })),
+      tasks: made,
+      ownHandle: runner.ownHandleInShell,
+      cli: dependencies.cli,
+      language: context.language,
+      autoMerge:
+        worktree && pipeline.merge === "auto" && planned.every(isReviewed),
+    }),
+  });
+  await asRefusal(
+    checkouts.record({
+      runId: created.runId,
+      checkout: checkout.path,
+      coordinator: coordinator.handle,
+      branches: worktree
+        ? { run: created.worktree.branch, base: checkout.branch }
+        : null,
+    }),
+  );
+  return {
+    story: first.id,
+    stories: ids,
+    pipeline: pipeline.name,
+    runId: created.runId,
+    worktree: created.worktree,
+    tasks: made.map(startedTask),
+    coordinator,
+  };
+}
+
+/** One run without a worktree works in a checkout at a time. */
+async function requireIdleCheckout(
+  { runner, checkouts }: RunsDependencies,
+  path: string,
+): Promise<void> {
+  const here = (await asRefusal(checkouts.records())).filter(
+    (run) => run.branches === null && run.checkout === path,
+  );
+  for (const run of here) {
+    if ((await workingTasksOf(runner, run)).length > 0) {
+      throw new PipelineError(
+        `The run ${run.runId} still works in ${path} without a worktree. Wait until it finished, close its coordinator's terminal, or start with a worktree.`,
+      );
+    }
+  }
+}
+
+/** Writes `review: required` into each item where the run works and commits those files. */
+async function requireReviewIn(
+  { workAt }: RunsDependencies,
+  folder: string,
+  items: ItemContent[],
+): Promise<void> {
+  const work = await workAt(folder);
+  for (const item of items) await work.requireReview(item.id);
+  const ids = items.map((item) => item.id);
+  await asRefusal(work.commit(ids, `Require review of ${ids.join(", ")}`));
+}
+
+type MadeTask = PlannedStep & { taskId: string };
+
+function withTaskIds(
+  planned: PlannedStep[],
+  created: CreatedTask[],
+): MadeTask[] {
+  return planned.map((step, index) => {
+    const made = created[index];
+    if (made === undefined || made.key !== step.task.key) {
+      throw new Error(
+        `The runner created no task for "${step.task.key}" at position ${index + 1} of the plan. The runner must create every task in the order of the plan.`,
+      );
+    }
+    return { ...step, taskId: made.taskId };
+  });
+}
+
+function startedTask({ step, item, task, taskId }: MadeTask): StartedTask {
+  return { step: step.id, title: task.title, taskId, story: item };
+}

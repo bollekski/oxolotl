@@ -1,0 +1,56 @@
+// The product name and every name derived from it. docs/components.md, section "Product name",
+// says where else a rename lands.
+
+export const name = "oxolotl";
+
+/** The CLI binary. */
+export const cliName = "oxo";
+
+/** The extension of the settings files: the ProjectContext and every pipeline. */
+export const settingsExtension = ".json";
+
+/** The folder for the project's settings, pipelines, steps and run reports at the project root. */
+export const configDir = `.${name}/`;
+
+/** The ProjectContext file, relative to the project root. */
+export const contextFile = `${configDir}${name}${settingsExtension}`;
+
+/**
+ * Where the ProjectContext file lay at the project root before it moved under configDir. oxolotl
+ * refuses a project that still holds it, so no setting there is silently ignored.
+ */
+export const formerContextFile = `${name}${settingsExtension}`;
+
+/** The folder of the pipeline files `<name>${settingsExtension}`, relative to the project root. */
+export const pipelinesDir = `${configDir}pipelines/`;
+
+/** The folder of the step files `<id>${stepExtension}`, relative to the project root. */
+export const stepsDir = `${configDir}steps/`;
+
+/** The extension of a step file: frontmatter, then the brief template as Markdown. */
+export const stepExtension = ".md";
+
+/** The section of a clone's local settings that holds where each run works. */
+export const runConfigSection = `${name}-run`;
+
+/**
+ * The report of an item's run under configDir: the verifier's findings, and the end report of a
+ * deferred run.
+ */
+export const runReportOf = (item: string) => `${configDir}runs/${item}.md`;
+
+/** The binary of the read hook for one agent, such as `<cliName>-read-hook-<agent>`. */
+export const readHookBinOf = (agent: string) => `${cliName}-read-hook-${agent}`;
+
+/** The plugin id. */
+export const pluginId = name;
+
+/** The file type the plugin's editor opens; the plugin manifest names it. */
+export const editorExtension = `.${cliName}`;
+
+/**
+ * The marker file under configDir whose opening shows the plugin's editor. Empty, it means the
+ * project of the focused workspace; otherwise it holds the absolute folder of the project. `init`
+ * and the plugin's status-bar item create it empty.
+ */
+export const editorMarker = `${configDir}plugin${editorExtension}`;

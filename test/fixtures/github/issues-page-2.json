@@ -1,0 +1,79 @@
+[
+  {
+    "number": 11,
+    "author_association": "COLLABORATOR",
+    "html_url": "https://github.com/example/work/issues/11",
+    "repository_url": "https://api.github.com/repos/example/work",
+    "title": "Dropped",
+    "body": null,
+    "state": "closed",
+    "state_reason": "not_planned",
+    "type": null,
+    "labels": [
+      {
+        "name": "bug"
+      }
+    ],
+    "parent_issue_url": null,
+    "issue_dependencies_summary": {
+      "total_blocked_by": 0
+    }
+  },
+  {
+    "number": 12,
+    "author_association": "COLLABORATOR",
+    "html_url": "https://github.com/example/work/issues/12",
+    "repository_url": "https://api.github.com/repos/example/work",
+    "title": "Followup",
+    "body": "<!-- oxolotl\nsource: test\ncreated: 2026-01-01 01:00\ndue: 2100-01-01\n-->",
+    "state": "open",
+    "state_reason": null,
+    "type": {
+      "name": "Todo"
+    },
+    "labels": []
+  },
+  {
+    "number": 13,
+    "author_association": "COLLABORATOR",
+    "html_url": "https://github.com/example/work/issues/13",
+    "repository_url": "https://api.github.com/repos/example/work",
+    "title": "Debt",
+    "body": "Remember.\n\n<!-- oxolotl\nstate: open\ntrigger: [read]\npaths: [src/**]\narea: code\n-->",
+    "state": "open",
+    "state_reason": null,
+    "type": {
+      "name": "Debt"
+    },
+    "labels": []
+  },
+  {
+    "number": 14,
+    "author_association": "COLLABORATOR",
+    "html_url": "https://github.com/example/work/issues/14",
+    "repository_url": "https://api.github.com/repos/example/work",
+    "title": "Done",
+    "body": null,
+    "state": "closed",
+    "state_reason": "completed",
+    "type": {
+      "name": "Todo"
+    },
+    "labels": []
+  },
+  {
+    "number": 15,
+    "author_association": "COLLABORATOR",
+    "html_url": "https://github.com/example/work/issues/15",
+    "repository_url": "https://api.github.com/repos/example/work",
+    "title": "Pull request",
+    "body": null,
+    "state": "open",
+    "state_reason": null,
+    "type": null,
+    "labels": [],
+    "pull_request": {
+      "url": "https://api.github.com/repos/example/work/pulls/15"
+    }
+  }
+]

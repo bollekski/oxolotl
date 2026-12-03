@@ -1,0 +1,294 @@
+import {
+  cliName,
+  name as productName,
+} from "../../../cross-cutting/product.model/index.ts";
+import { projectStages } from "../../../cross-cutting/stage.model/index.ts";
+import type { Edit } from "../../../logic/migration.contract/index.ts";
+import type { PipelineFinding } from "../../../logic/pipeline.contract/index.ts";
+import type {
+  Growth,
+  ScaleFinding,
+  ScaleStatus,
+} from "../../../logic/scale.contract/index.ts";
+import type {
+  StageFinding,
+  StageStatus,
+} from "../../../logic/stages.contract/index.ts";
+import type {
+  DebtSize,
+  DebtTrigger,
+  Finding,
+} from "../../../logic/work.contract/index.ts";
+
+type ContextVersionFinding = {
+  rule: "project-settings-schema-version";
+  severity: "error";
+  id: string;
+  file: string;
+  version: string | null;
+  expected: number;
+  newer: boolean;
+};
+
+type RunSkillFinding = {
+  rule: "run-skill-not-invocable";
+  severity: "warning";
+  id: string;
+  file: string;
+  purpose: string;
+  skill: string;
+  skillFile: string;
+};
+
+/** A finding `check` reports: of the work tree, of a pipeline file, or of the project settings. */
+export type CheckFinding =
+  | Finding
+  | PipelineFinding
+  | ScaleFinding
+  | StageFinding
+  | ContextVersionFinding
+  | RunSkillFinding;
+type CheckRule = CheckFinding["rule"];
+type CheckFindingOf<R extends CheckRule> = Extract<CheckFinding, { rule: R }>;
+
+// The texts the CLI shows people. English is the source: every other language has the same keys.
+// Keys and enum values stay English in every language (docs/domain-model.md, "Language").
+
+export type Texts = {
+  frontierEmpty: string;
+  noFindings: string;
+  severity: Record<CheckFinding["severity"], string>;
+  /** Cause and next step of a finding, per rule. */
+  findings: { [R in CheckRule]: (finding: CheckFindingOf<R>) => string };
+  /** The first line of `status`: size and risk of the project. */
+  scale: (scale: Pick<ScaleStatus, "size" | "risk">) => string;
+  stageStatus: (stage: StageStatus) => string;
+  nextStage: (stage: StageStatus) => string;
+  criteria: (ticked: number, total: number) => string;
+  blockedBy: (ids: string[]) => string;
+  noUnits: string;
+  todoOpen: string;
+  todoDone: (done: string | null) => string;
+  due: (due: string) => string;
+  size: (size: DebtSize) => string;
+  trigger: (triggers: DebtTrigger[]) => string;
+  built: (id: string, sha: string) => string;
+  verified: (id: string, sha: string, verifier: string) => string;
+  changes: (id: string, sha: string, verifier: string) => string;
+  /** Heads the numbered criteria of `show`. */
+  criteriaHeading: string;
+  /** Heads the run report of `show`. */
+  runReportHeading: string;
+  /** `criterion` ticked a criterion and wrote a line with this prefix below it. */
+  criterionTicked: (id: string, number: number, prefix: string) => string;
+  /** `criterion` opened a criterion and wrote an unmet line below it. */
+  criterionOpened: (id: string, number: number) => string;
+  /** The run `run start` created, then one line per task. */
+  runStarted: (items: string[], runId: string, folder: string) => string;
+  /** The coordinator `run start` started, after the tasks. */
+  runCoordinator: (handle: string) => string;
+  /** `run advance` found the item verified. */
+  runDone: (story: string) => string;
+  /** `run advance` added a fix round, then one line per task. */
+  runFixRound: (story: string, round: number, limit: number) => string;
+  /** `run advance` decided nothing: tasks of the item are still open, then one line per task. */
+  runTasksOpen: (story: string) => string;
+  /** `run advance` added nothing: the latest round's verify task has not completed. */
+  runRoundOpen: (story: string, round: number) => string;
+  /** `run advance` found a fix round without code change, then one line per open criterion. */
+  runNoProgress: (story: string, round: number) => string;
+  /** `run advance` reached the limit, then one line per open criterion. */
+  runLimitReached: (story: string, limit: number) => string;
+  /** `run defer` committed the end report. */
+  runDeferred: (story: string, file: string, commit: string) => string;
+  /** `run merge` merged the run's branch. */
+  runMerged: (branch: string, base: string, commit: string) => string;
+  /** `run merge` found a conflict, then one line per file. */
+  runMergeConflict: (branch: string, base: string) => string;
+  noTodos: string;
+  /** Marks a todo whose due day has come. */
+  dueMarker: string;
+  /** `add` or `todo add` wrote a new record. */
+  added: (id: string) => string;
+  todoFinished: (id: string, done: string) => string;
+  /** `edit` replaced title and text. */
+  edited: (id: string) => string;
+  /** `set` wrote a fact, its value as written. */
+  factSet: (id: string, fact: string, value: string) => string;
+  /** `unset` removed a fact. */
+  factRemoved: (id: string, fact: string) => string;
+  moved: (id: string, to: string) => string;
+  /** `remove` deleted a record nothing names. */
+  removed: (id: string) => string;
+  /** `remove` deleted a record, then one line per entry that still names it. */
+  removedNamed: (id: string) => string;
+  /** One change of migrate, per kind. */
+  migrateEdit: {
+    [K in Edit["edit"]]: (edit: Extract<Edit, { edit: K }>) => string;
+  };
+  migrateNothing: string;
+  migratePlanned: (files: number) => string;
+  migrated: (files: number) => string;
+};
+
+export const en: Texts = {
+  frontierEmpty: "The frontier is empty.",
+  noFindings: "No findings.",
+  severity: { error: "error", warning: "warning" },
+  findings: {
+    "invalid-record": ({ message }) => message,
+    "invalid-parent": ({ parent, type, allowed }) =>
+      allowed.length === 0
+        ? `${type} has parent ${parent}. Remove the parent from this item.`
+        : `${type} has an invalid parent ${parent}. Move it under a readable ${allowed.join(", ")} or remove the parent.`,
+    "unknown-blocker": ({ blocker }) =>
+      `blocked_by names "${blocker}", which the work store does not list. Correct the id or remove it.`,
+    "unknown-ref": ({ ref }) =>
+      `refs names "${ref}", which points to no document and no decision. Name a Markdown file under docs/, such as docs/architecture.md, or a decision as ADR-NNNN.`,
+    "unknown-debt": ({ debt }) =>
+      `pays names "${debt}", which is no debt of the work store. Correct the id or remove pays.`,
+    "blocker-cycle": ({ members }) =>
+      `blocked_by entries of ${members.join(", ")} block each other in a cycle. Remove entries until none of them waits on itself.`,
+    "unknown-line-prefix": ({ line, criterion, prefixes }) =>
+      `line "${line}" under criterion "${criterion}" has no known prefix. Start it with ${prefixLines(prefixes)}.`,
+    "too-many-criteria": ({ count, limit, type }) =>
+      `${count} criteria, more than ${limit}. Split the ${type} along its behaviours.`,
+    "debt-without-trigger": ({ triggers }) =>
+      `the debt names no trigger, so it reaches no agent. Set trigger: to any of ${triggers.join(", ")}.`,
+    "read-debt-without-paths": () =>
+      "trigger read needs the files whose reading shows the debt. Set paths: to their globs, or drop read.",
+    "unknown-step": ({ step, stepFile }) =>
+      `names the step "${step}", whose file ${stepFile} is missing. Write it, name an existing step, or run init, which writes the missing starter steps build, verify and fix.`,
+    "wrong-kind": ({ step, kind, place }) =>
+      place === "fix"
+        ? `names "${step}" as its fix step, but that step has kind ${kind}. Name a step of kind fix.`
+        : `lists "${step}" among its steps, but that step has kind fix, which only fix takes. Name it under fix, or list a build or verify step.`,
+    "unknown-dep": ({ step, dep }) =>
+      `step "${step}" waits for "${dep}", which is no step of the pipeline. Correct the id or remove it from deps.`,
+    "duplicate-step": ({ step }) =>
+      `lists the step "${step}" more than once, so deps cannot tell them apart. List each step once.`,
+    "round-step-id": ({ step }) =>
+      `step "${step}" has an id like a task of a fix round, fix or ending in -<number>, so run advance would miscount the rounds. Rename the step.`,
+    "dep-cycle": ({ steps }) =>
+      `the steps ${steps.join(", ")} wait for each other in a cycle, so no run can order them. Remove one of their deps.`,
+    "missing-pipeline": () =>
+      "the project has no pipeline file. Run init, which writes it and its missing steps.",
+    "project-settings-schema-version": ({ version, expected, newer }) =>
+      newer
+        ? `schemaVersion is ${version}, but this release supports ${expected}. Upgrade ${productName} to a release that supports ${version}.`
+        : `${version === null ? "schemaVersion is missing" : `schemaVersion is ${version}`}. Set "schemaVersion": ${expected} at the top level, keep the other settings, and run ${cliName} check again.`,
+    "run-skill-not-invocable": ({ purpose, skill, skillFile }) =>
+      `skills maps ${purpose} to "${skill}", but ${skillFile} sets disable-model-invocation: true, so a run's agent cannot start it from its brief. Map ${purpose} to a skill the model may call, or remove that line from the skill.`,
+    "invalid-setting": ({ key, value, allowed }) =>
+      `${key} is ${value}. Write one of ${allowed.join(", ")}.`,
+    "outgrown-size": ({ growth }) =>
+      `the work tree has ${growthText(growth, { epics: "epics", features: "features", atMost: "at most" })}, more than size ${growth.size} expects. Check whether the project has grown and record a new size; the size stays as it is.`,
+    "invalid-stages": ({ value }) =>
+      `stages is ${value}. Write a list of distinct stage numbers from ${projectStages[0]} to ${projectStages[projectStages.length - 1]}, such as [1, 2, 4].`,
+    "stage-without-skill": ({ stage, purpose }) =>
+      `stage ${stage} is selected but has no skill. Map one under skills, such as "${purpose}": "<skill>", or run init --skillset <name> to add the skillset's defaults.`,
+  },
+  scale: ({ size, risk }) =>
+    [
+      size === null ? "no size" : `size ${size}`,
+      ...(risk === null ? [] : [`risk ${risk}`]),
+    ].join(", "),
+  stageStatus: ({ number, reached }) =>
+    `Stage ${number}: ${reached ? "reached" : "open"}`,
+  nextStage: ({ number, effectiveSkill }) =>
+    `Stage ${number}: ${effectiveSkill.name}`,
+  criteria: (ticked, total) => `criteria ${ticked}/${total}`,
+  blockedBy: (ids) => `blocked by ${ids.join(", ")}`,
+  noUnits: "no units",
+  todoOpen: "open",
+  todoDone: (done) => (done === null ? "done" : `done ${done}`),
+  due: (due) => `due ${due}`,
+  size: (size) => `size ${size}`,
+  trigger: (triggers) => `trigger ${triggers.join(", ")}`,
+  built: (id, sha) => `built ${id}: ${sha}`,
+  verified: (id, sha, verifier) => `verified ${id}: ${sha} by ${verifier}`,
+  changes: (id, sha, verifier) =>
+    `changes asked on ${id}: ${sha} by ${verifier}`,
+  criteriaHeading: "Criteria:",
+  runReportHeading: "Run report:",
+  criterionTicked: (id, number, prefix) =>
+    `ticked criterion ${number} of ${id} with ${prefix}`,
+  criterionOpened: (id, number) =>
+    `opened criterion ${number} of ${id} with unmet`,
+  runStarted: (items, runId, folder) =>
+    `started ${items.join(" ")}: ${runId} in ${folder}`,
+  runCoordinator: (handle) => `  coordinator ${handle}`,
+  runDone: (story) => `done ${story}: verified`,
+  runFixRound: (story, round, limit) =>
+    `fix round ${round} of ${limit} for ${story}`,
+  runTasksOpen: (story) =>
+    `${story} waits for its open tasks; call run advance again once they completed:`,
+  runRoundOpen: (story, round) =>
+    `fix round ${round} of ${story} is still open`,
+  runNoProgress: (story, round) =>
+    `fix round ${round} of ${story} changed no code, open criteria for the user:`,
+  runLimitReached: (story, limit) =>
+    `limit reached for ${story}: ${limit} fix rounds, open criteria:`,
+  runDeferred: (story, file, commit) =>
+    `deferred ${story}: end report ${file} in ${commit}`,
+  runMerged: (branch, base, commit) =>
+    `merged ${branch} into ${base}: ${commit}`,
+  runMergeConflict: (branch, base) =>
+    `${branch} conflicts with ${base}, which is unchanged. Merge it by hand and resolve these files:`,
+  noTodos: "No todos.",
+  dueMarker: "DUE",
+  added: (id) => `added ${id}`,
+  todoFinished: (id, done) => `done ${id}: ${done}`,
+  edited: (id) => `edited ${id}`,
+  factSet: (id, fact, value) => `set ${fact} of ${id}: ${value}`,
+  factRemoved: (id, fact) => `removed ${fact} of ${id}`,
+  moved: (id, to) => `moved ${id} to ${to}`,
+  removed: (id) => `removed ${id}`,
+  removedNamed: (id) =>
+    `removed ${id}; these entries still name it or its children, and check reports them. Change or remove each:`,
+  migrateEdit: {
+    "drop-key": ({ key, value }) => `drop ${key}: ${value}`,
+    "rename-key": ({ from, to }) => `rename ${from} to ${to}`,
+    "set-key": ({ key, value }) => `set ${key}: ${value}`,
+    "drop-blocker": ({ blocker }) =>
+      `drop ${blocker} from blocked_by: archived without units, it would never finish`,
+    "drop-line": ({ line }) => `drop line "${line}"`,
+    "add-line": ({ line, criterion }) =>
+      `add "${line}" below criterion "${criterion}"`,
+    move: ({ to }) => `move to ${to}`,
+    delete: () => "delete",
+  },
+  migrateNothing: "Nothing to migrate.",
+  migratePlanned: (files) =>
+    `Dry run: ${files} files would change, nothing written.`,
+  migrated: (files) =>
+    `Migrated ${files} files. Review the diff, run check and commit.`,
+};
+
+/** The known prefixes as lines start with them: "- evidence:, - unmet:". */
+export function prefixLines(prefixes: string[]): string {
+  return prefixes.map((prefix) => `- ${prefix}:`).join(", ");
+}
+
+/** The words of a growth in one language. */
+type GrowthWords = { epics: string; features: string; atMost: string };
+
+/** The counts of a growth beyond the guide values, such as "2 epics (at most 0), 3 features". */
+export function growthText(
+  { epics, features }: Growth,
+  words: GrowthWords,
+): string {
+  const part = ({ count, limit }: Growth["epics"], word: string) =>
+    limit === null
+      ? `${count} ${word}`
+      : `${count} ${word} (${words.atMost} ${limit})`;
+  return `${part(epics, words.epics)}, ${part(features, words.features)}`;
+}
+
+/** Cause and next step of a finding in these texts. */
+export function messageOf(texts: Texts, finding: CheckFinding): string {
+  const word = texts.findings[finding.rule] as (
+    finding: CheckFinding,
+  ) => string;
+  return word(finding);
+}

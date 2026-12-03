@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "work": "reqs",
+  "stages": [],
+  "verify": {
+    "test": "npm test",
+    "lint": "npm run lint"
+  },
+  "principles": ["Name things after the domain.", "Fail loud."],
+  "skills": {},
+  "language": "de"
+}

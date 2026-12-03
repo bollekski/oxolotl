@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 2,
+  "findings": [
+    {
+      "severity": "error",
+      "rule": "debt-without-trigger",
+      "id": "debt/no-trigger",
+      "location": "reqs/debt/no-trigger.md",
+      "message": "the debt names no trigger, so it reaches no agent. Set trigger: to any of read, plan, merge, release, review."
+    },
+    {
+      "severity": "error",
+      "rule": "read-debt-without-paths",
+      "id": "debt/read-without-paths",
+      "location": "reqs/debt/read-without-paths.md",
+      "message": "trigger read needs the files whose reading shows the debt. Set paths: to their globs, or drop read."
+    },
+    {
+      "severity": "error",
+      "rule": "unknown-blocker",
+      "id": "feature/010-unknown-blocker",
+      "location": "reqs/feature/010-unknown-blocker.md",
+      "message": "blocked_by names \"feature/999-missing\", which the work store does not list. Correct the id or remove it."
+    },
+    {
+      "severity": "error",
+      "rule": "blocker-cycle",
+      "id": "feature/020-cycle-a",
+      "location": "reqs/feature/020-cycle-a.md",
+      "message": "blocked_by entries of feature/020-cycle-a, feature/030-cycle-b block each other in a cycle. Remove entries until none of them waits on itself."
+    },
+    {
+      "severity": "error",
+      "rule": "unknown-line-prefix",
+      "id": "feature/050-unknown-prefix",
+      "location": "reqs/feature/050-unknown-prefix.md",
+      "message": "line \"- proof: a screenshot\" under criterion \"Unknown prefixes fail\" has no known prefix. Start it with - evidence:, - unmet:, - n/a:, - overruled:."
+    },
+    {
+      "severity": "error",
+      "rule": "unknown-line-prefix",
+      "id": "feature/050-unknown-prefix",
+      "location": "reqs/feature/050-unknown-prefix.md",
+      "message": "line \"- a line without a prefix\" under criterion \"Unknown prefixes fail\" has no known prefix. Start it with - evidence:, - unmet:, - n/a:, - overruled:."
+    },
+    {
+      "severity": "warning",
+      "rule": "too-many-criteria",
+      "id": "feature/060-many-criteria",
+      "location": "reqs/feature/060-many-criteria.md",
+      "message": "11 criteria, more than 10. Split the story along its behaviours."
+    },
+    {
+      "severity": "error",
+      "rule": "unknown-ref",
+      "id": "feature/070-unknown-ref",
+      "location": "reqs/feature/070-unknown-ref.md",
+      "message": "refs names \"docs/missing.md\", which points to no document and no decision. Name a Markdown file under docs/, such as docs/architecture.md, or a decision as ADR-NNNN."
+    },
+    {
+      "severity": "error",
+      "rule": "unknown-ref",
+      "id": "feature/070-unknown-ref",
+      "location": "reqs/feature/070-unknown-ref.md",
+      "message": "refs names \"ADR-0042\", which points to no document and no decision. Name a Markdown file under docs/, such as docs/architecture.md, or a decision as ADR-NNNN."
+    },
+    {
+      "severity": "error",
+      "rule": "unknown-ref",
+      "id": "feature/070-unknown-ref",
+      "location": "reqs/feature/070-unknown-ref.md",
+      "message": "refs names \"../secret.md\", which points to no document and no decision. Name a Markdown file under docs/, such as docs/architecture.md, or a decision as ADR-NNNN."
+    }
+  ]
+}

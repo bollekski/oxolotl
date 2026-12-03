@@ -1,0 +1,1062 @@
+# CLI JSON
+
+The output of every command with `--json` is oxolotl's only versioned contract (ADR-0009).
+Agents, skills, hooks and scripts read it; snapshot tests under `test/cli/` guard it.
+
+## schemaVersion
+
+The JSON is the same in every language: keys, enum values and `message` texts are English.
+Output without `--json` is for people and no contract. It speaks German when the first non-empty
+of `LC_ALL`, `LC_MESSAGES` and `LANG` names German (such as `de_DE.UTF-8`), else English; enum
+values such as `story` or `built` stay English in it.
+
+Every JSON output carries `schemaVersion`, an integer that started at 1. Each command counts its
+own.
+
+- Adding a field or an enum value keeps the version: readers ignore what they do not know.
+- Removing or renaming a field, changing its type or changing its meaning raises the version by 1.
+
+A change to a snapshot under `test/cli/__snapshots__/` is a change to this contract: update this
+document with it, and raise `schemaVersion` when the rule above asks for it.
+
+Decided as compatible on 2026-11-25, with every version kept: `items[].delivery` of a todo in
+`status` and `next` changed from null to a delivery value, and `check` no longer reports the rule
+`tick-without-verified`, since the builder ticks.
+
+## init
+
+`oxo init --json` prints the project settings file relative to the Git root. `--skillset <name>`
+selects the skillset and `--map <purpose>=<skill>` updates the entry for that purpose. A missing
+external skillset produces an installation hint on standard error.
+
+```json
+{
+  "schemaVersion": 1,
+  "file": ".oxolotl/oxolotl.json"
+}
+```
+
+## status
+
+For an issue-tracker project, each `items[]` entry also includes `record` with the stored fields
+and numbered criteria from `show`, including verdict lines. IDs are `#<number>`. A native
+completion adds `completed: true`, including in `todo list --all`. Status and
+frontier use the issue's native closing reason when it declares the work completed or won’t fix.
+
+
+`oxo status --json` prints the selected project stages and the work tree of the project in the
+current folder.
+
+```json
+{
+  "schemaVersion": 4,
+  "size": "xs",
+  "risk": "low",
+  "proposedStages": [1, 2, 3],
+  "factory": "no",
+  "growth": {
+    "size": "xs",
+    "epics": { "count": 1, "limit": 0 },
+    "features": { "count": 4, "limit": 3 }
+  },
+  "stages": [
+    { "number": 1, "reached": true, "effectiveSkill": { "name": "stage-north-star", "source": "map" } },
+    { "number": 2, "reached": false, "effectiveSkill": { "name": "stage-sizing", "source": "map" } }
+  ],
+  "items": [
+    {
+      "id": "release-1/010-alpha/020-built",
+      "type": "story",
+      "title": "Built story",
+      "parent": "release-1/010-alpha",
+      "blockedBy": [],
+      "delivery": "built",
+      "delivered": true,
+      "awaitsReview": false,
+      "maturity": null,
+      "due": null,
+      "done": null,
+      "disposition": null,
+      "blocked": [],
+      "progress": {
+        "units": { "open": 0, "built": 1, "verified": 0, "unmet": 0, "accepted": 0 },
+        "criteria": { "ticked": 0, "total": 1 }
+      }
+    }
+  ],
+  "debts": [
+    {
+      "id": "debt/flaky-parser",
+      "title": "Flaky parser",
+      "size": "M",
+      "state": "open",
+      "trigger": ["read", "plan"],
+      "delivery": "open",
+      "delivered": false,
+      "awaitsReview": false
+    }
+  ]
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schemaVersion` | integer | Version of this output, currently 4. Version 3 also carried `gates`, the review and merge gates derived from the risk. Version 2 used `stages` for the size proposal. Version 1 also carried `items[].file`, the file of the item. |
+| `size` | string or null | `size` of `.oxolotl/oxolotl.json`: `xs`, `s`, `m`, `l`, `xl` or `xxl` (`skills/stage-sizing/size-scale.md`); null without it. |
+| `risk` | string or null | `risk` of `.oxolotl/oxolotl.json`: `low`, `medium` or `high`; null until the project assessed it. |
+| `proposedStages` | array of integers or null | The stages size and risk propose, ascending, such as `[1, 2, 3, 5]`; a `medium` or `high` risk adds stage 6 to `xs` and `s`. Null without `size`. |
+| `stages` | array | The selected stages in project settings order. Empty without a selection. |
+| `stages[].number` | integer | Stage number from 1 through 6. |
+| `stages[].reached` | boolean | Whether all records required for the stage exist. |
+| `stages[].effectiveSkill` | object | The skill's `name` and `source`, which is `map`: the project's mapping `skills.stage-<n>` names it. |
+| `factory` | string or null | The factory decision the size proposes: `yes`, `no` or `user-decides`; null without `size`. |
+| `growth` | object or null | The work tree against the guide values of the size, once it holds more epics or features than they allow; null without `size` or within them. `check` warns of the same growth. |
+| `growth.size` | string | The size whose guide values the tree exceeds. |
+| `growth.epics`, `growth.features` | object | `count`: the epics or features of the work tree; `limit`: the guide value of the size, null where it sets no bound. |
+| `items` | array | Every work item, each parent before its children, siblings ordered by id. |
+| `items[].id` | string | Path of the item under the work store without `.md`. |
+| `items[].type` | string | `epic`, `feature`, `story`, `bug` or `todo`. A todo lies in the top-level `todos/` and has the parent null. |
+| `items[].title` | string | The H1 of the item. |
+| `items[].parent` | string or null | Id of the item it lies under; null on the top level. A bug in `<id>/bugs/` has the parent `<id>`. |
+| `items[].blockedBy` | array of strings | `blocked_by` of the item as written, in its order, met targets included. Empty without the key. Unlike `blocked`, it neither inherits nor drops a met target. |
+| `items[].delivery` | string or null | For story, bug and todo: `open`, `built`, `verified`, `unmet` or `accepted` (`docs/domain-model.md`, "Derived dimensions"). Null for epic and feature. `accepted` is part of the contract but not derived yet. |
+| `items[].delivered` | boolean or null | `built` without `review: required`, `verified` or `accepted`; also a done todo without `review: required`. Null for epic and feature. |
+| `items[].awaitsReview` | boolean or null | `built` with `review: required` and no verdict. Null for epic and feature. |
+| `items[].maturity` | string or null | For epic and feature: `cut` with a story or feature below, else `raw` (bugs alone leave it `raw`). `specified` is part of the contract but not derived yet. Null for story, bug and todo. |
+| `items[].due` | string or null | For a todo, `due` as `YYYY-MM-DD`: the day from which it is due. Null for a todo without `due` and for every other type. |
+| `items[].done` | string or null | For a todo, `done` as written once it is done. Null for an open todo and for every other type. |
+| `items[].disposition` | string or null | `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human` or `wontfix`, from the item or else from its nearest ancestor that has one. Null if none has. |
+| `items[].blocked` | array of strings | Ids from `blocked_by` of the item and its ancestors whose target is neither delivered nor `wontfix`, the item's own first, each once. Empty when the item is not blocked, and always empty for a `wontfix` item. An epic or feature counts as delivered once every story and bug below it is delivered or `wontfix`; without any, it blocks. An id the work store does not know keeps blocking. |
+| `items[].progress.units` | object | Number of stories and bugs at or below the item per delivery value, one key per value. A story or bug counts itself; a `wontfix` one counts nowhere. |
+| `items[].progress.criteria` | object | `ticked` and `total` criteria of those stories and bugs. |
+| `debts` | array | Every debt under the top-level `debt/` whose `state` is `open` or `accepted`, ordered by id. Paid and superseded debts stay in the store but are left out, and so is a debt that a delivered story or bug names in `pays`. Debts are no work items and never appear in `items`. |
+| `debts[].id` | string | Path of the debt under the work store without `.md`, such as `debt/flaky-parser`. |
+| `debts[].title` | string | The H1 of the debt. |
+| `debts[].size` | string or null | `S`, `M` or `L`; null without `size`. |
+| `debts[].state` | string | `open` or `accepted`. |
+| `debts[].delivery` | string | As `items[].delivery`. |
+| `debts[].delivered` | boolean | As `items[].delivered`. |
+| `debts[].awaitsReview` | boolean | As `items[].awaitsReview`. |
+| `debts[].trigger` | array of strings | Any of `read`, `plan`, `merge`, `release`, `review` (`docs/domain-model.md`, "Debt"), as written; empty without `trigger`, which `check` reports. |
+
+A value in `size`, `risk` or `stages` that `check` reports as an error makes the
+command exit 1 with the file and the key on stderr.
+
+Without `--json` the command prints size and risk (`no size` without both), one line per selected
+stage, the indented work tree and one line per debt.
+
+## next
+
+For an issue-tracker project, the frontier sorts by issue number across the tree.
+
+
+`oxo next --json` prints the first open project stage and the frontier of work items.
+When a skill applies, the item's `effectiveSkill` has `name` and `source`.
+The source is `item` for a stored skill or `map` for a project mapping.
+
+```json
+{
+  "schemaVersion": 2,
+  "stage": { "number": 2, "reached": false, "effectiveSkill": { "name": "stage-sizing", "source": "map" } },
+  "items": [
+    {
+      "id": "release-1-notes",
+      "type": "story",
+      "title": "Story on the top level",
+      "parent": null,
+      "blockedBy": [],
+      "delivery": "open",
+      "delivered": false,
+      "awaitsReview": false,
+      "maturity": null,
+      "due": null,
+      "done": null,
+      "disposition": null,
+      "blocked": [],
+      "progress": {
+        "units": { "open": 1, "built": 0, "verified": 0, "unmet": 0, "accepted": 0 },
+        "criteria": { "ticked": 0, "total": 1 }
+      }
+    }
+  ]
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schemaVersion` | integer | Version of this output, currently 2. Version 1 also carried `items[].file`, the file of the item. |
+| `stage` | object, optional | The first open stage in project settings order, with the same fields as `stages[]` of `status`. Absent when every selected stage is reached or no stage was selected. |
+| `items` | array | Every story and bug with delivery `open`, and every todo with delivery `open` and without `done` whose `due` is null or not after today in the local time zone; each with an empty `blocked` and a disposition other than `needs-triage`, `needs-info` and `wontfix`, in the order of `status`. `ready-for-human` stays in. A debt never appears. Empty when nothing can be worked on. |
+| `items[]` | object | The same fields as `items[]` of `status`. |
+
+Without `--json` the command prints a line for the next stage when present and one line per item.
+
+## check
+
+For an issue-tracker project, a finding's `location` is the issue URL. `invalid-record` reports a
+record the tracker adapter excluded, because its author is untrusted or it could not be decoded, and `invalid-parent` reports a sub-issue that does
+not fit under its parent in the work store.
+
+
+`oxo check --json` prints every structural finding of the work tree, of the pipeline
+files under `.oxolotl/pipelines/`, and of project settings. The command exits 1
+when at least one finding is an error, else 0, also with warnings.
+
+```json
+{
+  "schemaVersion": 2,
+  "findings": [
+    {
+      "severity": "error",
+      "rule": "unknown-blocker",
+      "id": "feature/010-unknown-blocker",
+      "location": "reqs/feature/010-unknown-blocker.md",
+      "message": "blocked_by names \"feature/999-missing\", which the work store does not list. Correct the id or remove it."
+    }
+  ]
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schemaVersion` | integer | Version of this output, currently 2. Version 1 named the place `file`. |
+| `findings` | array | Work tree findings ordered by `id`, then pipeline findings ordered by pipeline name. Findings for the same item or pipeline follow the order of the rules below. Then come the findings for `.oxolotl/oxolotl.json` in this order: `project-settings-schema-version` or `run-skill-not-invocable`, `invalid-setting`, `outgrown-size`, `invalid-stages` or `stage-without-skill`. Empty when the tree, pipelines and settings are sound. |
+| `findings[].severity` | string | `error` or `warning`. Only an error makes the command exit 1. |
+| `findings[].rule` | string | The kind of finding, see below. |
+| `findings[].id` | string | The item or debt the finding is about. For a cycle, the item with the smallest id in it. For a pipeline, `pipelines/<name>`. For project settings, the settings file `.oxolotl/oxolotl.json`. |
+| `findings[].location` | string | Where the user fixes the finding: for an item or debt its place in the work store, which the local work store gives as its file relative to the project folder with `/` as separator; for a pipeline or a setting its file, relative to the project folder. |
+| `findings[].message` | string | Cause and next step for humans; its wording is no contract. |
+
+| Rule | Severity | Reported when |
+| --- | --- | --- |
+| `invalid-record` | warning | An issue has no trusted author association (`OWNER`, `MEMBER` or `COLLABORATOR`). It is excluded from the work store. |
+| `invalid-record` | error | An issue from a trusted author has no recognized work item type or has an invalid facts block. It is excluded from the work store. |
+| `invalid-parent` | error | An issue names a parent that is absent from the work store or whose type does not allow this child. |
+| `unknown-blocker` | error | `blocked_by` names an id the work store does not list; once per such id. |
+| `unknown-ref` | error | A `refs` entry points to no document and no decision; once per distinct entry of an item or debt. An entry is a Markdown path relative to the project folder under `docs/`, such as `docs/architecture.md`, or a decision as `ADR-NNNN`, which names `docs/adr/NNNN-<slug>.md`; any other form has no target. An entry of a debt may also name a work item or debt by its id. |
+| `unknown-debt` | error | `pays` of a story or bug names no debt of the work store. |
+| `blocker-cycle` | error | `blocked_by` entries form a cycle, an item that blocks itself included; once per group of items that block each other, so cycles sharing an item make one finding. |
+| `unknown-line-prefix` | error | An indented line right below a criterion does not start with `- evidence:`, `- unmet:`, `- n/a:` or `- overruled:`; once per line. |
+| `too-many-criteria` | warning | A story or bug has more than ten criteria. |
+| `debt-without-trigger` | error | A debt has no `trigger` or an empty one. |
+| `read-debt-without-paths` | error | A debt has `read` in `trigger` but no `paths`. |
+| `unknown-step` | error | A pipeline lists a step, or names a fix step, that no step file has; once per entry. The message names the missing file under `.oxolotl/steps/` and init. |
+| `wrong-kind` | error | A pipeline lists a fix step under `steps`, or names a build or verify step as `fix`; once per entry. |
+| `unknown-dep` | error | A step of a pipeline names a step id in `deps` that the pipeline does not have; once per entry. |
+| `duplicate-step` | error | More than one step of a pipeline carries the same id; once per id. |
+| `project-settings-schema-version` | error | `schemaVersion` in `.oxolotl/oxolotl.json` is missing or differs from the supported version. The message names the migration step for older settings or asks for a compatible release for newer settings. |
+| `run-skill-not-invocable` | warning | `skills` of `.oxolotl/oxolotl.json` maps `cut`, `story`, `bug`, `verify` or `fix`, the purposes whose skill an agent starts without a user, from its brief, to a skill whose `SKILL.md` sets `disable-model-invocation: true`; once per purpose, in that order. The `SKILL.md` is searched where a pipeline agent reads skills: a plain name in its project and user skill folders, `<plugin>:<skill>` in that plugin under its plugin roots. A skill found nowhere is no finding. Not reported while `project-settings-schema-version` is. |
+| `invalid-setting` | error | `size` or `risk` of `.oxolotl/oxolotl.json` holds a value outside `skills/stage-sizing/size-scale.md`; once per key. |
+| `invalid-stages` | error | `stages` of `.oxolotl/oxolotl.json` is set and holds something other than an array of distinct stage numbers from 1 through 6. |
+| `outgrown-size` | warning | The work tree holds more epics or features than the guide values of `size`; once. The size stays as it is. |
+| `dep-cycle` | error | Steps of a pipeline wait for each other in a cycle through `deps`, or for a step in one; once per pipeline, naming those steps. |
+| `missing-pipeline` | error | The project has no pipeline file at all; once, with `id` `pipelines/default` and the file init writes as `location`. |
+| `stage-without-skill` | error | A stage that `stages` of `.oxolotl/oxolotl.json` selects has no skill under `skills`; once per stage. |
+| `round-step-id` | error | A step that a pipeline lists under `steps` has the id `fix` or one ending in `-<number>`, like the tasks of a fix round that `run advance` counts; once per step. |
+
+A pipeline file of the wrong shape, such as a step without `role`, is no finding: the command
+stops with exit 1 and a message on stderr naming the file and the key.
+
+Without `--json` the command prints one line per finding for humans, `<severity> <location>: <message>`,
+or `No findings.`, with severity and message in the user's language; that text is no contract.
+
+## debts
+
+`oxo debts --path <file> --json` prints the debts an agent gets when it reads `<file>`:
+every debt whose `state` is `open` and that no delivered story or bug names in `pays`, whose
+`trigger` holds `read` and one of whose `paths` globs matches the file, ordered by id. `<file>` is relative to the current folder or absolute; the
+project is the git repository around the current folder. The command knows no agent: each
+agent's read hook calls it and words the context for its agent.
+
+```json
+{
+  "schemaVersion": 1,
+  "path": "src/parser/lexer.ts",
+  "debts": [
+    {
+      "id": "debt/flaky-parser",
+      "title": "Flaky parser",
+      "size": "M",
+      "body": "## Damage\nThe parser drops the last line without a newline."
+    }
+  ]
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schemaVersion` | integer | Version of this output, currently 1. |
+| `path` | string | The file, relative to the project folder with `/` as separator; the globs in `paths` are matched against it. |
+| `debts` | array | The matching debts; empty when none matches. |
+| `debts[].id` | string | Path of the debt under the work store without `.md`. |
+| `debts[].title` | string | The H1 of the debt. |
+| `debts[].size` | string or null | `S`, `M` or `L`; null without `size`. |
+| `debts[].body` | string | The lines below the H1, blank lines at both ends dropped, joined by `\n`. |
+
+It exits 1 and names the reason on stderr when the file lies outside the project, and exits 2
+with the usage when `--path` is missing. A file that does not exist is matched as written.
+Without `--json` it prints per debt `<id> (<size>): <title>` and the body indented by two
+spaces; that text is no contract.
+
+## show
+
+Tracker debts include `area` and `resolution` when their facts block stores those fields.
+
+
+`oxo show <id> --json` prints one record with its stored facts and run report.
+An agent reads work items through this command. The `skill` field is present when stored.
+The `effectiveSkill` field uses the same shape as `next` and is present when a skill applies.
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "release-1/010-alpha/040-unmet",
+  "type": "story",
+  "title": "Unmet story",
+  "parent": "release-1/010-alpha",
+  "blockedBy": [],
+  "refs": [],
+  "disposition": null,
+  "reviewRequired": false,
+  "built": "3333333",
+  "verified": "3333333 verifier-agent",
+  "changes": null,
+  "pays": null,
+  "source": null,
+  "created": null,
+  "due": null,
+  "when": null,
+  "done": null,
+  "trigger": null,
+  "paths": null,
+  "size": null,
+  "state": null,
+  "body": "## Acceptance criteria\n- [x] Login works\n  - evidence: `login.test.ts`\n- [ ] Refresh rotates the token\n  - unmet: refresh returns the old token",
+  "criteria": [
+    {
+      "number": 1,
+      "text": "Login works",
+      "ticked": true,
+      "lines": [{ "prefix": "evidence", "text": "`login.test.ts`" }]
+    },
+    {
+      "number": 2,
+      "text": "Refresh rotates the token",
+      "ticked": false,
+      "lines": [{ "prefix": "unmet", "text": "refresh returns the old token" }]
+    }
+  ],
+  "report": null
+}
+```
+
+A fact the type does not carry is null.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schemaVersion` | integer | Version of this output, currently 1. |
+| `id` | string | The id as given. |
+| `type` | string | `epic`, `feature`, `story`, `bug`, `todo` or `debt`. |
+| `title` | string | The H1. |
+| `parent` | string or null | The item the layout puts it under; null on the top level and for a debt. |
+| `blockedBy` | array of strings or null | `blocked_by` as written, empty without the key; null for a debt. |
+| `refs` | array of strings | `refs` as written, empty without the key. |
+| `disposition` | string or null | `disposition` as stored on this item, not inherited; null without the key and for a debt. |
+| `firstDelivered` | true or absent | `first_delivered` when a container has a recorded first delivery. |
+| `reviewRequired` | boolean or null | `review: required`; null for epic and feature. |
+| `built` | string or null | `built` as written. |
+| `verified` | string or null | `verified` as written, `<sha> <verifier>`. |
+| `changes` | string or null | `changes` as written, `<sha> <verifier>`. |
+| `pays` | string or null | Story and bug: the debt it pays. |
+| `source`, `created`, `due`, `when`, `done` | string or null | Todo: its facts as written. |
+| `trigger`, `paths` | array of strings or null | Debt: its triggers and globs, empty without the key. |
+| `size` | string or null | Debt: `S`, `M` or `L`. |
+| `state` | string or null | Debt: `state` as stored, not derived from `pays`. |
+| `body` | string | The lines below the H1, blank lines at both ends dropped, joined by `\n`; criteria included. |
+| `report` | string or null | The run report `.oxolotl/runs/<id>.md` as written, with the verifier's findings outside the criteria; null without the file. |
+| `criteria` | array | Story and bug: every top-level checkbox of the body in order; empty for every other type. |
+| `criteria[].number` | integer | 1-based position; `oxo criterion` takes it. |
+| `criteria[].text` | string | The text after the checkbox. |
+| `criteria[].ticked` | boolean | Whether the checkbox is ticked. |
+| `criteria[].lines` | array | The indented lines right below the checkbox, in order. |
+| `criteria[].lines[].prefix` | string or null | `evidence`, `unmet`, `n/a` or `overruled`; null for a line without a known prefix, which `check` reports. |
+| `criteria[].lines[].text` | string | The text after `<prefix>:`; without a known prefix, the whole line trimmed. |
+
+For an unknown id it exits 1 and names the id and `oxo status` on stderr. Without `--json` it
+prints the type, id and title, one line per fact that has a value, the body and the numbered
+criteria; that text is no contract.
+
+## criterion
+
+`oxo criterion <id> <n> --evidence <text> --json` ticks criterion `<n>` of a story or bug and
+writes `  - evidence: <text>` below it. `--na <text>` ticks it with an `n/a` line,
+`--unmet <text>` opens it with an `unmet` line. The new line takes the place of the first
+`evidence`, `unmet` or `n/a` line below the criterion, and the others of these go, so exactly
+one remains; without one it goes right below the checkbox. Every other byte of the file stays,
+line endings included.
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "release-1/010-alpha/010-open",
+  "number": 1,
+  "ticked": true,
+  "prefix": "evidence",
+  "text": "proof"
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schemaVersion` | integer | Version of this output, currently 1. |
+| `id` | string | The story or bug. |
+| `number` | integer | The criterion, as given. |
+| `ticked` | boolean | The tick now: false for `unmet`, else true. |
+| `prefix` | string | `evidence`, `unmet` or `n/a`. |
+| `text` | string | The text written, trimmed. |
+
+It exits 1 and names the reason on stderr, writing nothing, when the criterion carries an
+`overruled` line (a human set its verdict), when the id is unknown or names no story or bug,
+when the item has no criterion `<n>`, and when the text is empty or spans lines. It exits 2 with
+the usage unless exactly one of `--evidence`, `--unmet` and `--na` is given. Without `--json` it
+prints `ticked criterion <n> of <id> with <prefix>` or `opened criterion <n> of <id> with unmet`;
+that text is no contract.
+
+## built
+
+`oxo built <id> [--sha <sha>] --json` sets `built: <sha>` on a story, bug, todo or debt, the
+builder's commit (`docs/domain-model.md`). Without `--sha` it takes the commit of `HEAD` in the
+current folder. It replaces an existing `built` line in place, else adds the key after the last one;
+every other byte of the file stays.
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "release-1/010-alpha/020-built",
+  "sha": "abcdef1"
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schemaVersion` | integer | Version of this output, currently 1. |
+| `id` | string | The story, bug, todo or debt that now carries `built`. |
+| `sha` | string | The commit written, as given with `--sha` or as `git rev-parse HEAD` prints it. |
+
+The command exits 1 and names the reason on stderr, writing nothing, when the id is unknown or
+names an epic or feature, when the sha is not 7 to 64 lowercase hexadecimal digits, or when
+`HEAD` has no commit and `--sha` is missing. Without `--json` it prints
+`built <id>: <sha>`; that text is no contract.
+
+## verified
+
+`oxo verified <id> --by <verifier> [--sha <sha>] --json` records the verdict
+`verified: <sha> <verifier>` on a story, bug, todo or debt and removes the line `changes`. The
+verifier marks the criteria beforehand with `oxo criterion`. `--sha` and the
+placement in the file work as for `built`.
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "release-1/010-alpha/020-built",
+  "sha": "abcdef1",
+  "verifier": "verifier-agent"
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schemaVersion` | integer | Version of this output, currently 1. |
+| `id` | string | The story, bug, todo or debt that now carries the verdict. |
+| `sha` | string | The commit written, as for `built`. |
+| `verifier` | string | The verifier as given with `--by`, one word without whitespace. |
+
+It exits 1 for the reasons of `built` and for a verifier that is empty or holds whitespace, and
+2 with the usage when `--by` is missing. Without `--json` it prints
+`verified <id>: <sha> by <verifier>`; that text is no contract.
+
+## changes
+
+`oxo changes <id> --by <verifier> [--sha <sha>] --json` records the verdict
+`changes: <sha> <verifier>`, for a build with an unmet criterion or a finding of the review, and
+removes the line `verified`. The item's delivery is then `unmet`. Arguments, JSON fields, exit
+codes and the file work as for `verified`. Without `--json` it prints
+`changes asked on <id>: <sha> by <verifier>`; that text is no contract.
+
+## status --to-close
+
+In PR mode, `oxo status --to-close --json` lists delivered open issues whose delivery commit
+is reachable from HEAD and outside the history of the fetched default branch of `origin`.
+Verification supplies the commit when present, otherwise the build does.
+
+```json
+{
+  "schemaVersion": 1,
+  "items": [{ "id": "#42", "title": "Refresh the token", "sha": "abc0123" }]
+}
+```
+
+Without `--json` the command prints one `Closes #<number>` line for each item. It exits 1 if
+the project uses a different mode or Git cannot compare the branches.
+
+## add
+
+`oxo add <type> [<name>] [--parent <id>] [--blocked-by <id>]... [--refs <ref>]... [--disposition <role>] [--skill <name>] [--trigger <trigger>]... [--paths <glob>]... [--area <area>] [--size S|M|L] --json`
+adds an `epic`, `feature`, `story`, `bug` or `debt`. It reads the title from the first line
+of stdin and the body from the lines after it, blank lines at both ends dropped. A GitHub project
+assigns an issue id such as `#42` and exits 2 when given `<name>`. Locally, `<name>` is required as
+the last segment of the new id. An epic, feature or story gets `<parent>/<name>`, or `<name>`
+without `--parent`; a bug gets `<parent>/bugs/<name>`, or `bugs/<name>`; a debt gets
+`debt/<name>`. Epic, feature and story lie below an epic or feature, a bug below an epic,
+feature or story. Each list option takes one entry and repeats for more.
+
+The file of an item carries `type`, then `blocked_by`, `refs`, `disposition` and `skill` when given. The
+file of a debt carries `area`, `trigger`, `paths`, `refs` and `size` when given, and
+`state: open`. `--parent`, `--blocked-by`, `--disposition` and `--skill` fit only an item, `--trigger`,
+`--paths`, `--area` and `--size` only a debt.
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "release-1/010-login/020-refresh",
+  "type": "story"
+}
+```
+
+The command exits 1 and names the reason and the next step on stderr, writing nothing, for an
+unknown type or value, an option the type does not carry, a parent the work store does not hold
+or that takes no child of this type, a name that is no single segment of an id, an id that is
+taken, a title or value that is empty or spans lines, a list entry with a comma or bracket, a
+`blocked_by` entry the work store does not list, a `refs` entry of an item that resolves to no
+document or decision, a debt without `--trigger` or with `read` and no `--paths`, and a body
+on which `check` would report a finding. So `check` reports nothing on the new record. It exits
+2 with the usage when the type is missing, a local project is missing the name, or stdin is a terminal. Without `--json`
+it prints `added <id>`; that text is no contract.
+
+## edit
+
+`oxo edit <id> --json` replaces the title and text of a work item or debt. It reads the title
+from the first line of stdin and the text from the lines after it, blank lines at both ends
+dropped, and writes `# <title>`, a blank line and the text below the frontmatter, which stays
+byte for byte. The criteria of a story or bug are those of the new text.
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "release-1/010-login/020-refresh"
+}
+```
+
+It exits 1 and names the reason on stderr, changing nothing, for an unknown id, an empty title,
+and a text on which `check` reports a finding it did not report before. It exits 2 with the
+usage when stdin is a terminal. Without `--json` it prints `edited <id>`; that text is no
+contract.
+
+## set
+
+`oxo set <id> <fact> <value>... --json` sets one stored fact of a work item or debt: in place of
+the key and its list lines when the key is there, else as the last key; every other byte of the
+file stays. A list fact (`blocked_by`, `refs`, `trigger`, `paths`) takes one value per entry
+and is written as `<fact>: [a, b]`; every other fact takes exactly one value. The facts per type:
+
+| Type | Facts |
+| --- | --- |
+| epic, feature | `type`, `blocked_by`, `refs`, `disposition`, `skill` |
+| story, bug | `type`, `blocked_by`, `refs`, `disposition`, `skill`, `review`, `pays` |
+| todo | `blocked_by`, `refs`, `disposition`, `skill`, `review`, `source`, `created`, `due`, `when`, `done` |
+| debt | `area`, `trigger`, `paths`, `refs`, `size`, `state`, `resolution`, `review` |
+
+`built`, `verified` and `changes` have commands of their own. `type` switches only between
+`epic`, `feature` and `story`, and only where the parent takes the new type and every child
+lies below it.
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "release-1/010-login/020-refresh",
+  "fact": "blocked_by",
+  "value": ["release-1/010-login/010-token"]
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schemaVersion` | integer | Version of this output, currently 1. |
+| `id` | string | The record, as given. |
+| `fact` | string | The fact, as given. |
+| `value` | string or array of strings | The value written; an array for a list fact. |
+
+It exits 1 and names the reason on stderr, changing nothing, for an unknown id, a fact the
+record does not carry, the wrong number of values, a value that is empty, spans lines or holds a
+comma or bracket in a list, a value the work store cannot read, such as an unknown
+`disposition`, and a value on which `check` reports a finding it did not report before, such
+as an unknown `blocked_by` or `pays`. Without `--json` it prints
+`set <fact> of <id>: <value>`; that text is no contract.
+
+## unset
+
+`oxo unset <id> <fact> --json` removes the line of the fact and its list lines; every other byte
+stays. It takes the facts of `set` and refuses like it, a fact the work store cannot do without,
+such as `type` or a debt's `state`, included. The output is that of `set` without `value`.
+Without `--json` it prints `removed <fact> of <id>`; that text is no contract.
+
+## move
+
+`oxo move <id> --parent <id> --json` changes the parent. In a GitHub project `to` equals `id`.
+Locally `to` names the item's new id under its parent and references follow.
+
+`oxo move <id> <to> --json` gives a work item with its children, or a debt, the id `<to>`: its
+file and the folder of its children move, folders left empty go, and every `blocked_by`, `pays`
+and `refs` entry naming a moved id names its new id. Text below the titles keeps the old ids.
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "release-1/010-login",
+  "to": "release-1/015-login"
+}
+```
+
+It exits 1 and names the reason on stderr, moving nothing, for an unknown id, a `<to>` that is
+taken, lies below `<id>`, is no id, or is no place for the record: a todo stays in `todos/`, a
+debt in `debt/`, a bug in a `bugs/` folder, and the item above `<to>` must exist. Without
+`--json` it prints `moved <id> to <to>`; that text is no contract.
+
+## remove
+
+`oxo remove <id> --json` deletes a work item with its children, or a debt; folders left empty
+go. It deletes even while other records name a deleted id and lists those entries; `check`
+reports each of them until it is changed. In a GitHub project it deletes the single issue; while sub-issues lie below it, the command
+exits 1, deletes nothing and names them.
+If the token lacks permission to delete, the command exits 1 and suggests closing as not planned.
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "release-1/010-login",
+  "references": [
+    { "id": "release-1/020-beta", "key": "blocked_by", "target": "release-1/010-login" }
+  ]
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schemaVersion` | integer | Version of this output, currently 1. |
+| `id` | string | The record deleted, as given. |
+| `references` | array | Every `blocked_by`, `pays` and `refs` entry of a record that remains and names a deleted id, ordered by `id`, `key` and `target`; empty when none does. |
+| `references[].id` | string | The record that holds the entry. |
+| `references[].key` | string | `blocked_by`, `pays` or `refs`. |
+| `references[].target` | string | The deleted id it names. |
+
+It exits 1 for an unknown id. Without `--json` it prints `removed <id>`, followed by one line
+`<id> <key> → <target>` per reference; that text is no contract.
+
+## todo add
+
+`oxo todo add -s <source> [--due YYYY-MM-DD] [--when <event>] --json` reads the work from
+stdin: the first line is the title, every further line the body below it, blank lines at both
+ends dropped. It writes `todos/<slug>.md` in the work store and creates `todos/` when it is
+missing. The slug is the title in lowercase ASCII words joined by `-`, umlauts spelled out
+(`ä` as `ae`), at most 60 characters, cut after a whole word. The file carries `type: todo`,
+`source`, `created` in local time `YYYY-MM-DD HH:MM`, and `due` and `when` when given. With
+`--when` and without `--due`, `due` is today plus 182 days.
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "todos/call-the-api",
+  "title": "Call the API",
+  "source": "spec 010-login",
+  "created": "2026-11-24 12:40",
+  "due": "2027-05-25",
+  "when": "the API ships",
+  "done": null,
+  "dueNow": false
+}
+```
+
+The fields after `schemaVersion` are those of `todo list`'s `projects[].todos[]`, for the new todo.
+
+The command exits 1 and names the reason on stderr, writing nothing, when the title or the source
+is empty or spans lines, when `--due` is no date, or when a todo with the same slug exists. It
+exits 2 with the usage when `-s` is missing or stdin is a terminal. Without `--json` it prints
+`added <id>`; that text is no contract.
+
+## todo done
+
+`oxo todo done <id> --json` sets `done` on an open todo to the local time
+`YYYY-MM-DD HH:MM`. From then on the todo is in neither `next` nor `todo list` without `--all`.
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "todos/call-the-api",
+  "done": "2026-11-24 13:05"
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schemaVersion` | integer | Version of this output, currently 1. |
+| `id` | string | The todo that now carries `done`. |
+| `done` | string | The value written. |
+
+It exits 1 and names the reason on stderr, writing nothing, when the work store holds no todo with
+the id, a story or bug included, and when the todo is done already. Without `--json` it prints
+`done <id>: <done>`; that text is no contract.
+
+## todo list
+
+`oxo todo list [--all] [--root <dir>] --json` prints the open todos of the project in the
+current folder, with `--all` the done ones too. With `--root <dir>` it lists every folder
+directly below `<dir>` that holds a work store, the folder named by `work` in its
+`.oxolotl/oxolotl.json`, default `reqs/`; it needs no project around the current folder then.
+
+```json
+{
+  "schemaVersion": 1,
+  "projects": [
+    {
+      "name": "oxolotl",
+      "dir": "/home/user/projects/oxolotl",
+      "todos": [
+        {
+          "id": "todos/call-the-api",
+          "title": "Call the API",
+          "source": "spec 010-login",
+          "created": "2026-11-24 12:40",
+          "due": "2026-11-20",
+          "when": null,
+          "done": null,
+          "dueNow": true
+        }
+      ]
+    }
+  ]
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schemaVersion` | integer | Version of this output, currently 1. |
+| `projects` | array | Without `--root` the one project; with it every project below `<dir>` with a work store, ordered by folder name, those without todos included. |
+| `projects[].name` | string | The name of the project's folder. |
+| `projects[].dir` | string | The absolute path of the project's folder. |
+| `projects[].todos` | array | The open todos, with `--all` every todo, ordered by id. |
+| `todos[].id` | string | Path under the work store without `.md`, such as `todos/call-the-api`. |
+| `todos[].title` | string | The H1 of the todo. |
+| `todos[].source` | string or null | `source` as written; null without the key. |
+| `todos[].created` | string or null | `created` as written; null without the key. |
+| `todos[].due` | string or null | `due` as `YYYY-MM-DD`; null without one. |
+| `todos[].when` | string or null | `when`, the event the todo waits for; null without one. |
+| `todos[].done` | string or null | `done` as written; null while open. |
+| `todos[].dueNow` | boolean | True for an open todo whose `due` is not after today in the local time zone. |
+
+With `--root`, a project whose todos cannot be read is left out of `projects` and named on
+stderr with the reason, `<dir>: <reason>`, and the command exits 1 after printing the others.
+Without `--json` it prints one line per todo, `DUE` before a due one; with `--root` each
+project's name above its indented todos, projects without todos left out. That text is no
+contract.
+
+## run start
+
+`oxo run start <id>... [--pipeline <name>] [--step <step>]... [--model <step>=<model>]... [--effort <step>=<effort>]... [--no-worktree | --parallel] --json` starts runs
+of stories, bugs, todos and debts along a pipeline, `default` without `--pipeline`
+(`docs/domain-model.md`, "Runs"). Each run works its items in the order given.
+
+- **Groups.** Without `--parallel`, one run takes every item. With `--parallel`, every group of
+  items that no `blocked_by` connects gets a run of its own, so independent items run in parallel,
+  each merged on its own; runs that change the same files can conflict at the merge. Two items
+  share a group when one waits for the other, directly, through a third item of the start, or
+  through a blocker on an ancestor or a container that holds the other. The runs start in the
+  order of each group's first item.
+
+- **Items.** A story or bug of the frontier, one blocked only by items listed before it included,
+  an open todo, due or not, and a debt in state `open` or `accepted` that no delivered story pays.
+- **Tasks.** One task per item and step of the pipeline, with the step's deps; the first tasks of
+  an item wait for the last ones of the item before. Each title starts with the item's id; its
+  brief is the step's template with the item, the content of its `refs`, the `principles` and the
+  `verify` gates of `.oxolotl/oxolotl.json`, in its `language`.
+- **Steps.** Every item gets every step of the pipeline; `--step`, repeated, takes only the steps
+  named. An item without a build step must be `built`. `--model <step>=<model>` and
+  `--effort <step>=<effort>`, each repeatable, set a step's model and effort for this run, the
+  fix step included.
+- **Review.** Every item that gets a verify step gets `review: required` where the run works,
+  committed there. The run adds no task the pipeline does not list: a code review is a verify
+  step whose brief asks for it.
+- **Worktree.** By default a worktree per run on the branch `run/<first id of the run>`, started from the current
+  branch. `--no-worktree` works in the current checkout on its current branch.
+- **Coordinator.** Started last, with the agent, model and effort of the pipeline's `coordinator`.
+  Its brief names the items and their tasks with the agent, model and effort of each. The
+  coordinator works items in order, advances after each verify task and asks the user what to
+  do with an item when work cannot continue. The question uses the item title, the open
+  criteria and the available answers.
+
+Run it where the runner's CLI is on PATH (`docs/components.md`).
+
+```json
+{
+  "schemaVersion": 2,
+  "runs": [
+    {
+      "story": "release-1/010-alpha/010-open",
+      "stories": ["release-1/010-alpha/010-open"],
+      "pipeline": "default",
+      "runId": "run_8f2c",
+      "worktree": {
+        "path": "/home/me/workspaces/app/run-release-1-010-alpha-010-open",
+        "branch": "run/release-1/010-alpha/010-open"
+      },
+      "tasks": [
+        {
+          "step": "build",
+          "title": "release-1/010-alpha/010-open build",
+          "taskId": "task_a1",
+          "story": "release-1/010-alpha/010-open"
+        },
+        {
+          "step": "verify",
+          "title": "release-1/010-alpha/010-open verify",
+          "taskId": "task_b2",
+          "story": "release-1/010-alpha/010-open"
+        }
+      ],
+      "coordinator": { "handle": "term_c3" }
+    }
+  ]
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schemaVersion` | integer | Version of this output, currently 2; version 1 held the fields of one run at the top level. |
+| `runs` | array | The runs started, at least one, each with the fields below. |
+| `runs[].story` | string | The id of the first item of the run. |
+| `runs[].stories` | array of strings | The ids of every item, todos and debts too, in the order the run works them. |
+| `runs[].pipeline` | string | The name of the pipeline the run follows. |
+| `runs[].runId` | string | The run as the runner names it. |
+| `runs[].worktree.path` | string | The folder where the run works: its worktree, or the checkout with `--no-worktree`. |
+| `runs[].worktree.branch` | string | The branch the run works on, without `refs/heads/`. |
+| `runs[].tasks` | array | One entry per item and step, item by item, every dep before the task that waits for it. |
+| `runs[].tasks[].step` | string | The id of the step. |
+| `runs[].tasks[].title` | string | The task's title: the item's id, a space, the step's id. |
+| `runs[].tasks[].taskId` | string | The task as the runner names it. |
+| `runs[].tasks[].story` | string | The id of the task's item. |
+| `runs[].coordinator.handle` | string | The runner's handle of the coordinator's terminal. |
+
+The command exits 2 with the usage without an id. It exits 1 and names the reason on stderr,
+creating nothing, when an id is unknown, names an epic or feature or is listed twice, when a story
+or bug is outside the frontier (not open, blocked by an item not listed before it, or taken out by
+its disposition), when a todo is done or a debt paid or superseded, when the pipeline is unknown or
+invalid, when `--step` names no step of it, when an item without a build step is not `built`, when the
+checkout has no branch checked out, when an item's file differs from the last commit and the run
+takes a worktree, with `--no-worktree` while a run works in the checkout, and for `--parallel` with `--no-worktree`. It exits 1 as well
+when the runner refuses a call; then the message names the runner's error code, and what was
+created before the refusal stays, earlier runs of the start included. Without `--json` it prints
+`started <ids>: <runId> in <path>`, one line per task and one for the coordinator; that text is no
+contract.
+
+## run merge
+
+`oxo run merge <run> --json` merges the branch of a finished run into the branch the run
+started from, in the checkout that has that branch checked out. `<run>` is the run id.
+
+```json
+{
+  "schemaVersion": 1,
+  "runId": "run_8f2c",
+  "branch": "run/release-1/010-alpha/010-open",
+  "base": "main",
+  "outcome": "merged",
+  "commit": "4f1c2e9d0b7a6c5e3f2a1b0c9d8e7f6a5b4c3d2e"
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schemaVersion` | integer | Version of this output, currently 1. |
+| `runId` | string | The run merged. |
+| `branch` | string | The run's branch. |
+| `base` | string | The branch the run started from. |
+| `outcome` | string | `merged` or `conflict`. |
+| `commit` | string | `merged` only: the tip of `base` after the merge. |
+| `files` | array of strings | `conflict` only: the files both branches changed in ways git cannot join. |
+
+A conflict leaves `base` and its checkout as they were, prints the JSON and exits 1. The command
+exits 1 with the reason and the next step on stderr, changing nothing, when this clone holds no
+record of the run (`docs/components.md`, "Run records"), when the run worked without a worktree,
+while it still works (a worker holds a task, or a task is open and the coordinator's terminal is
+open), when no checkout has `base` checked out, when a merge is in progress there, and when git
+refuses the merge, as over uncommitted changes it would overwrite. Without `--json` it prints
+`merged <branch> into <base>: <commit>`, or the conflict and one line per file; that text is no
+contract.
+
+## run advance
+
+`oxo run advance <id> --from <handle> [--pipeline <name>] --json` is the one decision after a
+verify task of a run (ADR-0012). It reads the delivery of the story, bug, todo or debt in the
+working directory, which is where the run works. While a task of the item's run has not completed,
+such as a verify step after the one that called, it decides nothing and answers `tasks_open` with
+the titles of those tasks, so every verify step of the pipeline runs before the item counts as
+done or gets a fix round. Verified: `done`. Unmet, after a verdict
+`changes` or with an open criterion: it finds the newest run of the id through the runner, counts
+its fix rounds from the task titles `<id> fix-<n>`, and below the limit of the pipeline (`default`
+without `--pipeline`) adds a fix task `<id> fix-<n>` with the pipeline's fix brief and, after it, a
+verify task `<id> <step>-<n>` with the brief of the pipeline's last verify step, both sent from the
+terminal `--from`. While the verify task of the latest round has not completed it adds nothing and
+answers `round_open`, so a second call after the same verify adds no round. At the limit it adds
+nothing and answers `limit_reached`. Below it, after a fix round that changed no file beside the
+item's record and `.oxolotl/runs/<id>.md`, it adds nothing and answers `no_progress`: another round
+would not change more, so the user decides on the open criteria. It compares the files between the
+build the round recorded and the `built` the item carried at that commit, which the work store's
+history in the project's commits gives; a store that keeps no history in the project's commits,
+and an item without an earlier build, get the next fix round.
+
+With `"merge": "auto"` in the pipeline file, the coordinator's last successful advance merges
+the run branch into the branch it started from once all tasks have completed and every item has
+a passing verify verdict. The pipeline file of the checkout the run started from supplies the
+merge gate. With `merge: human` or a missing
+verify verdict, the merge requires `run merge`. An automatic merge conflict exits 1 and names
+the files.
+
+```json
+{
+  "schemaVersion": 1,
+  "story": "release-1/010-alpha/010-open",
+  "outcome": "fix_round",
+  "round": 1,
+  "limit": 2,
+  "tasks": [
+    {
+      "step": "fix",
+      "title": "release-1/010-alpha/010-open fix-1",
+      "taskId": "task_d4",
+      "story": "release-1/010-alpha/010-open"
+    },
+    {
+      "step": "verify",
+      "title": "release-1/010-alpha/010-open verify-1",
+      "taskId": "task_e5",
+      "story": "release-1/010-alpha/010-open"
+    }
+  ]
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schemaVersion` | integer | Version of this output, currently 1. |
+| `story` | string | The id of the item asked about. |
+| `outcome` | string | `done`, `tasks_open`, `fix_round`, `round_open`, `no_progress` or `limit_reached`. |
+| `round` | integer | `fix_round`: the round added, from 1. `round_open`: the round still running. `no_progress`: the round that changed no code. Absent otherwise. |
+| `limit` | integer | `fix_round` and `limit_reached`: the pipeline's number of fix rounds. Absent otherwise. |
+| `tasks` | array | `fix_round` only: the fix task, then the verify task. |
+| `tasks[].step` | string | `fix`, or the id of the verify step the task repeats. |
+| `tasks[].title` | string | The task's title. |
+| `tasks[].taskId` | string | The task as the runner names it. |
+| `tasks[].story` | string | The id of the task's item. |
+| `openTasks` | array of strings | `tasks_open` only: the titles of the item's tasks that have not completed, in the order of the run. |
+| `openCriteria` | array of strings | `no_progress` and `limit_reached`: the criteria not ticked, in the order of the item; empty when only findings are left. |
+
+The command exits 2 with the usage without `--from`. It exits 1 and names the reason on stderr
+when the id has no verdict yet (its delivery is neither `verified` nor `unmet`), when the runner
+holds no run of it, when a task of the item's run failed, when the pipeline is unknown or
+invalid or has no verify step, when the item is unmet after a fix round but records no build, when
+git does not hold a build's commit, and when the runner refuses a call, naming the runner's error
+code. Without `--json` it prints one line for the outcome, then the tasks or the open criteria;
+that text is no contract.
+
+## run defer
+
+`oxo run defer <id> [--pipeline <name>] --json` defers an item at any point in its run, including
+before its first verdict or while work is in progress. Run it in the run's checkout. It
+adds an end report to `.oxolotl/runs/<id>.md` and commits that file alone on the branch. An id
+with `/` yields subfolders. The verifier's findings in that file stay above the end report.
+Under `## Deferred run` the report names the item, its open criteria with any `unmet` lines,
+its tasks and their states, and its latest fix round and the configured limit from the chosen
+pipeline (`default` without `--pipeline`). A second call replaces the end report, and an
+unchanged one adds no commit. The coordinator ends the run after recording the deferral.
+
+```json
+{
+  "schemaVersion": 1,
+  "story": "release-1/010-alpha/010-open",
+  "runId": "run_8f2c",
+  "rounds": 2,
+  "report": {
+    "file": ".oxolotl/runs/release-1/010-alpha/010-open.md",
+    "commit": "4f1c2e9d0b7a6c5e3f2a1b0c9d8e7f6a5b4c3d2e"
+  }
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schemaVersion` | integer | Version of this output, currently 1. |
+| `story` | string | The id of the item deferred. |
+| `runId` | string | The run as the runner names it. |
+| `rounds` | integer | The latest fix round for the item, or 0 before its first round. |
+| `report.file` | string | The report, relative to the project root. |
+| `report.commit` | string | The commit that holds the report. |
+
+The command exits 1 and names the reason on stderr if it cannot find the item or its run,
+read the pipeline or the run's tasks, or write and commit the report.
+Without `--json` it prints `deferred <id>: end report <file> in <commit>`; that text is no contract.
+
+## migrate
+
+`oxo migrate [--dry-run] --json` lifts a project from the earlier rqm format into the format
+of `docs/domain-model.md` ("Changes against the earlier rqm format") and prints what it changed,
+or with `--dry-run` what it would change, writing nothing. A second run plans nothing.
+
+- `status:` goes from every file; `triage:` becomes `disposition:`.
+- `review: pending` on a story, bug, todo or debt becomes `review: required` with `built: <HEAD>`,
+  without a verdict.
+- Any other story or bug with at least one ticked criterion and without `built`, `verified`,
+  `changes` and `review` gets `built: <HEAD>` and `verified: <HEAD> rqm-migration`, and each open
+  criterion the line `- unmet: offen bei der Migration aus rqm` below it.
+- A debt under `debt/` gets `area: code`, `trigger: [read]` with `paths` or else
+  `trigger: [review]`, `size` from its body line `Size: S|M|L`, which goes, and `state: open`.
+- A `blocked_by` entry that names an item with `archive:` and no story or bug below it goes.
+- `HISTORY.md` of the work store moves to `docs/requirements-history.md`, and the link
+  `.claude/rules/debt` goes.
+- `archive`, `review`, `skill`, `prototype` and every unknown key stay.
+
+```json
+{
+  "schemaVersion": 1,
+  "dryRun": true,
+  "files": [
+    {
+      "file": "reqs/release-1/020-shop.md",
+      "edits": [
+        { "edit": "drop-key", "key": "status", "value": "doing" },
+        { "edit": "rename-key", "from": "triage", "to": "disposition" },
+        { "edit": "drop-blocker", "blocker": "release-1/010-archived" }
+      ]
+    }
+  ]
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schemaVersion` | integer | Version of this output, currently 1. |
+| `dryRun` | boolean | True with `--dry-run`: nothing was written. |
+| `files` | array | One entry per changed file, ordered by path, the link last; empty once the project is lifted. |
+| `files[].file` | string | The path relative to the project folder. |
+| `files[].edits` | array | The changes to the file, in order; `edit` names the kind. |
+| `edit: drop-key` | `key`, `value` | The frontmatter key went; `value` as it was written. |
+| `edit: rename-key` | `from`, `to` | The key was renamed, its value kept. |
+| `edit: set-key` | `key`, `value` | The key was set to `value` as written, a list as `[a, b]`. |
+| `edit: drop-blocker` | `blocker` | The id went from `blocked_by`; the key goes with its last id. |
+| `edit: drop-line` | `line` | The body line went. |
+| `edit: add-line` | `line`, `criterion` | `line` was added right below the criterion. |
+| `edit: move` | `to` | The file moved to `to`, relative to the project folder. |
+| `edit: delete` | | The file or link went. |
+
+It exits 1 and names the reason on stderr, writing nothing, when `git status` shows uncommitted
+changes or untracked files, when the project has no commit, and when a todo has `status: done`
+without `done:`. It never commits. Without `--json` it prints each file with its changes indented
+and a summary line; that text is no contract.

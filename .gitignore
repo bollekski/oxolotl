@@ -1,0 +1,12 @@
+node_modules/
+.notes/
+dist/
+build/
+reports/
+.stryker-tmp/
+deploy/
+.orca/shots/
+*.png
+!docs/brand/*.png
+*.jpeg
+!docs/brand/*.jpeg

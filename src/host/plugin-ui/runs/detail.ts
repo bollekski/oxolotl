@@ -1,0 +1,216 @@
+// The right side of the Runs page (page.ts): one run with its head, "Show terminal" and "Merge",
+// its facts and its tasks. What it shows comes from model.ts, this module only builds the DOM.
+
+import { button, el, loadingNote } from "../element.ts";
+import { texts } from "../frame.ts";
+import {
+  deviates,
+  type Fact,
+  loud,
+  type MergeNote,
+  type RunDetail,
+  type RunRow,
+  type TaskRow,
+  type Tone,
+} from "./model.ts";
+
+/**
+ * What the page does on a click. `busy` tells whether the request of the button `key` is still
+ * out.
+ */
+export type Act = {
+  showTerminal(handle: string): void;
+  merge(runId: string): void;
+  busy(key: string): boolean;
+};
+
+/** The state as a sign drawn from `currentColor`; `label` is its text for screen readers and hover. */
+export function sign(tone: Tone, label: string): HTMLElement {
+  const node = el("span", `a-sign t-${tone}`);
+  node.setAttribute("role", "img");
+  node.setAttribute("aria-label", label);
+  node.title = label;
+  return node;
+}
+
+export function runSign(row: RunRow): HTMLElement {
+  if (row.kind === "ready") return sign(row.tone, row.state);
+  const node = el("span", "a-spin");
+  node.setAttribute("role", "img");
+  node.setAttribute("aria-label", row.state);
+  return node;
+}
+
+/** A state as text beside its sign; the accent and danger tones stand out. */
+export function mark(tone: Tone, text: string): HTMLElement {
+  return el("span", loud(tone) ? `a-mark ${tone}` : "a-mark", text);
+}
+
+/** A card with a group head: name, count and a hint below. */
+function card(
+  name: string,
+  count: number,
+  hint: string,
+  ...rows: HTMLElement[]
+): HTMLElement {
+  return el(
+    "section",
+    "a-card",
+    el(
+      "div",
+      "a-card-head",
+      el("span", "a-eyebrow", name),
+      el("span", "a-num", String(count)),
+      el("span", "a-card-hint", hint),
+    ),
+    ...rows,
+  );
+}
+
+/** A button of an action: locked with a spinner while the request of `key` is out. */
+function actButton(
+  className: string,
+  key: string,
+  act: Pick<Act, "busy">,
+  press: () => void,
+  label: string,
+  busyLabel = label,
+): HTMLButtonElement {
+  const busy = act.busy(key);
+  const node = button(
+    className,
+    press,
+    ...(busy ? [el("span", "a-spin"), busyLabel] : [label]),
+  );
+  node.dataset.key = key;
+  node.disabled = busy;
+  if (busy) node.setAttribute("aria-busy", "true");
+  return node;
+}
+
+/** One fact on one line: label, value and its hint as side info, so touch and keyboard read it too. */
+function factNode(fact: Fact): HTMLElement {
+  return el(
+    "span",
+    "a-fact",
+    el("span", "a-fact-label", fact.label),
+    el("span", "a-fact-value", fact.value),
+    el("span", "a-fact-label", fact.hint),
+  );
+}
+
+/** "Show terminal" of the coordinator, where the user steers the run, and "Merge" once it may. */
+function actions(detail: RunDetail, act: Act): HTMLElement {
+  const t = texts.runs;
+  const show = actButton(
+    "a-btn secondary",
+    "terminal",
+    act,
+    () => act.showTerminal(detail.coordinator),
+    t.showTerminal,
+  );
+  show.title = t.terminalHint;
+  const buttons = [show];
+  if (detail.merge === "offered") {
+    const merge = actButton(
+      "a-btn",
+      `merge:${detail.runId}`,
+      act,
+      () => act.merge(detail.runId),
+      t.merge,
+      t.merging,
+    );
+    merge.title = t.mergeHint;
+    buttons.push(merge);
+  }
+  return el("div", "a-acts", el("div", "a-acts-row", ...buttons));
+}
+
+/** One task: place, sign, `<id> · <step>`, the item's title on hover or focus, and its state unless done. */
+function taskRow(task: TaskRow): HTMLElement {
+  const node = el(
+    "div",
+    "a-line",
+    el("span", "a-pos", String(task.pos)),
+    sign(task.tone, task.state),
+    el("span", "a-line-title", task.label),
+    ...(task.title === null ? [] : [el("span", "a-quiet", task.title)]),
+    el("span", "a-line-grow"),
+    ...(deviates(task.tone) ? [mark(task.tone, task.state)] : []),
+  );
+  node.tabIndex = 0;
+  return node;
+}
+
+/** Why the runner's state is missing, and the tasks of the run. */
+function tasks(detail: RunDetail): HTMLElement[] {
+  const t = texts.runs;
+  const rows =
+    detail.tasks.length === 0
+      ? [el("div", "a-empty-row", t.noTasks)]
+      : detail.tasks.map(taskRow);
+  return [
+    ...(detail.notice === null ? [] : [el("div", "a-notice", detail.notice)]),
+    card(
+      t.tasksTitle,
+      detail.tasks.length,
+      t.tasksOrder,
+      el("div", "a-rows", ...rows),
+    ),
+  ];
+}
+
+function noteNode(note: MergeNote): HTMLElement {
+  const node = el(
+    "div",
+    note.failed ? "a-fail" : "a-done",
+    el("strong", "", note.title),
+    ...(note.message === "" ? [] : [el("span", "", note.message)]),
+  );
+  node.setAttribute("role", note.failed ? "alert" : "status");
+  return node;
+}
+
+/** One run: head with sign, title, state, start and actions, its facts, then its tasks. `note` is the outcome of the last action. */
+export function runMain(
+  row: RunRow,
+  act: Act,
+  note: MergeNote | null,
+): HTMLElement {
+  const head = el(
+    "div",
+    "a-run-head",
+    el(
+      "div",
+      "a-run-titles",
+      el(
+        "h2",
+        "a-title",
+        runSign(row),
+        el("span", "", row.title),
+        ...(row.kind === "ready" ? [mark(row.tone, row.state)] : []),
+      ),
+      el("span", "a-meta", texts.runs.started(row.start)),
+    ),
+    ...(row.kind === "ready" ? [actions(row.detail, act)] : []),
+  );
+  if (row.kind === "loading")
+    return el(
+      "main",
+      "a-main",
+      head,
+      el("div", "a-card a-wait", loadingNote(texts.runs.loadingTasks)),
+    );
+  const { detail } = row;
+  return el(
+    "main",
+    "a-main",
+    head,
+    el("div", "a-facts", ...detail.facts.map(factNode)),
+    ...(detail.merge === "close-terminal"
+      ? [el("div", "a-notice", texts.runs.closeToMerge)]
+      : []),
+    ...(note === null ? [] : [noteNode(note)]),
+    ...tasks(detail),
+  );
+}

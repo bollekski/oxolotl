@@ -1,0 +1,451 @@
+import { execFileSync } from "node:child_process";
+import { readFile, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createMarkdownDocumentStore } from "../../src/data/document-store.markdown/index.ts";
+import { createJsonProjectSettings } from "../../src/data/project-settings.json/index.ts";
+import {
+  createGitRunCheckouts,
+  isRunBranchMerged,
+} from "../../src/data/run-checkouts.git/index.ts";
+import { WorkStoreError } from "../../src/data/work-store.contract/index.ts";
+import { createMarkdownWorkStore } from "../../src/data/work-store.markdown/index.ts";
+import { pageView } from "../../src/host/plugin-ui/runs/model.ts";
+import { en } from "../../src/host/plugin-ui/texts/en.ts";
+import { rememberClosedCoordinators } from "../../src/host/plugin-worker/coordinators.ts";
+import { handleRunRequests } from "../../src/host/plugin-worker/runs-handlers.ts";
+import { createStatusBar } from "../../src/host/plugin-worker/status-bar.ts";
+import type {
+  RunMerge,
+  RunNowAnswer,
+  RunsCheck,
+  RunsList,
+  RunsOffer,
+  RunsRead,
+  RunsStarted,
+} from "../../src/host/plugin-worker.contract/index.ts";
+import { createPipelines } from "../../src/logic/pipeline/index.ts";
+import { RunnerError } from "../../src/logic/runner.contract/index.ts";
+import { createWork } from "../../src/logic/work/index.ts";
+import { cli } from "../cli/project.ts";
+import { fakeOrcaHost } from "../fake-orca-host/index.ts";
+import {
+  type Recording,
+  recording,
+  removeRunProject,
+  runProject,
+  runsOf,
+} from "../logic/run-project.ts";
+import { untouched } from "../logic/run-stubs.ts";
+
+// The Runs page and the dialog "Compose run" against the real Logic over a copy of
+// test/fixtures/run, with a fake runner and fake run checkouts.
+let project: string;
+let kept: Recording;
+const agentA = { "agent-a": { models: ["m-1"], efforts: ["low"] } };
+
+beforeEach(async () => {
+  project = await runProject();
+  kept = recording(project);
+  Object.assign(kept.runner, { agentChoices: agentA });
+});
+afterEach(() => removeRunProject(project));
+
+function worker(storage: Parameters<typeof fakeOrcaHost>[0] = {}) {
+  const host = fakeOrcaHost(storage);
+  const runnerOf = rememberClosedCoordinators(() => kept.runner);
+  handleRunRequests(host.orca, {
+    runsOf: async () => runsOf(project, kept),
+    runnerOf,
+    isRunBranchMerged,
+    workOf: async (projectDir) =>
+      createWork(
+        createMarkdownWorkStore({
+          projectDir,
+          workDir: "reqs",
+          checkouts: untouched.checkouts,
+        }),
+        createMarkdownDocumentStore({ projectDir }),
+        () => "2026-11-25",
+      ),
+    pipelinesOf: (projectDir) =>
+      createPipelines(createJsonProjectSettings({ projectDir })),
+    unreadable: (error): error is Error => error instanceof WorkStoreError,
+  });
+  const ask = <Answer>(name: string, input: object = {}) =>
+    host.request(name, { project, ...input }) as Promise<Answer>;
+  return { host, ask, statusBar: createStatusBar(host.orca, runnerOf) };
+}
+
+const start = {
+  items: ["010-ready", "050-bug"],
+  pipeline: "default",
+  worktree: true,
+  parallel: false,
+  max: null,
+  only: {},
+  setups: {},
+};
+
+async function started(ask: ReturnType<typeof worker>["ask"], over = {}) {
+  const answer = await ask<RunsStarted>("runs.start", { ...start, ...over });
+  if (answer.kind !== "started") throw new Error(JSON.stringify(answer));
+  return answer.runId;
+}
+
+async function listed(ask: ReturnType<typeof worker>["ask"]) {
+  const answer = await ask<RunsList>("runs.list");
+  if (answer.kind !== "runs") throw new Error(JSON.stringify(answer));
+  return answer;
+}
+
+describe("runs.list", () => {
+  it("lists runs without asking the runner for tasks or coordinator status", async () => {
+    const runs = Array.from({ length: 6 }, (_, index) => {
+      const runId = `run_${index}`;
+      const coordinator = `term_${index}`;
+      kept.runner.tasks.set(runId, []);
+      kept.runner.closed.add(coordinator);
+      return {
+        runId,
+        coordinator,
+        items: ["010-ready"],
+        pipeline: "default",
+        worktree: true,
+        started: "2026-11-25T09:00:00.000Z",
+        merged: false,
+      };
+    });
+    const { ask } = worker({ storage: { [`runs:${project}`]: runs } });
+    const coordinator = vi.spyOn(kept.runner, "coordinatorClosed");
+    const tasks = vi.spyOn(kept.runner, "tasksOf");
+
+    expect((await listed(ask)).runs).toEqual(runs.toReversed());
+    expect(coordinator).not.toHaveBeenCalled();
+    expect(tasks).not.toHaveBeenCalled();
+  });
+
+  it("lists a run once with every item and its title", async () => {
+    const { ask } = worker();
+    const runId = await started(ask);
+
+    const { runs, titles } = await listed(ask);
+
+    expect(runs).toEqual([
+      expect.objectContaining({
+        runId,
+        items: ["010-ready", "050-bug"],
+        coordinator: "term_1",
+        worktree: true,
+      }),
+    ]);
+    expect(titles["010-ready"]).toBe("Ready story");
+    expect(titles["050-bug"]).toBe("Bug after ready");
+  });
+
+  it("lists each run of a start that split independent items, and the start answers the first", async () => {
+    const { ask } = worker();
+    const runId = await started(ask, {
+      items: ["010-ready", "todos/later"],
+      parallel: true,
+    });
+
+    const { runs } = await listed(ask);
+
+    expect(runId).toBe("run_1");
+    expect(runs.map((run) => [run.runId, run.items])).toEqual([
+      ["run_2", ["todos/later"]],
+      ["run_1", ["010-ready"]],
+    ]);
+  });
+
+  it("lists the ten newest runs, newest first", async () => {
+    const entry = (n: number) => ({
+      runId: `run_${n}`,
+      items: ["010-ready"],
+      pipeline: "default",
+      worktree: true,
+      coordinator: "term_1",
+      started: "2026-11-25T09:00:00.000Z",
+      merged: false,
+    });
+    const { ask } = worker({
+      storage: {
+        [`runs:${project}`]: Array.from({ length: 12 }, (_, n) => entry(n + 1)),
+      },
+    });
+
+    const { runs } = await listed(ask);
+
+    expect(runs).toHaveLength(10);
+    expect(runs[0]?.runId).toBe("run_12");
+    expect(runs.at(-1)?.runId).toBe("run_3");
+  });
+
+  it("says that the index is no list of runs, naming its key", async () => {
+    const { ask } = worker({ storage: { [`runs:${project}`]: "broken" } });
+    expect(await ask<RunsList>("runs.list")).toEqual({
+      kind: "error",
+      cause: expect.stringContaining(`runs:${project}`),
+    });
+  });
+});
+
+describe("runs.now", () => {
+  it("shows a run merged outside the panel without a merge action", async () => {
+    const item = "010-ready";
+    const runDir = join(project, "worktree");
+    const pipeline = join(project, ".oxolotl/pipelines/default.json");
+    const git = (...args: string[]) =>
+      execFileSync("git", args, { cwd: project, encoding: "utf8" }).trim();
+    const oxo = (...args: string[]) =>
+      execFileSync(process.execPath, [cli, ...args], { cwd: runDir });
+
+    await rm(runDir, { recursive: true });
+    await writeFile(
+      pipeline,
+      JSON.stringify({
+        ...JSON.parse(await readFile(pipeline, "utf8")),
+        merge: "auto",
+      }),
+    );
+    git("init", "--quiet", "-b", "main");
+    git("config", "user.name", "Test");
+    git("config", "user.email", "test@example.com");
+    git("add", ".");
+    git("commit", "--quiet", "-m", "Fixture");
+    git("worktree", "add", "--quiet", "-b", "run/x", runDir);
+    Object.assign(
+      kept.checkouts,
+      createGitRunCheckouts({ projectDir: project }),
+    );
+
+    const { ask } = worker();
+    const runId = await started(ask, { items: [item] });
+    oxo("criterion", item, "1", "--evidence", "Checked in the run");
+    oxo("built", item);
+    oxo("verified", item, "--by", "test");
+    git("-C", runDir, "commit", "--quiet", "-am", "Record the verdict");
+    git("commit", "--quiet", "--allow-empty", "-m", "Advance the base");
+    const tasks = await kept.runner.tasksOf(runId);
+    kept.runner.tasks.set(
+      runId,
+      tasks.map((task) => ({ ...task, state: "completed" })),
+    );
+    const list = await listed(ask);
+
+    const run = runsOf(runDir, {
+      runner: kept.runner,
+      checkouts: {
+        ...kept.checkouts,
+        ...createGitRunCheckouts({ projectDir: runDir }),
+      },
+    });
+    expect(await run.advance(item, "default", "term_1")).toMatchObject({
+      outcome: "done",
+    });
+    git("merge-base", "--is-ancestor", "run/x", "main");
+    kept.runner.closed.add("term_1");
+
+    const status = await ask<RunNowAnswer>("runs.now", { runId });
+    if (status.kind === "no-workspace") throw new Error(JSON.stringify(status));
+    const view = pageView(list, en, new Map([[runId, status]]));
+    expect(view).toMatchObject({
+      kind: "runs",
+      rows: [{ state: "merged", detail: { merge: null } }],
+    });
+  });
+
+  it("reads just the requested run and uses the closure learned by the status bar", async () => {
+    const { ask, statusBar } = worker({
+      workspaces: [{ id: "ws-1", path: project, name: "run", branch: "main" }],
+    });
+    await started(ask);
+    const runId = await started(ask, { items: ["debt/shortcut"] });
+    kept.runner.closed.add("term_2");
+    const coordinator = vi.spyOn(kept.runner, "coordinatorClosed");
+    const tasks = vi.spyOn(kept.runner, "tasksOf");
+    await statusBar.refresh();
+    expect(coordinator.mock.calls).toEqual([["term_2"], ["term_1"]]);
+    coordinator.mockClear();
+    tasks.mockClear();
+
+    expect(await ask<RunNowAnswer>("runs.now", { runId })).toEqual({
+      kind: "known",
+      coordinatorClosed: true,
+      tasks: kept.runner.tasks.get(runId),
+    });
+    expect(tasks.mock.calls).toEqual([[runId]]);
+    expect(coordinator).not.toHaveBeenCalled();
+  });
+
+  it("names an unreadable run and retries its open coordinator on the next request", async () => {
+    const { ask } = worker();
+    const runId = await started(ask);
+    const coordinator = vi.spyOn(kept.runner, "coordinatorClosed");
+    coordinator.mockRejectedValueOnce(new RunnerError("down", "offline"));
+
+    expect(await ask<RunNowAnswer>("runs.now", { runId })).toEqual({
+      kind: "unreadable",
+      cause: "offline",
+    });
+    expect(await ask<RunNowAnswer>("runs.now", { runId })).toMatchObject({
+      kind: "known",
+      coordinatorClosed: false,
+    });
+    expect(coordinator.mock.calls).toEqual([["term_1"], ["term_1"]]);
+  });
+
+  it("answers unknown for a run missing from the index or the runner", async () => {
+    const { ask } = worker();
+    const runId = await started(ask);
+    const tasks = vi.spyOn(kept.runner, "tasksOf");
+    expect(await ask<RunNowAnswer>("runs.now", { runId: "absent" })).toEqual({
+      kind: "unknown",
+    });
+    expect(tasks).not.toHaveBeenCalled();
+
+    kept.runner.tasks.delete(runId);
+    expect(await ask<RunNowAnswer>("runs.now", { runId })).toEqual({
+      kind: "unknown",
+    });
+    expect(tasks.mock.calls).toEqual([[runId]]);
+  });
+
+  it("keeps a broken index distinct from an unknown run", async () => {
+    const { ask } = worker({ storage: { [`runs:${project}`]: "broken" } });
+    expect(await ask<RunNowAnswer>("runs.now", { runId: "run_1" })).toEqual({
+      kind: "unreadable",
+      cause: expect.stringContaining(`runs:${project}`),
+    });
+  });
+});
+
+describe("runs.merge", () => {
+  it("merges a finished run and notes it in the index", async () => {
+    const { ask } = worker();
+    const runId = await started(ask);
+    kept.runner.closed.add("term_1");
+
+    expect(await ask<RunMerge>("runs.merge", { runId })).toEqual({
+      kind: "merged",
+      branch: "run/x",
+      base: "main",
+    });
+    expect((await listed(ask)).runs[0]?.merged).toBe(true);
+  });
+
+  it("passes a refusal on word for word and keeps the run unmerged", async () => {
+    const { ask } = worker();
+    const runId = await started(ask);
+
+    expect(await ask<RunMerge>("runs.merge", { runId })).toEqual({
+      kind: "refused",
+      cause: expect.stringContaining(`The run ${runId} still works on`),
+    });
+    expect((await listed(ask)).runs[0]?.merged).toBe(false);
+  });
+});
+
+describe("runs.start on a built item", () => {
+  it("starts a run without the build step and keeps it in the index", async () => {
+    const { host, ask } = worker();
+
+    const runId = await started(ask, {
+      items: ["060-built"],
+      worktree: false,
+      only: { build: [] },
+    });
+
+    expect(kept.runner.plans[0]?.tasks.map((task) => task.title)).toEqual([
+      "060-built verify",
+    ]);
+    expect(host.storage.get(`runs:${project}`)).toMatchObject([
+      { runId, items: ["060-built"], worktree: false },
+    ]);
+  });
+});
+
+describe("runs.offer", () => {
+  it("offers open stories and bugs, open todos, open debts and the pipelines", async () => {
+    const { ask } = worker();
+    const answer = await ask<RunsOffer>("runs.offer");
+    if (answer.kind !== "offer") throw new Error(JSON.stringify(answer));
+
+    expect(answer.pipelines).toEqual(["default"]);
+    expect(answer.items.map((item) => [item.id, item.blocked])).toEqual([
+      ["010-ready", false],
+      ["020-blocked", true],
+      ["050-bug", true],
+      ["todos/later", false],
+      ["debt/shortcut", false],
+    ]);
+  });
+});
+
+const agentSetup = { agent: "agent-a", model: null, effort: null };
+
+describe("runs.check", () => {
+  const check = async (items: string[], pipeline = "default") => {
+    const answer = await worker().ask<RunsCheck>("runs.check", {
+      items,
+      pipeline,
+    });
+    if (answer.kind !== "checks") throw new Error(JSON.stringify(answer));
+    return answer;
+  };
+
+  it("accepts a story blocked only by items listed before it", async () => {
+    const { items, pipeline } = await check(["010-ready", "050-bug"]);
+    expect(items.map((item) => item.obstacle)).toEqual([null, null]);
+    expect(pipeline).toEqual({
+      kind: "ok",
+      steps: [
+        { id: "build", kind: "build", first: true, ...agentSetup },
+        { id: "verify", kind: "verify", first: false, ...agentSetup },
+      ],
+      fix: { id: "fix", ...agentSetup },
+    });
+  });
+
+  it("names why an id cannot run at its place", async () => {
+    const { items } = await check([
+      "050-bug",
+      "040-verified",
+      "todos/finished",
+      "debt/paid",
+    ]);
+    expect(items.map((item) => item.obstacle)).toEqual([
+      { kind: "blocked", by: ["010-ready"] },
+      { kind: "delivery", delivery: "verified" },
+      { kind: "closed" },
+      { kind: "closed" },
+    ]);
+  });
+
+  it("says that a pipeline is unknown", async () => {
+    const { pipeline } = await check(["010-ready"], "fast");
+    expect(pipeline).toEqual({
+      kind: "error",
+      cause: expect.stringContaining('No pipeline "fast"'),
+    });
+  });
+});
+
+describe("runs.read", () => {
+  it("gives the text below an entry's title", async () => {
+    const { ask } = worker();
+    expect(await ask<RunsRead>("runs.read", { id: "debt/shortcut" })).toEqual({
+      kind: "text",
+      text: "It costs time.",
+    });
+  });
+
+  it("says why there is no text", async () => {
+    const { ask } = worker();
+    expect(await ask<RunsRead>("runs.read", { id: "nope" })).toEqual({
+      kind: "error",
+      cause: expect.stringContaining("No work item or debt has the id nope"),
+    });
+  });
+});

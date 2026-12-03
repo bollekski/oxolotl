@@ -1,0 +1,15 @@
+{
+  "id": 225,
+  "node_id": "I_fixture25",
+  "number": 25,
+  "html_url": "https://github.com/example/work/issues/25",
+  "repository_url": "https://api.github.com/repos/example/work",
+  "title": "New story",
+  "body": null,
+  "state": "closed",
+  "state_reason": "not_planned",
+  "type": {
+    "name": "Story"
+  },
+  "labels": []
+}

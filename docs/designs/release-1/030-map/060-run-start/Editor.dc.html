@@ -1,0 +1,976 @@
+<!doctype html>
+<meta charset="utf-8"><style data-dc-design-system-vars>@layer{:root{--paper-50:#faf8f4;--paper-100:#f4f2ed;--paper-200:#eae7e0;--paper-300:#dfdad1;--paper-400:#c9c3b8;--clay-500:#8c867c;--clay-600:#5a554e;--clay-700:#413d38;--clay-800:#2e2b27;--clay-900:#1e1c19;--night-900:#0e0d0c;--night-800:#121110;--night-700:#1a1918;--night-600:#232120;--night-500:#2c2a27;--night-400:#3a3733;--sage-100:#e4e9de;--sage-200:#cbd6c1;--sage-400:#9cac8c;--sage-500:#8c9c7c;--sage-600:#7a8b6b;--sage-700:#5f6e52;--gold-100:#fcf2da;--gold-200:#f7e2b2;--gold-300:#efce8e;--gold-400:#e6ba6f;--gold-500:#dca95c;--gold-600:#bb8b3c;--gold-700:#8c682c;--success:#6e8b5b;--warning:#b98526;--danger:#b5544a;--info:#6c7f8c;--success-soft:#e3eadc;--warning-soft:#f6ebd5;--danger-soft:#f3dedb;--info-soft:#e1e7ea;--bg-app:#f4f2ed;--bg-surface:#ffffff;--bg-surface-2:#faf8f4;--bg-sunken:#eae7e0;--bg-elevated:#ffffff;--bg-inset:#eae7e0;--bg-hover:#2e2b270b;--bg-active:#2e2b2713;--bg-selected:#e4e9de;--bg-scrim:#1e1c1961;--text-primary:#2e2b27;--text-secondary:#5a554e;--text-muted:#8c867c;--text-inverse:#ffffff;--text-accent:#5f6e52;--text-link:#5f6e52;--text-link-hover:#7a8b6b;--border-subtle:#dfdad1;--border-strong:#c9c3b8;--border-accent:#8c9c7c;--accent:#8c9c7c;--accent-hover:#7a8b6b;--accent-press:#5f6e52;--accent-soft:#e4e9de;--accent-soft-hover:#cbd6c1;--accent-contrast:#ffffff;--accent-line:#8c9c7c59;--focus-ring:#8c9c7c73;--shadow-1:0 1px 2px rgba(46,43,39,.06);--shadow-2:0 2px 8px -2px rgba(46,43,39,.10), 0 1px 2px rgba(46,43,39,.05);--shadow-3:0 12px 32px -12px rgba(46,43,39,.20), 0 2px 6px rgba(46,43,39,.06);--shadow-inset:inset 0 1px 0 rgba(255,255,255,.7);--sheen:none;--glow-gold:0 0 24px -10px rgba(140,156,124,.5);--space-0:0px;--space-1:2px;--space-2:4px;--space-3:6px;--space-4:8px;--space-5:12px;--space-6:16px;--space-7:20px;--space-8:24px;--space-9:32px;--space-10:40px;--space-11:48px;--space-12:64px;--radius-xs:3px;--radius-sm:6px;--radius-md:10px;--radius-lg:14px;--radius-xl:20px;--radius-pill:999px;--border-width:1px;--border-width-strong:1.5px;--control-h-sm:28px;--control-h-md:34px;--control-h-lg:42px;--sidebar-w:248px;--sidebar-w-collapsed:60px;--header-h:56px;--statusbar-h:28px;--measure:68ch;--measure-wide:76ch;--page-margin:22mm;--z-sticky:10;--z-dropdown:100;--z-modal:1000;--z-toast:1100;--font-sans:"Instrument Sans","Helvetica Neue",Arial,sans-serif;--font-serif:"Instrument Serif",Georgia,serif;--font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;--text-display:600 2.75rem/1.04 var(--font-sans);--text-h1:600 2rem/1.12 var(--font-sans);--text-h2:600 1.5rem/1.18 var(--font-sans);--text-h3:600 1.125rem/1.3 var(--font-sans);--text-body:400 0.9375rem/1.55 var(--font-sans);--text-body-sm:400 0.875rem/1.5 var(--font-sans);--text-label:500 0.8125rem/1.35 var(--font-sans);--text-caption:400 0.75rem/1.4 var(--font-sans);--text-micro:500 0.6875rem/1.3 var(--font-sans);--text-eyebrow:600 0.6875rem/1.3 var(--font-sans);--text-mono:400 0.8125rem/1.4 var(--font-mono);}}</style>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>oxolotl editor</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+<link rel="stylesheet" href="ds/mo/components/bundle.css">
+<script src="ds/mo/components/lib/lucide.min.js"></script>
+<script src="ds/mo/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.t-root{display:flex;flex-direction:column;background:var(--bg-app);color:var(--text-primary);font-family:var(--font-sans);overflow:hidden;position:relative;box-sizing:border-box}
+.t-head{min-height:56px;flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 12px;box-sizing:border-box;border-bottom:1px solid var(--border-subtle);background:var(--bg-surface)}
+.t-sep{color:var(--text-muted);font-size:13px}
+.t-body{flex:1;min-height:0;display:flex;position:relative}
+.t-field{position:relative;flex:1;min-width:0;overflow:hidden;background:var(--bg-app)}
+.t-svg{position:absolute;left:0;top:0;cursor:grab}
+.t-eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--text-muted)}
+.t-mono{font-family:var(--font-mono);font-size:11px;color:var(--text-secondary)}
+.dim{opacity:.25}
+.lane{fill:none;stroke-linecap:round;pointer-events:none}
+.lane-closed{stroke:var(--accent);stroke-opacity:.4;stroke-width:1.6}
+.lane-open{stroke:var(--text-muted);stroke-opacity:.38;stroke-width:1.1;stroke-dasharray:3 5}
+.orbit{fill:none;stroke:var(--border-subtle);stroke-width:1;pointer-events:none}
+.pulse{pointer-events:none}
+.pulse-glow,.pulse-core{fill:none;stroke:var(--accent)}
+.pulse-glow{stroke-linecap:round}
+.pulse-core{stroke-linecap:round;stroke-dasharray:3 5}
+.pulse-ring .pulse-core{stroke-linecap:butt;stroke-dasharray:3 3.6}
+.run{animation:t-run-up linear infinite}
+.horizontal .run{animation-name:t-run-right}
+@keyframes t-run-up{to{transform:translateY(calc(-1 * var(--gap)))}}
+@keyframes t-run-right{to{transform:translateX(var(--gap))}}
+.wave{fill:none;stroke:var(--accent);stroke-width:1.5;opacity:0;transform-box:fill-box;transform-origin:center;animation:t-wave linear infinite}
+.wave.unmet{stroke:var(--danger)}
+.wave.goal{stroke:var(--accent)}
+@keyframes t-wave{0%{transform:scale(1);opacity:.6}45%,100%{transform:scale(2.2);opacity:0}}
+.star{cursor:pointer;outline:none}
+.star .hit{fill:transparent}
+.star .core{fill:var(--text-muted)}
+.star .label{font:500 12px var(--font-sans);text-anchor:middle;fill:var(--text-muted);paint-order:stroke;stroke:var(--bg-app);stroke-width:3px;stroke-linejoin:round;pointer-events:none}
+.star .halo,.star .glow,.star .dash,.star .track,.star .ring,.star .otrack,.star .oring,.star .bring,.star .glyph,.star .aring{display:none}
+.st-closed .core{opacity:.7}
+.st-free .core{fill:var(--accent)}
+.st-free .halo{display:inline;fill:var(--accent);opacity:.2}
+.st-free .label,.st-unmet .label{fill:var(--text-primary);font-weight:600}
+.st-blocked .core{display:none}
+.st-blocked .dash{display:inline;fill:var(--bg-app);stroke:var(--text-muted);stroke-opacity:.38;stroke-width:1.1;stroke-dasharray:3 3.6}
+.st-blocked .label{opacity:.7}
+.st-built .core{fill:var(--bg-app)}
+.st-built .bring{display:inline;fill:none;stroke:var(--accent);stroke-width:2.2}
+.st-built .label{fill:var(--text-primary)}
+.st-unmet .core{fill:var(--danger)}
+.st-unmet .halo{display:inline;fill:var(--danger);opacity:.18}
+.st-unmet .glyph{display:inline;font:700 10px var(--font-sans);text-anchor:middle;dominant-baseline:central;fill:var(--bg-app);pointer-events:none}
+.door .track,.door .ring,.epic .otrack,.epic .oring{display:inline}
+.door.st-free .halo{display:none}
+.door.st-free .glow{display:inline;pointer-events:none}
+.glow-stop{stop-color:var(--accent)}
+.track,.otrack{fill:none;stroke:var(--text-primary);stroke-opacity:.1;stroke-width:3}
+.ring,.oring{fill:none;stroke-width:3;stroke:var(--text-muted);stroke-linecap:round}
+.st-free .ring,.st-free .oring{stroke:var(--accent)}
+.st-blocked .ring,.st-blocked .oring{stroke-dasharray:3 3.6;stroke-linecap:butt;stroke-opacity:.38}
+.door .ring.none,.epic .oring.none{display:none}
+.door.st-blocked .dash{display:none}
+.door.st-blocked .core{display:inline;opacity:.5}
+.guest{opacity:.6}
+.guest .label{font:400 10px var(--font-mono);fill:var(--text-muted)}
+.glint{transform-box:fill-box;transform-origin:center;animation:t-glint ease-out infinite}
+@keyframes t-glint{0%{transform:scale(1);fill:var(--text-muted)}6%{transform:scale(1.8);fill:var(--accent)}36%,100%{transform:scale(1);fill:var(--text-muted)}}
+.has-agent .aring{display:inline;fill:none;stroke:var(--accent);stroke-width:1.5}
+.quiet .label{opacity:0}
+.full{display:none}
+.star:is(:hover,:focus,.sel) .full{display:inline}
+.star:is(:hover,:focus,.sel) .short{display:none}
+.star:is(:hover,:focus,.sel) .label{opacity:1}
+.star:focus-visible .hit,.sel .hit{stroke:var(--focus-ring);stroke-width:2}
+.goal{cursor:default}
+.goal .gcore{fill:var(--accent)}
+.goal .ghalo{fill:var(--accent);opacity:.16;transform-box:fill-box;transform-origin:center}
+.goal .ghalo.beat{animation:t-beat ease-out infinite}
+@keyframes t-beat{0%{transform:scale(1);opacity:.16}12%{transform:scale(1.3);opacity:.36}35%,100%{transform:scale(1);opacity:.16}}
+.goal .flag{fill:none;stroke:var(--bg-app);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.goal .label{font:600 14px var(--font-sans);text-anchor:middle;fill:var(--text-primary);paint-order:stroke;stroke:var(--bg-app);stroke-width:3px}
+.pill{cursor:pointer;outline:none}
+.pill rect{fill:var(--bg-surface);stroke:var(--accent);stroke-width:1}
+.pill:hover rect{fill:var(--bg-hover)}
+.pill:focus-visible rect{stroke:var(--focus-ring);stroke-width:2}
+.pill circle{fill:var(--accent)}
+.pill text{font:600 11px var(--font-sans);fill:var(--text-primary)}
+.float{animation:t-float 2.4s ease-in-out infinite alternate}
+@keyframes t-float{from{transform:translateY(1px)}to{transform:translateY(-3px)}}
+.still .run,.still .wave,.still .pulse{display:none}
+.still .glint,.still .beat,.still .float{animation:none}
+@media (prefers-reduced-motion: reduce){.pulse,.wave{display:none}.glint,.beat,.float{animation:none}}
+.t-keys{position:absolute;right:24px;bottom:16px;font-size:12px;color:var(--text-muted);pointer-events:none;opacity:0;transition:opacity .15s}
+.t-field:has(.star:focus-visible) .t-keys,.t-keys.show{opacity:1}
+.t-tune{position:absolute;right:16px;top:16px;box-sizing:border-box;width:300px;max-width:calc(100% - 32px);padding:16px;display:flex;flex-direction:column;gap:12px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--bg-surface);box-shadow:var(--shadow-2);z-index:2}
+.t-tune-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.t-tune-hint{font-size:11px;min-height:14px;color:var(--danger)}
+.t-list{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.t-tools{display:flex;gap:8px;align-items:flex-end;padding:12px 16px;border-bottom:1px solid var(--border-subtle)}
+.t-rows{flex:1;overflow-y:auto;padding:6px 8px 16px}
+.t-row{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:minmax(0,1fr) 120px 92px 136px;gap:12px;align-items:center;min-height:36px;padding:4px 8px;border-radius:6px;cursor:pointer}
+.t-row:hover{background:var(--bg-hover)}
+.t-row:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
+.t-row.on{background:var(--accent-tint, var(--bg-hover))}
+.t-narrow .t-row{grid-template-columns:minmax(0,1fr) auto}
+.t-narrow .t-col{display:none}
+.t-cell{display:flex;align-items:center;gap:6px;min-width:0}
+.t-title{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t-live{width:7px;height:7px;border-radius:999px;background:var(--accent);flex:none}
+.t-group{padding:14px 8px 6px}
+.t-side{width:340px;flex:none;border-left:1px solid var(--border-subtle);background:var(--bg-surface);padding:16px;box-sizing:border-box;overflow-y:auto}
+.t-center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px}
+.t-msg{max-width:460px;display:flex;flex-direction:column;gap:10px}
+</style>
+</helmet>
+<div class="t-root {{rootCls}}" data-theme="{{theme}}" style="width: {{w}}px; height: {{h}}px" lang="{{lang}}">
+  <header class="t-head">
+    <x-import component-from-global-scope="Mo.IconButton" label="{{tx.back}}" onClick="{{goUp}}"><x-import component-from-global-scope="Mo.Icon" name="arrow-left"></x-import></x-import>
+    <nav aria-label="{{tx.levels}}" style="display: flex; align-items: center; gap: 2px; min-width: 0">
+      <sc-for list="{{crumbs}}" as="c" hint-placeholder-count="2">
+        <span class="t-sep">{{c.sep}}</span>
+        <x-import component-from-global-scope="Mo.Button" variant="ghost" size="sm" onClick="{{c.go}}"><span style="font-family: {{c.font}}">{{c.label}}</span></x-import>
+      </sc-for>
+    </nav>
+    <div style="flex-grow: 1"></div>
+    <x-import component-from-global-scope="Mo.Tabs" variant="pill" items="{{tabs}}" value="{{view}}" onChange="{{pickView}}"></x-import>
+    <sc-if value="{{isMap}}" hint-placeholder-val="{{yes}}">
+      <div style="display: flex; align-items: center; gap: 14px; padding-left: 8px">
+        <x-import component-from-global-scope="Mo.Switch" label="{{tx.horizontal}}" checked="{{horizontal}}" onChange="{{toggleHorizontal}}"></x-import>
+        <x-import component-from-global-scope="Mo.Switch" label="{{tx.motion}}" checked="{{motion}}" onChange="{{toggleMotion}}"></x-import>
+        <x-import component-from-global-scope="Mo.IconButton" label="{{tx.pulse.button}}" active="{{tuneOpen}}" aria-expanded="{{tuneOpenText}}" onClick="{{toggleTune}}"><x-import component-from-global-scope="Mo.Icon" name="sliders-horizontal"></x-import></x-import>
+      </div>
+    </sc-if>
+  </header>
+  <div class="t-body">
+    <sc-if value="{{showField}}" hint-placeholder-val="{{yes}}">
+      <div class="t-field">
+        <svg class="t-svg {{svgCls}}" width="{{fw}}" height="{{fh}}" viewBox="0 0 {{fw}} {{fh}}" role="img" aria-label="{{ariaLabel}}">
+          <defs>
+            <radialGradient id="{{uid}}-glow">
+              <stop class="glow-stop" offset="0" stop-opacity="0.12"></stop>
+              <stop class="glow-stop" offset="0.6" stop-opacity="0.16"></stop>
+              <stop class="glow-stop" offset="1" stop-opacity="0"></stop>
+            </radialGradient>
+            <linearGradient id="{{uid}}-pg" gradientUnits="userSpaceOnUse" spreadMethod="repeat" x1="0" y1="0" x2="{{pm.x2}}" y2="{{pm.y2}}">
+              <stop offset="0" stop-color="#fff" stop-opacity="0"></stop>
+              <stop offset="{{pm.tail}}" stop-color="#fff" stop-opacity="0"></stop>
+              <stop offset="{{pm.front}}" stop-color="#fff" stop-opacity="1"></stop>
+              <stop offset="1" stop-color="#fff" stop-opacity="0"></stop>
+            </linearGradient>
+            <mask id="{{uid}}-pm" maskUnits="userSpaceOnUse" x="{{pm.x}}" y="{{pm.y}}" width="{{pm.w}}" height="{{pm.h}}">
+              <g class="run" style="{{pm.run}}"><rect x="{{pm.bx}}" y="{{pm.by}}" width="{{pm.bw}}" height="{{pm.bh}}" fill="url(#{{uid}}-pg)"></rect></g>
+            </mask>
+          </defs>
+          <g transform="{{world}}">
+            <g>
+              <sc-for list="{{orbits}}" as="o" hint-placeholder-count="2"><path class="orbit" d="{{o}}" vector-effect="non-scaling-stroke"></path></sc-for>
+              <sc-for list="{{lanes}}" as="p" hint-placeholder-count="12"><path class="{{p.cls}}" d="{{p.d}}" vector-effect="non-scaling-stroke"></path></sc-for>
+            </g>
+            <g class="pulse" mask="url(#{{uid}}-pm)" style="{{pm.width}}">
+              <sc-for list="{{pulseLanes}}" as="d" hint-placeholder-count="6"><path class="pulse-glow" d="{{d}}" vector-effect="non-scaling-stroke" style="{{pm.glow}}"></path></sc-for>
+              <sc-for list="{{pulseLanes}}" as="d" hint-placeholder-count="6"><path class="pulse-core" d="{{d}}" vector-effect="non-scaling-stroke" style="{{pm.core}}"></path></sc-for>
+            </g>
+            <g>
+              <sc-for list="{{waves}}" as="v" hint-placeholder-count="3"><circle class="{{v.cls}}" cx="{{v.x}}" cy="{{v.y}}" r="{{v.r}}" style="{{v.style}}"></circle></sc-for>
+            </g>
+            <g class="{{goal.cls}}" transform="{{goal.tf}}">
+              <circle class="ghalo {{goal.beat}}" r="34" style="{{goal.style}}"></circle>
+              <circle class="gcore" r="22"></circle>
+              <path class="flag" transform="translate(-9,-10) scale(0.8)" d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z M4 22v-7"></path>
+              <text class="label" x="0" y="50">{{goal.label}}</text>
+              <title>{{goal.tip}}</title>
+            </g>
+            <sc-for list="{{stars}}" as="s" hint-placeholder-count="10">
+              <g class="{{s.cls}}" transform="{{s.tf}}" onClick="{{s.pick}}" tabindex="0" role="button" aria-label="{{s.tip}}">
+                <circle class="hit" r="{{s.hit}}"></circle>
+                <circle class="aring" r="{{s.aring}}"></circle>
+                <circle class="glow" r="{{s.glow}}" fill="url(#{{uid}}-glow)"></circle>
+                <circle class="halo" r="{{s.halo}}"></circle>
+                <circle class="otrack" r="19"></circle>
+                <circle class="oring {{s.outerCls}}" r="19" pathLength="100" stroke-dasharray="{{s.outerArc}}" transform="rotate(-90)"></circle>
+                <circle class="track" r="{{s.ringR}}"></circle>
+                <circle class="ring {{s.ringCls}}" r="{{s.ringR}}" pathLength="100" stroke-dasharray="{{s.ringArc}}" transform="rotate(-90)"></circle>
+                <circle class="dash" r="{{s.dash}}"></circle>
+                <circle class="bring" r="8"></circle>
+                <circle class="core {{s.coreCls}}" r="{{s.core}}" style="{{s.glint}}"></circle>
+                <text class="glyph" x="0" y="0">!</text>
+                <text class="label" x="0" y="{{s.ly}}"><tspan class="short">{{s.short}}</tspan><tspan class="full">{{s.full}}</tspan></text>
+                <title>{{s.tip}}</title>
+              </g>
+            </sc-for>
+            <g class="pulse pulse-ring" mask="url(#{{uid}}-pm)">
+              <sc-for list="{{pulseRings}}" as="r" hint-placeholder-count="2"><circle class="pulse-core" cx="{{r.x}}" cy="{{r.y}}" r="7.5" vector-effect="non-scaling-stroke" style="{{pm.core}}"></circle></sc-for>
+            </g>
+            <sc-for list="{{pills}}" as="a" hint-placeholder-count="2">
+              <g class="{{a.cls}}" onClick="{{a.go}}" tabindex="0" role="button" aria-label="{{a.tip}}">
+                <g class="float">
+                  <rect x="{{a.x}}" y="{{a.y}}" width="{{a.w}}" height="24" rx="12"></rect>
+                  <circle cx="{{a.dx}}" cy="{{a.cy}}" r="3.5"></circle>
+                  <text x="{{a.tx}}" y="{{a.cy}}" dominant-baseline="central">{{a.text}}</text>
+                </g>
+                <title>{{a.tip}}</title>
+              </g>
+            </sc-for>
+          </g>
+        </svg>
+        <div style="position: absolute; left: 24px; top: 20px; display: flex; flex-direction: column; gap: 4px; pointer-events: none">
+          <span class="t-eyebrow">{{head.kind}}</span>
+          <span style="font-size: 24px; font-weight: 600; letter-spacing: -0.014em">{{head.title}}</span>
+          <span style="font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums">{{head.caption}}</span>
+        </div>
+        <div class="t-keys {{keysCls}}">{{tx.keys}}</div>
+        <sc-if value="{{tuneOpen}}" hint-placeholder-val="{{no}}">
+          <section class="t-tune" aria-label="{{tx.pulse.title}}">
+            <div style="display: flex; flex-direction: column; gap: 4px">
+              <span class="t-eyebrow">{{tx.pulse.eyebrow}}</span>
+              <span style="font-size: 16px; font-weight: 600">{{tx.pulse.title}}</span>
+            </div>
+            <div class="t-tune-grid">
+              <sc-for list="{{tuneFields}}" as="f" hint-placeholder-count="6">
+                <x-import component-from-global-scope="Mo.Input" label="{{f.label}}" size="sm" mono="{{yes}}" type="number" min="{{f.min}}" max="{{f.max}}" step="{{f.step}}" suffix="{{f.unit}}" value="{{f.value}}" error="{{f.err}}" aria-invalid="{{f.invalid}}" onChange="{{f.change}}"></x-import>
+              </sc-for>
+            </div>
+            <div style="display: flex; justify-content: space-between">
+              <x-import component-from-global-scope="Mo.Button" variant="ghost" size="sm" onClick="{{resetPulse}}"><x-import component-from-global-scope="Mo.Icon" name="rotate-ccw"></x-import>{{tx.pulse.reset}}</x-import>
+              <x-import component-from-global-scope="Mo.Button" variant="secondary" size="sm" onClick="{{toggleTune}}">{{tx.pulse.close}}</x-import>
+            </div>
+          </section>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{showList}}" hint-placeholder-val="{{no}}">
+      <div class="t-list">
+        <div class="t-tools">
+          <x-import component-from-global-scope="Mo.Input" label="{{tx.search}}" size="sm" placeholder="{{tx.searchPh}}" value="{{query}}" style="width: 100%; max-width: 360px"></x-import>
+        </div>
+        <div class="t-rows" role="tree" aria-label="{{tx.list}}">
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="12">
+            <sc-if value="{{r.isGroup}}" hint-placeholder-val="{{no}}">
+              <div class="t-group t-eyebrow">{{r.title}}</div>
+            </sc-if>
+            <sc-if value="{{r.isItem}}" hint-placeholder-val="{{yes}}">
+              <button class="t-row {{r.on}}" role="treeitem" aria-expanded="{{r.expanded}}" aria-selected="{{r.selected}}" onClick="{{r.pick}}">
+                <span class="t-cell" style="padding-left: {{r.indent}}px">
+                  <span style="width: 16px; display: flex; color: var(--text-muted)"><sc-if value="{{r.hasKids}}" hint-placeholder-val="{{no}}"><x-import component-from-global-scope="Mo.Icon" name="{{r.chev}}" size="{{n16}}"></x-import></sc-if></span>
+                  <span style="display: flex; color: var(--text-secondary)" title="{{r.kind}}"><x-import component-from-global-scope="Mo.Icon" name="{{r.icon}}" size="{{n16}}" aria-label="{{r.kind}}"></x-import></span>
+                  <span class="t-title" style="font-weight: {{r.weight}}">{{r.title}}</span>
+                </span>
+                <span class="t-mono t-col" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.short}}</span>
+                <span class="t-cell"><x-import component-from-global-scope="Mo.Badge" tone="{{r.tone}}" dot="{{yes}}">{{r.state}}</x-import></span>
+                <span class="t-cell t-col" style="font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums">
+                  <sc-if value="{{r.hasAgent}}" hint-placeholder-val="{{no}}"><span class="t-live"></span><span>{{r.agent}}</span></sc-if>
+                  <sc-if value="{{r.noAgent}}" hint-placeholder-val="{{yes}}"><span>{{r.count}}</span></sc-if>
+                </span>
+              </button>
+            </sc-if>
+          </sc-for>
+          <sc-if value="{{noMatch}}" hint-placeholder-val="{{no}}">
+            <div style="padding: 32px 8px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px">
+              <x-import component-from-global-scope="Mo.EmptyState" compact="{{yes}}" icon="search-x" title="{{tx.noMatch}}" description="{{tx.noMatchDesc}}"></x-import>
+              <x-import component-from-global-scope="Mo.Button" variant="secondary" size="sm" onClick="{{clearQuery}}">{{tx.clearSearch}}</x-import>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{hasPanel}}" hint-placeholder-val="{{no}}">
+      <aside class="t-side" aria-label="{{panel.name}}">
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: flex-start; gap: 8px">
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0">
+              <span class="t-eyebrow">{{panel.kind}}</span>
+              <span style="font-size: 18px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.3">{{panel.name}}</span>
+              <span class="t-mono">{{panel.id}}</span>
+            </div>
+            <x-import component-from-global-scope="Mo.IconButton" label="{{tx.close}}" onClick="{{closePanel}}"><x-import component-from-global-scope="Mo.Icon" name="x"></x-import></x-import>
+          </div>
+          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+            <x-import component-from-global-scope="Mo.Badge" tone="{{panel.tone}}" dot="{{yes}}">{{panel.state}}</x-import>
+            <span style="font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums">{{panel.count}}</span>
+          </div>
+          <sc-for list="{{panel.facts}}" as="f" hint-placeholder-count="1">
+            <p style="margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary)">{{f}}</p>
+          </sc-for>
+          <sc-if value="{{panel.hasAgent}}" hint-placeholder-val="{{no}}">
+            <div style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--bg-inset)">
+              <span class="t-live"></span>
+              <span style="flex: 1; font-size: 13px">{{panel.agent}}</span>
+              <x-import component-from-global-scope="Mo.Button" variant="secondary" size="sm"><x-import component-from-global-scope="Mo.Icon" name="square-terminal"></x-import>{{tx.showTerminal}}</x-import>
+            </div>
+          </sc-if>
+          <sc-if value="{{panel.hasError}}" hint-placeholder-val="{{no}}">
+            <div role="alert" style="display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--danger); font-size: 13px; line-height: 1.45">
+              <span style="font-weight: 600; color: var(--danger)">{{tx.startFailed}}</span>
+              <span>{{tx.startCause}}</span>
+              <span style="color: var(--text-secondary)">{{tx.startNext}}</span>
+            </div>
+          </sc-if>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <sc-if value="{{panel.canRun}}" hint-placeholder-val="{{yes}}">
+              <x-import component-from-global-scope="Mo.Button" variant="primary" size="sm" loading="{{panel.starting}}" disabled="{{panel.runOff}}"><x-import component-from-global-scope="Mo.Icon" name="play"></x-import>{{panel.runText}}</x-import>
+            </sc-if>
+            <sc-if value="{{panel.isDoor}}" hint-placeholder-val="{{no}}">
+              <x-import component-from-global-scope="Mo.Button" variant="primary" size="sm" onClick="{{panel.enter}}"><x-import component-from-global-scope="Mo.Icon" name="arrow-down-right"></x-import>{{tx.openLevel}}</x-import>
+            </sc-if>
+            <x-import component-from-global-scope="Mo.Button" variant="secondary" size="sm"><x-import component-from-global-scope="Mo.Icon" name="file-text"></x-import>{{tx.openFile}}</x-import>
+          </div>
+          <sc-if value="{{panel.hasRunNote}}" hint-placeholder-val="{{no}}">
+            <span style="font-size: 12px; color: var(--text-muted)">{{panel.runNote}}</span>
+          </sc-if>
+        </div>
+      </aside>
+    </sc-if>
+
+    <sc-if value="{{isLoading}}" hint-placeholder-val="{{no}}">
+      <div class="t-center" role="status">
+        <div style="display: flex; align-items: center; gap: 10px; color: var(--text-secondary); font-size: 14px">
+          <x-import component-from-global-scope="Mo.Icon" name="loader" size="{{n16}}"></x-import>{{tx.loading}}
+        </div>
+      </div>
+    </sc-if>
+    <sc-if value="{{isEmpty}}" hint-placeholder-val="{{no}}">
+      <div class="t-center">
+        <div class="t-msg" style="align-items: flex-start">
+          <x-import component-from-global-scope="Mo.EmptyState" icon="sparkles" title="{{tx.emptyTitle}}" description="{{tx.emptyDesc}}"></x-import>
+          <x-import component-from-global-scope="Mo.Button" variant="secondary" size="sm"><x-import component-from-global-scope="Mo.Icon" name="file-text"></x-import>{{tx.emptyAction}}</x-import>
+        </div>
+      </div>
+    </sc-if>
+    <sc-if value="{{isError}}" hint-placeholder-val="{{no}}">
+      <div class="t-center">
+        <div class="t-msg" role="alert">
+          <span style="display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 600; color: var(--danger)"><x-import component-from-global-scope="Mo.Icon" name="circle-alert"></x-import>{{tx.errorTitle}}</span>
+          <span style="font-size: 14px; line-height: 1.5">{{tx.errorCause}}</span>
+          <span class="t-mono">reqs/release-1/040-story-run.md:3</span>
+          <span style="font-size: 14px; color: var(--text-secondary)">{{tx.errorNext}}</span>
+          <div><x-import component-from-global-scope="Mo.Button" variant="secondary" size="sm"><x-import component-from-global-scope="Mo.Icon" name="file-text"></x-import>{{tx.openFile}}</x-import></div>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"lang":{"editor":"enum","options":["en","de"],"default":"en"},"view":{"editor":"enum","options":["map","list"],"default":"map"},"level":{"editor":"enum","options":["project","epic","feature","reached"],"default":"feature"},"sel":{"editor":"text","default":""},"phase":{"editor":"enum","options":["content","loading","empty","error"],"default":"content"},"run":{"editor":"enum","options":["idle","starting","failed"],"default":"idle"},"horizontal":{"editor":"boolean","default":false},"query":{"editor":"text","default":""},"tune":{"editor":"enum","options":["closed","open","invalid"],"default":"closed"},"keys":{"editor":"boolean","default":false},"w":{"editor":"int","default":1280},"h":{"editor":"int","default":800},"$preview":{"width":1280,"height":800}}'>
+// Sample data: the reqs/ tree of oxolotl on 2026-11-24. Delivery states inside 040-story-run,
+// running agents, todos and debts are set for the draft.
+var TX = {
+  en: {
+    back: 'Up one level', levels: 'Levels', map: 'Map', list: 'List', horizontal: 'Horizontal', motion: 'Motion',
+    kinds: { project: 'Project', epic: 'Epic', feature: 'Feature', story: 'Story', bug: 'Bug', todo: 'Todo', debt: 'Debt' },
+    states: { open: 'open', free: 'free', built: 'built', verified: 'verified', unmet: 'unmet', accepted: 'accepted', blocked: 'blocked', raw: 'raw', cut: 'cut', done: 'done', due: 'due', wontfix: 'won’t fix' },
+    caption: function (v, t, f, a) { return v + ' of ' + t + ' verified · ' + f + ' free' + (a ? ' · ' + a + (a === 1 ? ' agent working' : ' agents working') : ''); },
+    criteria: function (d, t) { return d + ' of ' + t + ' criteria'; },
+    units: function (d, t) { return d + ' of ' + t + ' verified'; },
+    waits: function (xs) { return 'Waits for ' + xs + '.'; },
+    unlocks: function (xs) { return 'Unlocks ' + xs + '.'; },
+    unmetLine: 'Unmet: “An der Grenze legt es nichts an und meldet limit_reached mit den offenen Kriterien”',
+    builtLine: 'Built, waiting for the verifier.',
+    agentsAt: function (n) { return n + (n === 1 ? ' agent' : ' agents'); },
+    agentTip: function (r, a, s) { return r + ' · ' + a + ' on ' + s + ': show terminal'; },
+    and: ' and ', goal: 'Goal',
+    startRun: 'Start run', fixRun: 'Start fix run', starting: 'Starting run…', openFile: 'Open file', openLevel: 'Open level', showTerminal: 'Show terminal', close: 'Close',
+    runActive: 'A run is working on this story.', blockedNoRun: 'A blocked story has no run yet.',
+    startFailed: 'The run did not start.', startCause: 'Orca answered consent_required: this version of oxolotl is not approved yet.', startNext: 'Approve oxolotl in Orca under Settings › Plugins, then start again.',
+    loading: 'Reading the work store…',
+    emptyTitle: 'No work items yet.', emptyDesc: 'oxolotl reads them from the work root in oxolotl.json (reqs/ by default). Stars appear here as soon as the first item exists.', emptyAction: 'Open oxolotl.json',
+    errorTitle: 'The work store could not be read.', errorCause: 'The frontmatter of one file is not valid YAML: line 3 has a tab before blocked_by.', errorNext: 'Fix the file. The map reads it again by itself.',
+    search: 'Search', searchPh: 'Title or id', noMatch: 'Nothing matches.', noMatchDesc: 'Search covers titles and ids of work items, todos and debts.', clearSearch: 'Clear search',
+    workItems: 'Work items', todos: 'Todos', debts: 'Debts', mapOf: 'Map of ',
+    reached: function (t) { return 'All ' + t + ' verified · goal reached'; },
+    cut: '…',
+    keys: 'Arrows: next star · Enter: open · Esc: close, one level up',
+    pulse: {
+      button: 'Pulse controls', eyebrow: 'Pulse', title: 'Beat of the lanes',
+      fields: { length: 'Length', speed: 'Speed', gap: 'Gap', core: 'Core', glow: 'Glow', opacity: 'Opacity' },
+      range: function (a, b) { return a + ' to ' + b; }, longerThanGap: 'Length at most gap', reset: 'Reset', close: 'Close'
+    }
+  },
+  de: {
+    back: 'Eine Ebene hoch', levels: 'Ebenen', map: 'Karte', list: 'Liste', horizontal: 'Waagrecht', motion: 'Bewegung',
+    kinds: { project: 'Projekt', epic: 'Epic', feature: 'Feature', story: 'Story', bug: 'Bug', todo: 'Todo', debt: 'Schuld' },
+    states: { open: 'offen', free: 'frei', built: 'gebaut', verified: 'verifiziert', unmet: 'nicht erfüllt', accepted: 'abgenommen', blocked: 'blockiert', raw: 'roh', cut: 'geschnitten', done: 'erledigt', due: 'fällig', wontfix: 'verworfen' },
+    caption: function (v, t, f, a) { return v + ' von ' + t + ' verifiziert · ' + f + ' frei' + (a ? ' · ' + a + (a === 1 ? ' Agent arbeitet' : ' Agenten arbeiten') : ''); },
+    criteria: function (d, t) { return d + ' von ' + t + ' Kriterien'; },
+    units: function (d, t) { return d + ' von ' + t + ' verifiziert'; },
+    waits: function (xs) { return 'Wartet auf ' + xs + '.'; },
+    unlocks: function (xs) { return 'Gibt frei: ' + xs + '.'; },
+    unmetLine: 'Nicht erfüllt: „An der Grenze legt es nichts an und meldet limit_reached mit den offenen Kriterien“',
+    builtLine: 'Gebaut, wartet auf den Verifier.',
+    agentsAt: function (n) { return n + (n === 1 ? ' Agent' : ' Agenten'); },
+    agentTip: function (r, a, s) { return r + ' · ' + a + ' an ' + s + ': Terminal zeigen'; },
+    and: ' und ', goal: 'Ziel',
+    startRun: 'Lauf starten', fixRun: 'Nachbessern starten', starting: 'Lauf startet …', openFile: 'Datei öffnen', openLevel: 'Ebene öffnen', showTerminal: 'Terminal zeigen', close: 'Schließen',
+    runActive: 'An dieser Story arbeitet ein Lauf.', blockedNoRun: 'Eine blockierte Story startet noch keinen Lauf.',
+    startFailed: 'Der Lauf ist nicht gestartet.', startCause: 'Orca meldet consent_required: Diese Version von oxolotl ist noch nicht freigegeben.', startNext: 'oxolotl in Orca unter Einstellungen › Plugins freigeben, dann erneut starten.',
+    loading: 'Work Store wird gelesen …',
+    emptyTitle: 'Noch keine Work Items.', emptyDesc: 'oxolotl liest sie aus dem Work Root in oxolotl.json (Vorgabe reqs/). Sterne erscheinen hier, sobald das erste Item da ist.', emptyAction: 'oxolotl.json öffnen',
+    errorTitle: 'Der Work Store ließ sich nicht lesen.', errorCause: 'Das Frontmatter einer Datei ist kein gültiges YAML: Zeile 3 hat einen Tab vor blocked_by.', errorNext: 'Datei korrigieren. Die Karte liest sie dann von selbst neu.',
+    search: 'Suche', searchPh: 'Titel oder ID', noMatch: 'Kein Treffer.', noMatchDesc: 'Die Suche umfasst Titel und IDs von Work Items, Todos und Schulden.', clearSearch: 'Suche leeren',
+    workItems: 'Work Items', todos: 'Todos', debts: 'Schulden', mapOf: 'Karte von ',
+    reached: function (t) { return 'Alle ' + t + ' verifiziert · Ziel erreicht'; },
+    cut: '…',
+    keys: 'Pfeile: nächster Stern · Enter: öffnen · Esc: schließen, eine Ebene hoch',
+    pulse: {
+      button: 'Puls-Regler', eyebrow: 'Puls', title: 'Takt der Bahnen',
+      fields: { length: 'Länge', speed: 'Tempo', gap: 'Abstand', core: 'Kern', glow: 'Schein', opacity: 'Deckkraft' },
+      range: function (a, b) { return a + ' bis ' + b; }, longerThanGap: 'Länge höchstens Abstand', reset: 'Zurücksetzen', close: 'Schließen'
+    }
+  }
+};
+
+// Work items. d: delivery of a unit; m: maturity of a container; b: blocked_by.
+var ITEMS = [
+  { id: 'release-1', t: 'epic', name: 'Release 1', m: 'cut' },
+  { id: 'release-1/010-scaffold', t: 'feature', name: 'Gerüst', m: 'cut' },
+  { id: 'release-1/010-scaffold/010-typescript-skeleton', t: 'story', name: 'TypeScript-Gerüst nach cocos', d: 'verified', c: [6, 6] },
+  { id: 'release-1/010-scaffold/020-layer-test', t: 'story', name: 'Architektur-Test für Schichten und Seitenreferenzen', d: 'verified', c: [6, 6] },
+  { id: 'release-1/010-scaffold/030-name-tests', t: 'story', name: 'Produktname nur im Model', d: 'verified', c: [4, 4] },
+  { id: 'release-1/010-scaffold/040-ui-rules', t: 'story', name: 'Regelwerk für die Oberfläche', d: 'verified', c: [5, 5] },
+  { id: 'release-1/020-work-core', t: 'feature', name: 'Requirements-Kern', m: 'cut' },
+  { id: 'release-1/020-work-core/010-status', t: 'story', name: 'Status des Baums über die CLI', d: 'open', c: [0, 7] },
+  { id: 'release-1/020-work-core/020-frontier', t: 'story', name: 'Blockaden, Disposition und Frontier', d: 'open', c: [0, 7] },
+  { id: 'release-1/020-work-core/030-check-structure', t: 'story', name: 'check prüft die Struktur', d: 'open', c: [0, 8] },
+  { id: 'release-1/020-work-core/040-check-refs', t: 'story', name: 'check löst refs gegen Dokumente und Entscheidungen auf', d: 'open', c: [0, 4] },
+  { id: 'release-1/020-work-core/050-built-verified', t: 'story', name: 'Builder und Verifier setzen ihre Fakten', d: 'open', c: [0, 6] },
+  { id: 'release-1/020-work-core/060-todos-and-debts', t: 'story', name: 'Todos und Schulden im Baum', d: 'open', c: [0, 5] },
+  { id: 'release-1/020-work-core/070-work-root', t: 'story', name: 'Pfad des Work Store aus oxolotl.json', d: 'open', c: [0, 5] },
+  { id: 'release-1/020-work-core/080-german-texts', t: 'story', name: 'CLI-Texte auf Deutsch', d: 'open', c: [0, 5] },
+  { id: 'release-1/020-work-core/090-agent-skill', t: 'story', name: 'Skill oxolotl für Agenten', d: 'open', c: [0, 5], b: ['release-1/020-work-core/050-built-verified', 'release-1/020-work-core/060-todos-and-debts'] },
+  { id: 'release-1/030-map', t: 'feature', name: 'Karte und Listenbaum in Orca', m: 'raw' },
+  { id: 'release-1/040-story-run', t: 'feature', name: 'Lauf einer Story', m: 'cut' },
+  { id: 'release-1/040-story-run/010-spike-orca-worktree', t: 'story', name: 'Messen: Worktree und Rechte eines Laufs', d: 'built', c: [0, 5], agent: ['verifier', 'codex'] },
+  { id: 'release-1/040-story-run/015-spike-orca-serve', t: 'story', name: 'Messen: Lauf auf orca serve', d: 'verified', c: [5, 5] },
+  { id: 'release-1/040-story-run/020-pipeline-settings', t: 'story', name: 'Pipelines und ProjectContext lesen', d: 'open', c: [0, 6], b: ['release-1/020-work-core/030-check-structure', 'release-1/020-work-core/070-work-root'] },
+  { id: 'release-1/040-story-run/030-run-start', t: 'story', name: 'Lauf einer Story anlegen', d: 'open', c: [0, 7], b: ['release-1/040-story-run/010-spike-orca-worktree', 'release-1/020-work-core/020-frontier'] },
+  { id: 'release-1/040-story-run/040-coordinator-launch', t: 'story', name: 'Coordinator des Laufs starten', d: 'open', c: [0, 4], agent: ['builder', 'claude'] },
+  { id: 'release-1/040-story-run/050-run-advance', t: 'story', name: 'Nachbessern nach unmet', d: 'unmet', c: [5, 6] },
+  { id: 'release-1/040-story-run/060-run-defer', t: 'story', name: 'Lauf vertagen mit Endbericht', d: 'open', c: [0, 4] },
+  { id: 'release-1/040-story-run/070-real-run', t: 'story', name: 'Echter Lauf in Orca', d: 'open', c: [0, 5], b: ['release-1/040-story-run/040-coordinator-launch', 'release-1/040-story-run/050-run-advance', 'release-1/040-story-run/060-run-defer'] },
+  { id: 'release-1/050-publish', t: 'feature', name: 'Veröffentlichung', m: 'cut', b: ['release-1/020-work-core', 'release-1/030-map', 'release-1/040-story-run'] },
+  { id: 'release-1/050-publish/010-license-readme', t: 'story', name: 'Lizenz und README', d: 'open', c: [0, 4] },
+  { id: 'release-1/050-publish/020-public-repo', t: 'story', name: 'Repo öffentlich machen', d: 'open', c: [0, 4] },
+  { id: 'release-1/050-publish/030-npm-publish', t: 'story', name: 'Paket auf npm veröffentlichen', d: 'open', c: [0, 3] },
+  { id: 'release-1/050-publish/040-catalog-entry', t: 'story', name: 'Eintrag in Orcas Community-Katalog', d: 'open', c: [0, 3] },
+  { id: 'approvals', t: 'feature', name: 'Freigaben', m: 'raw', b: ['release-1'] },
+  { id: 'container-pipeline', t: 'feature', name: 'Pipeline für Container', m: 'raw', b: ['release-1'] },
+  { id: 'debt-triggers', t: 'feature', name: 'Schulden erreichen Agenten', m: 'raw', b: ['release-1'] },
+  { id: 'document-search', t: 'feature', name: 'Suche in Dokumenten', m: 'raw', b: ['release-1'] },
+  { id: 'organic-tree', t: 'feature', name: 'Organischer Baum', m: 'raw', b: ['release-1/030-map'] },
+  { id: 'project-stages', t: 'feature', name: 'Stufen 1 bis 6', m: 'raw', b: ['approvals', 'size-scale'] },
+  { id: 'project-stats', t: 'feature', name: 'Statistiken und Termine', m: 'raw', b: ['release-1/030-map'] },
+  { id: 'remote-hosts', t: 'feature', name: 'Läufe auf Servern im LAN und auf dem VPS', m: 'raw', b: ['release-1/040-story-run/015-spike-orca-serve'] },
+  { id: 'remote-sources', t: 'feature', name: 'Container aus fremden Systemen', m: 'raw', b: ['release-1'] },
+  { id: 'run-report', t: 'feature', name: 'Laufbericht mit Kosten', m: 'raw', b: ['release-1/040-story-run'] },
+  { id: 'security', t: 'feature', name: 'Vertrauliches und fremdes Rohmaterial', m: 'raw', b: ['release-1'] },
+  { id: 'size-scale', t: 'feature', name: 'Größenskala und Risiko', m: 'raw', b: ['approvals'] },
+  { id: 'todo-pipeline', t: 'feature', name: 'Pipelines für Todo und weitere Typen', m: 'raw', b: ['release-1'] }
+];
+var TODOS = [
+  { id: 'todos/0001', name: 'Orca-Fakten nach dem nächsten Orca-Update neu messen', st: 'open' },
+  { id: 'todos/0002', name: 'Produktnamen im Community-Katalog prüfen', st: 'due' }
+];
+var DEBTS = [
+  { id: 'debt/worker-handlers-inline', name: 'Handler des Workers entscheiden inline', st: 'L · 3' }
+];
+var LEVELS = { project: '', epic: 'release-1', feature: 'release-1/040-story-run', reached: 'release-1/010-scaffold' };
+var DEFAULT_SEL = { feature: 'release-1/040-story-run/050-run-advance', epic: 'release-1/040-story-run', project: 'release-1' };
+
+var byId = {};
+ITEMS.forEach(function (x) { byId[x.id] = x; });
+var parentOf = function (id) { var i = id.lastIndexOf('/'); return i < 0 ? '' : id.slice(0, i); };
+var kids = function (id) { return ITEMS.filter(function (x) { return parentOf(x.id) === id; }); };
+var units = function (id) { return ITEMS.filter(function (x) { return x.d && x.id.indexOf(id + '/') === 0; }); };
+var isDone = function (x) {
+  if (x.d) return x.d === 'verified' || x.d === 'accepted' || x.d === 'wontfix';
+  var u = units(x.id); return u.length > 0 && u.every(isDone);
+};
+var blockersOf = function (x) {
+  var out = [], id = x.id;
+  while (id) { var it = byId[id]; (it && it.b || []).forEach(function (b) { if (!isDone(byId[b])) out.push(b); }); id = parentOf(id); }
+  return out;
+};
+var agentsUnder = function (id) { return units(id).filter(function (u) { return u.agent; }).length; };
+var stateOf = function (x) {
+  if (isDone(x)) return 'done';
+  if (blockersOf(x).length) return 'block';
+  if (x.d === 'built') return 'built';
+  if (x.d === 'unmet') return 'unmet';
+  return 'free';
+};
+var hash = function (s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); };
+// The star of this level that holds id, or null when id lies outside.
+var liftTo = function (level, id) {
+  var pre = level ? level + '/' : '';
+  if (id.indexOf(pre) !== 0 || id === level) return null;
+  return pre + id.slice(pre.length).split('/')[0];
+};
+
+// --- Geometry of the map, ported from the predecessor's map-model: bands, scatter, lanes, orbit, labels, pulse.
+var GOAL = '@goal', DEG = Math.PI / 180;
+var GRID = { upright: { band: 120, spread: 170, rowStars: 5, row: 80 }, horizontal: { band: 240, spread: 84, rowStars: 9, row: 200 } };
+var VIA = { upright: 24, horizontal: 26 };
+var JITTER = 24, ARC = 22, FIT_ZOOM = 1.6, MIN_ZOOM = 0.4, GOAL_PORT = 30, PORT_SPREAD = 1.6, PORT_MAX = 62 * DEG;
+var ORBIT = { first: 66, step: 30, gap: 30, upright: { centre: -90 * DEG, half: 58 * DEG }, horizontal: { centre: -34 * DEG, half: 54 * DEG } };
+var R = { outer: 19, door: 14, closedDoor: 10, plain: 9, halo: 17, guestHalo: 10, dash: 7.5, guestDash: 4.5, freeCore: 8, doorCore: 5, guestFreeCore: 5, glow: 9, core: 3.5, guestCore: 3, hitMargin: 4, labelGap: 15, agentRing: 5, badgeGap: 12, pill: 24, pillPad: 8 };
+var TITLE_MAX = 34, CHAR_PX = 6.8, GUEST_CHAR_PX = 6.1, BADGE_CHAR_PX = 6.3, PULSE_FRONT = 18, ORBIT_RUN = 16;
+var DEFAULT_PULSE = { length: 90, speed: 70, gap: 300, core: 1.6, glow: 5, opacity: 0.1 };
+var PULSE_KEYS = ['length', 'speed', 'gap', 'core', 'glow', 'opacity'];
+var PULSE_LIMITS = { length: [10, 1000, 5], speed: [5, 500, 5], gap: [40, 2000, 10], core: [0.5, 8, 0.1], glow: [0, 30, 0.5], opacity: [0, 1, 0.01] };
+var PULSE_UNITS = { length: 'px', speed: 'px/s', gap: 'px', core: 'px', glow: 'px', opacity: '' };
+
+var scatter = function (id) {
+  var h = 0x811c9dc5;
+  for (var i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 0x01000193) >>> 0;
+  var unit = function (bits) { return (bits / 0xffff) * 2 - 1; };
+  return { along: unit(h & 0xffff) * JITTER, across: unit(h >>> 16) * JITTER };
+};
+// Places in the order of wanted, at least half of two neighbours' sizes apart, as near their wishes as the order allows.
+var spaced = function (wanted, sizes) {
+  var room = [0];
+  for (var i = 1; i < sizes.length; i++) room.push(room[i - 1] + (sizes[i - 1] + sizes[i]) / 2);
+  var blocks = [];
+  wanted.forEach(function (wish, i) {
+    var block = { count: 1, mean: wish - room[i] };
+    while (blocks.length && blocks[blocks.length - 1].mean > block.mean) {
+      var prev = blocks.pop(), count = prev.count + block.count;
+      block = { count: count, mean: (prev.mean * prev.count + block.mean * block.count) / count };
+    }
+    blocks.push(block);
+  });
+  var out = [];
+  blocks.forEach(function (b) { for (var k = 0; k < b.count; k++) out.push(b.mean); });
+  return out.map(function (q, i) { return q + room[i]; });
+};
+var ranksOf = function (ids, edges) {
+  var rank = {}, busy = {};
+  var rk = function (id) {
+    if (rank[id] !== undefined) return rank[id];
+    if (busy[id]) return 0;
+    busy[id] = true;
+    var r = 0; edges.forEach(function (e) { if (e.to === id) r = Math.max(r, rk(e.from) + 1); });
+    busy[id] = false;
+    return (rank[id] = r);
+  };
+  ids.forEach(rk);
+  return rank;
+};
+// Closed stars whose whole cluster (joined by lanes, goal left out) is closed: they gather at the goal.
+var arrivedIds = function (stars, edges) {
+  var joined = {}; stars.forEach(function (s) { joined[s.id] = []; });
+  edges.forEach(function (e) { if (e.to === GOAL) return; joined[e.from].push(e.to); joined[e.to].push(e.from); });
+  var closed = {}; stars.forEach(function (s) { if (s.state === 'closed') closed[s.id] = true; });
+  var arrived = {}, seen = {};
+  Object.keys(joined).forEach(function (start) {
+    if (seen[start]) return;
+    var cluster = [], stack = [start]; seen[start] = true;
+    while (stack.length) { var id = stack.pop(); cluster.push(id); joined[id].forEach(function (n) { if (!seen[n]) { seen[n] = true; stack.push(n); } }); }
+    if (cluster.every(function (id) { return closed[id]; })) cluster.forEach(function (id) { arrived[id] = true; });
+  });
+  return arrived;
+};
+var orbit = function (ids, goal, horizontal) {
+  var o = horizontal ? ORBIT.horizontal : ORBIT.upright, places = {}, rings = [], next = 0;
+  for (var ring = 0; next < ids.length; ring++) {
+    var r = ORBIT.first + ring * ORBIT.step, step = ORBIT.gap / r, room = Math.floor((2 * o.half) / step) + 1;
+    var here = ids.slice(next, next + room), from = o.centre - ((here.length - 1) / 2) * step;
+    here.forEach(function (id, j) { var a = from + j * step; places[id] = { x: goal.x + r * Math.cos(a), y: goal.y + r * Math.sin(a) }; });
+    rings.push({ r: r, from: from, to: from + (here.length - 1) * step });
+    next += here.length;
+  }
+  return { places: places, rings: rings };
+};
+var laneKey = function (e) { return e.from + '>' + e.to; };
+// Ranks become bands; a band orders its stars and passing lanes by the mean place of what leads in, then wraps into rows.
+var layout = function (field, horizontal) {
+  var grid = horizontal ? GRID.horizontal : GRID.upright, viaRoom = horizontal ? VIA.horizontal : VIA.upright;
+  var placed = field.stars.filter(function (s) { return !s.arrived; });
+  var top = -1; placed.forEach(function (s) { top = Math.max(top, s.rank); });
+  var rankOf = {}; placed.forEach(function (s) { rankOf[s.id] = s.rank; }); rankOf[GOAL] = top + 1;
+  var lanes = field.edges.filter(function (e) { return rankOf[e.from] !== undefined && rankOf[e.to] !== undefined; });
+  var tip = {}, along = {}, across = {}, raw = {};
+  lanes.forEach(function (e) { raw[laneKey(e)] = []; });
+  var mean = function (v) { return v.length ? v.reduce(function (a, b) { return a + b; }, 0) / v.length : 0; };
+  var settle = function (id, a, r) { along[id] = a; across[id] = r; lanes.forEach(function (l) { if (l.from === id) tip[laneKey(l)] = a; }); };
+  var byWish = function (a, b) { return a.wish - b.wish || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); };
+  var start = 0;
+  for (var rank = 0; rank <= top; rank++) {
+    var stars = placed.filter(function (s) { return s.rank === rank; }).map(function (s) {
+      return { id: s.id, lane: false, wish: mean(lanes.filter(function (e) { return e.to === s.id && tip[laneKey(e)] !== undefined; }).map(function (e) { return tip[laneKey(e)]; })) };
+    });
+    var out = function (s) { return lanes.filter(function (e) { return e.from === s.id; }).length; };
+    stars.sort(function (a, b) { return out(a) - out(b) || byWish(a, b); });
+    var rows = [];
+    for (var r0 = 0; r0 < Math.max(1, Math.ceil(stars.length / grid.rowStars)); r0++) rows.push(stars.slice(r0 * grid.rowStars, (r0 + 1) * grid.rowStars));
+    var rowOf = {}; rows.forEach(function (row, r) { row.forEach(function (s) { rowOf[s.id] = r; }); });
+    rows.forEach(function (row, r) {
+      var acr = start + r * grid.row;
+      var passing = lanes.filter(function (e) {
+        var f = rankOf[e.from];
+        return (f < rank || (f === rank && rowOf[e.from] < r)) && rank < rankOf[e.to] && tip[laneKey(e)] !== undefined;
+      }).map(function (e) { return { id: laneKey(e), lane: true, wish: tip[laneKey(e)] }; });
+      var slots = row.concat(passing).sort(byWish);
+      var places = spaced(slots.map(function (s) { return s.wish; }), slots.map(function (s) { return s.lane ? viaRoom : grid.spread; }));
+      slots.forEach(function (slot, i) {
+        if (!slot.lane) return settle(slot.id, places[i], acr);
+        raw[slot.id].push({ along: places[i], across: acr });
+        tip[slot.id] = places[i];
+      });
+    });
+    start += grid.band + (rows.length - 1) * grid.row;
+  }
+  var place = function (a, r) { return horizontal ? { x: r, y: a } : { x: a, y: r === 0 ? 0 : -r }; };
+  var points = {};
+  placed.forEach(function (s) { var sc = scatter(s.id); points[s.id] = place(along[s.id] + (horizontal ? sc.along / 2 : sc.along), across[s.id] + sc.across); });
+  var goal = place(0, start); points[GOAL] = goal;
+  var arrived = field.stars.filter(function (s) { return s.arrived; }).map(function (s) { return s.id; }).sort();
+  var c = orbit(arrived, goal, horizontal);
+  Object.keys(c.places).forEach(function (id) { points[id] = c.places[id]; });
+  var via = {}; Object.keys(raw).forEach(function (k) { via[k] = raw[k].map(function (v) { return place(v.along, v.across); }); });
+  return { points: points, via: via, orbits: c.rings };
+};
+var bend = function (a, b, horizontal) {
+  if (horizontal) { var mx = (a.x + b.x) / 2; return 'C' + mx + ',' + a.y + ' ' + mx + ',' + b.y + ' ' + b.x + ',' + b.y; }
+  var my = (a.y + b.y) / 2; return 'C' + a.x + ',' + my + ' ' + b.x + ',' + my + ' ' + b.x + ',' + b.y;
+};
+var chain = function (route, horizontal) { return ['M' + route[0].x + ',' + route[0].y].concat(route.slice(1).map(function (p, i) { return bend(route[i], p, horizontal); })).join(' '); };
+var lanePath = function (route, index, horizontal) {
+  if (horizontal || route.length !== 2) return chain(route, horizontal);
+  var a = route[0], b = route[1], dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1, off = (index % 2 === 1 ? 1 : -1) * ARC;
+  return 'M' + a.x + ',' + a.y + ' Q' + ((a.x + b.x) / 2 - (dy / len) * off).toFixed(1) + ',' + ((a.y + b.y) / 2 + (dx / len) * off).toFixed(1) + ' ' + b.x + ',' + b.y;
+};
+// Lanes meet the goal on its rim, spread like rays, instead of crowding into one point.
+var goalLanePath = function (route, goal, horizontal) {
+  var before = chain(route, horizontal), a = route[route.length - 1], centre = horizontal ? Math.PI : Math.PI / 2;
+  var off = Math.atan2(a.y - goal.y, a.x - goal.x) - centre; off = Math.atan2(Math.sin(off), Math.cos(off));
+  var angle = centre + Math.max(-PORT_MAX, Math.min(PORT_MAX, off * PORT_SPREAD)), ox = Math.cos(angle), oy = Math.sin(angle);
+  var end = { x: goal.x + GOAL_PORT * ox, y: goal.y + GOAL_PORT * oy };
+  var reach = Math.max(24, (horizontal ? end.x - a.x : a.y - end.y) / 2);
+  var c1 = horizontal ? { x: a.x + reach, y: a.y } : { x: a.x, y: a.y - reach }, c2 = { x: end.x + reach * ox, y: end.y + reach * oy };
+  var n = function (v) { return v.toFixed(1); };
+  return before + ' C' + n(c1.x) + ',' + n(c1.y) + ' ' + n(c2.x) + ',' + n(c2.y) + ' ' + n(end.x) + ',' + n(end.y);
+};
+var orbitPath = function (o, goal) {
+  var run = ORBIT_RUN / o.r, at = function (a) { return (goal.x + o.r * Math.cos(a)).toFixed(1) + ',' + (goal.y + o.r * Math.sin(a)).toFixed(1); };
+  return 'M' + at(o.from - run) + ' A' + o.r + ',' + o.r + ' 0 ' + (o.to - o.from + 2 * run > Math.PI ? 1 : 0) + ' 1 ' + at(o.to + run);
+};
+// Labels in order of importance; one that would overlap a label kept before it shows on hover and focus only.
+var pickLabels = function (cands) {
+  var kept = [], shown = {};
+  cands.forEach(function (c) {
+    var b = c.box;
+    if (kept.some(function (k) { return b.minX < k.maxX && k.minX < b.maxX && b.minY < k.maxY && k.minY < b.maxY; })) return;
+    kept.push(b); shown[c.id] = true;
+  });
+  return shown;
+};
+var pulseFault = function (p) {
+  for (var i = 0; i < PULSE_KEYS.length; i++) {
+    var k = PULSE_KEYS[i], v = p[k], l = PULSE_LIMITS[k];
+    if (typeof v !== 'number' || !isFinite(v) || v < l[0] || v > l[1]) return { key: k, kind: 'range' };
+  }
+  return p.length > p.gap ? { key: 'length', kind: 'longerThanGap' } : null;
+};
+var wrap = function (v, by) { return ((v % by) + by) % by; };
+
+// The field of one level: its children as stars, blockers from outside as guests, lanes along blocked_by.
+var buildField = function (level) {
+  var lvItem = byId[level] || null;
+  var starItems = kids(level), guests = {}, edges = [], seen = {};
+  var addEdge = function (a, b) { var k = a + '>' + b; if (a !== b && !seen[k]) { seen[k] = 1; edges.push({ from: a, to: b }); } };
+  ITEMS.forEach(function (x) {
+    var to = liftTo(level, x.id);
+    if (!to) return;
+    (x.b || []).forEach(function (b) { var from = liftTo(level, b); if (!from) { guests[b] = true; addEdge(b, to); } else addEdge(from, to); });
+  });
+  var own = {}; starItems.forEach(function (x) { own[x.id] = true; });
+  var between = edges.filter(function (e) { return own[e.from] && own[e.to]; });
+  if (lvItem) {
+    var roots = starItems.filter(function (x) { return !between.some(function (e) { return e.to === x.id; }); });
+    (lvItem.b || []).forEach(function (b) { guests[b] = true; roots.forEach(function (x) { addEdge(b, x.id); }); });
+  }
+  starItems.forEach(function (x) { if (!between.some(function (e) { return e.from === x.id; })) addEdge(x.id, GOAL); });
+  var rank = ranksOf(starItems.map(function (x) { return x.id; }), between);
+  var closed = {}; starItems.concat(Object.keys(guests).map(function (g) { return byId[g]; })).forEach(function (x) { if (isDone(x)) closed[x.id] = true; });
+  var stateOf2 = function (x, guest) {
+    if (closed[x.id]) return 'closed';
+    if (guest ? blockersOf(x).length : edges.some(function (e) { return e.to === x.id && !closed[e.from]; })) return 'blocked';
+    return x.d === 'built' ? 'built' : x.d === 'unmet' ? 'unmet' : 'free';
+  };
+  var ringOf = function (list) { return { done: list.filter(isDone).length, total: list.length }; };
+  var stars = starItems.map(function (x) {
+    var ks = kids(x.id), door = !x.d && ks.length > 0;
+    return { id: x.id, x: x, title: x.name, state: stateOf2(x, false), guest: false, rank: rank[x.id], ring: door ? ringOf(ks) : null, outer: door && x.t === 'epic' ? ringOf(units(x.id)) : null, arrived: false };
+  });
+  Object.keys(guests).forEach(function (g) {
+    var targets = edges.filter(function (e) { return e.from === g; }).map(function (e) { return rank[e.to]; });
+    stars.push({ id: g, x: byId[g], title: byId[g].name, state: stateOf2(byId[g], true), guest: true, rank: targets.length ? Math.max(0, Math.min.apply(null, targets) - 1) : 0, ring: null, outer: null, arrived: false });
+  });
+  var arr = arrivedIds(stars, edges);
+  stars.forEach(function (s) { if (arr[s.id]) s.arrived = true; });
+  var waypoints = stars.filter(function (s) { return !s.guest; });
+  return {
+    level: level, lvItem: lvItem, stars: stars, edges: edges,
+    done: waypoints.filter(function (s) { return s.state === 'closed'; }).length, total: waypoints.length,
+    reached: waypoints.every(function (s) { return s.state === 'closed'; })
+  };
+};
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    var lv = props.level || 'feature';
+    var tune = props.tune || 'closed';
+    var pulseIn = {}; PULSE_KEYS.forEach(function (k) { pulseIn[k] = String(DEFAULT_PULSE[k]); });
+    if (tune === 'invalid') pulseIn.length = '400';
+    this.uid = 'tf' + Math.random().toString(36).slice(2, 8);
+    this.state = {
+      level: LEVELS[lv], view: props.view || 'map', horizontal: !!props.horizontal, motion: true,
+      sel: props.sel === undefined || props.sel === '' ? null : (props.sel === 'default' ? DEFAULT_SEL[lv] : props.sel),
+      query: props.query || '', open: { 'release-1': true, 'release-1/040-story-run': true },
+      tune: tune !== 'closed', pulseIn: pulseIn, pulse: Object.assign({}, DEFAULT_PULSE)
+    };
+  }
+
+  renderVals() {
+    var self = this, P = this.props, S = this.state;
+    var lang = P.lang || 'en', tx = TX[lang];
+    var W = P.w || 1280, H = P.h || 800;
+    var phase = P.phase || 'content';
+    var level = S.level, horizontal = S.horizontal, pulse = S.pulse;
+    var lvItem = byId[level];
+    var panelW = S.sel ? 340 : 0;
+    var fw = W - panelW, fh = H - 56;
+    var nameOf = function (id) { return byId[id] ? byId[id].name : id; };
+    var join = function (xs) { return xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + tx.and + xs[xs.length - 1]; };
+    var enter = function (id) { return function () { self.setState({ level: id, sel: null }); }; };
+
+    // --- Field: layout, lanes, pulse, stars, pills, as the predecessor's map draws them.
+    var field = buildField(level);
+    var lay = layout(field, horizontal), pts = lay.points;
+    var starOf = {}; field.stars.forEach(function (s) { starOf[s.id] = s; });
+    var lit = null;
+    if (S.sel && starOf[S.sel]) {
+      lit = {};
+      var walk = function (id) { if (lit[id]) return; lit[id] = true; field.edges.forEach(function (e) { if (e.from === id) walk(e.to); }); };
+      walk(S.sel);
+    }
+    var dimmed = function (id) { return lit !== null && !lit[id]; };
+    var closedId = function (id) { return id !== GOAL && starOf[id].state === 'closed'; };
+    var reachOf = function (s) { return s.outer ? R.outer : s.ring ? (s.state === 'closed' ? R.closedDoor : R.door) : R.plain; };
+    var labelOf = function (s) { return s.guest ? s.id : s.title.length > TITLE_MAX ? s.title.slice(0, TITLE_MAX - 1) + tx.cut : s.title; };
+
+    // The camera fits the field below the title, zoomed in at most FIT_ZOOM.
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    Object.keys(pts).forEach(function (id) { var p = pts[id]; minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y); });
+    minX -= 110; maxX += 110; minY -= 56; maxY += 56;
+    var top = 104, ah = fh - top - 40;
+    var k = Math.max(MIN_ZOOM, Math.min(FIT_ZOOM, (fw - 48) / (maxX - minX), ah / (maxY - minY)));
+    var world = 'translate(' + (fw / 2 - (minX + maxX) / 2 * k).toFixed(1) + ',' + (top + ah / 2 - (minY + maxY) / 2 * k).toFixed(1) + ') scale(' + k.toFixed(3) + ')';
+
+    var period = pulse.gap / pulse.speed;
+    var delay = function (p, shift) { return 'animation-duration: ' + period.toFixed(3) + 's; animation-delay: ' + ((wrap((horizontal ? p.x : -p.y) / pulse.speed, period) + (shift || 0)) % period - period).toFixed(3) + 's'; };
+
+    var lanes = [], pulseLanes = [];
+    field.edges.forEach(function (e, i) {
+      var via = lay.via[laneKey(e)];
+      if (!via) return;
+      var route = [pts[e.from]].concat(via);
+      var d = e.to === GOAL ? goalLanePath(route, pts[GOAL], horizontal) : lanePath(route.concat([pts[e.to]]), i, horizontal);
+      var open = !closedId(e.from), faded = dimmed(e.from) || dimmed(e.to);
+      if (open && !faded) pulseLanes.push(d);
+      lanes.push({ d: d, cls: 'lane ' + (open ? 'lane-open' : 'lane-closed') + (faded ? ' dim' : '') });
+    });
+    var reachR = pulse.glow + R.halo;
+    var bx = minX - reachR, by = minY - reachR, bw = maxX - minX + 2 * reachR, bh = maxY - minY + 2 * reachR;
+    var front = Math.min(PULSE_FRONT, pulse.length / 2);
+    var pm = {
+      x2: horizontal ? pulse.gap : 0, y2: horizontal ? 0 : -pulse.gap,
+      tail: ((pulse.gap - pulse.length) / pulse.gap).toFixed(4), front: ((pulse.gap - front) / pulse.gap).toFixed(4),
+      x: bx, y: by, w: bw, h: bh,
+      bx: horizontal ? bx - pulse.gap : bx, by: by, bw: horizontal ? bw + pulse.gap : bw, bh: horizontal ? bh : bh + pulse.gap,
+      run: '--gap: ' + pulse.gap + 'px; animation-duration: ' + period.toFixed(3) + 's',
+      glow: 'stroke-width: ' + pulse.glow + 'px; stroke-opacity: ' + pulse.opacity, core: 'stroke-width: ' + pulse.core + 'px'
+    };
+    var arrivingAt = function (id) { return field.edges.some(function (e) { return e.to === id && !closedId(e.from); }); };
+    var pulseRings = field.stars.filter(function (s) { return s.state === 'blocked' && !s.guest && !s.ring && arrivingAt(s.id) && !dimmed(s.id); }).map(function (s) { return pts[s.id]; });
+    var waves = field.stars.filter(function (s) { return (s.state === 'free' || s.state === 'unmet') && !s.guest; }).map(function (s) {
+      return { cls: 'wave' + (s.state === 'unmet' ? ' unmet' : '') + (dimmed(s.id) ? ' dim' : ''), x: pts[s.id].x, y: pts[s.id].y, r: R.halo, style: delay(pts[s.id]) };
+    });
+    if (field.reached) [0, period / 2].forEach(function (sh) { waves.push({ cls: 'wave goal', x: pts[GOAL].x, y: pts[GOAL].y, r: 22, style: delay(pts[GOAL], sh) }); });
+    var goalName = lvItem ? lvItem.name : 'oxolotl';
+    var goal = {
+      cls: 'goal' + (dimmed(GOAL) ? ' dim' : ''), tf: 'translate(' + pts[GOAL].x + ',' + pts[GOAL].y + ')',
+      beat: arrivingAt(GOAL) ? 'beat' : '', style: delay(pts[GOAL]),
+      label: goalName.length > TITLE_MAX ? goalName.slice(0, TITLE_MAX - 1) + tx.cut : goalName, tip: tx.goal + ': ' + goalName
+    };
+
+    var order = function (s) { return s.guest ? 2 : s.state === 'free' || s.state === 'unmet' ? 0 : s.state === 'closed' ? 3 : 1; };
+    var shown = pickLabels(field.stars.filter(function (s) { return !s.arrived; }).sort(function (a, b) { return order(a) - order(b); }).map(function (s) {
+      var p = pts[s.id], w = labelOf(s).length * (s.guest ? GUEST_CHAR_PX : CHAR_PX), base = p.y + reachOf(s) + R.labelGap;
+      return { id: s.id, box: { minX: p.x - w / 2, minY: base - 12, maxX: p.x + w / 2, maxY: base + 4 } };
+    }));
+    var stTx = { closed: 'done', free: 'free', blocked: 'blocked', built: 'built', unmet: 'unmet' };
+    var pills = [];
+    var stars = field.stars.map(function (s) {
+      var p = pts[s.id], reach = reachOf(s), x = s.x;
+      var below = s.ring && !s.guest ? agentsUnder(s.id) : 0, has = (!s.guest && x.agent) || below > 0;
+      var ringTx = s.ring ? ' · ' + tx.units(s.ring.done, s.ring.total) : '';
+      var tip = (s.guest ? s.id : s.title) + ' · ' + tx.states[stTx[s.state]] + ringTx + (x.agent && !s.guest ? ' · ' + x.agent[0] + ' · ' + x.agent[1] : below ? ' · ' + tx.agentsAt(below) : '');
+      if (has) {
+        var text = x.agent && !s.guest ? x.agent[0] + ' · ' + x.agent[1] : tx.agentsAt(below);
+        var w = 7 + 6 + text.length * BADGE_CHAR_PX + 2 * R.pillPad, cy = p.y - reach - R.badgeGap - R.pill / 2 + 4;
+        pills.push({
+          cls: 'pill' + (dimmed(s.id) ? ' dim' : ''), x: (p.x - w / 2).toFixed(1), y: (cy - R.pill / 2).toFixed(1), w: w.toFixed(1), cy: cy.toFixed(1),
+          dx: (p.x - w / 2 + R.pillPad + 3.5).toFixed(1), tx: (p.x - w / 2 + R.pillPad + 13).toFixed(1), text: text,
+          tip: x.agent ? tx.agentTip(x.agent[0], x.agent[1], x.name) : tx.agentsAt(below), go: x.agent ? function () {} : enter(s.id)
+        });
+      }
+      var ringArc = function (r) { return r ? (r.total ? (r.done / r.total * 100).toFixed(1) : 0) + ' 100' : '0 100'; };
+      var noArc = function (r) { return !r || (r.done === 0 && s.state !== 'blocked') ? 'none' : ''; };
+      var cls = 'star st-' + s.state + (s.ring ? ' door' : '') + (s.outer ? ' epic' : '') + (s.guest ? ' guest' : '') + (has ? ' has-agent' : '') +
+        (s.id === S.sel ? ' sel' : '') + (dimmed(s.id) ? ' dim' : '') + (shown[s.id] ? '' : ' quiet');
+      var core = s.state === 'free' ? (s.guest ? R.guestFreeCore : s.ring ? R.doorCore : R.freeCore) : s.state === 'unmet' ? R.freeCore : s.state === 'built' ? 5 : s.guest ? R.guestCore : R.core;
+      return {
+        cls: cls, tf: 'translate(' + p.x.toFixed(1) + ',' + p.y.toFixed(1) + ')', tip: tip,
+        hit: reach + R.hitMargin, aring: reach + R.agentRing, glow: reach + R.glow, halo: s.guest ? R.guestHalo : R.halo,
+        outerArc: ringArc(s.outer), outerCls: noArc(s.outer), ringR: s.state === 'closed' ? R.closedDoor : R.door, ringArc: ringArc(s.ring), ringCls: noArc(s.ring),
+        dash: s.guest ? R.guestDash : R.dash, core: core,
+        coreCls: s.arrived ? 'glint' : '', glint: s.arrived ? delay(p) : '',
+        ly: reach + R.labelGap, short: labelOf(s), full: s.guest ? s.id : s.title,
+        pick: function () {
+          if (s.guest) { self.setState({ level: parentOf(s.id), sel: s.id }); return; }
+          self.setState({ sel: S.sel === s.id ? null : s.id });
+        }
+      };
+    });
+    var orbits = lay.orbits.map(function (o) { return orbitPath(o, pts[GOAL]); });
+
+    // Pulse controls: a valid value holds at once; a broken one stays marked and the pulse keeps its last valid values.
+    var setPulseIn = function (next) {
+      var read = {}; PULSE_KEYS.forEach(function (k) { read[k] = next[k] === '' ? NaN : Number(next[k]); });
+      var st = { pulseIn: next };
+      if (!pulseFault(read)) st.pulse = read;
+      self.setState(st);
+    };
+    var readIn = {}; PULSE_KEYS.forEach(function (k) { readIn[k] = S.pulseIn[k] === '' ? NaN : Number(S.pulseIn[k]); });
+    var fault = pulseFault(readIn);
+    var tuneFields = PULSE_KEYS.map(function (key) {
+      var l = PULSE_LIMITS[key], bad = fault && fault.key === key;
+      return {
+        label: tx.pulse.fields[key], unit: PULSE_UNITS[key], min: l[0], max: l[1], step: l[2], value: S.pulseIn[key], invalid: bad ? 'true' : 'false',
+        err: bad ? (fault.kind === 'longerThanGap' ? tx.pulse.longerThanGap : tx.pulse.range(l[0], l[1])) : '',
+        change: function (ev) { var v = ev && ev.target ? ev.target.value : ev; var n = Object.assign({}, self.state.pulseIn); n[key] = String(v); setPulseIn(n); }
+      };
+    });
+
+    var crumbs = [{ sep: '', label: 'oxolotl', font: 'var(--font-sans)', go: enter('') }];
+    var acc = '';
+    (level ? level.split('/') : []).forEach(function (seg) { acc = acc ? acc + '/' + seg : seg; crumbs.push({ sep: '›', label: seg, font: 'var(--font-mono)', go: enter(acc) }); });
+
+    var lvUnits = level ? units(level) : ITEMS.filter(function (x) { return x.d; });
+    var nFree = lvUnits.filter(function (u) { return stateOf(u) === 'free'; }).length;
+    var nAgents = lvUnits.filter(function (u) { return u.agent; }).length;
+    var head = {
+      kind: tx.kinds[lvItem ? lvItem.t : 'project'], title: lvItem ? lvItem.name : 'oxolotl',
+      caption: field.reached && field.total ? tx.reached(lvUnits.length) : tx.caption(lvUnits.filter(isDone).length, lvUnits.length, nFree, nAgents)
+    };
+
+    // Panel of the selected star or row.
+    var panel = null, sx = S.sel ? byId[S.sel] : null;
+    if (sx) {
+      var st = stateOf(sx), facts = [];
+      var bl = blockersOf(sx);
+      if (bl.length) facts.push(tx.waits(join(bl.map(nameOf))));
+      if (sx.d === 'unmet') facts.push(tx.unmetLine);
+      if (sx.d === 'built') facts.push(tx.builtLine);
+      var frees = ITEMS.filter(function (y) { return (y.b || []).indexOf(sx.id) >= 0; }).map(function (y) { return y.name; });
+      if (frees.length) facts.push(tx.unlocks(join(frees)));
+      var stateKey = sx.d ? (st === 'block' ? 'blocked' : sx.d === 'open' ? 'free' : sx.d) : (st === 'done' ? 'done' : st === 'block' ? 'blocked' : sx.m);
+      var tone = { verified: 'success', accepted: 'success', done: 'success', free: 'accent', built: 'neutral', unmet: 'danger', blocked: 'warning', raw: 'neutral', cut: 'accent' }[stateKey] || 'neutral';
+      var isUnit = !!sx.d, running = !!sx.agent, run = P.run || 'idle';
+      var u2 = isUnit ? [] : units(sx.id);
+      panel = {
+        kind: tx.kinds[sx.t], name: sx.name, id: sx.id, state: tx.states[stateKey], tone: tone,
+        count: isUnit ? tx.criteria(sx.c[0], sx.c[1]) : u2.length ? tx.units(u2.filter(isDone).length, u2.length) : '',
+        facts: facts,
+        hasAgent: running, agent: running ? sx.agent[0] + ' · ' + sx.agent[1] : '',
+        hasError: run === 'failed',
+        canRun: isUnit && st !== 'done', isDoor: !isUnit && kids(sx.id).length > 0 && S.view === 'map',
+        starting: run === 'starting', runOff: running || st === 'block',
+        runText: run === 'starting' ? tx.starting : sx.d === 'unmet' ? tx.fixRun : tx.startRun,
+        hasRunNote: isUnit && (running || st === 'block'), runNote: running ? tx.runActive : tx.blockedNoRun,
+        enter: enter(sx.id)
+      };
+    }
+
+    // List: the whole tree flattened, then todos and debts.
+    var q = (S.query || '').toLowerCase();
+    var match = function (x) { return !q || x.name.toLowerCase().indexOf(q) >= 0 || x.id.toLowerCase().indexOf(q) >= 0; };
+    var subMatch = function (x) { return match(x) || ITEMS.some(function (y) { return y.id.indexOf(x.id + '/') === 0 && match(y); }); };
+    var icons = { epic: 'layers', feature: 'package', story: 'file-text', bug: 'bug', todo: 'list-todo', debt: 'receipt' };
+    var rows = [];
+    var pushItem = function (x, depth) {
+      if (!subMatch(x)) return;
+      var ks = kids(x.id), isOpen = q ? true : !!S.open[x.id], st = stateOf(x);
+      var key = x.d ? (st === 'block' ? 'blocked' : x.d === 'open' ? 'free' : x.d) : (st === 'done' ? 'done' : st === 'block' ? 'blocked' : x.m);
+      var u = x.d ? null : units(x.id);
+      rows.push({
+        isItem: true, isGroup: false, title: x.name, short: x.id.split('/').pop(), kind: tx.kinds[x.t], icon: icons[x.t],
+        indent: depth * 18, hasKids: ks.length > 0, chev: isOpen ? 'chevron-down' : 'chevron-right', expanded: ks.length ? String(isOpen) : undefined,
+        weight: x.d ? 400 : 600, state: tx.states[key],
+        tone: { verified: 'success', done: 'success', free: 'accent', built: 'neutral', unmet: 'danger', blocked: 'warning', raw: 'neutral', cut: 'accent' }[key] || 'neutral',
+        hasAgent: !!x.agent, noAgent: !x.agent, agent: x.agent ? x.agent[0] + ' · ' + x.agent[1] : '',
+        count: x.d ? x.c[0] + '/' + x.c[1] : (u.length ? u.filter(isDone).length + '/' + u.length : ''),
+        on: S.sel === x.id ? 'on' : '', selected: String(S.sel === x.id),
+        pick: function () { var o = Object.assign({}, S.open); if (ks.length) o[x.id] = !S.open[x.id]; self.setState({ sel: x.id, open: o }); }
+      });
+      if (isOpen) ks.forEach(function (k) { pushItem(k, depth + 1); });
+    };
+    rows.push({ isGroup: true, isItem: false, title: tx.workItems });
+    kids('').forEach(function (x) { pushItem(x, 0); });
+    var side = function (title, list, icon, kind) {
+      var hit = list.filter(match);
+      if (!hit.length) return;
+      rows.push({ isGroup: true, isItem: false, title: title });
+      hit.forEach(function (x) {
+        rows.push({ isItem: true, isGroup: false, title: x.name, short: x.id, kind: kind, icon: icon, indent: 0, hasKids: false, chev: '', weight: 400,
+          state: tx.states[x.st] || x.st, tone: x.st === 'due' ? 'warning' : 'neutral', hasAgent: false, noAgent: true, count: '', on: '', selected: 'false', pick: function () {} });
+      });
+    };
+    side(tx.todos, TODOS, 'list-todo', tx.kinds.todo);
+    side(tx.debts, DEBTS, 'receipt', tx.kinds.debt);
+    if (rows.length === 1) rows = [];
+    var noMatch = rows.length === 0;
+
+    var content = phase === 'content';
+    var narrow = W < 640;
+    return {
+      tx: tx, lang: lang, theme: P.theme || 'dark', w: W, h: H, fw: fw, fh: fh, yes: true, no: false, n16: 16,
+      rootCls: narrow ? 't-narrow' : '', uid: this.uid,
+      svgCls: (S.motion ? '' : 'still') + (horizontal ? ' horizontal' : ''),
+      ariaLabel: tx.mapOf + head.title,
+      tabs: [{ value: 'map', label: tx.map }, { value: 'list', label: tx.list }], view: S.view,
+      pickView: function (v) { self.setState({ view: v && v.target ? v.target.value : v }); },
+      isMap: S.view === 'map' && content, horizontal: horizontal, motion: S.motion,
+      toggleHorizontal: function () { self.setState({ horizontal: !S.horizontal }); },
+      toggleMotion: function () { self.setState({ motion: !S.motion }); },
+      tuneOpen: S.tune && S.view === 'map' && content, tuneOpenText: String(!!S.tune), toggleTune: function () { self.setState({ tune: !self.state.tune }); },
+      resetPulse: function () { var n = {}; PULSE_KEYS.forEach(function (k) { n[k] = String(DEFAULT_PULSE[k]); }); self.setState({ pulseIn: n, pulse: Object.assign({}, DEFAULT_PULSE) }); },
+      tuneFields: tuneFields, keysCls: P.keys ? 'show' : '',
+      goUp: function () { if (level) self.setState({ level: parentOf(level), sel: null }); },
+      crumbs: crumbs, head: head, world: world, pm: pm, lanes: lanes, pulseLanes: pulseLanes, pulseRings: pulseRings, waves: waves, goal: goal, stars: stars, pills: pills, orbits: orbits,
+      showField: content && S.view === 'map', showList: content && S.view === 'list',
+      rows: rows, noMatch: noMatch, query: S.query,
+      clearQuery: function () { self.setState({ query: '' }); },
+      hasPanel: content && panel !== null && !narrow, panel: panel || { facts: [] },
+      closePanel: function () { self.setState({ sel: null }); },
+      isLoading: phase === 'loading', isEmpty: phase === 'empty', isError: phase === 'error'
+    };
+  }
+}
+</script>
+</body>
+</html>

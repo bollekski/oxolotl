@@ -1,0 +1,38 @@
+import type { ProjectSettings } from "../../data/project-settings.contract/index.ts";
+import type { RunCheckouts } from "../../data/run-checkouts.contract/index.ts";
+import type { RunReports } from "../../data/run-reports.contract/index.ts";
+import type { Pipelines, Runs } from "../pipeline.contract/index.ts";
+import type { Runner } from "../runner.contract/index.ts";
+import type { Work } from "../work.contract/index.ts";
+import { advanceRun } from "./advance.ts";
+import { tasksAtWork } from "./at-work.ts";
+import { deferRun } from "./defer.ts";
+import { mergeRun } from "./merge.ts";
+import { startRuns } from "./start.ts";
+
+export type RunsDependencies = {
+  /** The work of the project. */
+  work: Work;
+  /** The work of another checkout of the project, such as a run's worktree. */
+  workAt: (folder: string) => Promise<Work>;
+  pipelines: Pipelines;
+  settings: ProjectSettings;
+  /** The pipelines as configured in a checkout, including the one a worktree started from. */
+  pipelinesAt: (folder: string) => Promise<Pick<Pipelines, "pipeline">>;
+  runner: Runner;
+  reports: RunReports;
+  checkouts: RunCheckouts;
+  /** The command a brief writes to call the CLI, such as its name on PATH; the host decides. */
+  cli: string;
+};
+
+export function createRuns(dependencies: RunsDependencies): Runs {
+  return {
+    start: (request) => startRuns(dependencies, request),
+    merge: (runId) => mergeRun(dependencies, runId),
+    advance: (item, pipeline, from) =>
+      advanceRun(dependencies, item, pipeline, from),
+    defer: (item, pipeline) => deferRun(dependencies, item, pipeline),
+    atWork: (runs, pipeline) => tasksAtWork(dependencies, runs, pipeline),
+  };
+}

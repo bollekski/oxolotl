@@ -1,0 +1,70 @@
+[
+  {
+    "number": 20,
+    "author_association": "COLLABORATOR",
+    "html_url": "https://github.com/example/work/issues/20",
+    "repository_url": "https://api.github.com/repos/example/work",
+    "title": "Needs type",
+    "body": null,
+    "state": "open",
+    "state_reason": null,
+    "type": null,
+    "labels": []
+  },
+  {
+    "number": 21,
+    "author_association": "COLLABORATOR",
+    "html_url": "https://github.com/example/work/issues/21",
+    "repository_url": "https://api.github.com/repos/example/work",
+    "title": "Broken comment",
+    "body": "<!-- oxolotl\nreview: required",
+    "state": "open",
+    "state_reason": null,
+    "type": {
+      "name": "Story"
+    },
+    "labels": []
+  },
+  {
+    "number": 22,
+    "author_association": "COLLABORATOR",
+    "html_url": "https://github.com/example/work/issues/22",
+    "repository_url": "https://api.github.com/repos/example/work",
+    "title": "Wrong review",
+    "body": "<!-- oxolotl\nreview: pending\n-->",
+    "state": "open",
+    "state_reason": null,
+    "type": {
+      "name": "Story"
+    },
+    "labels": []
+  },
+  {
+    "number": 23,
+    "author_association": "COLLABORATOR",
+    "html_url": "https://github.com/example/work/issues/23",
+    "repository_url": "https://api.github.com/repos/example/work",
+    "title": "Deeper feature",
+    "body": null,
+    "state": "open",
+    "state_reason": null,
+    "type": {
+      "name": "Feature"
+    },
+    "labels": []
+  },
+  {
+    "number": 24,
+    "author_association": "COLLABORATOR",
+    "html_url": "https://github.com/example/work/issues/24",
+    "repository_url": "https://api.github.com/repos/example/work",
+    "title": "Broken references",
+    "body": "<!-- oxolotl\npays: #97\nrefs: [docs/missing.md]\n-->",
+    "state": "open",
+    "state_reason": null,
+    "type": {
+      "name": "Story"
+    },
+    "labels": []
+  }
+]

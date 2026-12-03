@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "release-1/010-alpha/040-unmet",
+  "type": "story",
+  "title": "Unmet story",
+  "parent": "release-1/010-alpha",
+  "blockedBy": [],
+  "refs": [],
+  "disposition": null,
+  "reviewRequired": false,
+  "built": "3333333",
+  "verified": "3333333 verifier-agent",
+  "changes": null,
+  "pays": null,
+  "source": null,
+  "created": null,
+  "due": null,
+  "when": null,
+  "done": null,
+  "trigger": null,
+  "paths": null,
+  "size": null,
+  "state": null,
+  "body": "## Acceptance criteria\n- [x] Login works\n  - evidence: `login.test.ts`\n- [ ] Refresh rotates the token\n  - unmet: refresh returns the old token",
+  "criteria": [
+    {
+      "number": 1,
+      "text": "Login works",
+      "ticked": true,
+      "lines": [
+        {
+          "prefix": "evidence",
+          "text": "`login.test.ts`"
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "text": "Refresh rotates the token",
+      "ticked": false,
+      "lines": [
+        {
+          "prefix": "unmet",
+          "text": "refresh returns the old token"
+        }
+      ]
+    }
+  ],
+  "report": null
+}

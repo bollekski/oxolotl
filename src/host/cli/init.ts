@@ -1,0 +1,124 @@
+import { cliName } from "../../cross-cutting/product.model/index.ts";
+import { projectStages } from "../../cross-cutting/stage.model/index.ts";
+import {
+  everyStep,
+  type Pipeline,
+  PipelineError,
+  type Pipelines,
+} from "../../logic/pipeline.contract/index.ts";
+import {
+  type AgentSkills,
+  type Runner,
+  RunnerError,
+} from "../../logic/runner.contract/index.ts";
+import {
+  writeAgentInstructionPointers,
+  writeAgentInstructions,
+} from "./skillsets.ts";
+
+export function parseStages(value: string): number[] | null {
+  if (value === "all") return [...projectStages];
+  if (value === "none") return [];
+  const entries = value.split(",");
+  if (
+    !entries.every((entry) =>
+      projectStages.some((stage) => String(stage) === entry),
+    )
+  ) {
+    return null;
+  }
+  return [...new Set(entries.map(Number))];
+}
+
+/** The pipeline agents and where they read skills. */
+export async function projectAgents(
+  pipelines: Pipelines,
+  runner: Pick<Runner, "defaultAgent" | "agentSkills">,
+): Promise<AgentSkills[]> {
+  const agents = new Map<string, AgentSkills>();
+  for (const name of await pipelines.names()) {
+    const pipeline = await pipelines.pipeline(name);
+    for (const setup of [pipeline.coordinator, ...everyStep(pipeline)]) {
+      const agent = runner.agentSkills(setup.agent ?? runner.defaultAgent);
+      agents.set(agent.name, agent);
+    }
+  }
+  return [...agents.values()];
+}
+
+/**
+ * The agents of the valid pipelines whose skill folders the runner knows. `check` reports an
+ * invalid pipeline, and `run start` refuses an unknown agent, each with its own message.
+ */
+export async function knownProjectAgents(
+  pipelines: Pipelines,
+  runner: Pick<Runner, "defaultAgent" | "agentSkills">,
+): Promise<AgentSkills[]> {
+  const agents = new Map<string, AgentSkills>();
+  for (const name of await pipelines.names()) {
+    const pipeline = await validPipeline(pipelines, name);
+    if (pipeline === null) continue;
+    for (const setup of [pipeline.coordinator, ...everyStep(pipeline)]) {
+      const agent = knownAgent(runner, setup.agent ?? runner.defaultAgent);
+      if (agent !== null) agents.set(agent.name, agent);
+    }
+  }
+  return [...agents.values()];
+}
+
+async function validPipeline(
+  pipelines: Pipelines,
+  name: string,
+): Promise<Pipeline | null> {
+  try {
+    return await pipelines.pipeline(name);
+  } catch (error) {
+    if (error instanceof PipelineError) return null;
+    throw error;
+  }
+}
+
+function knownAgent(
+  runner: Pick<Runner, "agentSkills">,
+  name: string,
+): AgentSkills | null {
+  try {
+    return runner.agentSkills(name);
+  } catch (error) {
+    if (
+      error instanceof RunnerError &&
+      error.code === "unknown_project_skill_folder"
+    )
+      return null;
+    throw error;
+  }
+}
+
+/** Writes the managed AGENTS.md block and each installed agent's pointer; returns diagnostics for the user. */
+export async function writeProjectInstructions(
+  projectDir: string,
+  adapterInstructions: string | undefined,
+  runner: Pick<Runner, "installedAgents" | "agentSkills">,
+): Promise<string> {
+  await writeAgentInstructions(projectDir, adapterInstructions);
+  const installed = await installedAgentsForInit(runner);
+  if ("diagnostic" in installed) return installed.diagnostic;
+  await writeAgentInstructionPointers(
+    projectDir,
+    installed.agents.map((agent) => runner.agentSkills(agent)),
+  );
+  return "";
+}
+
+async function installedAgentsForInit(
+  runner: Pick<Runner, "installedAgents">,
+): Promise<{ agents: string[] } | { diagnostic: string }> {
+  try {
+    return { agents: await runner.installedAgents() };
+  } catch (error) {
+    if (!(error instanceof RunnerError)) throw error;
+    return {
+      diagnostic: `${cliName} init: skipped agent instruction pointers because installed agents could not be determined. ${error.message} Open the project in a terminal connected to the runner and rerun ${cliName} init.\n`,
+    };
+  }
+}

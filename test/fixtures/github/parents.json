@@ -1,0 +1,27 @@
+{
+  "2": {
+    "number": 1,
+    "html_url": "https://github.com/example/work/issues/1",
+    "repository_url": "https://api.github.com/repos/example/work"
+  },
+  "3": {
+    "number": 2,
+    "html_url": "https://github.com/example/work/issues/2",
+    "repository_url": "https://api.github.com/repos/example/work"
+  },
+  "9": {
+    "number": 2,
+    "html_url": "https://github.com/example/work/issues/2",
+    "repository_url": "https://api.github.com/repos/example/work"
+  },
+  "10": {
+    "number": 2,
+    "html_url": "https://github.com/example/work/issues/2",
+    "repository_url": "https://api.github.com/repos/example/work"
+  },
+  "23": {
+    "number": 9,
+    "html_url": "https://github.com/example/work/issues/9",
+    "repository_url": "https://api.github.com/repos/example/work"
+  }
+}

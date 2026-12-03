@@ -1,0 +1,17 @@
+{
+  "coordinator": {},
+  "steps": [
+    {
+      "step": "build"
+    },
+    {
+      "step": "review",
+      "deps": ["build"]
+    }
+  ],
+  "fix": {
+    "step": "fix",
+    "rounds": 1
+  },
+  "merge": "human"
+}

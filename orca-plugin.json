@@ -1,0 +1,135 @@
+{
+  "manifestVersion": 2,
+  "execution": "trusted-worker",
+  "id": "oxolotl",
+  "name": "oxolotl",
+  "version": "0.1.0",
+  "description": "The work of a project as a list tree, read from its work store.",
+  "engines": {
+    "orca": ">=1.4.256"
+  },
+  "pluginApi": 1,
+  "main": "src/host/plugin-worker/main.ts",
+  "contributes": {
+    "customEditors": [
+      {
+        "id": "oxolotl",
+        "title": "oxolotl",
+        "extensions": [".oxo"],
+        "entry": "build/editor.ts",
+        "frame": "isolated"
+      }
+    ],
+    "events": [{ "on": "agent.status.changed" }],
+    "hooks": [{ "event": "agent.tool.after" }],
+    "commands": [
+      { "id": "open", "title": "Open the oxolotl editor", "when": "workspace" }
+    ],
+    "statusBarItems": [
+      { "id": "run", "text": "oxolotl", "icon": "activity", "command": "open" }
+    ],
+    "settings": [
+      {
+        "key": "agent",
+        "title": "Default agent of a single session: claude, codex or agy (empty: claude)",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "claudeModel",
+        "title": "Default model of claude (empty: the agent decides)",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "claudeEffort",
+        "title": "Default effort of claude (needs a model; empty: the agent decides)",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "codexModel",
+        "title": "Default model of codex (empty: the agent decides)",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "codexEffort",
+        "title": "Default effort of codex (needs a model; empty: the agent decides)",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "agyModel",
+        "title": "Default model of agy, its id carries the effort (empty: the agent decides)",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "operatorAgent",
+        "title": "Operator agent (empty: default agent of a single session)",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "operatorModel",
+        "title": "Operator model (empty: single-session default for this agent)",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "operatorEffort",
+        "title": "Operator effort (needs a model; empty: single-session default for this agent)",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "promptIdea",
+        "title": "Prompt for capturing an idea ({text}: the line typed in)",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "promptBug",
+        "title": "Prompt for capturing a bug ({text}: the line typed in)",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "promptDebt",
+        "title": "Prompt for capturing a debt ({text}: the line typed in)",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "promptSession",
+        "title": "First template of a single session in the dialog Start ({id}: story, bug, todo or debt)",
+        "type": "string",
+        "default": ""
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "workspace:write"
+    },
+    {
+      "kind": "storage:own"
+    },
+    {
+      "kind": "agent:read"
+    },
+    {
+      "kind": "terminal:read"
+    },
+    {
+      "kind": "settings:own"
+    },
+    {
+      "kind": "agent:launch"
+    }
+  ]
+}

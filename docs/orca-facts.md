@@ -1,0 +1,379 @@
+# Orca facts
+
+What oxolotl relies on from Orca, harvested on 2026-11-23 from earlier measurements. Every
+entry names the Orca version it was measured on (or read in Orca's code) and the date. A fact
+holds for that version only; re-measure before building on it after an Orca update.
+
+## Plugin worker
+
+- The worker (`execution: trusted-worker`) is a Node process of its own (v24) with the user's
+  rights; `fs`, `fs.watch`, `child_process` and `fetch` work. (1.4.255, 2026-11-10)
+- Its environment holds only `HOME`, `LANG`, `PATH` and `ELECTRON_RUN_AS_NODE`, cwd `~`, no
+  `ORCA_TERMINAL_HANDLE`. (1.4.261, 2026-11-17)
+- `orca` on the worker's `PATH` may be a different program (on Linux, the screen reader).
+  Orca's CLI is `resources/bin/orca-ide` next to `process.execPath` (`/opt/Orca/orca-ide`).
+  Orca's terminals carry a shim named `orca` at the front of `PATH`. (1.4.256, 2026-11-12)
+- A worker is not a daemon. Without a hook or status-bar entry Orca stops it after 5 minutes idle
+  (`idleReapMs` 300000); with `main` and at least one hook or status-bar entry it stays warm.
+  What must survive lives in `orca.storage` or on disk. (code, 1.4.259, 2026-11-16)
+- Until the user approves the plugin's current version, every host call fails with
+  `consent_required`; the worker keeps restarting. Work needed at activation has to retry.
+  (code and log, 1.4.263, 2026-11-19)
+
+- Orca transpiles a `.ts` worker and editor when it loads them and resolves a relative
+  `./x.js` import to `x.ts` and a bare import from the plugin folder's `node_modules`, so
+  `main` and the editor entry point into `src/` without a build step. A plugin installed
+  from Git lacks `node_modules`. (`orca plugin test`, `orca plugin check` and a dev-loaded
+  worker, 1.4.272, 2026-11-24)
+- `editor.open` takes `path` relative to the workspace; an absolute path fails with "path must
+  be relative and inside the workspace". (1.4.x, measured before 2026-11-23; seen again 2026-11-25)
+- `workspace.readContext` names `workspaceId`, the id `workspace.list` gives the focused
+  workspace. (1.4.272, 2026-11-24)
+- `orca.panels.post(event, payload)` reaches every open panel and editor of the plugin, which
+  hears it through `orca.plugin.on(event, handler)`; fire and forget, at most 256 KiB and 200 per
+  10 s. (typings and a live editor, 1.4.273, 2026-11-24)
+- The idle reaper skips a worker with a request in flight and counts from its last activity; an
+  editor that sends a request every minute kept its worker running past 5 minutes without input.
+  (code and a live editor, 1.4.273, 2026-11-24)
+- A custom editor has no `<entry>.check.ts` scenarios; `orca plugin shot --editor <file>` shoots
+  the real editor with its worker. (1.4.272, 2026-11-24)
+- `orca plugin shot --editor --act` runs its acts in the hidden window without animation frames:
+  a transform that waits for `requestAnimationFrame` stays at its first value until the capture,
+  so `{"click":[x,y]}` aimed at what the PNG shows can miss. Keys reach the focused element;
+  arrow keys go as `"Right"`, `"Left"`, `"Up"`, `"Down"`, and `"Enter"` on a `button` does
+  not click it while `"Space"` does. At most 20 acts. (1.4.273, 2026-11-25) An editor waits for an
+  animation frame before it asks the worker again, so a shot's acts do not show later changes.
+- The worker brings any terminal to the front with the host call `terminal.focus` `{terminalId}`,
+  which answers `{focused}` (false when a newer focus won) and runs on the desktop app only; it
+  needs `workspace:write`, whose description names "focus their terminals". `terminal.read`
+  `{terminalId, maxLines}` (at most 2000) needs `terminal:read`. A new capability sets a dev-loaded
+  plugin to `pending` until the user approves it. (typings and `plugin list`, 1.4.273, 2026-11-25)
+- Measured through `orca plugin dev request` with `workspace:read`, `workspace:write`,
+  `agent:read` and `terminal:read` approved: `terminal.focus` on another workspace's agent
+  terminal answered `{focused: true}` and brought its tab to the front; `terminal.read` answered
+  the newest lines with `truncated: true` when the terminal held more; `agents.list`
+  `{workspaceId}` named the workspace's agent terminals with `terminalId`, `title`, `agent` and
+  `state` (`working`, `done`), and none of a run's worktree, which is a workspace of its own.
+  (1.4.273, 2026-11-25)
+- The host call `terminal.list` `{workspaceId}` answers `{terminals, truncated}`, each terminal
+  with `id`, at most 50, in the worker only. `id` is the terminal's handle, as `agent launch`
+  answers it. (typings and the app's code, 1.4.273, 2026-11-25)
+- The host call `commands.run` `{action}` runs a built-in action in Orca's window, desktop app
+  only; `sidebar.sourceControl.toggle` opens Source Control or closes it while open. It needs
+  `workspace:write`. (typings and the app's code, 1.4.273, 2026-11-25)
+- A dev-loaded worker keeps its code until `orca plugin restart <key>` stops it; the editor
+  reloads on its own. (1.4.273, 2026-11-25)
+- A plugin loaded from a local folder has the key `local.<id>`, so oxolotl's is `local.oxolotl`.
+  (1.4.273, 2026-11-25)
+
+## Plugin CLI in an agent's terminal
+
+Measured on Linux in a claude worker's terminal of a run, in the run's worktree; Orca's app ran
+1.4.273, `orca --version` and `/opt/Orca` were 1.4.274.
+
+- `ELECTRON_RUN_AS_NODE=1 /opt/Orca/orca-ide <file>.ts` runs a `.ts` file with Orca's own Node
+  (v24.22.1, type stripping): a throwaway file with a type annotation and a `node:fs` import
+  printed its output, both from the scratch folder and as a relative path in the worktree;
+  `process.execPath` is `/opt/Orca/orca-ide` and cwd the terminal's folder. (1.4.274, 2026-11-25)
+- That runtime resolves a relative `./x.ts` import, but `./x.js` pointing at `x.ts` fails with
+  `ERR_MODULE_NOT_FOUND`: the `.js`-to-`.ts` mapping exists only in the plugin worker's
+  loader. (1.4.274, 2026-11-25)
+- The agent's terminal names no runtime binary: `ORCA_CLI_COMMAND` and `orca` on `PATH` are
+  a shim that runs `/opt/Orca/resources/bin/orca-ide`, a bash script, not Electron. The
+  binary is the worker's `process.execPath` (Plugin worker), so the worker has to hand its path
+  to the agent. The terminal carries `ORCA_APP_VERSION`, `ORCA_USER_DATA_PATH`
+  (`~/.config/orca`), `ORCA_WORKSPACE_ID` and `ORCA_TERMINAL_HANDLE`. (1.4.274, 2026-11-25)
+- An installed plugin lies in `<userData>/plugins/<pluginKey>/<contentHash>/` (on Linux
+  `~/.config/orca/plugins/`); the file `current` beside it names the active hash and
+  `plugins.lock.json` in `plugins/` names source, `resolvedCommit` and `contentHash`. A
+  plugin installed from Git gets the key `<publisher>.<id>`, the publisher being the owner of
+  the Git URL (`https://github.com/example/oxolotl.git` gives `example.oxolotl`). The
+  hash folder holds the plugin's files as in the repo (seen for a catalog plugin, whose files
+  lie there unchanged); it has no `node_modules` (Plugin worker). (Orca's code and an installed
+  catalog plugin, 1.4.274, 2026-11-25)
+- The worker finds that folder through its own module URL: Orca loads `main` with
+  `import(pathToFileURL(join(pluginRoot, main)))`, `pluginRoot` being the hash folder (the
+  dev folder for a dev-loaded plugin), so `import.meta.url` of `main` lies inside it. Its cwd
+  is `~` and its environment names no plugin folder. (Orca's code, 1.4.274, 2026-11-25)
+- A plugin opens its editor without an existing marker file this way: a status-bar item takes
+  `command`, the id of a command in `contributes.commands`, "run when the item is pressed";
+  the worker handles it with `orca.commands.register(id, handler)`, writes the marker file into
+  the workspace and calls `editor.open` `{workspaceId, path}` (needs `workspace:write`).
+  `orca plugin validate` accepts `command` on a status-bar item and refuses an unknown key
+  there. A command contributed this way also appears among Orca's commands. (Orca's code,
+  typings and `plugin validate`, 1.4.274, 2026-11-25)
+
+## Status bar
+
+- A plugin changes its `contributes.statusBarItems` from the worker with the host call
+  `statusBar.update` `{id, text?, icon?, tone?, tooltip?, visible?}`; a plugin with `main` and a
+  status-bar item has its worker started when it is enabled and kept running. Host API 1.2. (typings,
+  1.4.261, 2026-11-17)
+- `statusBar.update` refuses a `text` longer than 64 characters. (plugin log, 1.4.261,
+  2026-11-17)
+- `statusBar.update` takes no `command`: its parameters are a strict object of `id`, `text`,
+  `icon`, `tone`, `tooltip` (at most 256 characters) and `visible`, so an update with `command`
+  fails with `invalid_params`. The item keeps the `command` of its manifest entry through every
+  update: the status bar draws the manifest entry with the update's fields over it and takes the
+  command from the entry. An absent field keeps its value. (typings and the app's code, 1.4.282,
+  2026-12-01)
+- A click on an item whose command fails shows only Orca's generic toast "Could not run the plugin
+  command."; the command's result and error message are not shown. (the app's code, 1.4.282,
+  2026-12-01)
+- A dev-loaded plugin's approval binds its capabilities, execution profile, worker, folder and the
+  built-in actions its commands replace, not the rest of its manifest: a new file extension, a new
+  command or a new `command` on a status-bar item needs no new approval. A new capability does,
+  and so does a new contribution of an installed plugin's update. (the app's code, 1.4.282,
+  2026-12-01)
+
+## Panels
+
+- Orca admits 120 requests (`plugin.request` and host calls) per 10 s from all panels and editors
+  of one plugin together and refuses more with `rate_limited` "too many panel requests". (the
+  app's code and the plugin log, 1.4.273, 2026-11-25)
+- Orca keeps the editors of workspaces the user visited mounted behind `display: none`; the frame
+  gets no event for it. oxolotl takes a missing animation frame as "out of sight", which is not
+  yet measured in such a frame. (the app's code, 1.4.273, 2026-11-25)
+- An editor frame learns neither the path nor the workspace of its document. `workspace.readContext`
+  and `workspace.changed` read the session the window saves with a delay, so right after a switch
+  they still name the workspace left behind. (the app's code and typings, 1.4.273, 2026-11-25)
+- Panels have no network and talk to the worker only through `plugin.request`. They sit in the
+  right sidebar; a wide surface exists only as a custom editor for a file type. (1.4.255,
+  2026-11-10)
+- Components panels (TSX) have no DOM and no hooks, state lives in atoms, at most 5000 nodes per
+  rendering. Canvas and own libraries work only in HTML panels, with vendored files. (1.4.255,
+  2026-11-10)
+- No event tells the worker that a custom editor's tab was hidden or closed; the frame is removed
+  and fires `pagehide` inside it. (code, 1.4.261, 2026-11-18)
+- A custom editor's manifest entry takes `id`, `title`, `icon`, `extensions`, `filenames`,
+  `entry`, `priority`, `contentKind` and `frame`; none keeps the frame while its tab is hidden,
+  so every return to the tab starts the editor anew. (the app's code, 1.4.282, 2026-12-02)
+- Orca serves each module of an editor entry one by one through its plugin protocol and caches
+  the transpiled source by content. With the cache warm, the 89 modules of oxolotl's editor took
+  1.6 to 1.7 s from the frame's start until the entry ran, its requests and first drawing 0.14 s
+  more; the same editor bundled into one module ran after 0.09 s, and after 0.85 s on the first
+  start after the bundle changed. (`orca plugin shot --editor` with marks the editor sent to the
+  worker, 1.4.282, 2026-12-02)
+- An editor `entry` must be `.ts`, `.tsx` or HTML: with a `.js` entry the editor never asked
+  for its document and `orca plugin shot --editor` reported so; the same JavaScript in a `.ts`
+  file loads. (1.4.282, 2026-12-02)
+- Orca watches the folder of a dev-loaded plugin, except `.git`, `.orca` and `node_modules`.
+  Each change counts up `devChangeCount` (`orca plugin list --json`), and about 300 ms after a
+  burst Orca loads every open editor of the plugin anew; the worker keeps running its old code
+  until `orca plugin restart`. Creating and deleting one file raised the count from 998 to 1002.
+  A plugin dev-loaded from the checkout an agent works in therefore reloads its editor at every
+  file the agent writes. (the app's code and `plugin list`, 1.4.282, 2026-12-02)
+- `skills`, `taskSources`, `sidebarCards`, `connections` and `mcpServers` are reserved in the
+  manifest and cannot be built yet. (1.4.255, 2026-11-10)
+
+## Workspaces
+
+- `workspace.readContext` names `branch`, `displayName` and `terminals`, no ID and no path.
+  `workspace.list` (worker only) names `id`, `kind`, `name`, `project`, `path`, `branch`,
+  `hostId`. `displayName` is the branch name and not unique. (1.4.256, 2026-11-11)
+- The panel's focus follows what the user shows in Orca and can change between two requests.
+  (1.4.256, 2026-11-12)
+
+## Launching agents
+
+- `orca agent launch --surface terminal --worktree current --agent <claude|codex|antigravity>
+  --model <m> --effort <e> --prompt <text> --json` answers `result.outcome.handle` (`term_…`)
+  and `result.outcome.paneKey`. Orca checks model and effort against its own catalog and refuses
+  a known bad pair with `invalid_argument`; an unknown model id passes. (1.4.261, 2026-11-17) Claude's model `haiku` with effort `low` is such
+  a bad pair: "Agent claude model haiku does not support effort low". (1.4.273, 2026-11-25)
+- A long prompt with headings, backticks, quotes, `$HOME` and umlauts arrives literally.
+  (1.4.261, 2026-11-17)
+- Permission flags come from Orca's per-agent setting (manual, auto, yolo): auto is
+  `--permission-mode auto` for claude, `--approve-for-me` for codex; antigravity has only yolo
+  (`--dangerously-skip-permissions`). `orca agent launch` has no flag for it; the hook
+  `agent.launch.before` can append to `command` (replacing it loses the prompt). (code and
+  measured, 1.4.261, 2026-11-17)
+- Skill invocation in a prompt: `/skill args` for claude and antigravity, `$skill args` for
+  codex. codex reads skills from `~/.agents/skills` and `.agents/skills`; antigravity from
+  `~/.gemini/config/skills` and `.agents/skills`. (1.4.261, 2026-11-17) A skill of a claude
+  plugin is listed and called as `/<plugin>:<skill>`. (claude 2.1.334, 2026-12-02)
+- `--prompt` reaches claude one of two ways: a short single-line prompt as its argument after
+  `--` (300 characters seen), a longer or multi-line one typed into the terminal as a paste, with
+  no prompt argument (600 characters seen). (measured, 1.4.287, claude 2.1.334, 2026-12-02)
+- claude starts `/skill args` as a user command, even for a skill with
+  `disable-model-invocation: true`, only when the whole prompt is one line: as argument, and as a
+  typed line up to 800 characters. A multi-line prompt, even with `/skill` alone on its first line,
+  or a single line of 900 characters, arrives as pasted text: the model calls its Skill tool, and
+  claude refuses that for such a skill ("cannot be used with Skill tool due to
+  disable-model-invocation"). `orca terminal send --text "/skill args" --enter` into a claude
+  waiting for input starts the skill as well. (measured, 1.4.287, claude 2.1.334, 2026-12-02)
+- `orca agent installed --json` answers `result.agents`, each with `id` (what `--agent` takes),
+  `name` and `default`. Seen: `claude`, `claude-agent-teams`, `codex`, `antigravity`. Its help:
+  agents turned off in Settings are left out, ones with a custom command included. (1.4.273,
+  2026-11-25)
+- A folder claude does not trust holds the agent at its trust prompt. (1.4.256, 2026-11-12)
+- Cost and context of a claude session are in `~/.claude/projects/<project>/<session-id>.jsonl`
+  (`usage` per answer). (1.4.256, 2026-11-11)
+
+## Agent states
+
+- `agent.status.changed` carries `state` and `mainAgent.state`: `working`, `done` at the end
+  of a turn, `waiting` for a question or a permission prompt (indistinguishable). antigravity at a
+  permission prompt stays `working`. codex in its default mode asks in text, which ends the turn
+  with `done`. The order of the first events after start is a race. (1.4.261 and 1.4.264,
+  2026-11-17 and 2026-11-19)
+- Closing a tab sends no `agent.status.changed`. `orca terminal show --terminal <h> --json` then
+  answers `orphaned: true`, `connected: false`, `exitCause.kind: operator_close`. `orphaned`
+  alone only means "currently without a tab". A handle from before an Orca restart answers exit 1
+  with `error.code: terminal_handle_stale`. (1.4.256 to 1.4.264, 2026-11-11 to 2026-11-19)
+- Hook `agent.tool.after` is fed from the agents' own hook integrations (claude, codex,
+  antigravity, cursor, copilot, amp and more); `input` has its own shape per agent (`file_path`,
+  `path`, `command`, patch text). Orca does not wait for it; handlers return at once. Its
+  `workspaceId` is Orca's worktree id, not the id from `workspace.list`. (code, 1.4.264,
+  2026-11-20)
+
+## Coordinator runs
+
+- A plain terminal can be the coordinator's identity: `run-create`, `task-create` and
+  `task-update` need `--from <handle>` (without it: `no_active_sender_terminal`). Reading needs
+  none: `task-list --run <id> --json`, `orchestration check --terminal run:<run_id>` (`--peek`
+  keeps mail unread), `worker-show`, `worker-keep-open`, `worker-release` with `--dispatch`.
+  (1.4.261 and 1.4.268, 2026-11-17 and 2026-11-21)
+- `run-create --from <handle>` answers `{"ok":true,"result":{"runId":"run_…"}}` and binds the Run
+  to that terminal; an agent there sees it without `--run`. (1.4.268, 2026-11-21)
+- `task-create --run --from --task-title --spec-file --deps '["<task_id>"]'` answers
+  `{"taskId":"task_…","status":"ready"}`, or `"pending"` with open deps. (1.4.268, 2026-11-21)
+- `task-list` statuses seen: `pending`, `ready`, `dispatched`, `completed`, `failed`,
+  `blocked`. `blocked` was seen on an undone task whose dep had completed, with no `result`,
+  no `completed_at` and no `assignee`; its dependents stay `pending`. (1.4.282, 2026-12-01) `deps` is a JSON string inside the JSON, absent when empty.
+  `--full` adds `spec`, `result` (JSON string with `outcome`, `subject`, `body`,
+  `filesModified`), `created_at`, `completed_at`. (1.4.268, 2026-11-21)
+- Unknown or malformed run id: exit 1, `error.code: run_not_found`. (1.4.268, 2026-11-21)
+- `run-list --full --json` answers each run with the whole `objective` (429 characters seen),
+  `id` and `result.nextCursor` for the next page, among other keys such as
+  `coordinator_handle`. (1.4.273, 2026-11-25)
+- `orca terminal show --terminal <h> --json` answers `result.terminal.connected: true` for a
+  live terminal; after `terminal close` the same handle answers `connected: false`,
+  `orphaned: true`. A handle Orca does not know answers exit 1, `error.code:
+  terminal_handle_stale`. (1.4.273, 2026-11-25)
+- `run-list [--limit <n>] [--cursor <c>] --json` answers `result.runs` with `id` and `objective`
+  (cut after about 150 characters with `…`), newest first, and `result.nextCursor` for the next
+  page. `task-list` needs `--run` or a sender terminal; without both it fails with
+  `no_active_sender_terminal`. Its rows carry `id`, `status`, `title` and `deps`. (1.4.272,
+  2026-11-24)
+- Orca wakes an agent coordinator on `ask` and on `worker_done` by typing a message into its tab;
+  a plain terminal gets no wake. claude and codex as coordinator each ran a two-task plan to the
+  end (60 s, 140 s). The plan must exist before the agent's first `task-list`. (1.4.268,
+  2026-11-21)
+- Closing the coordinator's tab leaves the Run unchanged; nothing in the Run shows the coordinator
+  is gone, only `orca terminal show` does. (1.4.268, 2026-11-21)
+- A task whose dep failed stays `pending`; Orca neither fails it nor dispatches it. (1.4.272,
+  2026-11-24)
+- A worker that ends its turn without `worker_done` leaves its task `dispatched`; a Haiku verifier
+  did so once, and the coordinator had to tell it to send one. (1.4.272, 2026-11-24)
+- A claude coordinator started with `agent launch --model claude-haiku-5-5` ran under Haiku, worked
+  the plan with `worker-start`, called `oxo run advance` after each verify and started the
+  fix rounds it added. At the limit it asked the user as text in its own tab and acted on the answer
+  typed there. (1.4.272, 2026-11-24)
+- codex's first `orca orchestration` call inside its sandbox fails with `runtime_access_denied`;
+  under `--approve-for-me` it reruns outside the sandbox without a prompt. (1.4.268, 2026-11-21)
+
+## Workers of a run
+
+- The spec arrives as the worker's first user message after a preamble that names the
+  coordinator, the `ask`/`send`/`worker_done` commands and forbids local question prompts.
+  `worker-start` has no option for a system prompt. A protocol section at the top of the spec
+  that says it wins over the preamble was followed by claude. (1.4.261, 2026-11-17)
+- After `worker_done` a worker is `reclaimable` and released about 2 minutes later with its tab
+  closed; `worker-keep-open` retains it, `worker-release` closes it (`already_released` on a
+  second call, exit 0). The transcript stays readable through `worker-read`, except for
+  antigravity (`archive_unavailable`). (1.4.261, 2026-11-17)
+- `worker-start` applies Orca's per-agent permission setting like a new agent tab and has no flag
+  for it: with the setting at auto, a claude worker ran with `--permission-mode auto` and a codex
+  worker with `--approve-for-me`. (1.4.272, 2026-11-24)
+- antigravity halts at a permission prompt; an unattended run needs it started with
+  `--dangerously-skip-permissions`. (1.4.261, 2026-11-17)
+
+## Run worktrees
+
+- `orca worktree create --repo path:<repo> --name <name> --branch <branch> --no-parent --setup skip
+  --json` creates the branch from the repo's default base and answers `result.worktree` with `id`
+  (`<repo-id>::<path>`), `path` (under `~/orca/workspaces/<repo>/<name>`, Orca's workspace
+  folder), `branch` (`refs/heads/<branch>`), `head` and `baseRef`. Without `--branch` Orca adds
+  its configured prefix. The repo must be registered first (`orca repo add --path <repo> --json`
+  answers `result.repo.id`). (1.4.272, 2026-11-24)
+- A coordinator starts in the worktree as `orca terminal create --worktree path:<path> --json`
+  (plain terminal, `result.terminal.handle`) or `orca agent launch --agent claude --worktree
+  path:<path> --surface terminal --prompt <text> --json` (agent, `result.outcome.handle`); both
+  run with the worktree as cwd. (1.4.272, 2026-11-24)
+- With `--from <coordinator handle>`, `run-create`, `task-create` and `worker-start --task <id>
+  --run <id> --worktree current --agent <a>` bind to the coordinator: `current` is the
+  coordinator's worktree, the receipt names it as `workspace`, and the worker runs there on the
+  run's branch. The new path was not held at claude's trust prompt. (1.4.272, 2026-11-24)
+- A process whose environment carries `ORCA_TERMINAL_HANDLE` (any Orca terminal) is attested as
+  that terminal: `--from` with another handle fails with exit 1, `error.code: consumer_fenced`.
+  Without the variable (`env -u ORCA_TERMINAL_HANDLE`, or the plugin worker's environment) the
+  same call succeeds. (1.4.272, 2026-11-24)
+- `orca worktree rm --worktree path:<path> --force --delete-branch --json` answers
+  `{"removed":true}` without branch evidence; a branch without own commits was gone afterwards.
+  A branch with own commits stays: the answer adds `preservedBranch` with `branchName` and
+  `head`. (1.4.272, 2026-11-24)
+- `orca terminal close --terminal <h> --json` answers `result.close` with `handle`, `tabId` and
+  `ptyKilled: true`; it ends an agent coordinator. (1.4.272, 2026-11-24)
+- `terminal create` answers `result.terminal.surface: "visible"`: the terminal opens as a tab, and
+  the CLI has no option for one without a tab. Create took 2.2 s, `terminal close` 1.5 s; after the
+  close `terminal list` no longer lists the handle. (1.4.282, 2026-12-01)
+- A Run whose sender was closed after `run-create` and `task-create` goes on: another terminal
+  takes it over with `run-use --id <run> --from <handle>`, `run-current --from <handle>` then
+  names it, and `task-list --run` shows its tasks unchanged. (1.4.282, 2026-12-01)
+- Orca's CLI cannot unregister a repo, only `repo hide` it. (1.4.272, 2026-11-24)
+- `worktree show --worktree path:<p> --json` may answer `baseRef` as a plain commit SHA, so it
+  does not tell the branch a worktree started from. `worktree create` takes the starting ref
+  with `--base-branch <ref>` (read in its help, not measured). (1.4.273, 2026-11-25)
+- `worktree create --base-branch main` starts from the local branch `main`, also when it is
+  ahead of `origin/main`. `orchestration worker-start --worktree new-child` without
+  `--base-branch` started four of five workers from `origin/main`, ten commits behind the local
+  branch. (1.4.282, 2026-12-01)
+- `task-list` showed `deps` as `"[]"` for a task created without `--deps`. (1.4.272, 2026-11-24)
+- A `dispatched` row of `task-list` also carries `dispatchId` and `assignee`, the handle of the
+  worker's terminal (`term_…`); `worker-list` names the same terminal with `agent` as
+  `<agent>/<model>`. (1.4.273, 2026-11-25)
+
+## Coupled server
+
+Measured on a headless Debian 13 server without a desktop, reached over LAN and Tailscale, with
+a throwaway run: a coordinator as a plain terminal script and two claude workers, each writing a
+timestamp every 15 s for 9 minutes.
+
+- The Linux package `orca-ide` installs without a desktop (`apt-get install --no-install-recommends`:
+  131 packages, GTK and NSS libraries and `xvfb`, no display manager). Its CLI is `orca-ide`,
+  not `orca`. (1.4.272, 2026-11-24)
+- `orca-ide serve --bind 0.0.0.0 --pairing-address <ip> --supervise` runs as a systemd user
+  service on the `orcad` runtime and reports "terminals survive an orcad restart: yes". It is
+  ready about 40 s after start. Under `--supervise` it hides the pairing URL; `orca-ide pair
+  --address <ip> --json` prints one once the server is ready and fails before with "Could not
+  read Orca runtime metadata". (1.4.272, 2026-11-24)
+- `orca environment add --name <n> --pairing-code <code>` couples the local Orca; every CLI
+  command then targets the server with `--environment <n>` (`repo add`, `worktree create`,
+  `terminal create`, `orchestration task-list`). (1.4.272, 2026-11-24)
+- On the server Orca launches claude workers with `--dangerously-skip-permissions`. The first
+  launch stops at claude's dialog to accept that mode: `worker-start` answers `state:
+  starting`, `blockedReason: agent-startup-menu-prompt`, the coordinator gets an escalation, and
+  the start fails after 10 minutes unless a person answers it in the terminal. (1.4.272, 2026-11-24)
+- Coordinator and workers of a run on the coupled server keep working while the local app is
+  closed: with the app closed from 14:30 to 14:40 the timestamps kept their 15 s cadence without
+  a gap, both workers sent `worker_done`, the coordinator received both, and both tasks ended
+  `completed`. (1.4.272, 2026-11-24)
+- After reopening the app the user follows the run: `orchestration task-list --environment <n>
+  --run <id>`, `terminal list` and `terminal read` answer from the server, and `terminal switch
+  --environment <n> --terminal <handle>` shows the server's terminal in the local app.
+  (1.4.272, 2026-11-24)
+- A terminal of the local app survives closing and reopening the app: an agent session started
+  in it before kept running, and `orchestration run-list` still lists the runs created before.
+  (1.4.272, 2026-11-24)
+
+## Not measured
+
+- Whether workers of a run on the local app keep working while the app is closed.
+- Whether the hook `agent.launch.before` can append a system prompt for orchestration launches.
+- Whether `import.meta.url` in a worker installed from Git names the hash folder, read in Orca's
+  code only; loading a throwaway plugin was not allowed in the measuring session.
+- Whether `editor.open` opens a marker file the worker wrote a moment before, and the click on a
+  status-bar item with `command` in the running app (`docs/live-check/main-status-bar-open.md`).
+- The plugin CLI on macOS and Windows: the path of Orca's binary, `ELECTRON_RUN_AS_NODE` and
+  the plugin folder there.

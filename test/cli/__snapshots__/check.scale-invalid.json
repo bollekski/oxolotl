@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 2,
+  "findings": [
+    {
+      "severity": "error",
+      "rule": "invalid-setting",
+      "id": ".oxolotl/oxolotl.json",
+      "location": ".oxolotl/oxolotl.json",
+      "message": "size is \"huge\". Write one of xs, s, m, l, xl, xxl."
+    },
+    {
+      "severity": "error",
+      "rule": "invalid-setting",
+      "id": ".oxolotl/oxolotl.json",
+      "location": ".oxolotl/oxolotl.json",
+      "message": "risk is \"extreme\". Write one of low, medium, high."
+    }
+  ]
+}

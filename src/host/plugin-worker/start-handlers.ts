@@ -1,0 +1,228 @@
+// The worker's answers to the requests of the dialog "Start" and its single sessions. A run over
+// the item starts with `runs.start` (runs-handlers.ts).
+import {
+  type AgentSetup,
+  type Pipeline,
+  PipelineError,
+  type Pipelines,
+  type Sessions,
+} from "../../logic/pipeline.contract/index.ts";
+import { RunnerError } from "../../logic/runner.contract/index.ts";
+import { WorkError } from "../../logic/work.contract/index.ts";
+import {
+  type AgentPick,
+  type PipelineLine,
+  parseProjectRequest,
+  parseSessionLaunchRequest,
+  parseStartSettingsRequest,
+  type SessionLaunch,
+  type SessionLaunchRequest,
+  type SessionsList,
+  type StartPipelines,
+  type StartSettings,
+  type StepPrompts,
+  startRequests,
+} from "../plugin-worker.contract/index.ts";
+import { agentOffers } from "./agent-offers.ts";
+import { sessionDefaults } from "./agent-settings.ts";
+import type { PipelinesOf } from "./compose.ts";
+import { isHostRefusal, type OrcaWorker } from "./orca.ts";
+import type { IsUnreadableStore, RunsOf } from "./run.ts";
+import type { RunnerOf } from "./run-now.ts";
+import { BrokenSessionsError, type SessionTracker } from "./sessions.ts";
+import {
+  handleInProject,
+  WorkspaceNotFoundError,
+  workspaceOf,
+} from "./workspace.ts";
+
+/** What these answers need of the project; main.ts binds it. */
+export type StartStore = {
+  pipelinesOf: PipelinesOf;
+  runnerOf: RunnerOf;
+  runsOf: RunsOf;
+  sessionsOf(projectDir: string): Promise<Sessions>;
+  unreadable: IsUnreadableStore;
+  sessions: SessionTracker;
+};
+
+export function handleStartRequests(orca: OrcaWorker, store: StartStore): void {
+  const handle = handleInProject(orca);
+
+  handle(startRequests.startPipelines, parseProjectRequest, (dir) =>
+    pipelinesWithAgents(dir, store),
+  );
+  handle(
+    startRequests.startSettings,
+    parseStartSettingsRequest,
+    (dir, { item }) => settingsOf(orca, dir, item, store),
+  );
+  handle(
+    startRequests.sessionLaunch,
+    parseSessionLaunchRequest,
+    (dir, request) => launch(orca, dir, request, store),
+  );
+  handle(startRequests.sessionsList, parseProjectRequest, (dir) =>
+    sessionsList(dir, store),
+  );
+}
+
+async function pipelinesWithAgents(
+  projectDir: string,
+  store: StartStore,
+): Promise<StartPipelines> {
+  const runner = store.runnerOf(projectDir);
+  const [pipelines, agents] = await Promise.all([
+    pipelineLines(
+      store.pipelinesOf(projectDir),
+      runner.defaultAgent,
+      store.unreadable,
+    ),
+    agentOffers(runner),
+  ]);
+  return pipelines.kind === "error" ? pipelines : { ...pipelines, agents };
+}
+
+async function pipelineLines(
+  pipelines: Pipelines,
+  defaultAgent: string,
+  unreadable: IsUnreadableStore,
+): Promise<
+  | { kind: "pipelines"; pipelines: PipelineLine[] }
+  | { kind: "error"; cause: string }
+> {
+  try {
+    const names = await pipelines.names();
+    return {
+      kind: "pipelines",
+      pipelines: await Promise.all(
+        names.map((name) => pipelineLine(pipelines, name, defaultAgent)),
+      ),
+    };
+  } catch (error) {
+    if (unreadable(error)) return { kind: "error", cause: error.message };
+    throw error;
+  }
+}
+
+async function pipelineLine(
+  pipelines: Pipelines,
+  name: string,
+  defaultAgent: string,
+): Promise<PipelineLine> {
+  let pipeline: Pipeline;
+  try {
+    pipeline = await pipelines.pipeline(name);
+  } catch (error) {
+    if (error instanceof PipelineError) return { name, usable: null };
+    throw error;
+  }
+  const pickOf = ({ agent, model, effort }: AgentSetup): AgentPick => ({
+    agent: agent ?? defaultAgent,
+    model,
+    effort,
+  });
+  return {
+    name,
+    usable: {
+      coordinator: pickOf(pipeline.coordinator),
+      steps: pipeline.steps.map((step) => ({
+        id: step.id,
+        kind: step.kind,
+        ...pickOf(step),
+      })),
+      fix:
+        pipeline.fix === null
+          ? null
+          : { id: pipeline.fix.id, kind: "fix", ...pickOf(pipeline.fix) },
+    },
+  };
+}
+
+async function settingsOf(
+  orca: OrcaWorker,
+  projectDir: string,
+  item: string,
+  store: StartStore,
+): Promise<StartSettings> {
+  const { defaultAgent } = store.runnerOf(projectDir);
+  const [defaults, steps] = await Promise.all([
+    sessionDefaults(orca.settings, defaultAgent, item),
+    stepPrompts(projectDir, item, store),
+  ]);
+  return { kind: "settings", defaults, steps };
+}
+
+async function stepPrompts(
+  projectDir: string,
+  item: string,
+  store: StartStore,
+): Promise<StepPrompts> {
+  try {
+    const sessions = await store.sessionsOf(projectDir);
+    return { kind: "prompts", prompts: await sessions.stepPrompts(item) };
+  } catch (error) {
+    if (error instanceof WorkError || store.unreadable(error))
+      return { kind: "error", cause: error.message };
+    throw error;
+  }
+}
+
+/** Starts the session and keeps it; says why when the project, its files or the runner refuse it. */
+async function launch(
+  orca: OrcaWorker,
+  projectDir: string,
+  { project, worktree, ...request }: SessionLaunchRequest,
+  store: StartStore,
+): Promise<SessionLaunch> {
+  try {
+    const workspace = await workspaceOf(orca.host, { project });
+    const sessions = await store.sessionsOf(projectDir);
+    const started = await sessions.start({
+      ...request,
+      place: worktree
+        ? { kind: "worktree" }
+        : { kind: "folder", path: workspace.path },
+    });
+    const { item, agent, model, effort } = request;
+    await store.sessions.record(projectDir, {
+      terminal: started.terminal,
+      folder: started.folder,
+      item,
+      agent,
+      model,
+      effort,
+      started: new Date().toISOString(),
+    });
+    return { kind: "launched", terminal: started.terminal };
+  } catch (error) {
+    if (error instanceof WorkspaceNotFoundError)
+      return { kind: "no-workspace", problem: error.problem };
+    if (error instanceof RunnerError)
+      return { kind: "runner-failed", code: error.code, cause: error.message };
+    if (
+      error instanceof PipelineError ||
+      error instanceof WorkError ||
+      store.unreadable(error)
+    )
+      return { kind: "refused", cause: error.message };
+    throw error;
+  }
+}
+
+async function sessionsList(
+  projectDir: string,
+  store: StartStore,
+): Promise<SessionsList> {
+  try {
+    const running = await store.sessions.running(projectDir);
+    return {
+      kind: "sessions",
+      sessions: running.map(({ folder: _, ended: __, ...session }) => session),
+    };
+  } catch (error) {
+    if (error instanceof BrokenSessionsError || isHostRefusal(error))
+      return { kind: "error", cause: error.message };
+    throw error;
+  }
+}
