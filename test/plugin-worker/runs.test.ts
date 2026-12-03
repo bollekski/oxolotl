@@ -195,54 +195,72 @@ describe("runs.list", () => {
 });
 
 describe("runs.now", () => {
-  it("keeps final tasks once across overlapping reads and serves them after a restart", async () => {
-    const { ask, host } = worker();
-    const runId = await started(ask);
-    const finalTasks = (await kept.runner.tasksOf(runId)).map<RunTask>(
-      (task, index) => ({
-        ...task,
-        state: index === 0 ? "completed" : "failed",
-      }),
-    );
-    kept.runner.tasks.set(runId, finalTasks);
-    kept.runner.closed.add("term_1");
-    const write = vi.spyOn(host.orca.storage, "set");
-    const expected = {
-      kind: "known",
-      coordinatorClosed: true,
-      tasks: finalTasks,
-    };
+  it.each(["failed", "open"] as const)(
+    "keeps final tasks with a %s task once and serves them after a restart",
+    async (state) => {
+      const { ask, host } = worker();
+      const runId = await started(ask);
+      const finalTasks = (await kept.runner.tasksOf(runId)).map<RunTask>(
+        (task, index) => ({
+          ...task,
+          state: index === 0 ? "completed" : state,
+        }),
+      );
+      kept.runner.tasks.set(runId, finalTasks);
+      kept.runner.closed.add("term_1");
+      const write = vi.spyOn(host.orca.storage, "set");
+      const expected = {
+        kind: "known",
+        coordinatorClosed: true,
+        tasks: finalTasks,
+      };
 
-    const answers = await Promise.all([
-      ask<RunNowAnswer>("runs.now", { runId }),
-      ask<RunNowAnswer>("runs.now", { runId }),
-    ]);
+      const answers = await Promise.all([
+        ask<RunNowAnswer>("runs.now", { runId }),
+        ask<RunNowAnswer>("runs.now", { runId }),
+      ]);
 
-    expect(answers).toEqual([expected, expected]);
-    expect(write).toHaveBeenCalledExactlyOnceWith(`runs:${project}`, [
-      expect.objectContaining({ runId, finalTasks }),
-    ]);
-    kept.runner.tasks.delete(runId);
-    const tasks = vi.spyOn(kept.runner, "tasksOf");
-    const coordinator = vi.spyOn(kept.runner, "coordinatorClosed");
-    const restarted = worker({ storage: Object.fromEntries(host.storage) });
-    expect(await restarted.ask<RunNowAnswer>("runs.now", { runId })).toEqual(
-      expected,
-    );
-    expect(tasks).not.toHaveBeenCalled();
-    expect(coordinator).not.toHaveBeenCalled();
-  });
+      expect(answers).toEqual([expected, expected]);
+      expect(write).toHaveBeenCalledExactlyOnceWith(`runs:${project}`, [
+        expect.objectContaining({ runId, finalTasks }),
+      ]);
+      kept.runner.tasks.delete(runId);
+      const tasks = vi.spyOn(kept.runner, "tasksOf");
+      const coordinator = vi.spyOn(kept.runner, "coordinatorClosed");
+      const restarted = worker({ storage: Object.fromEntries(host.storage) });
+      expect(await restarted.ask<RunNowAnswer>("runs.now", { runId })).toEqual(
+        expected,
+      );
+      expect(tasks).not.toHaveBeenCalled();
+      expect(coordinator).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([
-    { coordinatorClosed: false, state: "completed", active: "the coordinator" },
-    { coordinatorClosed: true, state: "open", active: "a task" },
+    {
+      coordinatorClosed: false,
+      state: "completed",
+      worker: null,
+      active: "the coordinator is open",
+    },
+    {
+      coordinatorClosed: true,
+      state: "open",
+      worker: "term_worker",
+      active: "a worker holds a task",
+    },
   ] as const)(
-    "reads an old entry without recording final tasks while $active is open",
-    async ({ coordinatorClosed, state }) => {
+    "reads an old entry without recording final tasks while $active",
+    async ({ coordinatorClosed, state, worker: taskWorker }) => {
       const runId = "run_legacy";
       const coordinator = "term_legacy";
       const tasks = [
-        { taskId: "task_1", title: "010-ready build", state, worker: null },
+        {
+          taskId: "task_1",
+          title: "010-ready build",
+          state,
+          worker: taskWorker,
+        },
       ];
       kept.runner.tasks.set(runId, tasks);
       if (coordinatorClosed) kept.runner.closed.add(coordinator);
@@ -365,7 +383,7 @@ describe("runs.now", () => {
     expect(tasks).toHaveBeenCalledOnce();
   });
 
-  it("reads the tasks of a run that looks ended once more and keeps no final tasks the coordinator added to", async () => {
+  it("does not keep final tasks when the confirming read finds a dispatched task", async () => {
     const { ask, host } = worker();
     const runId = await started(ask);
     const done = (await kept.runner.tasksOf(runId)).map<RunTask>((task) => ({
@@ -376,7 +394,7 @@ describe("runs.now", () => {
       taskId: "task_late",
       title: "010-ready fix",
       state: "open",
-      worker: null,
+      worker: "term_worker",
     };
     kept.runner.closed.add("term_1");
     vi.spyOn(kept.runner, "tasksOf")
@@ -397,12 +415,17 @@ describe("runs.now", () => {
     await started(ask);
     const runId = await started(ask, { items: ["debt/shortcut"] });
     kept.runner.closed.add("term_2");
+    const dispatched = (await kept.runner.tasksOf(runId)).map((task) => ({
+      ...task,
+      worker: "term_worker",
+    }));
+    kept.runner.tasks.set(runId, dispatched);
     const coordinator = vi.spyOn(kept.runner, "coordinatorClosed");
     const tasks = vi.spyOn(kept.runner, "tasksOf");
     const expected = {
       kind: "known",
       coordinatorClosed: true,
-      tasks: kept.runner.tasks.get(runId),
+      tasks: dispatched,
     };
     expect(await ask<RunNowAnswer>("runs.now", { runId })).toEqual(expected);
     expect(await ask<RunNowAnswer>("runs.now", { runId })).toEqual(expected);

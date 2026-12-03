@@ -13,8 +13,8 @@ follows; this document names concepts, not components.
   workflow state of a remote ticket lives in its source. oxolotl keeps no copy of either as the
   truth. Reading the runner is expensive, as measured, so the plugin may hold what it read in
   memory and serve it until an event says it may have changed; a run that ended (coordinator
-  closed, no task open) changes no more, so the plugin's index of runs may keep its final tasks
-  and never ask the runner for it again.
+  closed, no task held by a worker) changes no more, so the plugin's index of runs may keep its
+  final tasks and never ask the runner for it again.
 - **Keys are English, content is not.** Frontmatter keys and enum values are English. Section
   headings are not part of the model, so content can be written in any language.
 - **Compatible, not prescriptive.** Where a common skill convention exists (ADRs in `docs/adr/`,

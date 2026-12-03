@@ -193,10 +193,13 @@ function isFinalTask(entry: JsonValue): entry is RunTask {
   if (typeof entry !== "object" || entry === null || Array.isArray(entry))
     return false;
   const { taskId, title, state, worker } = entry;
+  const settled = state === "completed" || state === "failed";
   return (
     typeof taskId === "string" &&
     typeof title === "string" &&
-    (state === "completed" || state === "failed") &&
-    (worker === null || typeof worker === "string")
+    // Older entries accepted a worker handle on completed and failed tasks.
+    (settled
+      ? worker === null || typeof worker === "string"
+      : state === "open" && worker === null)
   );
 }
