@@ -24,5 +24,7 @@ Changes: `package.json`, `.npmignore`
   - evidence: test/package/pack.test.ts: npm pack --dry-run lists dist/host/cli/main.js, orca-plugin.json, src/host/plugin-worker/main.ts, build/editor.ts and skills/; no path under test/ or with fixture (477 files)
 - [x] Jede Datei unter `dist/` im Paket hat eine Quelle unter `src/`; ein `prepack` baut `dist/` frisch
   - evidence: prepack runs npm run build, which deletes dist/ and build/ before tsc and rolldown; test/package/pack.test.ts finds a src/ source for every packed dist/ file
-- [ ] `npm view oxolotl version` nennt die veröffentlichte Version
-- [ ] Nach `npm install -g oxolotl` in einer frischen Umgebung läuft `oxo --version`
+- [x] `npm view oxolotl version` nennt die veröffentlichte Version
+  - evidence: npm view oxolotl version: 0.1.0
+- [x] Nach `npm install -g oxolotl` in einer frischen Umgebung läuft `oxo --version`
+  - evidence: npm install -g oxolotl@0.1.0 into an empty prefix and cache, then oxo --version: 0.1.0

@@ -2,7 +2,6 @@
   "name": "oxolotl",
   "version": "0.1.0",
   "description": "A software factory that carries a project from raw material to reviewed, shipped code.",
-  "private": true,
   "license": "MIT",
   "type": "module",
   "bin": {
