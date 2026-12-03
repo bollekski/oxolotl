@@ -11,13 +11,17 @@
   },
   "files": [
     "dist/",
-    "skills/"
+    "skills/",
+    "src/",
+    "build/editor.ts",
+    "orca-plugin.json"
   ],
   "engines": {
     "node": ">=24"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && npm run build:editor",
+    "build": "rm -rf dist build && tsc -p tsconfig.build.json && npm run build:editor",
+    "prepack": "npm run build",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "test": "vitest run",

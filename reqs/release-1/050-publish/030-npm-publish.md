@@ -19,7 +19,9 @@ Changes: `package.json`, `.npmignore`
 - Nachtrag 2026-12-02 (Sicherheitsaudit, F7): `dist/` enthielt 16 Dateien ohne Quelle, darunter einen früheren Projektnamen, weil kein Skript vor dem Packen neu baut. `package.json` braucht ein `prepack`, das `dist/` löscht und neu baut. `"private": true` fällt erst beim Publish.
 
 ## Acceptance criteria
-- [ ] `npm pack --dry-run` listet Einstieg der CLI, Plugin und Skills und keine Tests und Fixtures
-- [ ] Jede Datei unter `dist/` im Paket hat eine Quelle unter `src/`; ein `prepack` baut `dist/` frisch
+- [x] `npm pack --dry-run` listet Einstieg der CLI, Plugin und Skills und keine Tests und Fixtures
+  - evidence: test/package/pack.test.ts: npm pack --dry-run lists dist/host/cli/main.js, orca-plugin.json, src/host/plugin-worker/main.ts, build/editor.ts and skills/; no path under test/ or with fixture (477 files)
+- [x] Jede Datei unter `dist/` im Paket hat eine Quelle unter `src/`; ein `prepack` baut `dist/` frisch
+  - evidence: prepack runs npm run build, which deletes dist/ and build/ before tsc and rolldown; test/package/pack.test.ts finds a src/ source for every packed dist/ file
 - [ ] `npm view oxolotl version` nennt die veröffentlichte Version
 - [ ] Nach `npm install -g oxolotl` in einer frischen Umgebung läuft `oxo --version`
