@@ -55,6 +55,11 @@ export type ListedAgent = {
   title: string | null;
   agent: string | null;
   state: "working" | "blocked" | "waiting" | "done";
+  /** When the agent entered `state`, in milliseconds since the epoch. */
+  stateStartedAt: number;
+  sessionId?: string | null;
+  /** The orchestration task the agent works on while its dispatch is open (docs/orca-facts.md). */
+  task?: { title: string } | null;
 };
 
 /** `agent.status.changed` as far as the worker reads it; `workspaceListId` is an id of `workspace.list`. */

@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { access, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -27,8 +27,8 @@ import {
 } from "../fake-orca-host/index.ts";
 import { pipelinesAt, untouched } from "../logic/run-stubs.ts";
 
-// What the map shows live: the workers of runs from a task-list as Orca answered it (1.4.273,
-// 2026-11-25), through the Orca runner on test/fake-orca/orca and the default pipeline, and the
+// What the map shows live: the workers of runs from the tasks agents.list names for Orca's agents
+// (1.4.287, 2026-12-03) and the default pipeline, with test/fake-orca/orca as Orca's CLI, and the
 // agents of the workspace with the work item each one's tool calls name, from the events and the
 // tool hook of the fake of the Orca host.
 
@@ -51,42 +51,6 @@ const worktree: Workspace = {
   projectId: "repo-1",
 };
 const fixer = "term_7dcbe8c6-23b9-4d16-9896-a2f1c2b26dd1";
-
-/** A run of `010-ready` in its first fix round: the fixer at work, the verify after it waiting. */
-const recordedRun = {
-  id: "run_71c663abf176",
-  objective: `${story}: Ready`,
-  tasks: [
-    {
-      id: "task_b",
-      status: "completed",
-      title: `${story} build`,
-      dispatchId: "ctx_b",
-      assignee: "term_b",
-    },
-    {
-      id: "task_v",
-      status: "completed",
-      title: `${story} verify`,
-      deps: '["task_b"]',
-      dispatchId: "ctx_v",
-      assignee: "term_v",
-    },
-    {
-      id: "task_f",
-      status: "dispatched",
-      title: `${story} fix-1`,
-      dispatchId: "ctx_f",
-      assignee: "term_7dcbe8c6-23b9-4d16-9896-a2f1c2b26dd1",
-    },
-    {
-      id: "task_v1",
-      status: "pending",
-      title: `${story} verify-1`,
-      deps: '["task_f"]',
-    },
-  ],
-};
 
 let dir: string;
 const saved = { ...process.env };
@@ -152,13 +116,14 @@ const agent = (over: Partial<ListedAgent>): ListedAgent => ({
   title: "An agent",
   agent: "claude",
   state: "working",
+  stateStartedAt: 0,
   ...over,
 });
 
 const indexed = {
   [`runs:${project}`]: [
     {
-      runId: recordedRun.id,
+      runId: "run_71c663abf176",
       items: [story],
       pipeline: "default",
       worktree: true,
@@ -174,13 +139,19 @@ describe("work.live", () => {
     (await host.request("work.live", { project })) as LiveWork;
 
   it("gives the story whose task a worker holds that worker, with its step, the step's agent and Orca's state of its terminal in the run's worktree", async () => {
-    process.env.FAKE_ORCA_RUNS = JSON.stringify([recordedRun]);
     const host = workerWith({
       workspaces: [workspace, worktree],
       storage: indexed,
       agents: {
-        "ws-1": [],
-        "ws-run": [agent({ terminalId: fixer, state: "waiting" })],
+        "ws-1": [agent({ terminalId: "term_x", task: { title: "Other" } })],
+        "ws-run": [
+          agent({
+            terminalId: fixer,
+            state: "waiting",
+            task: { title: `${story} fix-1` },
+          }),
+          agent({ terminalId: "term_v", task: null }),
+        ],
       },
     });
 
@@ -198,33 +169,44 @@ describe("work.live", () => {
           },
         ],
       },
-      agents: { kind: "agents", agents: [] },
+      agents: {
+        kind: "agents",
+        agents: [expect.objectContaining({ terminal: "term_x" })],
+      },
     });
   });
 
-  it("gives a worker whose terminal Orca does not list no state, and asks no other project's workspace", async () => {
-    process.env.FAKE_ORCA_RUNS = JSON.stringify([recordedRun]);
+  it("calls no Orca CLI for the workers of the indexed runs", async () => {
+    const host = workerWith({
+      workspaces: [workspace, worktree],
+      storage: indexed,
+      agents: {
+        "ws-1": [],
+        "ws-run": [
+          agent({ terminalId: fixer, task: { title: `${story} fix-1` } }),
+        ],
+      },
+    });
+
+    await ask(host);
+
+    await expect(access(process.env.FAKE_ORCA_LOG ?? "")).rejects.toThrow(
+      /ENOENT/,
+    );
+  });
+
+  it("takes no agent of another project's workspace as a worker", async () => {
     const other = { ...worktree, id: "ws-other", projectId: "repo-2" };
     const host = workerWith({
       workspaces: [workspace, other],
       storage: indexed,
-      agents: { "ws-1": [] },
+      agents: {
+        "ws-1": [],
+        "ws-other": [
+          agent({ terminalId: fixer, task: { title: `${story} fix-1` } }),
+        ],
+      },
     });
-
-    expect(await ask(host)).toMatchObject({
-      workers: { kind: "workers", workers: [{ state: null }] },
-    });
-  });
-
-  it("drops the worker once its task completed or failed", async () => {
-    const ended = {
-      ...recordedRun,
-      tasks: recordedRun.tasks.map((task) =>
-        task.id === "task_f" ? { ...task, status: "failed" } : task,
-      ),
-    };
-    process.env.FAKE_ORCA_RUNS = JSON.stringify([ended]);
-    const host = workerWith({ storage: indexed, agents: { "ws-1": [] } });
 
     expect(await ask(host)).toMatchObject({
       workers: { kind: "workers", workers: [] },
@@ -232,7 +214,6 @@ describe("work.live", () => {
   });
 
   it("reads the steps of a run's tasks from the pipeline the index names for it", async () => {
-    process.env.FAKE_ORCA_RUNS = JSON.stringify([recordedRun]);
     const [run] = indexed[`runs:${project}`] ?? [];
     const host = workerWith({
       storage: { [`runs:${project}`]: [{ ...run, pipeline: "gone" }] },
@@ -252,15 +233,19 @@ describe("work.live", () => {
     });
   });
 
-  it("names the runner's refusal of a run in the index instead of workers", async () => {
-    process.env.FAKE_ORCA_RUNS = "[]";
-    const host = workerWith({ storage: indexed, agents: { "ws-1": [] } });
+  it("names Orca's refusal of the agents instead of workers of the indexed runs", async () => {
+    const host = workerWith({
+      storage: indexed,
+      refusals: {
+        "agents.list": {
+          code: "consent_required",
+          message: "approve agent:read",
+        },
+      },
+    });
 
     expect(await ask(host)).toMatchObject({
-      workers: {
-        kind: "error",
-        cause: expect.stringContaining("run_not_found"),
-      },
+      workers: { kind: "error", cause: "approve agent:read" },
     });
   });
 
