@@ -12,12 +12,13 @@ import {
   keepFinalTasks,
   readRunIndex,
 } from "./run.ts";
+import type { RunnerReads, RunnerReadsOf } from "./runner-reads.ts";
 
 /** The runner of the project in this folder; main.ts binds it. */
 export type RunnerOf = (projectDir: string) => Runner;
 
 export type RunStatusSources = {
-  runnerOf: RunnerOf;
+  runnerReadsOf: RunnerReadsOf;
   isRunBranchMerged: (projectDir: string, runId: string) => Promise<boolean>;
   unreadable: IsUnreadableStore;
 };
@@ -42,12 +43,12 @@ async function runNow(
   storage: OrcaStorage,
   projectDir: string,
   run: IndexedRun,
-  { runnerOf, isRunBranchMerged, unreadable }: RunStatusSources,
+  { runnerReadsOf, isRunBranchMerged, unreadable }: RunStatusSources,
 ): Promise<RunNow> {
   try {
     const { tasks, coordinatorClosed } =
       run.finalTasks === undefined
-        ? await runnerStatus(run, runnerOf(projectDir))
+        ? await runnerStatus(run, runnerReadsOf(projectDir))
         : { tasks: run.finalTasks, coordinatorClosed: true };
     if (
       run.finalTasks === undefined &&
@@ -76,7 +77,7 @@ async function runNow(
   }
 }
 
-async function runnerStatus(run: IndexedRun, runner: Runner) {
+async function runnerStatus(run: IndexedRun, runner: RunnerReads) {
   // The coordinator can add tasks until it closes. Read the tasks after checking its terminal.
   const coordinatorClosed = await runner.coordinatorClosed(run.coordinator);
   const tasks = await runner.tasksOf(run.runId);
