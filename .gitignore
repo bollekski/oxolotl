@@ -8,5 +8,8 @@ deploy/
 .orca/shots/
 *.png
 !docs/brand/*.png
+!docs/media/*.png
 *.jpeg
-!docs/brand/*.jpeg
+!docs/brand/*.jpeg# Local links to skills/ for agents working on this repo; plugin Git trees cannot hold symlinks.
+.agents/skills/
+.claude/skills/

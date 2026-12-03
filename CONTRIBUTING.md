@@ -18,5 +18,16 @@ wizard tags a release commit that adds `build/editor.ts` to `main` (Orca loads t
 it, and `main` keeps `build/` out of Git), pushes the tag, waits for the listing and walks you
 through installing from the catalog.
 
+Agents working on this repo read the skills from `.claude/skills/` and `.agents/skills/`.
+Link them to `skills/` locally; Git ignores the links, because Orca's plugin catalog refuses a
+tree with symlinks:
+
+```sh
+for dir in .claude/skills .agents/skills; do
+  mkdir -p "$dir"
+  for skill in skills/*/; do ln -sfn "../../$skill" "$dir/$(basename "$skill")"; done
+done
+```
+
 Put tests under `test/`. The suite includes `test/architecture/`, which checks
 component boundaries and technology neutrality.

@@ -1,5 +1,12 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -11,11 +18,21 @@ let head: string;
 
 beforeEach(async () => {
   dir = await gitProject("rqm-legacy");
+  await addDebtRuleLink(dir);
   head = commitAll(dir);
 });
 afterEach(async () => {
   await removeProject(dir);
 });
+
+/**
+ * The link through which rqm loaded every debt as a rule file. It lives here, not in the
+ * fixture, because a plugin's Git tree cannot hold a symlink.
+ */
+async function addDebtRuleLink(project: string): Promise<void> {
+  await mkdir(join(project, ".claude/rules"), { recursive: true });
+  await symlink("../../reqs/debt", join(project, ".claude/rules/debt"));
+}
 
 function git(cwd: string, ...args: string[]): string {
   return execFileSync(
