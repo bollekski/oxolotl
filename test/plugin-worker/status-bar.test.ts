@@ -110,6 +110,27 @@ describe("barItem", () => {
 });
 
 describe("status bar", () => {
+  it("skips indexed ended runs when looking for an open coordinator", async () => {
+    const host = fakeOrcaHost({
+      workspaces: [workspace("a")],
+      storage: {
+        "runs:/projects/a": [
+          run("run_1", "term_open", "2026-11-25T08:00:00.000Z"),
+          {
+            ...run("run_2", "term_ended", "2026-11-25T09:00:00.000Z"),
+            finalTasks: [task("run_2/item build", "failed", null)],
+          },
+        ],
+      },
+    });
+    const { asked, runnerOf } = runnerWith(new Set(["term_ended"]));
+
+    await createStatusBar(host.orca, runnerOf).refresh();
+
+    expect(asked).toEqual(["term_open"]);
+    expect(updates(host)).toEqual([barItem(coordinating(["run_1/item"]))]);
+  });
+
   it("shows the step a worker works, and the coordinator between steps", async () => {
     const tasks: Record<string, RunTask[]> = {
       run_1: [

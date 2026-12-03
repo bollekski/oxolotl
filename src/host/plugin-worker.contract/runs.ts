@@ -43,6 +43,8 @@ export type IndexedRun = {
   started: string;
   /** Whether `runs.merge` merged it. */
   merged: boolean;
+  /** Present once the coordinator closed and every task completed or failed. */
+  finalTasks?: RunTask[];
 };
 
 /** The current status of an indexed run. */

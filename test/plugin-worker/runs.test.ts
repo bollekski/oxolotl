@@ -25,7 +25,10 @@ import type {
   RunsStarted,
 } from "../../src/host/plugin-worker.contract/index.ts";
 import { createPipelines } from "../../src/logic/pipeline/index.ts";
-import { RunnerError } from "../../src/logic/runner.contract/index.ts";
+import {
+  RunnerError,
+  type RunTask,
+} from "../../src/logic/runner.contract/index.ts";
 import { createWork } from "../../src/logic/work/index.ts";
 import { cli } from "../cli/project.ts";
 import { fakeOrcaHost } from "../fake-orca-host/index.ts";
@@ -192,6 +195,83 @@ describe("runs.list", () => {
 });
 
 describe("runs.now", () => {
+  it("keeps final tasks once across overlapping reads and serves them after a restart", async () => {
+    const { ask, host } = worker();
+    const runId = await started(ask);
+    const finalTasks = (await kept.runner.tasksOf(runId)).map<RunTask>(
+      (task, index) => ({
+        ...task,
+        state: index === 0 ? "completed" : "failed",
+      }),
+    );
+    kept.runner.tasks.set(runId, finalTasks);
+    kept.runner.closed.add("term_1");
+    const write = vi.spyOn(host.orca.storage, "set");
+    const expected = {
+      kind: "known",
+      coordinatorClosed: true,
+      tasks: finalTasks,
+    };
+
+    const answers = await Promise.all([
+      ask<RunNowAnswer>("runs.now", { runId }),
+      ask<RunNowAnswer>("runs.now", { runId }),
+    ]);
+
+    expect(answers).toEqual([expected, expected]);
+    expect(write).toHaveBeenCalledExactlyOnceWith(`runs:${project}`, [
+      expect.objectContaining({ runId, finalTasks }),
+    ]);
+    kept.runner.tasks.delete(runId);
+    const tasks = vi.spyOn(kept.runner, "tasksOf");
+    const coordinator = vi.spyOn(kept.runner, "coordinatorClosed");
+    const restarted = worker({ storage: Object.fromEntries(host.storage) });
+    expect(await restarted.ask<RunNowAnswer>("runs.now", { runId })).toEqual(
+      expected,
+    );
+    expect(tasks).not.toHaveBeenCalled();
+    expect(coordinator).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { coordinatorClosed: false, state: "completed", active: "the coordinator" },
+    { coordinatorClosed: true, state: "open", active: "a task" },
+  ] as const)(
+    "reads an old entry without recording final tasks while $active is open",
+    async ({ coordinatorClosed, state }) => {
+      const runId = "run_legacy";
+      const coordinator = "term_legacy";
+      const tasks = [
+        { taskId: "task_1", title: "010-ready build", state, worker: null },
+      ];
+      kept.runner.tasks.set(runId, tasks);
+      if (coordinatorClosed) kept.runner.closed.add(coordinator);
+      const { ask, host } = worker({
+        storage: {
+          [`runs:${project}`]: [
+            {
+              runId,
+              coordinator,
+              items: ["010-ready"],
+              pipeline: "default",
+              worktree: true,
+              started: "2026-11-25T09:00:00.000Z",
+              merged: false,
+            },
+          ],
+        },
+      });
+      const write = vi.spyOn(host.orca.storage, "set");
+
+      expect(await ask<RunNowAnswer>("runs.now", { runId })).toEqual({
+        kind: "known",
+        coordinatorClosed,
+        tasks,
+      });
+      expect(write).not.toHaveBeenCalled();
+    },
+  );
+
   it("shows a run merged outside the panel without a merge action", async () => {
     const item = "010-ready";
     const runDir = join(project, "worktree");
@@ -233,6 +313,12 @@ describe("runs.now", () => {
       tasks.map((task) => ({ ...task, state: "completed" })),
     );
     const list = await listed(ask);
+    kept.runner.closed.add("term_1");
+    expect(await ask<RunNowAnswer>("runs.now", { runId })).toEqual({
+      kind: "known",
+      coordinatorClosed: true,
+      tasks: tasks.map((task) => ({ ...task, state: "completed" })),
+    });
 
     const run = runsOf(runDir, {
       runner: kept.runner,
@@ -245,7 +331,7 @@ describe("runs.now", () => {
       outcome: "done",
     });
     git("merge-base", "--is-ancestor", "run/x", "main");
-    kept.runner.closed.add("term_1");
+    const runnerTasks = vi.spyOn(kept.runner, "tasksOf");
 
     const status = await ask<RunNowAnswer>("runs.now", { runId });
     if (status.kind === "no-workspace") throw new Error(JSON.stringify(status));
@@ -254,6 +340,7 @@ describe("runs.now", () => {
       kind: "runs",
       rows: [{ state: "merged", detail: { merge: null } }],
     });
+    expect(runnerTasks).not.toHaveBeenCalled();
   });
 
   it("reads just the requested run and uses the closure learned by the status bar", async () => {
