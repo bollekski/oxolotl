@@ -16,6 +16,10 @@ holds for that version only; re-measure before building on it after an Orca upda
 - A worker is not a daemon. Without a hook or status-bar entry Orca stops it after 5 minutes idle
   (`idleReapMs` 300000); with `main` and at least one hook or status-bar entry it stays warm.
   What must survive lives in `orca.storage` or on disk. (code, 1.4.259, 2026-11-16)
+- `orca.events.on` in the worker keeps every handler of an event, in a set per event; Orca
+  calls them one after the other for each delivery, logs a handler's error and still calls the
+  rest, and `dispose` removes only its own handler. (`out/main/plugin-host-entry.js`, 1.4.287,
+  2026-12-03)
 - Until the user approves the plugin's current version, every host call fails with
   `consent_required`; the worker keeps restarting. Work needed at activation has to retry.
   (code and log, 1.4.263, 2026-11-19)
