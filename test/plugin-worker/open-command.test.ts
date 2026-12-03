@@ -35,9 +35,7 @@ function clickable(options: FakeOrcaHostOptions) {
     workspaces: [{ id: "ws-1", path: project, name: "p", branch: "main" }],
     ...options,
   });
-  const bar = createStatusBar(host.orca, () => {
-    throw new Error("no run in these tests");
-  });
+  const bar = createStatusBar(host.orca);
   handleOpenCommand(host.orca, {
     statusBar: bar,
     ensureMarker: ensureEditorMarker,

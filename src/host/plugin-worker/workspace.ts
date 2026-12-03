@@ -2,7 +2,30 @@ import type {
   ProjectRequest,
   WorkspaceProblem,
 } from "../plugin-worker.contract/index.ts";
-import type { OrcaHost, OrcaWorker, Workspace } from "./orca.ts";
+import type { ListedAgent, OrcaHost, OrcaWorker, Workspace } from "./orca.ts";
+
+/** The project's workspace and any worktrees of the same project. */
+export function projectWorkspaces(
+  workspaces: Workspace[],
+  workspace: Workspace,
+): Workspace[] {
+  return workspaces.filter(
+    (other) =>
+      other.id === workspace.id ||
+      (workspace.projectId != null && other.projectId === workspace.projectId),
+  );
+}
+
+/** The agents of the given project's workspaces, in workspace order. */
+export async function projectAgents(
+  host: OrcaHost,
+  workspaces: Workspace[],
+): Promise<ListedAgent[]> {
+  const listed = await Promise.all(
+    workspaces.map(({ id }) => host.call("agents.list", { workspaceId: id })),
+  );
+  return listed.flatMap(({ agents }) => agents);
+}
 
 /** Orca shows no workspace this request can mean; the editor words `problem` for the user. */
 export class WorkspaceNotFoundError extends Error {

@@ -83,7 +83,7 @@ function hostWith(
   const calls: { method: string; params: unknown }[] = [];
   const logs: string[] = [];
   const posts: { event: string; payload: JsonValue }[] = [];
-  const listeners = new Map<string, (payload: never) => unknown>();
+  const listeners = new Map<string, Set<(payload: never) => unknown>>();
   const hooks = new Map<string, (event: never) => unknown>();
   const commands = new Map<string, () => Promise<void>>();
   let focused = options.focused ?? null;
@@ -248,8 +248,9 @@ function hostWith(
     },
     events: {
       on(event: string, handler: (payload: never) => unknown) {
-        listeners.set(event, handler);
-        return { dispose: () => listeners.delete(event) };
+        const heard = listeners.get(event) ?? new Set<typeof handler>();
+        listeners.set(event, heard.add(handler));
+        return { dispose: () => heard.delete(handler) };
       },
     },
     hooks: {
@@ -274,12 +275,14 @@ function hostWith(
       tellFrames("orca:workspace.changed", { context });
     },
     async emit(event, payload) {
-      const listener = listeners.get(event);
+      const heardByWorker = [...(listeners.get(event) ?? [])];
       const heardByFrames = frameListeners.get(`orca:${event}`)?.size ?? 0;
-      if (listener === undefined && heardByFrames === 0)
+      if (heardByWorker.length === 0 && heardByFrames === 0)
         throw new Error(`no listener for ${event}`);
       tellFrames(`orca:${event}`, payload);
-      await listener?.(payload as never);
+      await Promise.all(
+        heardByWorker.map((listener) => listener(payload as never)),
+      );
     },
     async command(id) {
       const handler = commands.get(id);
