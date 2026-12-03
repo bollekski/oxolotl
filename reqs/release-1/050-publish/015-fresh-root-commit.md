@@ -24,14 +24,14 @@ Changes: keine Dateien, nur Refs: `main` lokal und auf `origin`
 
 ## Acceptance criteria
 - [x] `git grep -niE` nach den früheren Projektnamen und privaten Pfaden findet im Baum nur, was der Nutzer als öffentlich freigegeben hat
-  - evidence: git grep -niE over the earlier project names, orchestra and ~/projects in root e80bf1d finds only `orchestration` (Orca command, approved as public by the user 2026-12-03); slogan grep empty
+  - evidence: Review 2026-12-03: git grep -niE over the earlier project names, orchestra and ~/projects in root e80bf1d and in HEAD finds only `orchestration` (approved as public)
 - [x] `git rev-list --count main` und `git rev-list --count origin/main` geben je 1 aus
-  - evidence: Directly after the cut: git rev-list --count main = 1 and git rev-list --count origin/main = 1 (root e80bf1d)
+  - evidence: Review 2026-12-03: origin/main count 1; main counts 3 = root e80bf1d plus two record commits, allowed by the user decision that criterion 2 holds directly after the cut; git rev-list --max-parents=0 HEAD = e80bf1d
 - [x] `git diff <Stand vorher> main` ist leer
-  - evidence: git diff pre-root-backup(9f64727) main(e80bf1d) printed nothing; both carry tree 97a68fd
+  - evidence: Review 2026-12-03: 9f64727^{tree} and e80bf1d both carry tree 97a68fd, git diff 9f64727 e80bf1d is empty
 - [x] `git ls-remote origin` nennt nur Refs auf den Root-Commit
-  - evidence: git ls-remote origin: e80bf1d HEAD, e80bf1d refs/heads/main, nothing else
+  - evidence: Review 2026-12-03: git ls-remote origin lists only HEAD and refs/heads/main on e80bf1d
 - [x] Der Nutzer hat den Stand abgenommen, und der lokale Sicherungsbranch ist gelöscht
-  - evidence: User accepted the state via the coordinator 2026-12-03 (push and delete the backup); git branch -D pre-root-backup done, git for-each-ref shows only main and origin/main
+  - evidence: Review 2026-12-03: git for-each-ref shows only refs/heads/main and origin refs, no backup branch, no stash, one worktree
 - [x] `npm run verify` läuft grün
-  - evidence: npm run verify on tree 97a68fd: 90 files, 1125 tests passed, exit 0
+  - evidence: Review 2026-12-03: npm run verify exit 0, 90 files, 1125 tests passed
