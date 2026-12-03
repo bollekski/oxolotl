@@ -3,7 +3,7 @@
   "execution": "trusted-worker",
   "id": "oxolotl",
   "name": "oxolotl",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "A software factory: AI agents build, test and review your stories while a live map shows where they work.",
   "engines": {
     "orca": ">=1.4.256"
