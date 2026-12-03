@@ -1,8 +1,8 @@
 ---
 type: story
 blocked_by: [release-1/050-publish/0085-axolotl-flow, release-1/050-publish/015-fresh-root-commit, release-1/070-issue-tracker/bugs/060-untrusted-issues]
-skill: mattpocock-skills:wizard
 built: b4fbf7a6811eb705e8207514e3ae17ac4a7439fb
+verified: b4fbf7a6811eb705e8207514e3ae17ac4a7439fb micha
 ---
 # Repo öffentlich machen
 
