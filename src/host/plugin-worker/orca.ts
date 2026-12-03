@@ -16,6 +16,8 @@ export type FocusedContext = {
   displayName: string;
 } | null;
 
+export type TerminalList = { terminals: { id: string }[]; truncated: boolean };
+
 export interface OrcaHost {
   call(
     method: "workspace.readContext",
@@ -36,7 +38,7 @@ export interface OrcaHost {
   call(
     method: "terminal.list",
     params: { workspaceId: string },
-  ): Promise<{ terminals: { id: string }[]; truncated: boolean }>;
+  ): Promise<TerminalList>;
   call(
     method: "terminal.focus",
     params: { terminalId: string },

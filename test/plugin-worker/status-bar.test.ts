@@ -1,21 +1,29 @@
-import { describe, expect, it } from "vitest";
-import { rememberClosedCoordinators } from "../../src/host/plugin-worker/coordinators.ts";
-import type { Workspace } from "../../src/host/plugin-worker/orca.ts";
+import { execFile } from "node:child_process";
+import { describe, expect, it, vi } from "vitest";
+import activate from "../../src/host/plugin-worker/main.ts";
+import type {
+  ListedAgent,
+  Workspace,
+} from "../../src/host/plugin-worker/orca.ts";
 import {
   BAR_TEXT_MAX,
   barItem,
   createStatusBar,
   failedItem,
 } from "../../src/host/plugin-worker/status-bar.ts";
-import type { Runner, RunTask } from "../../src/logic/runner.contract/index.ts";
-import { RunnerError } from "../../src/logic/runner.contract/index.ts";
-import { fakeOrcaHost } from "../fake-orca-host/index.ts";
+import {
+  type FakeOrcaHostOptions,
+  fakeOrcaHost,
+} from "../fake-orca-host/index.ts";
 
-const workspace = (id: string): Workspace => ({
+vi.mock("node:child_process", { spy: true });
+
+const workspace = (id: string, projectId?: string): Workspace => ({
   id,
   path: `/projects/${id}`,
   name: id,
   branch: "main",
+  projectId,
 });
 
 const run = (runId: string, coordinator: string, started: string) => ({
@@ -28,30 +36,26 @@ const run = (runId: string, coordinator: string, started: string) => ({
   merged: false,
 });
 
-/**
- * A runner whose coordinators in `closed` are closed and whose runs hold the `tasks` by run id;
- * it counts how often each coordinator is asked.
- */
-function runnerWith(
-  closed: Set<string>,
-  tasks: Record<string, RunTask[]> = {},
-) {
-  const asked: string[] = [];
-  const runner = {
-    coordinatorClosed: async (handle: string) => {
-      asked.push(handle);
-      return closed.has(handle);
-    },
-    tasksOf: async (runId: string) => tasks[runId] ?? [],
-  } as unknown as Runner;
-  return { asked, runnerOf: () => runner };
-}
+const agent = (title: string, stateStartedAt: number): ListedAgent => ({
+  terminalId: `term_${stateStartedAt}`,
+  title: "Worker",
+  agent: "codex",
+  state: "working",
+  stateStartedAt,
+  task: { title },
+});
 
-const task = (
-  title: string,
-  state: RunTask["state"],
-  worker: string | null,
-): RunTask => ({ taskId: `task ${title}`, title, state, worker });
+function hostWithRun(options: FakeOrcaHostOptions = {}) {
+  return fakeOrcaHost({
+    workspaces: [workspace("a")],
+    openTerminals: { a: { ids: ["term_1"] } },
+    agents: { a: [] },
+    storage: {
+      "runs:/projects/a": [run("run_1", "term_1", "2026-11-25T08:00:00.000Z")],
+    },
+    ...options,
+  });
+}
 
 const coordinating = (items: string[]) => ({ items, worked: null });
 
@@ -110,65 +114,81 @@ describe("barItem", () => {
 });
 
 describe("status bar", () => {
-  it("skips indexed ended runs when looking for an open coordinator", async () => {
+  it("skips indexed ended runs even when their coordinator terminal is listed", async () => {
     const host = fakeOrcaHost({
       workspaces: [workspace("a")],
+      openTerminals: { a: { ids: ["term_open", "term_ended"] } },
+      agents: { a: [] },
       storage: {
         "runs:/projects/a": [
           run("run_1", "term_open", "2026-11-25T08:00:00.000Z"),
           {
             ...run("run_2", "term_ended", "2026-11-25T09:00:00.000Z"),
-            finalTasks: [task("run_2/item build", "failed", null)],
+            finalTasks: [
+              {
+                taskId: "task_2",
+                title: "run_2/item build",
+                state: "failed",
+                worker: null,
+              },
+            ],
           },
         ],
       },
     });
-    const { asked, runnerOf } = runnerWith(new Set(["term_ended"]));
 
-    await createStatusBar(host.orca, runnerOf).refresh();
+    await createStatusBar(host.orca).refresh();
 
-    expect(asked).toEqual(["term_open"]);
     expect(updates(host)).toEqual([barItem(coordinating(["run_1/item"]))]);
   });
 
-  it("shows the step a worker works, and the coordinator between steps", async () => {
-    const tasks: Record<string, RunTask[]> = {
-      run_1: [
-        task("run_1/item build", "completed", null),
-        task("run_1/item verify", "open", "term_verifier"),
-      ],
+  it("shows the newest matching task in the project, or the coordinator between steps", async () => {
+    const agents = {
+      a: [agent("run_1/item verify", 1), agent("run_1/items build", 3)],
+      b: [agent("run_1/item fix-1", 2)],
+      c: [agent("run_1/item build", 4)],
     };
     const host = fakeOrcaHost({
-      workspaces: [workspace("a")],
+      workspaces: [
+        workspace("a", "project"),
+        workspace("b", "project"),
+        workspace("c"),
+      ],
+      openTerminals: { a: { ids: ["term_1"] }, b: { ids: [] } },
+      agents,
       storage: {
         "runs:/projects/a": [
           run("run_1", "term_1", "2026-11-25T08:00:00.000Z"),
         ],
       },
     });
-    const bar = createStatusBar(
-      host.orca,
-      runnerWith(new Set(), tasks).runnerOf,
-    );
+    const bar = createStatusBar(host.orca);
 
     await bar.refresh();
-    tasks.run_1 = [
-      task("run_1/item build", "completed", null),
-      task("run_1/item verify", "completed", null),
-    ];
+    agents.a = [agent("run_1/items build", 3)];
+    agents.b = [];
     await bar.refresh();
 
     expect(updates(host)).toEqual([
-      barItem({ items: ["run_1/item"], worked: "run_1/item verify" }),
+      barItem({ items: ["run_1/item"], worked: "run_1/item fix-1" }),
       barItem(coordinating(["run_1/item"])),
     ]);
   });
 
-  it("shows the newest run with an open coordinator and hides once it closed, asking a closed one once", async () => {
-    const closed = new Set<string>(["term_old"]);
-    const { asked, runnerOf } = runnerWith(closed);
+  it("shows the newest run with an open coordinator and changes when it closes", async () => {
+    const openTerminals = {
+      a: { ids: ["term_old"] },
+      b: { ids: ["term_new"] },
+      c: { ids: ["term_new"], truncated: true },
+    };
     const host = fakeOrcaHost({
-      workspaces: [workspace("a")],
+      workspaces: [
+        workspace("a", "project"),
+        workspace("b", "project"),
+        workspace("c"),
+      ],
+      openTerminals,
+      agents: { a: [], b: [] },
       storage: {
         "runs:/projects/a": [
           run("run_1", "term_old", "2026-11-25T08:00:00.000Z"),
@@ -176,21 +196,37 @@ describe("status bar", () => {
         ],
       },
     });
-    const bar = createStatusBar(
-      host.orca,
-      rememberClosedCoordinators(runnerOf),
-    );
+    const bar = createStatusBar(host.orca);
 
     await bar.refresh();
     await bar.refresh();
-    expect(updates(host)).toEqual([barItem(coordinating(["run_2/item"]))]);
+    openTerminals.b.ids = [];
+    await bar.refresh();
+    openTerminals.a.ids = [];
+    await bar.refresh();
 
-    closed.add("term_new");
-    await bar.refresh();
-    await bar.refresh();
-    expect(updates(host).at(-1)).toEqual(barItem(null));
-    expect(asked.filter((handle) => handle === "term_old")).toHaveLength(1);
-    expect(asked.filter((handle) => handle === "term_new")).toHaveLength(3);
+    expect(updates(host)).toEqual([
+      barItem(coordinating(["run_2/item"])),
+      barItem(coordinating(["run_1/item"])),
+      barItem(null),
+    ]);
+  });
+
+  it("keeps a run visible when a project workspace has a cut terminal list", async () => {
+    const host = fakeOrcaHost({
+      workspaces: [workspace("a", "project"), workspace("b", "project")],
+      openTerminals: { a: { ids: [] }, b: { ids: [], truncated: true } },
+      agents: { a: [], b: [] },
+      storage: {
+        "runs:/projects/a": [
+          run("run_1", "term_1", "2026-11-25T08:00:00.000Z"),
+        ],
+      },
+    });
+
+    await createStatusBar(host.orca).refresh();
+
+    expect(updates(host)).toEqual([barItem(coordinating(["run_1/item"]))]);
   });
 
   it("prefers the focused workspace's run, else the one started first", async () => {
@@ -203,15 +239,14 @@ describe("status bar", () => {
       const host = fakeOrcaHost({
         workspaces,
         storage,
+        openTerminals: { a: { ids: ["term_a"] }, b: { ids: ["term_b"] } },
+        agents: { a: [], b: [] },
         focused:
           workspaceId === null
             ? null
             : { workspaceId, branch: "main", displayName: workspaceId },
       });
-      await createStatusBar(
-        host.orca,
-        runnerWith(new Set()).runnerOf,
-      ).refresh();
+      await createStatusBar(host.orca).refresh();
       return updates(host);
     };
 
@@ -224,15 +259,8 @@ describe("status bar", () => {
   });
 
   it("shows a failure instead of the run until it is cleared", async () => {
-    const host = fakeOrcaHost({
-      workspaces: [workspace("a")],
-      storage: {
-        "runs:/projects/a": [
-          run("run_1", "term_1", "2026-11-25T08:00:00.000Z"),
-        ],
-      },
-    });
-    const bar = createStatusBar(host.orca, runnerWith(new Set()).runnerOf);
+    const host = hostWithRun();
+    const bar = createStatusBar(host.orca);
 
     await bar.showFailure("No workspace is focused.");
     await bar.clearFailure();
@@ -243,28 +271,81 @@ describe("status bar", () => {
     ]);
   });
 
-  it("logs a failing runner once and goes on", async () => {
-    const host = fakeOrcaHost({
-      workspaces: [workspace("a")],
-      storage: {
-        "runs:/projects/a": [
-          run("run_1", "term_1", "2026-11-25T08:00:00.000Z"),
-        ],
+  it("logs the host refusal once and retries on refresh", async () => {
+    const refusals: NonNullable<FakeOrcaHostOptions["refusals"]> = {
+      "terminal.list": {
+        code: "consent_required",
+        message: "Approval required",
       },
-    });
-    const failing = {
-      coordinatorClosed: async () => {
-        throw new RunnerError("down", "the runner is down");
-      },
-    } as unknown as Runner;
-    const bar = createStatusBar(host.orca, () => failing);
+    };
+    const host = hostWithRun({ refusals });
+    const bar = createStatusBar(host.orca);
 
     await bar.refresh();
     await bar.refresh();
 
-    expect(host.logs).toEqual([
-      "Status bar: run_1 in /projects/a: the runner is down",
-    ]);
-    expect(updates(host)).toEqual([barItem(null)]);
+    expect(host.logs).toEqual(["Status bar: not updated: Approval required"]);
+    expect(updates(host)).toEqual([]);
+    delete refusals["terminal.list"];
+    await bar.refresh();
+    expect(updates(host)).toEqual([barItem(coordinating(["run_1/item"]))]);
+  });
+
+  it("refreshes without an Orca CLI process even with a running run", async () => {
+    const host = hostWithRun();
+    vi.mocked(execFile).mockClear();
+
+    await createStatusBar(host.orca).refresh();
+
+    expect(updates(host)).toEqual([barItem(coordinating(["run_1/item"]))]);
+    expect(execFile).not.toHaveBeenCalled();
+  });
+
+  it("refreshes once for an agent event burst before the next poll", async () => {
+    const agents = { a: [agent("run_1/item build", 1)] };
+    const host = hostWithRun({ agents });
+
+    vi.useFakeTimers();
+    try {
+      activate(host.orca);
+      await vi.advanceTimersByTimeAsync(0);
+      agents.a = [agent("run_1/item verify", 2)];
+      await host.emit("agent.status.changed", { state: "done" });
+      await vi.advanceTimersByTimeAsync(50);
+      await host.emit("agent.status.changed", { state: "working" });
+      await vi.advanceTimersByTimeAsync(50);
+      expect(updates(host)).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(100);
+
+      expect(updates(host)).toEqual([
+        barItem({ items: ["run_1/item"], worked: "run_1/item build" }),
+        barItem({ items: ["run_1/item"], worked: "run_1/item verify" }),
+      ]);
+      expect(
+        host.calls.filter(({ method }) => method === "agents.list"),
+      ).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("notices a closed coordinator without an agent event on the next poll", async () => {
+    const openTerminals = { a: { ids: ["term_1"] } };
+    const host = hostWithRun({ openTerminals });
+
+    vi.useFakeTimers();
+    try {
+      activate(host.orca);
+      await vi.advanceTimersByTimeAsync(0);
+      openTerminals.a.ids = [];
+      await vi.advanceTimersByTimeAsync(5_000);
+
+      expect(updates(host)).toEqual([
+        barItem(coordinating(["run_1/item"])),
+        barItem(null),
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

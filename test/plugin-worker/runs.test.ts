@@ -14,7 +14,6 @@ import { pageView } from "../../src/host/plugin-ui/runs/model.ts";
 import { en } from "../../src/host/plugin-ui/texts/en.ts";
 import { rememberClosedCoordinators } from "../../src/host/plugin-worker/coordinators.ts";
 import { handleRunRequests } from "../../src/host/plugin-worker/runs-handlers.ts";
-import { createStatusBar } from "../../src/host/plugin-worker/status-bar.ts";
 import type {
   RunMerge,
   RunNowAnswer,
@@ -77,7 +76,7 @@ function worker(storage: Parameters<typeof fakeOrcaHost>[0] = {}) {
   });
   const ask = <Answer>(name: string, input: object = {}) =>
     host.request(name, { project, ...input }) as Promise<Answer>;
-  return { host, ask, statusBar: createStatusBar(host.orca, runnerOf) };
+  return { host, ask };
 }
 
 const start = {
@@ -343,27 +342,22 @@ describe("runs.now", () => {
     expect(runnerTasks).not.toHaveBeenCalled();
   });
 
-  it("reads just the requested run and uses the closure learned by the status bar", async () => {
-    const { ask, statusBar } = worker({
-      workspaces: [{ id: "ws-1", path: project, name: "run", branch: "main" }],
-    });
+  it("reads just the requested run and remembers that its coordinator closed", async () => {
+    const { ask } = worker();
     await started(ask);
     const runId = await started(ask, { items: ["debt/shortcut"] });
     kept.runner.closed.add("term_2");
     const coordinator = vi.spyOn(kept.runner, "coordinatorClosed");
     const tasks = vi.spyOn(kept.runner, "tasksOf");
-    await statusBar.refresh();
-    expect(coordinator.mock.calls).toEqual([["term_2"], ["term_1"]]);
-    coordinator.mockClear();
-    tasks.mockClear();
-
-    expect(await ask<RunNowAnswer>("runs.now", { runId })).toEqual({
+    const expected = {
       kind: "known",
       coordinatorClosed: true,
       tasks: kept.runner.tasks.get(runId),
-    });
-    expect(tasks.mock.calls).toEqual([[runId]]);
-    expect(coordinator).not.toHaveBeenCalled();
+    };
+    expect(await ask<RunNowAnswer>("runs.now", { runId })).toEqual(expected);
+    expect(await ask<RunNowAnswer>("runs.now", { runId })).toEqual(expected);
+    expect(tasks.mock.calls).toEqual([[runId], [runId]]);
+    expect(coordinator.mock.calls).toEqual([["term_2"]]);
   });
 
   it("names an unreadable run and retries its open coordinator on the next request", async () => {

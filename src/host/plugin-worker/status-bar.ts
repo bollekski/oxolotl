@@ -3,15 +3,23 @@
 // terminal it shows the product name. A click opens the editor (open-command.ts); when that
 // fails, the item shows why until the next click.
 import { name } from "../../cross-cutting/product.model/index.ts";
-import { RunnerError } from "../../logic/runner.contract/index.ts";
 import {
   type IndexedRun,
   LISTED_RUNS,
 } from "../plugin-worker.contract/index.ts";
-import type { OrcaWorker, StatusBarItem, Workspace } from "./orca.ts";
+import type {
+  OrcaWorker,
+  StatusBarItem,
+  TerminalList,
+  Workspace,
+} from "./orca.ts";
 import { readRunIndex } from "./run.ts";
-import type { RunnerOf } from "./run-now.ts";
-import { focusedWorkspace, WorkspaceNotFoundError } from "./workspace.ts";
+import {
+  focusedWorkspace,
+  projectAgents,
+  projectWorkspaces,
+  WorkspaceNotFoundError,
+} from "./workspace.ts";
 
 /** The id of the item in the plugin's manifest. */
 const STATUS_BAR_ID = "run";
@@ -21,6 +29,8 @@ export const BAR_TEXT_MAX = 64;
 
 /** The longest `tooltip` `statusBar.update` takes (docs/orca-facts.md, "Status bar"). */
 const BAR_TOOLTIP_MAX = 256;
+
+const AGENT_QUIET_MS = 100;
 
 const SEPARATOR = " | ";
 const CUT = "…";
@@ -93,7 +103,7 @@ function fitted(who: string, what: string): string {
 }
 
 export type StatusBar = {
-  /** Asks the runner and changes the item when what it shows changed. Never rejects. */
+  /** Reads the host and changes the item when what it shows changed. Never rejects. */
   refresh(): Promise<void>;
   /** Shows that opening the editor failed, with `message`, until `clearFailure`. Never rejects. */
   showFailure(message: string): Promise<void>;
@@ -101,16 +111,14 @@ export type StatusBar = {
   clearFailure(): Promise<void>;
 };
 
-type Running = { path: string; run: IndexedRun };
+type Running = { path: string; project: Workspace[]; run: IndexedRun };
+type ListTerminals = (workspaceId: string) => Promise<TerminalList>;
 
 /**
  * The item over the runs of every workspace: the running one of the focused workspace, else the
  * one started first.
  */
-export function createStatusBar(
-  orca: OrcaWorker,
-  runnerOf: RunnerOf,
-): StatusBar {
+export function createStatusBar(orca: OrcaWorker): StatusBar {
   /** What the item shows, as JSON; empty before the first update landed. */
   let shown = "";
   /** The failure logged last, so a failure that stays is logged once. */
@@ -118,6 +126,7 @@ export function createStatusBar(
   let refreshing: Promise<void> | null = null;
   /** Why the last click opened no editor; null after a click that did. */
   let failure: string | null = null;
+  let agentRefresh: ReturnType<typeof setTimeout> | undefined;
 
   const log = (message: string) => {
     if (message !== logged) orca.log(`Status bar: ${message}`);
@@ -125,28 +134,42 @@ export function createStatusBar(
   };
 
   /** The newest run of the workspace whose coordinator terminal is open. */
-  async function runningIn({ path }: Workspace): Promise<Running | null> {
-    const index = await readRunIndex(orca.storage, path);
+  async function runningIn(
+    workspace: Workspace,
+    workspaces: Workspace[],
+    listTerminals: ListTerminals,
+  ): Promise<Running | null> {
+    const index = await readRunIndex(orca.storage, workspace.path);
     if (index === null) return null;
-    for (const run of index.slice(-LISTED_RUNS).reverse()) {
-      if (run.finalTasks !== undefined) continue;
-      try {
-        if (!(await runnerOf(path).coordinatorClosed(run.coordinator)))
-          return { path, run };
-      } catch (error) {
-        if (!(error instanceof RunnerError)) throw error;
-        log(`${run.runId} in ${path}: ${error.message}`);
-      }
-    }
-    return null;
+    const unfinished = index
+      .slice(-LISTED_RUNS)
+      .reverse()
+      .filter((run) => run.finalTasks === undefined);
+    if (unfinished.length === 0) return null;
+    const project = projectWorkspaces(workspaces, workspace);
+    const listed = await Promise.all(
+      project.map(({ id }) => listTerminals(id)),
+    );
+    // A cut list can omit an open coordinator (as in sessions.ts).
+    const run = unfinished.find(({ coordinator }) =>
+      listed.some(
+        ({ terminals, truncated }) =>
+          truncated || terminals.some(({ id }) => id === coordinator),
+      ),
+    );
+    return run === undefined ? null : { path: workspace.path, project, run };
   }
 
-  async function barRunOf({ path, run }: Running): Promise<BarRun> {
-    const tasks = await runnerOf(path).tasksOf(run.runId);
-    const worked = tasks.find(
-      (task) => task.state === "open" && task.worker !== null,
-    );
-    return { items: run.items, worked: worked?.title ?? null };
+  async function barRunOf({ project, run }: Running): Promise<BarRun> {
+    const agents = await projectAgents(orca.host, project);
+    const worked = agents
+      .sort((a, b) => b.stateStartedAt - a.stateStartedAt)
+      .find(
+        ({ task }) =>
+          task != null &&
+          run.items.some((id) => task.title.startsWith(`${id} `)),
+      );
+    return { items: run.items, worked: worked?.task?.title ?? null };
   }
 
   async function pick(running: Running[]): Promise<Running | undefined> {
@@ -166,7 +189,19 @@ export function createStatusBar(
 
   async function runItem(): Promise<StatusBarItem> {
     const { workspaces } = await orca.host.call("workspace.list", {});
-    const running = await Promise.all(workspaces.map(runningIn));
+    const terminalLists = new Map<string, Promise<TerminalList>>();
+    const listTerminals: ListTerminals = (workspaceId) => {
+      const listed =
+        terminalLists.get(workspaceId) ??
+        orca.host.call("terminal.list", { workspaceId });
+      terminalLists.set(workspaceId, listed);
+      return listed;
+    };
+    const running = await Promise.all(
+      workspaces.map((workspace) =>
+        runningIn(workspace, workspaces, listTerminals),
+      ),
+    );
     const picked = await pick(running.filter((run) => run !== null));
     return barItem(picked === undefined ? null : await barRunOf(picked));
   }
@@ -198,6 +233,14 @@ export function createStatusBar(
     await refreshing;
     await refresh();
   }
+
+  orca.events.on("agent.status.changed", () => {
+    clearTimeout(agentRefresh);
+    agentRefresh = setTimeout(
+      () => void refreshAgain(),
+      AGENT_QUIET_MS,
+    ).unref();
+  });
 
   return {
     refresh,

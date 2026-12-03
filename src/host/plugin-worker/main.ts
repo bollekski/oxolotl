@@ -82,7 +82,7 @@ import {
 
 /** How long a burst of changes, such as a branch switch, stays quiet before the editor hears it. */
 const QUIET_MS = 100;
-/** How often the status bar item asks the runner. */
+/** How often the status bar checks for changes that send no event, such as a tab closing. */
 const STATUS_EVERY_MS = 5_000;
 /** How often the worker asks whether the single sessions' terminals are still open. */
 const SESSIONS_EVERY_MS = 5_000;
@@ -170,7 +170,7 @@ export default function activate(host: OrcaWorker): void {
     prepareSkill: prepareOperatorSkill,
     cli: pluginCli,
   });
-  const statusBar = createStatusBar(orca, runStatusOf);
+  const statusBar = createStatusBar(orca);
   void statusBar.refresh();
   handleOpenCommand(orca, { statusBar, ensureMarker: ensureEditorMarker });
   // Orca keeps a worker with a status-bar item running; the timer alone holds no process open.
