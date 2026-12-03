@@ -33,6 +33,7 @@ import {
   type SessionRecord,
   type SessionTracker,
 } from "./sessions.ts";
+import { projectAgents, projectWorkspaces } from "./workspace.ts";
 
 /** Host error codes of a capability the manifest lacks or the user has not approved. */
 const REFUSED = ["capability_denied", "consent_required"];
@@ -76,7 +77,11 @@ async function workersOf(
     };
   if (index.length === 0) return { kind: "workers", workers: [] };
   try {
-    const agents = await projectAgents(orca, workspace);
+    const { workspaces } = await orca.host.call("workspace.list", {});
+    const agents = await projectAgents(
+      orca.host,
+      projectWorkspaces(workspaces, workspace),
+    );
     const runs = await sources.runsOf(projectDir);
     const tasks = await runs.atWork(knownRuns(index), heldTasks(agents));
     const states = new Map(
@@ -103,25 +108,6 @@ async function workersOf(
       return { kind: "error", cause: error.message };
     throw error;
   }
-}
-
-/** The agents of the project's workspaces: a run works in one of its own. */
-async function projectAgents(
-  orca: OrcaWorker,
-  workspace: Workspace,
-): Promise<ListedAgent[]> {
-  const { workspaces } = await orca.host.call("workspace.list", {});
-  const ofProject = workspaces.filter(
-    (other) =>
-      other.id === workspace.id ||
-      (workspace.projectId != null && other.projectId === workspace.projectId),
-  );
-  const listed = await Promise.all(
-    ofProject.map(({ id }) =>
-      orca.host.call("agents.list", { workspaceId: id }),
-    ),
-  );
-  return listed.flatMap(({ agents }) => agents);
 }
 
 /** Each item of the indexed runs, oldest run first. */
