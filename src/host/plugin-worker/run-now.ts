@@ -2,6 +2,7 @@
 import {
   type Runner,
   RunnerError,
+  type RunTask,
   UnknownRunError,
 } from "../../logic/runner.contract/index.ts";
 import type { IndexedRun, RunNow } from "../plugin-worker.contract/index.ts";
@@ -50,11 +51,7 @@ async function runNow(
       run.finalTasks === undefined
         ? await runnerStatus(run, runnerReadsOf(projectDir))
         : { tasks: run.finalTasks, coordinatorClosed: true };
-    if (
-      run.finalTasks === undefined &&
-      coordinatorClosed &&
-      tasks.every(({ state }) => state !== "open")
-    )
+    if (run.finalTasks === undefined && hasEnded(coordinatorClosed, tasks))
       await keepFinalTasks(storage, projectDir, run.runId, tasks);
     const merged =
       run.merged ||
@@ -78,8 +75,20 @@ async function runNow(
 }
 
 async function runnerStatus(run: IndexedRun, runner: RunnerReads) {
-  // The coordinator can add tasks until it closes. Read the tasks after checking its terminal.
-  const coordinatorClosed = await runner.coordinatorClosed(run.coordinator);
-  const tasks = await runner.tasksOf(run.runId);
-  return { tasks, coordinatorClosed };
+  const [coordinatorClosed, tasks] = await Promise.all([
+    runner.coordinatorClosed(run.coordinator),
+    runner.tasksOf(run.runId),
+  ]);
+  // The coordinator can add tasks until it closes, so tasks read beside it may lack its last ones.
+  return hasEnded(coordinatorClosed, tasks)
+    ? { tasks: await runner.confirmedTasksOf(run.runId), coordinatorClosed }
+    : { tasks, coordinatorClosed };
+}
+
+/** A run whose coordinator closed and whose tasks are all settled changes no more. */
+function hasEnded(
+  coordinatorClosed: boolean,
+  tasks: readonly RunTask[],
+): boolean {
+  return coordinatorClosed && tasks.every(({ state }) => state !== "open");
 }

@@ -98,6 +98,20 @@ describe("the runner reads of the worker", () => {
     expect(runner.asked.coordinator).toBe(2);
   });
 
+  it("confirm a run's tasks with one fresh read that concurrent callers share and later reads reuse", async () => {
+    const runner = countingRunner();
+    const { reads } = cacheOver(runner);
+    await reads.tasksOf("run_1");
+
+    await Promise.all([
+      reads.confirmedTasksOf("run_1"),
+      reads.confirmedTasksOf("run_1"),
+    ]);
+    await reads.tasksOf("run_1");
+
+    expect(runner.asked.tasks).toBe(2);
+  });
+
   it("forget a failed read, so the next one asks the runner", async () => {
     const runner = countingRunner();
     runner.failures.push(new RunnerError("down", "offline"));

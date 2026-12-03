@@ -4,7 +4,13 @@
 import type { Runner, RunTask } from "../../logic/runner.contract/index.ts";
 
 /** What the status of a run reads of the runner; an answer may come from memory. */
-export type RunnerReads = Pick<Runner, "coordinatorClosed" | "tasksOf">;
+export type RunnerReads = Pick<Runner, "coordinatorClosed" | "tasksOf"> & {
+  /**
+   * Every task of the run, read after a closed coordinator was seen, so the coordinator can add
+   * none any more; replaces the tasks in memory. Throws like tasksOf.
+   */
+  confirmedTasksOf(runId: string): Promise<RunTask[]>;
+};
 
 /** The runner reads of the project in this folder. */
 export type RunnerReadsOf = (projectDir: string) => RunnerReads;
@@ -50,6 +56,9 @@ type OpenAnswer = { closed: Promise<boolean>; askedAt: number };
 
 function projectReads(runner: Runner, now: () => number): ProjectReads {
   const tasks = new Map<string, Promise<RunTask[]>>();
+  // Reads in flight of confirmedTasksOf. Any read that started after a closed coordinator was seen
+  // is complete, so every caller may share it.
+  const confirming = new Map<string, Promise<RunTask[]>>();
   // A coordinator that closed stays closed.
   const closed = new Set<string>();
   const open = new Map<string, OpenAnswer>();
@@ -76,9 +85,25 @@ function projectReads(runner: Runner, now: () => number): ProjectReads {
           : askCoordinator(handle);
       },
       tasksOf: (runId) => shared(tasks, runId, () => runner.tasksOf(runId)),
+      confirmedTasksOf(runId) {
+        const inFlight = confirming.get(runId);
+        if (inFlight !== undefined) return inFlight;
+        const read = runner.tasksOf(runId);
+        confirming.set(runId, read);
+        tasks.set(runId, read);
+        const settled = () => {
+          if (confirming.get(runId) === read) confirming.delete(runId);
+        };
+        read.then(settled, () => {
+          settled();
+          if (tasks.get(runId) === read) tasks.delete(runId);
+        });
+        return read;
+      },
     },
     forgetMoving() {
       tasks.clear();
+      confirming.clear();
       open.clear();
     },
   };
