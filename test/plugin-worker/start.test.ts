@@ -345,6 +345,7 @@ describe("session.launch and sessions.list", () => {
       title: "Session",
       agent: "claude",
       state: "working" as const,
+      stateStartedAt: 0,
     });
     const { host } = workerWith({
       openTerminals: { "ws-session": { ids: ["term_session_1"] } },

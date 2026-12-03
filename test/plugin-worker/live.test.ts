@@ -152,6 +152,7 @@ const agent = (over: Partial<ListedAgent>): ListedAgent => ({
   title: "An agent",
   agent: "claude",
   state: "working",
+  stateStartedAt: 0,
   ...over,
 });
 
