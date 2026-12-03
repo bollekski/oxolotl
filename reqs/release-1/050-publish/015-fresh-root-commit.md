@@ -22,9 +22,15 @@ Changes: keine Dateien, nur Refs: `main` lokal und auf `origin`
 - GitHub kann Commits ohne Ref noch eine Zeit lang über ihren SHA ausliefern. Solange das Repo privat ist, sieht sie niemand. Soll nichts davon übrig bleiben, legt der Nutzer das Repo neu an, statt zu pushen.
 
 ## Acceptance criteria
-- [ ] `git grep -niE` nach den früheren Projektnamen und privaten Pfaden findet im Baum nur, was der Nutzer als öffentlich freigegeben hat
-- [ ] `git rev-list --count main` und `git rev-list --count origin/main` geben je 1 aus
-- [ ] `git diff <Stand vorher> main` ist leer
-- [ ] `git ls-remote origin` nennt nur Refs auf den Root-Commit
-- [ ] Der Nutzer hat den Stand abgenommen, und der lokale Sicherungsbranch ist gelöscht
-- [ ] `npm run verify` läuft grün
+- [x] `git grep -niE` nach den früheren Projektnamen und privaten Pfaden findet im Baum nur, was der Nutzer als öffentlich freigegeben hat
+  - evidence: git grep -niE over the earlier project names, orchestra and ~/projects in root e80bf1d finds only `orchestration` (Orca command, approved as public by the user 2026-12-03); slogan grep empty
+- [x] `git rev-list --count main` und `git rev-list --count origin/main` geben je 1 aus
+  - evidence: Directly after the cut: git rev-list --count main = 1 and git rev-list --count origin/main = 1 (root e80bf1d)
+- [x] `git diff <Stand vorher> main` ist leer
+  - evidence: git diff pre-root-backup(9f64727) main(e80bf1d) printed nothing; both carry tree 97a68fd
+- [x] `git ls-remote origin` nennt nur Refs auf den Root-Commit
+  - evidence: git ls-remote origin: e80bf1d HEAD, e80bf1d refs/heads/main, nothing else
+- [x] Der Nutzer hat den Stand abgenommen, und der lokale Sicherungsbranch ist gelöscht
+  - evidence: User accepted the state via the coordinator 2026-12-03 (push and delete the backup); git branch -D pre-root-backup done, git for-each-ref shows only main and origin/main
+- [x] `npm run verify` läuft grün
+  - evidence: npm run verify on tree 97a68fd: 90 files, 1125 tests passed, exit 0
