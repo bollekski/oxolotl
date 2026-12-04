@@ -3,6 +3,7 @@ type: story
 blocked_by: [app-shell/010-head-and-pages]
 review: required
 built: 3a12e917d2b0eb43615780598c8d63056a7dd7bf
+verified: f1385f406b7552d2df4dcebccd48519a8802f53a review
 ---
 # Head shows how many agents wait for the user
 
