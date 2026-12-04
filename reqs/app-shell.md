@@ -1,6 +1,7 @@
 ---
 type: feature
 disposition: ready-for-agent
+first_delivered: true
 ---
 # App shell: one head bar, two pages and settings behind a gear
 
