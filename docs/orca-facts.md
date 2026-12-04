@@ -398,10 +398,45 @@ timestamp every 15 s for 9 minutes.
   in it before kept running, and `orchestration run-list` still lists the runs created before.
   (1.4.272, 2026-11-24)
 
+## Rights of a started agent
+
+Read on 2026-12-04 for the step field `writes` (`none` or globs a step may write): Orca 1.4.290
+(typings `resources/plugins/types/orca-host.d.ts`, CLI help), claude 2.1.337 and codex 0.174.0
+(their CLI help). Not measured with a running hook.
+
+- `orca agent launch` and `orchestration worker-start` take no flag for rights, tools or a sandbox;
+  "how the worker runs follows the user's own setting for new agent tabs".
+- The hook `agent.launch.before` runs for every launcher, orchestration included, before Orca starts
+  an agent CLI in a terminal. It may change `command`, add `env` or `{deny}` the launch; it names
+  `agent`, `workspaceId` and `terminalId`, not the task or the step. Restored sessions are not
+  hooked. Earlier: appending to `command` kept the prompt, replacing it lost the prompt (1.4.261).
+- The hook `agent.tool.before` runs before a tool call of an agent in an Orca terminal. Only claude
+  waits for the answer, so only for claude a `{deny}` refuses the call; other agents only report
+  it. Agents on SSH or WSL hosts are not hooked. The person is still asked as usual.
+- So the runner can enforce rights per agent only through each agent's own mechanism, appended to
+  its launch command:
+  - claude: `--disallowedTools`, `--allowedTools` and `--settings <json>` with permission rules;
+    a deny rule wins over an allow rule, so globs a step may write are an allow list that the
+    rules alone do not express. `agent.tool.before` can deny a file tool whose path matches no
+    glob. A write through the shell tool (redirect, `git`, a gate) is no file tool call and passes
+    both.
+  - codex: `--sandbox read-only|workspace-write|danger-full-access` and `--add-dir <dir>` for more
+    writable folders, enforced by the OS sandbox on shell commands too. Folders, not globs:
+    `workspace-write` lets it write the whole worktree. `read-only` also blocks `git commit` and
+    every gate that writes a file.
+  - antigravity: only `--dangerously-skip-permissions` (Launching agents); no rights.
+- Consequence: `writes: none` holds for codex (read-only sandbox) and, short of the shell, for
+  claude; `writes: <globs>` holds for no agent at glob precision. A verify step today records its
+  verdict with `oxo` into the item and `.oxolotl/runs/<id>.md` and commits, and its gates write
+  build output, so it is not `writes: none`.
+
 ## Not measured
 
 - Whether workers of a run on the local app keep working while the app is closed.
 - Whether the hook `agent.launch.before` can append a system prompt for orchestration launches.
+- Whether flags appended by `agent.launch.before` reach claude and codex started by
+  `worker-start`, and whether `agent.tool.before` sees a worker's tool calls (Rights of a started
+  agent).
 - Whether `import.meta.url` in a worker installed from Git names the hash folder, read in Orca's
   code only; loading a throwaway plugin was not allowed in the measuring session.
 - Whether `editor.open` opens a marker file the worker wrote a moment before, and the click on a

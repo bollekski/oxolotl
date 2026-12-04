@@ -1,0 +1,27 @@
+---
+type: feature
+refs: [docs/evolution.md]
+---
+# Evolution: a coach improves the user's own factory from its runs
+
+## Goal
+oxolotl offers evolution, with which a user continuously improves their own factory: the step
+briefs, rules, pipeline settings, gates and the way items are written. A coach reads what the
+runs left behind, finds a pattern, proposes one change at a time as a candidate, measures it
+cheaply, and the user promotes or rejects it with one answer. oxolotl is built with itself, so
+oxolotl's own factory is the first that evolves.
+
+## Context
+Concept: `docs/evolution.md`. Decided with the user on 2026-12-04:
+
+- The term is evolution: setting `evolution`, folder `.oxolotl/evolution/`. The coach is the role.
+- The first retrospective reads the work store and its history; run reports are not merged.
+- A candidate is one changed step file at `.oxolotl/evolution/steps/<step>.md`; decisions go to
+  `.oxolotl/evolution/history.md`.
+- The operator fixes the trigger at setup: `off`, `on-demand`, `after-run` or `threshold`.
+- Measuring goes cheap first: targeted cases, then a canary on real runs; a replay set with hidden
+  tests only when cases measure too weakly. Hidden tests come from the project's test globs.
+- The verifier key comes from agents planting one defect per build; no tool of the project is
+  assumed.
+- Rights are checked by a candidate gate on the diff; the step field `writes` waits for level 3,
+  because the first runner cannot enforce globs (`docs/orca-facts.md`).
