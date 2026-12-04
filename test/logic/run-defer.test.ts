@@ -10,6 +10,7 @@ import type {
   Runner,
   RunTask,
   StoryRun,
+  TaskExecution,
 } from "../../src/logic/runner.contract/index.ts";
 import { createWork } from "../../src/logic/work/index.ts";
 import { untouched } from "./run-stubs.ts";
@@ -23,6 +24,26 @@ function runnerWith(run: StoryRun | null): Runner {
     throw new Error("defer changes nothing in the runner");
   };
   return {
+    taskExecutions: async (_runId, taskIds) =>
+      new Map(
+        taskIds.includes("task_030-unmet_fix-1")
+          ? [
+              [
+                "task_030-unmet_fix-1",
+                {
+                  agent: "agent-a",
+                  model: "model-b",
+                  effort: "medium",
+                  inputTokens: 10,
+                  outputTokens: 4,
+                  cacheTokens: 0,
+                  cost: { unavailable: "agent did not report costs" },
+                  durationMs: 480,
+                } satisfies TaskExecution,
+              ],
+            ]
+          : [],
+      ),
     ownHandleInShell: "$SELF",
     launchAgent: async () => {
       throw new Error("These tests start no single session.");
@@ -115,35 +136,25 @@ describe("run defer", () => {
     expect([...reports.saved.keys()]).toEqual(["030-unmet"]);
   });
 
-  it("names every open criterion with its unmet line, the rounds and the task ids", async () => {
+  it("names met and open criteria, the rounds, and each fix task with its own measurements", async () => {
     const reports = reportStore();
     await defer(runAtLimit, "030-unmet", reports);
-    expect(reports.saved.get("030-unmet")).toBe(
-      [
-        "# Run report of 030-unmet",
-        "",
-        "## Deferred run",
-        "",
-        "Unmet story",
-        "",
-        "- Run: run_1",
-        "- Fix rounds: 2 of 2",
-        "",
-        "### Open criteria",
-        "",
-        "- [ ] Open criterion",
-        "  - unmet: the open criterion still fails",
-        "",
-        "### Tasks",
-        "",
-        "- task_030-unmet_build 030-unmet build (completed)",
-        "- task_030-unmet_verify 030-unmet verify (completed)",
-        "- task_030-unmet_fix-1 030-unmet fix-1 (completed)",
-        "- task_030-unmet_verify-1 030-unmet verify-1 (completed)",
-        "- task_030-unmet_fix-2 030-unmet fix-2 (completed)",
-        "- task_030-unmet_verify-2 030-unmet verify-2 (completed)",
-        "",
-      ].join("\n"),
+    const report = reports.saved.get("030-unmet");
+    expect(report).toContain("- Ended by: run defer\n- Fix rounds: 2 of 2");
+    expect(report).toContain(
+      "- [x] Met criterion\n- [ ] Open criterion\n  - unmet: the open criterion still fails",
+    );
+    expect(report).toContain(
+      "- task_030-unmet_fix-1 030-unmet fix-1 (completed) | Step: fix-1 | Role: fix | Agent: agent-a | Model: model-b | Effort: medium | Input: 10 tokens | Output: 4 tokens | Cache: 0 tokens | Cost: nicht verfügbar (agent did not report costs) | Duration: 480 ms\n",
+    );
+    expect(report).toContain(
+      "- task_030-unmet_verify-1 030-unmet verify-1 (completed) | Step: verify-1 | Role: verify",
+    );
+    expect(report).toContain(
+      "- task_030-unmet_fix-2 030-unmet fix-2 (completed) | Step: fix-2 | Role: fix",
+    );
+    expect(report).toContain(
+      "- task_030-unmet_verify-2 030-unmet verify-2 (completed) | Step: verify-2 | Role: verify",
     );
   });
 
@@ -153,7 +164,7 @@ describe("run defer", () => {
     await defer(runAtLimit, "030-unmet", reports);
     const first = reports.saved.get("030-unmet");
     expect(first).toMatch(
-      /^# Findings\n\n- The parser leaks\.\n\n## Deferred run\n/,
+      /^# Findings\n\n- The parser leaks\.\n\n<!-- end-report:start -->\n## End report\n/,
     );
     await defer(runAtLimit, "030-unmet", reports);
     expect(reports.saved.get("030-unmet")).toBe(first);
@@ -201,7 +212,7 @@ describe("run defer", () => {
     await expect(
       defer({ runId: "run_1", tasks }, story, reports),
     ).resolves.toMatchObject({ story, runId: "run_1", rounds });
-    expect(reports.saved.get(story)).toContain("## Deferred run");
+    expect(reports.saved.get(story)).toContain("## End report");
   });
 
   it("refuses an unmet story without a run", async () => {

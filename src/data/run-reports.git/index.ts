@@ -70,7 +70,7 @@ async function saveReport(
       "--quiet",
       "--only",
       "-m",
-      `Defer the run of ${item}`,
+      `Record the end report of ${item}`,
       "--",
       file,
     );

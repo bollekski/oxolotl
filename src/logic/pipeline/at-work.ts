@@ -8,6 +8,7 @@ import {
   type TaskAtWork,
 } from "../pipeline.contract/index.ts";
 import type { Runner } from "../runner.contract/index.ts";
+import { stepNamed } from "./task-step.ts";
 
 // Which agent works on which story now (docs/domain-model.md, "Runs"): nothing is stored, the
 // story and step come from the titles of the tasks the workers hold, `<story> <step>`,
@@ -72,12 +73,4 @@ function stepOf(pipeline: Pipeline, task: HeldTask, run: KnownRun): AnyStep {
     );
   }
   return step;
-}
-
-function stepNamed(pipeline: Pipeline, title: string): AnyStep | null {
-  const named = (id: string) =>
-    pipeline.steps.find((candidate) => candidate.id === id) ?? null;
-  if (/^fix-\d+$/.test(title) && pipeline.fix !== null) return pipeline.fix;
-  const round = /^(.+)-\d+$/.exec(title);
-  return named(title) ?? (round?.[1] === undefined ? null : named(round[1]));
 }

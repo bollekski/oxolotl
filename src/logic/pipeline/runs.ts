@@ -6,7 +6,7 @@ import type { Runner } from "../runner.contract/index.ts";
 import type { Work } from "../work.contract/index.ts";
 import { advanceRun } from "./advance.ts";
 import { tasksAtWork } from "./at-work.ts";
-import { deferRun } from "./defer.ts";
+import { deferRun, finishRun } from "./end-report.ts";
 import { mergeRun } from "./merge.ts";
 import { startRuns } from "./start.ts";
 
@@ -30,9 +30,12 @@ export function createRuns(dependencies: RunsDependencies): Runs {
   return {
     start: (request) => startRuns(dependencies, request),
     merge: (runId) => mergeRun(dependencies, runId),
-    advance: (item, pipeline, from) =>
-      advanceRun(dependencies, item, pipeline, from),
-    defer: (item, pipeline) => deferRun(dependencies, item, pipeline),
+    advance: (item, pipeline, from, runId) =>
+      advanceRun(dependencies, item, pipeline, from, runId),
+    defer: (item, pipeline, runId) =>
+      deferRun(dependencies, item, pipeline, runId),
+    finish: (item, pipeline, runId, reason) =>
+      finishRun(dependencies, item, pipeline, runId, reason),
     atWork: (runs, held) => tasksAtWork(dependencies, runs, held),
   };
 }

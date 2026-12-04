@@ -29,6 +29,7 @@ function fakeRuns(start: (story: string) => Promise<StartedRun>) {
     merge: () => Promise.reject(new Error("these tests merge no run")),
     advance: () => Promise.reject(new Error("these tests advance no run")),
     defer: () => Promise.reject(new Error("these tests defer no run")),
+    finish: () => Promise.reject(new Error("these tests finish no run")),
     atWork: () => Promise.reject(new Error("the start reads no tasks at work")),
   });
   return { starts, runsOf };

@@ -108,6 +108,8 @@ export const de: Texts = {
     `Grenze erreicht für ${story}: ${limit} Nachbesserungen, offene Kriterien:`,
   runDeferred: (story, file, commit) =>
     `vertagt ${story}: Endbericht ${file} in ${commit}`,
+  runFinished: (story, file, commit) =>
+    `abgeschlossen ${story}: Endbericht ${file} in ${commit}`,
   runMerged: (branch, base, commit) =>
     `${branch} in ${base} gemergt: ${commit}`,
   runMergeConflict: (branch, base) =>

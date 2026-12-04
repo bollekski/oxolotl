@@ -266,6 +266,9 @@ export type DeferredRun = {
   report: SavedRunReport;
 };
 
+/** An item ended by the coordinator outside the successful verify path. */
+export type RunFinishReason = "tasks_completed" | "stopped";
+
 /** A run whose workers `atWork` looks for, for one of its items: the item, the runner's run id and the run's pipeline. */
 export type KnownRun = { story: string; runId: string; pipeline: string };
 
@@ -321,14 +324,23 @@ export interface Runs {
    * round's verify task has not completed. Throws PipelineError for an item without a verdict and
    * for one without a run.
    */
-  advance(item: string, pipeline: string, from: string): Promise<AdvancedRun>;
+  advance(
+    item: string,
+    pipeline: string,
+    from: string,
+    runId?: string,
+  ): Promise<AdvancedRun>;
   /**
-   * Ends a run at its limit of fix rounds, or after a fix round that changed no code, with an end
-   * report added to the item's report in the project, which is where the run works: every open
-   * criterion with its `unmet` line, the fix rounds and the run's tasks. Throws PipelineError, naming why, for an item whose run can still
-   * go on with a fix round, and like advance for an item without a verdict or without a run.
+   * Defers an item at any point in its run and records the end report in the current checkout.
    */
-  defer(item: string, pipeline: string): Promise<DeferredRun>;
+  defer(item: string, pipeline: string, runId?: string): Promise<DeferredRun>;
+  /** Records completion without a verify task, or a stop at a user decision point. */
+  finish(
+    item: string,
+    pipeline: string,
+    runId: string,
+    reason: RunFinishReason,
+  ): Promise<DeferredRun>;
   /**
    * The held tasks that belong to the given runs, in the order of `held`, without asking the
    * runner: a task belongs to the last of `runs` whose item id (`story`) starts its title,

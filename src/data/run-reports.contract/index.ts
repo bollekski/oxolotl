@@ -1,5 +1,5 @@
 // The reports a run leaves in its branch (docs/domain-model.md, "Runs"): the verifier's findings
-// per item, and the end report of a deferred run, written and committed where the run works.
+// per item, and the item's end report, written and committed where the run works.
 
 /** A report as the store saved and committed it. */
 export type SavedRunReport = {

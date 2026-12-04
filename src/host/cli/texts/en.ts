@@ -101,6 +101,7 @@ export type Texts = {
   runLimitReached: (story: string, limit: number) => string;
   /** `run defer` committed the end report. */
   runDeferred: (story: string, file: string, commit: string) => string;
+  runFinished: (story: string, file: string, commit: string) => string;
   /** `run merge` merged the run's branch. */
   runMerged: (branch: string, base: string, commit: string) => string;
   /** `run merge` found a conflict, then one line per file. */
@@ -231,6 +232,8 @@ export const en: Texts = {
     `limit reached for ${story}: ${limit} fix rounds, open criteria:`,
   runDeferred: (story, file, commit) =>
     `deferred ${story}: end report ${file} in ${commit}`,
+  runFinished: (story, file, commit) =>
+    `finished ${story}: end report ${file} in ${commit}`,
   runMerged: (branch, base, commit) =>
     `merged ${branch} into ${base}: ${commit}`,
   runMergeConflict: (branch, base) =>

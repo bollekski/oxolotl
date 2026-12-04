@@ -160,7 +160,16 @@ describe("a run through oxo in the local work store", () => {
     const advanced = JSON.parse(
       oxo(
         worktree,
-        ["run", "advance", story, "--from", run.coordinator.handle, "--json"],
+        [
+          "run",
+          "advance",
+          story,
+          "--from",
+          run.coordinator.handle,
+          "--run",
+          run.runId,
+          "--json",
+        ],
         tasksAtRunner,
       ),
     );
@@ -176,6 +185,14 @@ describe("a run through oxo in the local work store", () => {
       "- [x] First criterion\n  - evidence: checked against the build\n- [x] Second criterion\n  - evidence: checked against the build\n",
     );
     expect(file).toMatch(/\nverified: [0-9a-f]{40} verify\n/);
+    const report = await readFile(
+      join(worktree, `.oxolotl/runs/${story}.md`),
+      "utf8",
+    );
+    expect(report).toContain("- Ended by: run advance: done");
+    expect(report).toContain(
+      "- [x] First criterion\n  - evidence: checked against the build",
+    );
     expect(git(worktree, "status", "--porcelain")).toBe("");
   }, 30_000);
 });

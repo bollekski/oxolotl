@@ -104,6 +104,12 @@ if (command === "orchestration task-list" && listedRun === undefined) {
   process.exit(1);
 }
 results["orchestration task-list"] = () => ({ tasks: listedRun.tasks, runId: listedRun.id });
+const workers = JSON.parse(process.env.FAKE_ORCA_WORKERS ?? "[]");
+results["orchestration worker-list"] = () => ({
+  workers: workers.map(({taskId, dispatchId}) => ({taskId, dispatchId})),
+});
+results["orchestration worker-show"] = () =>
+  workers.find(({dispatchId}) => dispatchId === option("dispatch")).details;
 // Terminals in FAKE_ORCA_CLOSED (handles, comma separated) were closed.
 const closed = (process.env.FAKE_ORCA_CLOSED ?? "").split(",");
 results["terminal show"] = () => ({

@@ -13,10 +13,17 @@ import type {
   RunTask,
   StoryRun,
 } from "../runner.contract/index.ts";
-import type { Criterion, ItemContent } from "../work.contract/index.ts";
+import type { ItemContent } from "../work.contract/index.ts";
 import { mergeAfterVerification } from "./auto-merge.ts";
 import { briefOf, skillInvocationFor } from "./brief.ts";
+import { saveEndReport } from "./end-report.ts";
 import { finalVerifyStep } from "./plan.ts";
+import {
+  fixRoundsOf,
+  latestRoundOf,
+  requireRun,
+  runOfItem,
+} from "./run-progress.ts";
 import type { RunsDependencies } from "./runs.ts";
 
 // The one decision of oxolotl in a run (ADR-0012). Nothing is stored: the rounds come from the
@@ -37,7 +44,7 @@ type UnmetRunState = {
 };
 
 type RunState =
-  | { delivery: "verified"; pipeline: Pipeline }
+  | { delivery: "verified"; pipeline: Pipeline; item: ItemContent }
   | ({ delivery: "unmet" } & UnmetRunState);
 
 /**
@@ -49,14 +56,15 @@ async function runStateOf(
   dependencies: RunsDependencies,
   story: string,
   pipelineName: string,
+  runId?: string,
 ): Promise<RunState> {
   const { work, pipelines, runner } = dependencies;
   const pipeline = await pipelines.pipeline(pipelineName);
   const verify = finalVerifyStep(pipeline);
   const item = await work.content(story);
   const delivery = verdictDeliveryOf(item);
-  if (delivery === "verified") return { delivery, pipeline };
-  const run = await requireRun(runner, story);
+  if (delivery === "verified") return { delivery, pipeline, item };
+  const run = await requireRun(runner, story, runId);
   const latestRound = latestRoundOf(run, story);
   const unmet = {
     delivery,
@@ -106,18 +114,28 @@ export async function advanceRun(
   story: string,
   pipelineName: string,
   from: string,
+  runId?: string,
 ): Promise<AdvancedRun> {
-  const state = await runStateOf(dependencies, story, pipelineName);
+  const state = await runStateOf(dependencies, story, pipelineName, runId);
   if (state.delivery === "unmet" && state.position === "round_open") {
     return { story, outcome: "round_open", round: state.latestRound };
   }
-  const openTasks = openTaskTitles(
+  const currentRun =
     state.delivery === "verified"
-      ? await dependencies.runner.runOf(story)
-      : state.run,
-  );
+      ? await runOfItem(dependencies.runner, story, runId)
+      : state.run;
+  const openTasks = openTaskTitles(currentRun);
   if (openTasks.length > 0) return { story, outcome: "tasks_open", openTasks };
   if (state.delivery === "verified") {
+    if (currentRun !== null) {
+      await saveEndReport(
+        dependencies,
+        state.item,
+        state.pipeline,
+        currentRun,
+        "done",
+      );
+    }
     await mergeAfterVerification(dependencies, story, state.pipeline, from);
     return { story, outcome: "done" };
   }
@@ -194,18 +212,8 @@ function openTaskTitles(run: StoryRun | null): string[] {
     .map((task) => task.title);
 }
 
-/** The limit of fix rounds: none for a pipeline without a fix step. */
-export function fixRoundsOf(pipeline: Pipeline): number {
-  return pipeline.fix === null ? 0 : pipeline.fix.rounds;
-}
-
-/** The criteria not ticked, in the order of the item. */
-export function openCriteriaOf(item: ItemContent): Criterion[] {
-  return item.criteria.filter((criterion) => !criterion.ticked);
-}
-
 function openCriterionTexts(item: ItemContent): string[] {
-  return openCriteriaOf(item).map((criterion) => criterion.text);
+  return item.criteria.filter(({ ticked }) => !ticked).map(({ text }) => text);
 }
 
 function verdictDeliveryOf({
@@ -220,38 +228,6 @@ function verdictDeliveryOf({
 
 const roundTitle = (story: string, step: string, round: number) =>
   `${story} ${step}-${round}`;
-
-export async function requireRun(
-  runner: Runner,
-  story: string,
-): Promise<StoryRun> {
-  const run = await runner.runOf(story);
-  if (run === null) {
-    throw new PipelineError(
-      `There is no run of ${story}. Start one with run start.`,
-    );
-  }
-  return run;
-}
-
-/** The highest round of the run's fix tasks; 0 before the first fix round. */
-export function latestRoundOf(run: StoryRun, story: string): number {
-  const prefix = `${story} fix-`;
-  const rounds = run.tasks
-    .filter(({ title }) => title.startsWith(prefix))
-    .map(({ title }) => roundIn(title, prefix.length, run.runId));
-  return Math.max(0, ...rounds);
-}
-
-function roundIn(title: string, start: number, runId: string): number {
-  const round = title.slice(start);
-  if (!/^\d+$/.test(round)) {
-    throw new PipelineError(
-      `The run ${runId} holds the task "${title}", whose title looks like a fix task but carries no round number. Rename or remove that task, then call run advance again.`,
-    );
-  }
-  return Number(round);
-}
 
 /**
  * Whether the round's tasks completed. A failed task of the round would keep it open for

@@ -107,6 +107,7 @@ import {
   renderRunAdvanceLines,
   renderRunDeferJson,
   renderRunDeferLines,
+  renderRunFinishLines,
   renderRunMergeJson,
   renderRunMergeLines,
   renderRunStartJson,
@@ -177,6 +178,7 @@ const optionSpecs = {
   path: { type: "string" },
   "dry-run": { type: "boolean" },
   pipeline: { type: "string" },
+  run: { type: "string" },
   from: { type: "string" },
   step: { type: "string", multiple: true },
   model: { type: "string", multiple: true },
@@ -228,7 +230,7 @@ type Command = {
   /** Option names besides --json. */
   options: OptionName[];
   /** How many positional arguments the command takes, such as ids; "several" is one and more. */
-  positionals: 0 | 1 | 2 | "one-or-two" | "several";
+  positionals: 0 | 1 | 2 | 3 | "one-or-two" | "several";
   /** Throws UsageError for a missing argument before it changes anything. */
   run(invocation: Invocation): Promise<Outcome>;
 };
@@ -789,8 +791,8 @@ const commands: Record<string, Command> = {
   "run advance": {
     summary:
       "The decision after a verify task of a run: done for a verified item; for an unmet one, a fix task followed by the required checks until the pipeline's fix rounds (--pipeline, default \"default\") are used up. With merge: auto, the coordinator's last successful advance merges the run after all checks passed. --from is the handle of the calling terminal. Run it where the run works.",
-    synopsis: "<id> --from <handle> [--pipeline <name>] [--json]",
-    options: ["from", "pipeline"],
+    synopsis: "<id> --from <handle> [--pipeline <name>] [--run <run>] [--json]",
+    options: ["from", "pipeline", "run"],
     positionals: 1,
     run: async ({ open, texts, ids, options }) => {
       const id = onlyId(ids);
@@ -800,6 +802,7 @@ const commands: Record<string, Command> = {
         id,
         options.pipeline ?? defaultPipelineName,
         from,
+        options.run,
       );
       const output = options.json
         ? renderRunAdvanceJson(advanced)
@@ -809,8 +812,8 @@ const commands: Record<string, Command> = {
   },
   "run defer": {
     summary: `Defers an item at any point in its run. Commits an end report in ${configDir}runs/<id>.md so the item can be picked up later. Run it where the run works.`,
-    synopsis: "<id> [--pipeline <name>] [--json]",
-    options: ["pipeline"],
+    synopsis: "<id> [--pipeline <name>] [--run <run>] [--json]",
+    options: ["pipeline", "run"],
     positionals: 1,
     run: async ({ open, texts, ids, options }) => {
       const id = onlyId(ids);
@@ -818,10 +821,41 @@ const commands: Record<string, Command> = {
       const deferred = await runs.defer(
         id,
         options.pipeline ?? defaultPipelineName,
+        options.run,
       );
       const output = options.json
         ? renderRunDeferJson(deferred)
         : renderRunDeferLines(deferred, texts);
+      return { output, exitCode: 0 };
+    },
+  },
+  "run finish": {
+    summary: `Records an end report in ${configDir}runs/<id>.md after all tasks of an item without verification completed, or after the user chose to stop at a decision point. Run it where the run works.`,
+    synopsis:
+      "<id> <run> <tasks_completed|stopped> [--pipeline <name>] [--json]",
+    options: ["pipeline"],
+    positionals: 3,
+    run: async ({ open, texts, ids, options }) => {
+      const [id, runId, reason] = ids;
+      if (
+        id === undefined ||
+        runId === undefined ||
+        (reason !== "tasks_completed" && reason !== "stopped")
+      ) {
+        throw new UsageError(
+          "run finish requires an item, a run and a finish reason",
+        );
+      }
+      const { runs } = await open();
+      const finished = await runs.finish(
+        id,
+        options.pipeline ?? defaultPipelineName,
+        runId,
+        reason,
+      );
+      const output = options.json
+        ? renderRunDeferJson(finished)
+        : renderRunFinishLines(finished, texts);
       return { output, exitCode: 0 };
     },
   },

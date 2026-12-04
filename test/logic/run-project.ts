@@ -81,6 +81,7 @@ export function recording(project: string): Recording {
       sessions,
       tasks,
       closed,
+      taskExecutions: async () => new Map(),
       ownHandleInShell: "$SELF",
       launchAgent: async (launch) => {
         calls.push("launchAgent");
@@ -243,12 +244,11 @@ export function runsOf(
     runner,
     checkouts,
     reports: {
-      load: async () => {
-        throw new Error("start and merge read no run report");
-      },
-      save: async () => {
-        throw new Error("start and merge save no run report");
-      },
+      load: async () => null,
+      save: async (id) => ({
+        file: `.oxolotl/runs/${id}.md`,
+        commit: "test-report",
+      }),
     },
   });
 }

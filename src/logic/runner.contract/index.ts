@@ -59,6 +59,20 @@ export type RunTaskState = "open" | "completed" | "failed";
 /** An existing run, seen for one item: the tasks whose titles start with the item's id. */
 export type StoryRun = { runId: string; tasks: RunTask[] };
 
+export type Measured<Value> = Value | { unavailable: string };
+
+/** Measurements of the worker that executed a task. Counts and durations may be partial. */
+export type TaskExecution = {
+  agent: Measured<string>;
+  model: Measured<string>;
+  effort: Measured<string>;
+  inputTokens: Measured<number>;
+  outputTokens: Measured<number>;
+  cacheTokens: Measured<number>;
+  cost: Measured<{ amount: number; currency: string }>;
+  durationMs: Measured<number>;
+};
+
 /** An agent session to start in a workspace. */
 export type AgentLaunch = {
   /** The folder of the workspace, the agent's working directory. */
@@ -144,6 +158,11 @@ export interface Runner {
   coordinatorClosed(handle: string): Promise<boolean>;
   /** Every task of the run. Throws UnknownRunError when the runner does not know the run. */
   tasksOf(runId: string): Promise<RunTask[]>;
+  /** Latest execution of each requested task that the runner can identify, keyed by task ID. */
+  taskExecutions(
+    runId: string,
+    taskIds: string[],
+  ): Promise<Map<string, TaskExecution>>;
   /**
    * Adds the planned tasks to an existing run in the order of the plan, sent from the terminal of
    * the given handle; deps name keys of these tasks. Throws RunnerError when the runner refuses a

@@ -43,6 +43,7 @@ const questionLine =
 
 function coordinatorInstructions({
   pipeline,
+  runId,
   items,
   ownHandle,
   cli,
@@ -61,23 +62,32 @@ function coordinatorInstructions({
   const idHint = single
     ? ""
     : " with that item's id, quoting ids that start with #";
-  const defer = `When the user chooses to defer, stop work on the item, run \`${cli} run defer ${argument} ${options}\`${idHint}, then end the run.`;
-  if (!reviewed) return [work, `${questionLine} ${defer}`];
-  const advance = `${cli} run advance ${argument} ${options} --from ${ownHandle} --json`;
+  const scope = `--run ${shellWord(runId)}`;
+  const defer = `When the user chooses to defer, stop work on the item, run \`${cli} run defer ${argument} ${options} ${scope}\`${idHint}, then end the run.`;
+  const finish = `${cli} run finish ${argument} ${shellWord(runId)}`;
+  const completed = items.some((item) => !item.reviewed)
+    ? [
+        `When all tasks of an item without a verify step completed, run \`${finish} tasks_completed ${options}\`${idHint} before moving to the next item or ending the run.`,
+      ]
+    : [];
+  if (!reviewed) return [work, ...completed, `${questionLine} ${defer}`];
+  const advance = `${cli} run advance ${argument} ${options} --from ${ownHandle} --json ${scope}`;
+  const stop = `When the user chooses to stop or has recorded their evidence or verdict at a decision point, run \`${finish} stopped ${options}\`${idHint}, then end the run.`;
   return [
     work,
+    ...completed,
     `After each verify task, run \`${advance}\`${idHint}.`,
     `On \`tasks_open\`${pipeline.fix === null ? "" : " or `round_open`"}, wait for the remaining tasks, then advance again.${pipeline.fix === null ? "" : ` On \`fix_round\`, start the added tasks when ready: fix uses ${setupText(pipeline.fix)}, checks use their original step settings.`}${autoMerge ? " The last successful advance merges the branch. Show any merge error to the user." : ""}`,
-    `${questionLine} ${pipeline.fix === null ? noFixDecision(id) : fixDecision(id)} ${defer}`,
+    `${questionLine} ${pipeline.fix === null ? noFixDecision(id) : fixDecision(id)} ${stop} ${defer}`,
   ];
 }
 
 function fixDecision(id: string): string {
-  return `On \`no_progress\` or \`limit_reached\`, take the open criteria from advance and findings from \`${runReportOf(id)}\`. For \`no_progress\`, offer to provide evidence, record your own verdict, or defer the item. For \`limit_reached\`, offer to stop or defer the item. End the run after stopping or when the user has recorded their evidence or verdict.`;
+  return `On \`no_progress\` or \`limit_reached\`, take the open criteria from advance and findings from \`${runReportOf(id)}\`. For \`no_progress\`, offer to provide evidence, record your own verdict, stop, or defer the item. For \`limit_reached\`, offer to stop or defer the item.`;
 }
 
 function noFixDecision(id: string): string {
-  return `On \`limit_reached\`, take the open criteria from advance and findings from \`${runReportOf(id)}\`, and offer to stop or defer the item. End the run after stopping.`;
+  return `On \`limit_reached\`, take the open criteria from advance and findings from \`${runReportOf(id)}\`, and offer to stop or defer the item.`;
 }
 
 /** A task with its settings; the kind only where the step's name hides it, deps only within its item, since the items run in order. */

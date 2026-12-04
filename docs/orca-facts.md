@@ -320,6 +320,55 @@ Measured on Linux in a claude worker's terminal of a run, in the run's worktree;
 - antigravity halts at a permission prompt; an unattended run needs it started with
   `--dangerously-skip-permissions`. (1.4.261, 2026-11-17)
 
+## Task usage
+
+Measured on Linux on 2026-12-04 with Orca 1.4.290 and the completed run
+`run_f54a23c82500`. The two session records used below identify claude 2.1.336
+and codex 0.173.0. The installed binaries at measurement time were claude 2.1.337
+and codex 0.174.0. A running codex 0.174.0 session showed the same token snapshot shape.
+
+- `task-list` drops the dispatch ID once the task completes. `orchestration worker-list
+  --run <run> --full --json` still reports `taskId` and `dispatchId`, newest dispatch
+  first, with `nextCursor` for more. `worker-show --dispatch <id> --full --json`
+  supplies `worker.startOptions.launch.effective` (agent, model, effort), `worker.worktreeId`
+  and `dispatch.dispatchedAt` and `dispatch.completedAt`. The released workers had
+  no terminal, but their worktree IDs still ended in `::<absolute checkout path>`.
+  The report uses the elapsed dispatch time in milliseconds. The start is recorded
+  at whole-second precision. This measures the whole task, including waits between turns.
+- The worker prompt contains an exact `Your task ID is:` line and a command with its
+  `--dispatch-id` before the `=== TASK ===` boundary. The adapter matches both identifiers
+  in an actual user message in the checkout, within the dispatch window. A codex guardian
+  session also contained the prompt. Its `session_meta.payload.source.subagent` distinguishes
+  it from the worker session, whose source was `cli`. The adapter reads local files only.
+- claude stores the session under `~/.claude/projects/<encoded checkout>/<session-id>.jsonl`.
+  The measured path replaced punctuation and path separators in the checkout with hyphens.
+  `assistant.message.usage` has `input_tokens`, `output_tokens`,
+  `cache_read_input_tokens` and `cache_creation_input_tokens`. Several rows can share
+  one `message.id` and usage, so the adapter counts its last usage once. Cache is the
+  sum of reads and writes. `system` rows with subtype `turn_duration` carry `durationMs`.
+  The `cost-state` row carries cumulative `totalCostUSD`, `totalDuration` in milliseconds
+  and `hasUnknownModelCost`. It can appear after the task completes, when the agent exits.
+  Costs are shown when the recorded snapshots can be attributed to the task.
+- codex stores the session under
+  `~/.codex/sessions/<year>/<month>/<day>/rollout-<local date>-<id>.jsonl`.
+  `session_meta.payload` records the checkout and CLI version. An `event_msg` of type
+  `token_count` carries a cumulative snapshot in `info.total_token_usage` with
+  `input_tokens`, `output_tokens`, `cached_input_tokens` and `cache_write_input_tokens`.
+  The adapter subtracts the prior snapshot if the session already had usage. Cache
+  reads are part of the reported input count. `turn_context.payload` records the
+  model and effort. `task_complete` carries
+  `duration_ms`, along with Unix seconds for start and completion. Neither measured
+  codex version showed a cost field in its session records.
+
+The CLI returned `done` when regenerating
+`.oxolotl/runs/app-shell/010-head-and-pages.md` from that run in the evidence checkout
+`/tmp/oxolotl-run-report-final-run_f54a23c82500`. The report lists these completed tasks:
+
+| Step | Agent | Input | Output | Cache | Cost | Dispatch duration |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| build | codex | 5890177 tokens | 21264 tokens | 5782016 tokens | unavailable | 674190 ms |
+| review | claude | 28 tokens | 11577 tokens | 984968 tokens | 1.0946076 USD | 271999 ms |
+
 ## Run worktrees
 
 - `orca worktree create --repo path:<repo> --name <name> --branch <branch> --no-parent --setup skip

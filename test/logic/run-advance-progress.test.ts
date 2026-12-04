@@ -108,6 +108,7 @@ function runner(): Runner & { addedTasks: number } {
   };
   const fake = {
     addedTasks: 0,
+    taskExecutions: async () => new Map(),
     ownHandleInShell: "$SELF",
     launchAgent: refuse,
     launchAgentInWorktree: refuse,

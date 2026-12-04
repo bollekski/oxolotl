@@ -265,8 +265,10 @@ current branch; one such run works in a checkout at a time.
   and its report leads to no further round: the user proves or overrules the open criteria, or
   defers the run.
 - **Report.** `.oxolotl/runs/<id>.md` in the run's checkout holds the verifier's findings.
-  `run defer` records deferral at any point in an item's run. Its end report lists the open
-  criteria with any `unmet` lines, the rounds and the item's tasks.
+  At successful advance, completion without verification, a user stop or deferral, the run
+  appends or replaces the item's end report, preserving the findings. It records the reason,
+  every criterion with its tick and verdict lines, the fix rounds, the tasks and the execution
+  measurements the runner can attribute to each task.
 - **Merge.** The user merges a finished run's branch into the branch the run started from, through
   oxolotl. The merge is refused while a task of the run still works; a conflict is reported and
   leaves that branch as it was.

@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { cli, fixtureProjects } from "./project.ts";
@@ -30,7 +30,11 @@ const committer = {
 };
 
 function runDefer(args: string[], runs: unknown[]) {
-  return spawnSync("node", [cli, "run", "defer", ...args], {
+  return runEnd(["defer", ...args], runs);
+}
+
+function runEnd(args: string[], runs: unknown[]) {
+  return spawnSync("node", [cli, "run", ...args], {
     cwd: project("run"),
     encoding: "utf8",
     env: {
@@ -151,7 +155,7 @@ describe("run advance", () => {
     const result = runAdvance(freshLog(), ["030-unmet"], runOfUnmet);
     expect(result.status).toBe(2);
     expect(result.stderr).toContain(
-      "run advance <id> --from <handle> [--pipeline <name>] [--json]",
+      "run advance <id> --from <handle> [--pipeline <name>] [--run <run>] [--json]",
     );
   });
 
@@ -224,6 +228,46 @@ describe("run defer", () => {
       execFileSync("node", [cli, "run", "defer", "--help"], {
         encoding: "utf8",
       }),
-    ).toContain("run defer <id> [--pipeline <name>] [--json]");
+    ).toContain("run defer <id> [--pipeline <name>] [--run <run>] [--json]");
+  });
+});
+
+describe("run finish", () => {
+  it("replaces a prior deferral with the user's stop and keeps verifier findings", () => {
+    const reportFile = join(project("run"), ".oxolotl/runs/030-unmet.md");
+    const [run] = runOfUnmet;
+    if (run === undefined) throw new Error("Missing run fixture");
+    expect(runDefer(["030-unmet"], [run]).status).toBe(0);
+    const previous = readFileSync(reportFile, "utf8");
+    const findings = "# Findings\n\n- Review found a regression.\n\n";
+    writeFileSync(
+      reportFile,
+      previous.replace("# Run report of 030-unmet\n\n", findings),
+    );
+    const result = runEnd(
+      ["finish", "030-unmet", "run_1", "stopped", "--json"],
+      [run],
+    );
+    expect(result.status).toBe(0);
+    const report = readFileSync(reportFile, "utf8");
+    expect(report.startsWith(findings)).toBe(true);
+    expect(report).toContain(
+      "- Ended by: Stopped by the user at a decision point",
+    );
+    expect(report).not.toContain("- Ended by: run defer");
+    expect(report.match(/## End report/g)).toEqual(["## End report"]);
+  });
+
+  it("finishes an item whose only selected task is a completed build", () => {
+    const [run] = runOfUnmet;
+    if (run === undefined) throw new Error("Missing run fixture");
+    const result = runEnd(
+      ["finish", "030-unmet", "run_1", "tasks_completed", "--json"],
+      [{ ...run, tasks: run.tasks.slice(0, 1) }],
+    );
+    expect(result.status).toBe(0);
+    expect(git("show", "HEAD:.oxolotl/runs/030-unmet.md")).toContain(
+      "- Ended by: All tasks completed without a verify step",
+    );
   });
 });

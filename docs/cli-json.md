@@ -894,13 +894,14 @@ contract.
 
 ## run advance
 
-`oxo run advance <id> --from <handle> [--pipeline <name>] --json` is the one decision after a
+`oxo run advance <id> --from <handle> [--pipeline <name>] [--run <run>] --json` is the one decision after a
 verify task of a run (ADR-0012). It reads the delivery of the story, bug, todo or debt in the
 working directory, which is where the run works. While a task of the item's run has not completed,
 such as a verify step after the one that called, it decides nothing and answers `tasks_open` with
 the titles of those tasks, so every verify step of the pipeline runs before the item counts as
-done or gets a fix round. Verified: `done`. Unmet, after a verdict
-`changes` or with an open criterion: it finds the newest run of the id through the runner, counts
+done or gets a fix round. For a verified item it writes the end report and answers `done`.
+Unmet, after a verdict `changes` or with an open criterion: it uses the named run or finds the
+newest run of the id through the runner, counts
 its fix rounds from the task titles `<id> fix-<n>`, and below the limit of the pipeline (`default`
 without `--pipeline`) adds a fix task `<id> fix-<n>` with the pipeline's fix brief and, after it, a
 verify task `<id> <step>-<n>` with the brief of the pipeline's last verify step, both sent from the
@@ -969,14 +970,16 @@ that text is no contract.
 
 ## run defer
 
-`oxo run defer <id> [--pipeline <name>] --json` defers an item at any point in its run, including
+`oxo run defer <id> [--pipeline <name>] [--run <run>] --json` defers an item at any point in its run, including
 before its first verdict or while work is in progress. Run it in the run's checkout. It
-adds an end report to `.oxolotl/runs/<id>.md` and commits that file alone on the branch. An id
+uses the named run or finds the newest run of the item. It adds an end report to
+`.oxolotl/runs/<id>.md` and commits that file alone on the branch. An id
 with `/` yields subfolders. The verifier's findings in that file stay above the end report.
-Under `## Deferred run` the report names the item, its open criteria with any `unmet` lines,
-its tasks and their states, and its latest fix round and the configured limit from the chosen
-pipeline (`default` without `--pipeline`). A second call replaces the end report, and an
-unchanged one adds no commit. The coordinator ends the run after recording the deferral.
+Under `## End report` it names the conclusion, every criterion with its tick and verdict lines,
+the latest fix round and configured limit, and every task with its state. Executed tasks list
+their step, role, agent, model, effort, tokens, cost and duration. Missing measurements carry
+the reason. The pipeline defaults to `default`. A later call replaces the end report, and an
+unchanged report adds no commit. The coordinator ends the run after recording the deferral.
 
 ```json
 {
@@ -1003,6 +1006,14 @@ unchanged one adds no commit. The coordinator ends the run after recording the d
 The command exits 1 and names the reason on stderr if it cannot find the item or its run,
 read the pipeline or the run's tasks, or write and commit the report.
 Without `--json` it prints `deferred <id>: end report <file> in <commit>`; that text is no contract.
+
+## run finish
+
+`oxo run finish <id> <run> <tasks_completed|stopped> [--pipeline <name>] --json` records the
+same report, using the given run. The coordinator calls it with `tasks_completed` once an
+item's tasks without verification have completed, or with `stopped` after the user ends
+work at a decision point. Run it in the run's checkout. The JSON fields are the same as
+for `run defer` and describe the item that ended.
 
 ## migrate
 

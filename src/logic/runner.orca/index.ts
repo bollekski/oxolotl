@@ -16,9 +16,11 @@ import {
   type StartedCoordinator,
   type StartedWorktreeAgent,
   type StoryRun,
+  type TaskExecution,
   UnknownRunError,
   type WorktreeAgentLaunch,
 } from "../runner.contract/index.ts";
+import { executionOf } from "./task-execution.ts";
 
 // Orca as the runner (ADR-0006). Calls and answers as measured in docs/orca-facts.md, "Run
 // worktrees" and "Coordinator runs".
@@ -45,6 +47,8 @@ export function createOrcaRunner(settings: OrcaRunnerSettings): Runner {
     runOf: (item) => runOf(orca, item),
     coordinatorClosed: (handle) => coordinatorClosed(orca, handle),
     tasksOf: (runId) => tasksOf(orca, runId),
+    taskExecutions: (runId, taskIds) =>
+      taskExecutions(orca, settings.repoDir, runId, taskIds),
     addTasks: (runId, from, tasks) => createTasks(orca, runId, from, tasks),
     // Orca sets it in every terminal it opens (docs/orca-facts.md, "Run worktrees").
     ownHandleInShell: '"$ORCA_TERMINAL_HANDLE"',
@@ -440,6 +444,51 @@ async function tasksOf(orca: Orca, runId: string): Promise<RunTask[]> {
   return arrayAt(result, "tasks", command).map((task) =>
     runTaskOf(task, command),
   );
+}
+
+async function taskExecutions(
+  orca: Orca,
+  checkout: string,
+  runId: string,
+  taskIds: string[],
+): Promise<Map<string, TaskExecution>> {
+  const command = "orchestration worker-list";
+  const remaining = new Set(taskIds);
+  const found = new Map<string, string>();
+  let cursor: string | null = null;
+  while (remaining.size !== 0) {
+    const result = await orca([
+      "orchestration",
+      "worker-list",
+      "--run",
+      runId,
+      "--full",
+      ...(cursor === null ? [] : ["--cursor", cursor]),
+    ]);
+    for (const worker of arrayAt(result, "workers", command)) {
+      const taskId = valueAt(worker, ["taskId"]);
+      if (typeof taskId !== "string" || !remaining.delete(taskId)) continue;
+      found.set(taskId, stringAt(worker, ["dispatchId"], command));
+    }
+    const next = valueAt(result, ["nextCursor"]);
+    if (next === undefined || next === null) break;
+    cursor = stringAt(result, ["nextCursor"], command);
+  }
+  const executions = new Map<string, TaskExecution>();
+  for (const [taskId, dispatchId] of found) {
+    const details = await orca([
+      "orchestration",
+      "worker-show",
+      "--dispatch",
+      dispatchId,
+      "--full",
+    ]);
+    executions.set(
+      taskId,
+      await executionOf(details, { taskId, dispatchId, checkout }),
+    );
+  }
+  return executions;
 }
 
 async function newestRunIdOf(orca: Orca, item: string): Promise<string | null> {

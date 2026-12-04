@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -64,6 +64,104 @@ const plan: RunPlan = {
 const runner = () => createOrcaRunner({ cli: fakeOrca, repoDir: "/repo" });
 
 describe("Orca runner", () => {
+  it("uses the worker's token snapshots even when its prompt is also recorded by a guardian", async () => {
+    process.env.CODEX_HOME = dir;
+    process.env.FAKE_ORCA_WORKERS = JSON.stringify([
+      {
+        taskId: "task_1",
+        dispatchId: "ctx_1",
+        details: {
+          dispatch: {
+            hostScope: { kind: "local" },
+            dispatchedAt: "2026-12-04 12:00:00",
+            completedAt: "2026-12-04T12:00:07.500Z",
+          },
+          worker: {
+            startOptions: {
+              launch: {
+                effective: {
+                  agent: "codex",
+                  model: "example-model",
+                  effort: "medium",
+                },
+              },
+            },
+          },
+        },
+      },
+    ]);
+    const folder = join(dir, "sessions/2026/12/04");
+    await mkdir(folder, { recursive: true });
+    const prompt = {
+      type: "response_item",
+      timestamp: "2026-12-04T12:00:01.000Z",
+      payload: {
+        role: "user",
+        type: "message",
+        content: [
+          {
+            type: "input_text",
+            text: "Your task ID is: task_1\n--dispatch-id ctx_1\n=== TASK ===",
+          },
+        ],
+      },
+    };
+    const snapshot = (
+      timestamp: string,
+      input: number,
+      output: number,
+      read: number,
+      written: number,
+    ) => ({
+      type: "event_msg",
+      timestamp,
+      payload: {
+        type: "token_count",
+        info: {
+          total_token_usage: {
+            input_tokens: input,
+            output_tokens: output,
+            cached_input_tokens: read,
+            cache_write_input_tokens: written,
+          },
+        },
+      },
+    });
+    const entries = [
+      snapshot("2026-12-04T11:59:58.000Z", 50, 5, 10, 0),
+      prompt,
+      snapshot("2026-12-04T12:00:06.000Z", 200, 30, 70, 5),
+    ];
+    for (const [file, source] of [
+      ["rollout-worker.jsonl", "cli"],
+      ["rollout-guardian.jsonl", { subagent: { other: "guardian" } }],
+    ] as const) {
+      const meta = { type: "session_meta", payload: { cwd: "/repo", source } };
+      await writeFile(
+        join(folder, file),
+        `${[meta, ...entries].map((row) => JSON.stringify(row)).join("\n")}\n`,
+      );
+    }
+
+    expect(await runner().taskExecutions("run_1", ["task_1"])).toEqual(
+      new Map([
+        [
+          "task_1",
+          {
+            agent: "codex",
+            model: "example-model",
+            effort: "medium",
+            inputTokens: 150,
+            outputTokens: 25,
+            cacheTokens: 65,
+            cost: { unavailable: "agent did not report costs" },
+            durationMs: 7500,
+          },
+        ],
+      ]),
+    );
+  });
+
   it.each([
     ["claude", "claude", ".claude/skills"],
     ["claude-agent-teams", "claude", ".claude/skills"],

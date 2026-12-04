@@ -278,6 +278,9 @@ describe("run start's coordinator", () => {
       only: { verify: [] },
     });
     expect(brief).not.toContain("run advance");
+    expect(brief).toMatch(
+      /oxo run finish <id> \S+ tasks_completed --pipeline default/,
+    );
     expect(brief).toContain("end the run after the last item.");
   });
 
@@ -311,10 +314,13 @@ describe("run start's coordinator", () => {
     expect(brief).toContain(".oxolotl/runs/010-ready.md");
     expect(brief).toContain("present only the decision and its answers");
     expect(brief).toContain(
-      "provide evidence, record your own verdict, or defer the item",
+      "provide evidence, record your own verdict, stop, or defer the item",
     );
     expect(brief).toContain("stop or defer the item");
     expect(brief).toContain("oxo run defer 010-ready --pipeline default");
+    expect(brief).toMatch(
+      /oxo run finish 010-ready \S+ stopped --pipeline default/,
+    );
   });
 
   it("fits a three-item run in 10 lines, including language and auto-merge", async () => {

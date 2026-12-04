@@ -79,6 +79,7 @@ describe("skills/oxolotl/SKILL.md", () => {
       "run merge",
       "run advance",
       "run defer",
+      "run finish",
       "migrate",
     ]);
   });

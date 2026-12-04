@@ -1,0 +1,198 @@
+import { criterionLinePrefixes } from "../../data/work-store.contract/index.ts";
+import {
+  type DeferredRun,
+  type Pipeline,
+  PipelineError,
+  type RunFinishReason,
+} from "../pipeline.contract/index.ts";
+import type {
+  Measured,
+  RunTask,
+  StoryRun,
+  TaskExecution,
+} from "../runner.contract/index.ts";
+import type { Criterion, ItemContent } from "../work.contract/index.ts";
+import { fixRoundsOf, latestRoundOf, requireRun } from "./run-progress.ts";
+import type { RunsDependencies } from "./runs.ts";
+import { stepNamed } from "./task-step.ts";
+
+type EndReason = "done" | "deferred" | RunFinishReason;
+
+const reasons: Record<EndReason, string> = {
+  done: "run advance: done",
+  tasks_completed: "All tasks completed without a verify step",
+  stopped: "Stopped by the user at a decision point",
+  deferred: "run defer",
+};
+
+export async function deferRun(
+  dependencies: RunsDependencies,
+  story: string,
+  pipelineName: string,
+  runId?: string,
+): Promise<DeferredRun> {
+  const pipeline = await dependencies.pipelines.pipeline(pipelineName);
+  const item = await dependencies.work.content(story);
+  const run = await requireRun(dependencies.runner, story, runId);
+  return saveEndReport(dependencies, item, pipeline, run, "deferred");
+}
+
+export async function finishRun(
+  dependencies: RunsDependencies,
+  story: string,
+  pipelineName: string,
+  runId: string,
+  reason: RunFinishReason,
+): Promise<DeferredRun> {
+  const pipeline = await dependencies.pipelines.pipeline(pipelineName);
+  const item = await dependencies.work.content(story);
+  const run = await requireRun(dependencies.runner, story, runId);
+  if (reason === "tasks_completed") {
+    requireCompletedWithoutVerify(pipeline, runId, story, run.tasks);
+  }
+  return saveEndReport(dependencies, item, pipeline, run, reason);
+}
+
+function requireCompletedWithoutVerify(
+  pipeline: Pipeline,
+  runId: string,
+  story: string,
+  tasks: RunTask[],
+): void {
+  if (tasks.some(({ state }) => state !== "completed")) {
+    throw new PipelineError(
+      `The tasks of ${story} in ${runId} are not all completed. Finish them before recording completion.`,
+    );
+  }
+  if (
+    tasks.some(
+      ({ title }) =>
+        stepNamed(pipeline, title.slice(story.length + 1))?.kind !== "build",
+    )
+  ) {
+    throw new PipelineError(
+      `The tasks of ${story} in ${runId} are not all build steps of ${pipeline.name}. Check the pipeline and use run advance after verification.`,
+    );
+  }
+}
+
+export async function saveEndReport(
+  { runner, reports }: RunsDependencies,
+  item: ItemContent,
+  pipeline: Pipeline,
+  run: StoryRun,
+  reason: EndReason,
+): Promise<DeferredRun> {
+  const rounds = latestRoundOf(run, item.id);
+  const taskIds = run.tasks.map(({ taskId }) => taskId);
+  const executions = await runner.taskExecutions(run.runId, taskIds);
+  const findings = await reports.load(item.id);
+  const report = await reports.save(
+    item.id,
+    withEndReport(
+      findings,
+      [
+        "## End report",
+        "",
+        item.title,
+        "",
+        `- Run: ${run.runId}`,
+        `- Ended by: ${reasons[reason]}`,
+        `- Fix rounds: ${rounds} of ${fixRoundsOf(pipeline)}`,
+        "",
+        "### Criteria",
+        "",
+        ...(item.criteria.length === 0
+          ? ["(none)"]
+          : item.criteria.flatMap(criterionLines)),
+        "",
+        "### Tasks",
+        "",
+        ...run.tasks.map((task) =>
+          taskLine(item.id, pipeline, task, executions.get(task.taskId)),
+        ),
+      ].join("\n"),
+      item.id,
+    ),
+  );
+  return { story: item.id, runId: run.runId, rounds, report };
+}
+
+const endReportStart = "<!-- end-report:start -->";
+const endReportEnd = "<!-- end-report:end -->";
+const previousReport =
+  /^<!-- end-report:start -->\r?\n[\s\S]*?^<!-- end-report:end -->\r?\n?/m;
+const legacyReport = /^## Deferred run\r?\n[\s\S]*?(?=^#{1,2} |(?![\s\S]))/m;
+
+function withEndReport(
+  current: string | null,
+  endReport: string,
+  id: string,
+): string {
+  const findings = (current ?? `# Run report of ${id}`)
+    .replace(previousReport, "")
+    .replace(legacyReport, "")
+    .trimEnd();
+  return `${findings}\n\n${endReportStart}\n${endReport}\n${endReportEnd}\n`;
+}
+
+function criterionLines(criterion: Criterion): string[] {
+  return [
+    `- [${criterion.ticked ? "x" : " "}] ${criterion.text}`,
+    ...criterion.notes
+      .filter((note) =>
+        criterionLinePrefixes.some((prefix) =>
+          note.trimStart().startsWith(`- ${prefix}:`),
+        ),
+      )
+      .map((note) => `  ${note.trimStart()}`),
+  ];
+}
+
+function taskLine(
+  story: string,
+  pipeline: Pipeline,
+  task: RunTask,
+  execution: TaskExecution | undefined,
+): string {
+  const label = `- ${task.taskId} ${task.title} (${task.state})`;
+  if (execution === undefined && task.state === "open" && task.worker === null)
+    return label;
+  const step = task.title.slice(story.length + 1);
+  const role =
+    stepNamed(pipeline, step)?.kind ??
+    unavailable("step is missing from the pipeline");
+  return [
+    label,
+    `Step: ${step}`,
+    `Role: ${role}`,
+    `Agent: ${show(execution?.agent, String)}`,
+    `Model: ${show(execution?.model, String)}`,
+    `Effort: ${show(execution?.effort, String)}`,
+    `Input: ${show(execution?.inputTokens, tokens)}`,
+    `Output: ${show(execution?.outputTokens, tokens)}`,
+    `Cache: ${show(execution?.cacheTokens, tokens)}`,
+    `Cost: ${show(execution?.cost, ({ amount, currency }) => `${amount} ${currency}`)}`,
+    `Duration: ${show(execution?.durationMs, (value) => `${value} ms`)}`,
+  ].join(" | ");
+}
+
+function tokens(value: number): string {
+  return `${value} tokens`;
+}
+
+function show<Value>(
+  value: Measured<Value> | undefined,
+  format: (value: Value) => string,
+): string {
+  if (value === undefined)
+    return unavailable("runner found no dispatch for the task");
+  if (value !== null && typeof value === "object" && "unavailable" in value) {
+    return unavailable(String(value.unavailable));
+  }
+  return format(value);
+}
+
+function unavailable(reason: string): string {
+  return `nicht verfügbar (${reason})`;
+}

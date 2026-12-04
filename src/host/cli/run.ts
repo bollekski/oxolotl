@@ -81,6 +81,19 @@ export function renderRunDeferLines(
   ]);
 }
 
+export function renderRunFinishLines(
+  finished: DeferredRun,
+  texts: Texts,
+): string {
+  return lines([
+    texts.runFinished(
+      finished.story,
+      finished.report.file,
+      finished.report.commit,
+    ),
+  ]);
+}
+
 export function renderRunMergeJson(merged: MergedRun): string {
   return `${JSON.stringify({ schemaVersion: runMergeSchemaVersion, ...merged }, null, 2)}\n`;
 }
