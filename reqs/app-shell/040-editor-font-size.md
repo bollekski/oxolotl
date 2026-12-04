@@ -1,6 +1,7 @@
 ---
 type: story
 blocked_by: [app-shell/010-head-and-pages]
+review: required
 ---
 # Plugin text follows the font size of Orca's file editor
 

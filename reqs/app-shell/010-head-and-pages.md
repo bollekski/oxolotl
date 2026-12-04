@@ -1,5 +1,6 @@
 ---
 type: story
+review: required
 ---
 # Head bar with Work, Runs and a settings gear
 
