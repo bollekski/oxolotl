@@ -6,6 +6,11 @@ migration instructions.
 
 ## [Unreleased]
 
+### Changed
+
+- The runs page reads every run's status at once again instead of only the
+  selected run's, so each row shows its state without a click.
+
 ## [0.1.2]
 
 ### Changed

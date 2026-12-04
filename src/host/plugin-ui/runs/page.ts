@@ -1,6 +1,7 @@
-// The Runs page loads the index, then reads the selected run's status. model.ts prepares what
-// the page draws: the list of runs and the selected run's detail.
+// The Runs page loads the index, then reads each run's status independently. model.ts prepares
+// what the page draws: the list of runs and the chosen run's detail.
 import {
+  type IndexedRun,
   type ProjectRequest,
   type RunMerge,
   type RunNow,
@@ -115,12 +116,16 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
   let listWanted = false;
   let retryList = false;
   let listed: ListedRuns | null = null;
-  /** The selected run still needs an answer or may change while its coordinator is open. */
-  function selectedUnsettled(current: ListedRuns): boolean {
-    if (selected === null) return false;
-    const status = current.statuses.get(selected);
-    if (status === undefined || status.kind === "unreadable") return true;
-    return status.kind === "known" && !status.coordinatorClosed;
+  /**
+   * The runs whose status may still change, so the page reads them again: those without an answer
+   * yet, those Orca could not read, and those whose coordinator is not known closed.
+   */
+  function unsettled(current: ListedRuns): IndexedRun[] {
+    return current.answer.runs.filter(({ runId }) => {
+      const status = current.statuses.get(runId);
+      if (status === undefined || status.kind === "unreadable") return true;
+      return status.kind === "known" && !status.coordinatorClosed;
+    });
   }
 
   /** The statuses of the last list that still belong to the same runs in `answer`. */
@@ -163,7 +168,7 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
       if (closed) return;
       retryList =
         answer.kind === "error" &&
-        (retryList || (listed !== null && selectedUnsettled(listed)));
+        (retryList || (listed !== null && unsettled(listed).length > 0));
       const statuses =
         answer.kind === "runs"
           ? keptStatuses(answer)
@@ -194,18 +199,19 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
     }
   }
 
-  function readSelected(current: ListedRuns): void {
+  function readStatuses(current: ListedRuns, runs: IndexedRun[]): void {
     if (closed || root.hidden || current !== listed) return;
-    const runId = selected;
-    if (runId === null || current.reading.has(runId)) return;
-    current.reading.add(runId);
-    void loadStatus(runId).then((status) => {
-      current.reading.delete(runId);
-      if (closed || current !== listed || runId !== selected) return;
-      current.statuses.set(runId, status);
-      view = pageView(current.answer, texts, current.statuses);
-      draw();
-    });
+    for (const { runId } of runs) {
+      if (current.reading.has(runId)) continue;
+      current.reading.add(runId);
+      void loadStatus(runId).then((status) => {
+        if (closed || current !== listed) return;
+        current.reading.delete(runId);
+        current.statuses.set(runId, status);
+        view = pageView(current.answer, texts, current.statuses);
+        draw();
+      });
+    }
   }
 
   /** A run started here waits to be listed, or a failed list is asked again. */
@@ -216,18 +222,21 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
   async function refreshRuns(): Promise<void> {
     if (closed || root.hidden) return;
     if (!listWanted && !listPending()) {
-      if (listed !== null && selectedUnsettled(listed)) readSelected(listed);
+      if (listed !== null) readStatuses(listed, unsettled(listed));
       return;
     }
-    const refreshSelection = listWanted;
+    const refreshAll = listWanted;
     listWanted = false;
     await listRuns();
     const current = listed;
     if (closed || current === null) return;
     // Let the list paint first and wait for the editor if it went out of sight during the load.
-    void seen().then(() => {
-      if (refreshSelection || selectedUnsettled(current)) readSelected(current);
-    });
+    void seen().then(() =>
+      readStatuses(
+        current,
+        refreshAll ? current.answer.runs : unsettled(current),
+      ),
+    );
   }
 
   const refresh = paced(refreshRuns, 0, seen);
@@ -311,12 +320,10 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
 
   function pick(runId: string): void {
     startedRun = null;
-    const changed = runId !== selected;
-    if (changed) note = null;
+    if (runId !== selected) note = null;
     selected = runId;
     host.choose(runId);
     draw();
-    if (changed && listed !== null) readSelected(listed);
   }
 
   // Everything render() shows comes from these four.
@@ -405,7 +412,7 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
   // The runner changes no file when a run moves on: while one may, the page asks while in sight.
   const poll = setInterval(() => {
     if (loading || root.hidden || root.offsetParent === null) return;
-    if (listPending() || (listed !== null && selectedUnsettled(listed)))
+    if (listPending() || (listed !== null && unsettled(listed).length > 0))
       refresh.ask();
   }, POLL_MS);
   return {
@@ -430,11 +437,10 @@ function runButton(
   chosen: boolean,
   pick: () => void,
 ): HTMLElement {
-  const showStatus = row.kind === "ready" || chosen;
   const node = button(
     "a-run",
     pick,
-    showStatus ? runSign(row) : el("span", "a-sign"),
+    runSign(row),
     el("span", "a-line-title", row.title),
     el("span", "a-line-grow"),
     ...(row.kind === "ready" && loud(row.tone)
@@ -443,8 +449,7 @@ function runButton(
     el("span", "a-side", row.start),
   );
   node.dataset.key = `run:${row.runId}`;
-  const title = showStatus ? `${row.title} · ${row.state}` : row.title;
-  node.title = `${title}\n${row.tooltip}`;
+  node.title = `${row.title} · ${row.state}\n${row.tooltip}`;
   if (chosen) node.setAttribute("aria-current", "true");
   return node;
 }
