@@ -54,17 +54,18 @@ button.k-btn.k-primary:hover{background:var(--orca-primary);opacity:.9}
 .k-star.st-blocked .k-label{opacity:.7}
 .k-star.k-quiet .k-label{opacity:0}
 .k-full{display:none}
-.k-star:is(:hover,:focus-visible,.k-sel) .k-full{display:inline}
-.k-star:is(:hover,:focus-visible,.k-sel) .k-short{display:none}
+.k-star:is(:hover,:focus-visible,.k-sel,.k-lit) .k-full{display:inline}
+.k-star:is(:hover,:focus-visible,.k-sel,.k-lit) .k-short{display:none}
 .k-orbit{fill:none;stroke:var(--orca-border);stroke-width:1;pointer-events:none}
 .k-keys{position:absolute;right:24px;bottom:16px;text-align:right;font-size:12px;color:var(--orca-muted-foreground);pointer-events:none;opacity:0;transition:opacity .15s}
 .k-field:has(.k-star:focus-visible) .k-keys{opacity:1}
 .k-lane.k-near{stroke:var(--orca-primary);stroke-opacity:.95;stroke-width:2}
 .k-star.k-near .k-label{opacity:1}
 .k-glint{transform-box:fill-box;transform-origin:center}
-.k-star:hover .k-label,.k-star:focus-visible .k-label{opacity:1}
+.k-star:is(:hover,:focus-visible,.k-lit) .k-label{opacity:1}
 .k-star:focus-visible .k-hit{stroke:var(--orca-ring);stroke-width:2}
 .k-hit{fill:transparent}
+.k-front{pointer-events:none}
 .k-track{fill:none;stroke:var(--orca-foreground);stroke-opacity:.1;stroke-width:${RING_WIDTH}}
 .k-ring{fill:none;stroke-width:${RING_WIDTH};stroke:var(--orca-muted-foreground);stroke-linecap:round}
 .k-star.st-free .k-ring{stroke:var(--orca-primary)}
@@ -81,7 +82,7 @@ button.k-btn.k-primary:hover{background:var(--orca-primary);opacity:.9}
 .k-mark.dl-unmet{color:var(--orca-destructive)}
 .k-star.k-guest .k-label{font:400 10px ui-monospace,monospace;fill:var(--orca-muted-foreground)}
 .k-star .k-label.k-detail{display:none;font:400 11px system-ui,sans-serif;fill:var(--orca-muted-foreground)}
-.k-star:is(:hover,:focus-visible,.k-sel) .k-label.k-detail{display:inline}
+.k-star:is(:hover,:focus-visible,.k-sel,.k-lit) .k-label.k-detail{display:inline}
 .k-goal .k-core{fill:url(#k-gold)}
 .k-goal .k-halo{fill:${GOLD_LO};opacity:.16}
 .k-goal .k-flag{fill:none;stroke:var(--orca-background);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -149,13 +150,15 @@ button.k-act.k-ghost{background:transparent;border-color:transparent}
 button.k-act.k-ghost:hover{background:var(--orca-muted)}
 .k-node-fail{font-size:13px;line-height:1.45;color:var(--orca-foreground);display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:10px;border:1px solid var(--orca-destructive);overflow-wrap:anywhere;white-space:pre-wrap}
 .k-node-fail strong{color:var(--orca-destructive)}
-.k-agent{font:600 11px system-ui,sans-serif;pointer-events:none}
+.k-agent{font:600 11px system-ui,sans-serif}
+.k-agent:not(.k-peek){pointer-events:none}
 .k-agent .k-pill{fill:var(--orca-card,var(--orca-background));stroke:var(--orca-border);stroke-width:1}
 .k-agent-text{fill:var(--orca-foreground)}
 .k-agent,.k-review-sign{transform:scale(var(--k-lift,1));transform-origin:0 0}
 .k-agent.k-running .k-pill{stroke:var(--orca-primary)}
 .k-agent.k-waiting .k-pill,.k-agent.k-blocked .k-pill{stroke:var(--orca-warning,var(--orca-primary));stroke-width:1.5}
-.k-agent.k-peek{pointer-events:auto;cursor:pointer}
+/* The peek inherits the star's pointer events, so the copy in front (.k-front) lets them through. */
+.k-agent.k-peek{cursor:pointer}
 .k-agent.k-peek:hover .k-pill{fill:var(--orca-muted)}
 .k-agent-ring{fill:none;stroke:var(--orca-primary);stroke-width:1.5}
 .k-review-sign{font:600 11px system-ui,sans-serif;text-anchor:middle;fill:var(--orca-warning,var(--orca-primary));paint-order:stroke;stroke:var(--orca-background);stroke-width:4px;stroke-linejoin:round;pointer-events:none}

@@ -3,6 +3,7 @@
 // lights its lanes and names its neighbours. Where an arrow leads comes from model.ts; this module
 // only holds the tab stop and the listeners.
 import { type Point, STEPS, type StepKey, stepTo } from "./model.ts";
+import { showInFront } from "./svg.ts";
 
 type FocusHost = {
   /** The surface that hears the keys and the pointer. */
@@ -52,13 +53,20 @@ export function createStarFocus(host: FocusHost): StarFocus {
   const nodeOf = (id: string) =>
     world.querySelector(`.k-star[data-id="${CSS.escape(id)}"]`);
 
-  /** Lights the lanes of `id` and shows the labels of the stars at their other ends; null darkens them. */
+  /**
+   * Lights the lanes of `id` and shows the labels of the stars at their other ends, and unfolds its
+   * own label above every other star; null darkens them.
+   */
   function light(id: string | null): void {
     if (id === lit) return;
     lit = id;
-    for (const node of world.querySelectorAll(".k-near"))
-      node.classList.remove("k-near");
+    for (const node of world.querySelectorAll(".k-near, .k-lit"))
+      node.classList.remove("k-near", "k-lit");
+    const front = world.querySelector(".k-front-lit");
+    if (front !== null) showInFront(front, id);
     if (id === null) return;
+    // A class, not :hover: the copy in front matches it, as it matches no pointer.
+    nodeOf(id)?.classList.add("k-lit");
     for (const lane of world.querySelectorAll<SVGElement>(".k-lane")) {
       const other =
         lane.dataset.from === id

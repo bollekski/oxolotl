@@ -439,6 +439,28 @@ function labelNode(text: string, short: string, y: number): SVGElement {
   );
 }
 
+/** The DOM id of the star `id`, which `frontNode` refers to. */
+const starDomId = (id: string) => `k-star-${id}`;
+
+/**
+ * A copy of the star `id` drawn above every star of the field, so no neighbour covers its unfolded
+ * label; null draws none, `extra` adds classes. It lets the pointer through to the star itself.
+ */
+export function frontNode(id: string | null, extra = ""): SVGElement {
+  const node = svg("use", {
+    class: `k-front ${extra}`.trim(),
+    "aria-hidden": "true",
+  });
+  showInFront(node, id);
+  return node;
+}
+
+/** Shows the star `id` in the copy `front` made by `frontNode`; null empties it. */
+export function showInFront(front: Element, id: string | null): void {
+  if (id === null) front.removeAttribute("href");
+  else front.setAttribute("href", `#${starDomId(id)}`);
+}
+
 /** A star with its parts: hit area, rings, core or outline, label and detail line. */
 export function starNode(star: Star, p: Point, look: StarLook): SVGElement {
   const classes = ["k-star", `st-${star.state}`, ...look.extra];
@@ -496,6 +518,7 @@ export function starNode(star: Star, p: Point, look: StarLook): SVGElement {
       transform: `translate(${p.x},${p.y})`,
       tabindex: -1,
       role: "button",
+      id: starDomId(star.id),
       "data-id": star.id,
     },
     ...parts,

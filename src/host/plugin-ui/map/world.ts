@@ -18,6 +18,7 @@ import {
 } from "./model.ts";
 import {
   delay,
+  frontNode,
   goalNode,
   labelBox,
   orbitNode,
@@ -91,6 +92,9 @@ export function worldNodes(scene: Scene): SVGElement[] {
       {},
       goalNode(f, at(GOAL), horizontal, pulse, lit.dimmed(GOAL)),
       ...stars(lit),
+      // Above every star: the selected one, then the one under the pointer or the keyboard.
+      frontNode(lit.selected),
+      frontNode(null, "k-front-lit"),
     ),
     ...pulsing.above,
   ];
