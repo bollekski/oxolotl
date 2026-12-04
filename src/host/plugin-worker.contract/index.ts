@@ -172,6 +172,7 @@ export type TerminalPeek =
 
 export const requests = {
   workList: "work.list",
+  pluginLog: "plugin.log",
   workWatch: "work.watch",
   projectFocused: "project.focused",
   contextOpen: "context.open",

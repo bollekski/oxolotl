@@ -408,26 +408,21 @@ export const de: Texts = {
     requestFailed:
       "Im Plugin ist ein Fehler aufgetreten; sein Log in Orca nennt die Ursache. Öffne den Dialog neu.",
   },
-  loading: "Work Store wird gelesen …",
-  setUp: {
-    title: "Lass uns dieses Projekt einrichten",
-    intro: `Dieses Projekt ist noch nicht für ${name} eingerichtet. Das dauert ein paar Minuten. Du brauchst nur eine Vorstellung davon, was du bauen willst, oder ein Projekt, das es schon gibt.`,
-    steps:
-      "Klick auf den Knopf, dann öffnet sich neben dieser Ansicht eine Agent-Session. Sie fragt, mit welchem Skillset du arbeitest und ob deine Arbeit als Dateien im Repo oder in einem Issue-Tracker liegt. Dann führt sie dich durch den North Star, also was du baust und für wen, und durch die Größe, also wie groß und riskant es ist, und empfiehlt daraus die weiteren Stages. Sobald die Einstellungen geschrieben sind, erscheinen hier Karte, Läufe und Pipelines.",
-    action: "Einrichtung starten",
-    starting: "Session wird geöffnet …",
-    started:
-      "Die Session ist offen. Beantworte ihre Fragen; sobald die Einrichtung fertig ist, wechselt diese Ansicht von selbst.",
-    failed: "Die Session ließ sich nicht öffnen.",
+  workStates: {
+    loading: "Arbeit wird gelesen …",
+    emptyTitle: "Noch keine Arbeit in diesem Projekt.",
+    emptyText:
+      "Epics, Features und Stories erscheinen hier, sobald das Projekt einen Work Store hat. Einrichten legt ihn mit dir an.",
+    setup: "Einrichten",
+    errorTitle: "Work Store nicht lesbar",
+    errorText: `${name} konnte die Arbeit dieses Projekts nicht lesen. Die genannte Datei korrigieren oder ins Plugin-Log schauen, dann erneut lesen.`,
+    retry: "Erneut lesen",
+    readingAgain: "Wird erneut gelesen …",
+    log: "Plugin-Log öffnen",
+    openingLog: "Plugin-Log wird gelesen …",
+    emptyLog: "Das Plugin-Log enthält keine Einträge.",
+    actionFailed: "Die Aktion ist fehlgeschlagen. Versuche es erneut.",
   },
-  emptyTitle: "Noch keine Work Items.",
-  emptyDescription: (workDir, contextFile) =>
-    `Work Items kommen aus ${workDir}/, dem Work Root aus ${contextFile}. Sie erscheinen hier, sobald das erste da ist.`,
-  openContext: (contextFile) => `${contextFile} öffnen`,
-  openingContext: (contextFile) => `${contextFile} wird geöffnet …`,
-  openContextFailed: (contextFile) => `${contextFile} ließ sich nicht öffnen.`,
-  storeErrorTitle: "Der Work Store ließ sich nicht lesen.",
-  storeErrorNext: "Datei korrigieren, dann diesen Editor erneut öffnen.",
   requestErrorTitle: "Die Liste ließ sich nicht laden.",
   requestErrorNext:
     "Das Log des Plugins in Orca ansehen, dann diesen Editor erneut öffnen.",

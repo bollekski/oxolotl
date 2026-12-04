@@ -1,7 +1,11 @@
+import { execFile } from "node:child_process";
 import { basename, dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import {
   contextFile,
   pipelinesDir,
+  pluginId,
   settingsExtension,
   stepExtension,
   stepsDir,
@@ -52,6 +56,7 @@ import {
   DEFAULT_MAP_SETTINGS,
   events,
   type ProjectSettingsView,
+  requests,
   type UncommittedAnswer,
   WATCH_RENEWAL_MS,
   type WorkChanged,
@@ -120,12 +125,18 @@ export default function activate(host: OrcaWorker): void {
     expiryMs: 3 * WATCH_RENEWAL_MS,
   });
   handleRequests(orca, {
-    read: readWorkList,
+    read: async (projectDir) => {
+      const work = await readWorkList(projectDir);
+      if (work.kind === "error")
+        orca.log(`${requests.workList}: ${work.cause}`);
+      return work;
+    },
     watch,
     locationOf: async (projectDir, id) =>
       (await workIn(projectDir)).locationOf(id),
     unreadable: isUnreadableStore,
   });
+  orca.panels.handle(requests.pluginLog, readPluginLog);
   handleRequirementRequests(orca, {
     project: requirementsProject,
     runner: runnerOf,
@@ -279,6 +290,26 @@ async function uncommittedOf(
 /** Orca's CLI in the worker: `orca` on its PATH may be another program (docs/orca-facts.md, "Plugin worker"). */
 function orcaCli(): string {
   return join(dirname(process.execPath), "resources", "bin", "orca-ide");
+}
+
+const runOrca = promisify(execFile);
+
+async function readPluginLog(): Promise<string> {
+  const { stdout } = await runOrca(orcaCli(), ["plugin", "logs", pluginKey()], {
+    timeout: 10_000,
+    maxBuffer: 2 * 1024 * 1024,
+  });
+  return stdout;
+}
+
+function pluginKey(): string {
+  // catalog: plugins/<publisher>.<id>/<hash>/src/host/plugin-worker/main.ts
+  const root = fileURLToPath(new URL("../../../", import.meta.url));
+  const keyFolder = dirname(root);
+  const key = basename(keyFolder);
+  const installed =
+    basename(dirname(keyFolder)) === "plugins" && key.endsWith(`.${pluginId}`);
+  return installed ? key : `local.${pluginId}`;
 }
 
 /**

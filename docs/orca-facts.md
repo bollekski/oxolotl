@@ -179,6 +179,10 @@ Measured on Linux in a claude worker's terminal of a run, in the run's worktree;
 - An editor `entry` must be `.ts`, `.tsx` or HTML: with a `.js` entry the editor never asked
   for its document and `orca plugin shot --editor` reported so; the same JavaScript in a `.ts`
   file loads. (1.4.282, 2026-12-02)
+- The whole-page states bring the axolotl into the isolated editor frame through that module.
+  The build embeds the PNG from `docs/brand/` in `build/editor.ts`. The editor
+  assigns the resulting `data:image/png` URL to the image, so Orca's plugin protocol serves the
+  editor module and the image needs no separate file request. (`editor-bundle.test.ts`)
 - Orca watches the folder of a dev-loaded plugin, except `.git`, `.orca` and `node_modules`.
   Each change counts up `devChangeCount` (`orca plugin list --json`), and about 300 ms after a
   burst Orca loads every open editor of the plugin anew; the worker keeps running its old code

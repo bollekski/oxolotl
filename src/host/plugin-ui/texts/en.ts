@@ -470,26 +470,21 @@ export const en = {
     requestFailed:
       "The plugin ran into an error; its log in Orca names the cause. Reopen the dialog.",
   },
-  loading: "Reading the work store…",
-  setUp: {
-    title: "Let's set up this project",
-    intro: `This project isn't set up for ${name} yet. That takes a few minutes. All you need is an idea of what you want to build, or a project that already exists.`,
-    steps:
-      "Click the button and an agent session opens next to this view. It asks which skillset you work with and whether your work lives as files in the repo or in an issue tracker. Then it walks you through the North Star, what you build and for whom, and the sizing, how big and risky it is, and from that recommends the further stages. As soon as the settings are written, the map, runs and pipelines show up right here.",
-    action: "Start setup",
-    starting: "Opening the session…",
-    started:
-      "The session is open. Answer its questions; this view switches by itself once setup is done.",
-    failed: "The session didn't open.",
+  workStates: {
+    loading: "Reading the work store …",
+    emptyTitle: "No work in this project yet.",
+    emptyText:
+      "Epics, features and stories will appear here once the project has a work store. Setup creates it with you.",
+    setup: "Set up",
+    errorTitle: "Work store unreadable",
+    errorText: `${name} could not read the work of this project. Fix the file named below or look into the plugin log, then read again.`,
+    retry: "Read again",
+    readingAgain: "Reading again …",
+    log: "Open plugin log",
+    openingLog: "Reading the plugin log …",
+    emptyLog: "The plugin log has no entries.",
+    actionFailed: "The action failed. Try again.",
   },
-  emptyTitle: "No work items yet.",
-  emptyDescription: (workDir: string, contextFile: string) =>
-    `Work items are read from ${workDir}/, the work root named in ${contextFile}. They appear here as soon as the first one exists.`,
-  openContext: (contextFile: string) => `Open ${contextFile}`,
-  openingContext: (contextFile: string) => `Opening ${contextFile}…`,
-  openContextFailed: (contextFile: string) => `${contextFile} did not open.`,
-  storeErrorTitle: "The work store could not be read.",
-  storeErrorNext: "Fix the file, then open this editor again.",
   requestErrorTitle: "The list could not be loaded.",
   requestErrorNext:
     "Look at the plugin's log in Orca, then open this editor again.",

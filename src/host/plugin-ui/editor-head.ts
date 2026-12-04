@@ -14,6 +14,7 @@ export function createEditorHead(
 ) {
   let project = name;
   let current = editorLocation(initial);
+  let workViews = true;
   let workView = current.page === "work" ? current.view : "map";
   let mapPath: EditorPath = [{ label: project }];
   let backToParent: (() => void) | null = null;
@@ -112,8 +113,8 @@ export function createEditorHead(
 
   function show(): void {
     const onWork = current.page === "work";
-    views.hidden = !onWork;
-    divider.hidden = !onWork;
+    views.hidden = !onWork || !workViews;
+    divider.hidden = views.hidden;
     work.setAttribute("aria-selected", String(onWork));
     runs.setAttribute("aria-selected", String(current.page === "runs"));
     gear.setAttribute("aria-pressed", String(current.page === "settings"));
@@ -150,6 +151,11 @@ export function createEditorHead(
     },
     updateRunCount(total: number | null): void {
       count.textContent = total === null ? "" : String(total);
+    },
+    showWorkViews(available: boolean): void {
+      if (available === workViews) return;
+      workViews = available;
+      show();
     },
     updateWaitingCount(total: number | null): void {
       waiting.hidden = total === null || total === 0;

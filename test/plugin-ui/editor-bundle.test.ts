@@ -13,4 +13,15 @@ describe("the editor Orca loads", () => {
     expect(config.input).toBe("src/host/plugin-ui/editor.ts");
     expect(editor.entry).toBe(output?.file);
   });
+
+  it("embeds the approved PNG in the editor module", async () => {
+    const [bundle, logo] = await Promise.all([
+      readFile("build/editor.ts", "utf8"),
+      readFile("docs/brand/logo.png"),
+    ]);
+    expect(
+      bundle.includes(`data:image/png;base64,${logo.toString("base64")}`),
+    ).toBe(true);
+    expect(logo[25]).toBe(6); // PNG color type 6 carries a per-pixel alpha channel.
+  });
 });

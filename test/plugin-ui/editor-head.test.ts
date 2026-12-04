@@ -138,6 +138,33 @@ describe("editor navigation", () => {
     expect(editorStyle).toContain("@media (width < 640px)");
   });
 
+  it("keeps Work, Runs and Settings operable while Work has a whole-page state", async () => {
+    const { createEditorHead } = await import(
+      "../../src/host/plugin-ui/editor-head.ts"
+    );
+    const pick = vi.fn();
+    const head = createEditorHead("Project", "list", pick);
+    const header = head.view as unknown as Element;
+    const views = header.child(1);
+    const tabs = header.child(3);
+    const gear = header.child(4).child(1);
+
+    head.showWorkViews(false);
+    expect(views.hidden).toBe(true);
+    tabs.child(1).events.get("click")?.();
+    expect(pick).toHaveBeenLastCalledWith("runs");
+    head.turn("runs");
+    gear.events.get("click")?.();
+    expect(pick).toHaveBeenLastCalledWith("settings");
+    head.turn("settings");
+    tabs.child(0).events.get("click")?.();
+    expect(pick).toHaveBeenLastCalledWith("list");
+    head.turn("list");
+    expect(views.hidden).toBe(true);
+    head.showWorkViews(true);
+    expect(views.hidden).toBe(false);
+  });
+
   it.each([
     ["map", 1280, { page: "work", view: "map" }],
     ["map", 320, { page: "work", view: "list" }],
