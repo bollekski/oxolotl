@@ -5,7 +5,9 @@ export function initialEditorPage(
   saved: EditorPage | null,
   width: number,
 ): EditorPage {
-  return saved ?? startPage("map", width);
+  const page = saved ?? "map";
+  // Below the map's minimum width the editor opens on the list, a stored map included.
+  return page === "map" ? startPage(page, width) : page;
 }
 
 /** The stored page values also identify Work's views and the Pipelines section. */

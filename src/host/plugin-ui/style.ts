@@ -83,7 +83,7 @@ button.t-crumb { cursor: pointer; min-width: 24px; }
 .t-tabs { grid-area: tabs; display: flex; align-self: stretch; gap: 4px; }
 .t-tab {
   display: flex; align-items: center; gap: 6px; padding: 0 10px; min-height: 40px;
-  border-bottom: 2px solid; border-bottom-color: var(--orca-background); margin-bottom: -1px; cursor: pointer;
+  border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer;
 }
 .t-view:hover, .t-tab:hover, .t-tab[aria-selected="true"] { color: var(--orca-foreground); }
 .t-tab[aria-selected="true"] { font-weight: 600; border-bottom-color: var(--orca-primary); }

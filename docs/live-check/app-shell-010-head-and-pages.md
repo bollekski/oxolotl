@@ -17,7 +17,8 @@ Repeat all steps in a light and a dark theme at editor widths of 1280, 900 and 3
    **Skills** and **Pipelines**. Click each section. In **Pipelines**, check that the pipeline
    selector and coordinator and step setup fields are available.
 4. Close and reopen the editor from **Pipelines**, **Map** and **List** in turn. Check that the
-   corresponding section or view reopens.
+   corresponding section or view reopens. At 320 pixels a stored **Map** opens on **List**, because
+   the map needs 640 pixels.
 5. At 320 pixels, check that the tabs and gear are on the top row, with the back button, last
    breadcrumb and icon-only view switch below on Work. Check for horizontal scrolling and
    clipped controls. Use Tab, Shift+Tab, Enter and Space to reach and operate the tabs,
@@ -44,7 +45,8 @@ wiederholen.
    **Gates**, **Skills** und **Pipelines** prüfen. Jeden Abschnitt anklicken. Unter **Pipelines**
    die Pipeline-Auswahl und die Einstellungsfelder für Koordinator und Schritte prüfen.
 4. Den Editor aus **Pipelines**, **Karte** und **Liste** jeweils schließen und erneut öffnen.
-   Prüfen, ob der zugehörige Abschnitt oder die jeweilige Ansicht wieder erscheint.
+   Prüfen, ob der zugehörige Abschnitt oder die jeweilige Ansicht wieder erscheint. Bei 320 Pixeln
+   öffnet eine gespeicherte **Karte** auf der **Liste**, weil die Karte 640 Pixel braucht.
 5. Bei 320 Pixeln prüfen, ob Tabs und Zahnrad oben stehen. Unter **Arbeit** stehen die
    Zurück-Schaltfläche, der letzte Pfadeintrag und der Ansichtswechsel als Symbole in der Zeile
    darunter. Auf horizontales Scrollen und abgeschnittene Bedienelemente prüfen. Tabs,

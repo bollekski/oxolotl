@@ -100,17 +100,18 @@ describe("editor navigation", () => {
   });
 
   it.each([
-    ["map", { page: "work", view: "map" }],
-    ["list", { page: "work", view: "list" }],
-    ["pipelines", { page: "settings", section: "pipelines" }],
+    ["map", 1280, { page: "work", view: "map" }],
+    ["map", 320, { page: "work", view: "list" }],
+    ["list", 320, { page: "work", view: "list" }],
+    ["pipelines", 320, { page: "settings", section: "pipelines" }],
   ] as const)(
-    "opens a stored %s at the same destination even at 320 px",
-    async (page, destination) => {
+    "opens a stored %s at %i px at its destination",
+    async (page, width, destination) => {
       const { editorLocation, initialEditorPage } = await import(
         "../../src/host/plugin-ui/editor-navigation.ts"
       );
       const state = parseEditorState({ ...FIRST_EDITOR_STATE, page });
-      expect(editorLocation(initialEditorPage(state.page, 320))).toEqual(
+      expect(editorLocation(initialEditorPage(state.page, width))).toEqual(
         destination,
       );
     },
