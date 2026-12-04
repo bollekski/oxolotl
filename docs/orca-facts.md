@@ -31,6 +31,11 @@ holds for that version only; re-measure before building on it after an Orca upda
   worker, 1.4.272, 2026-11-24)
 - `editor.open` takes `path` relative to the workspace; an absolute path fails with "path must
   be relative and inside the workspace". (1.4.x, measured before 2026-11-23; seen again 2026-11-25)
+- Since host API 1.6, an editor frame can read the effective file editor typography with
+  `orca.host.call("editor.readTypography")` and subscribe with
+  `orca.on("editor.typography.changed", handler)`. The event carries the same typography as the
+  call, including the zoom-adjusted `fontSize` in CSS pixels. Both work without a capability.
+  (installed `orca-frame.d.ts`, `orca-host.d.ts` and host method declaration, 1.4.290, 2026-12-04)
 - `workspace.readContext` names `workspaceId`, the id `workspace.list` gives the focused
   workspace. (1.4.272, 2026-11-24)
 - `orca.panels.post(event, payload)` reaches every open panel and editor of the plugin, which

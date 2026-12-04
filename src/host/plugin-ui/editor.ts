@@ -26,7 +26,12 @@ import {
   projectOfMarker,
 } from "./editor-project.ts";
 import { el, element } from "./element.ts";
-import { messageOf, frame as orca, texts } from "./frame.ts";
+import {
+  followEditorFontSize,
+  messageOf,
+  frame as orca,
+  texts,
+} from "./frame.ts";
 import { refreshControls, saveMapControls } from "./map/controls.ts";
 import { MAP_CSS } from "./map/css.ts";
 import { mountMap } from "./map/map.ts";
@@ -55,6 +60,7 @@ import {
 } from "./work-state.ts";
 import { workspaceMessage } from "./workspace-message.ts";
 
+void followEditorFontSize(document.documentElement.style);
 const root = element("div", "t-root");
 document.head.append(
   element(

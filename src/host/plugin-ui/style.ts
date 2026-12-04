@@ -11,7 +11,7 @@ html { scrollbar-color: var(--orca-border) transparent; }
 body {
   background: var(--orca-background);
   color: var(--orca-foreground);
-  font: 13px/1.45 system-ui, sans-serif;
+  font: 1rem/1.45 system-ui, sans-serif;
 }
 .t-root { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
 .t-root > * { flex: 1; min-height: 0; }
@@ -33,12 +33,12 @@ button { font: inherit; color: inherit; }
 .t-work-alert { width: 100%; }
 .t-state-logo { width: 96px; height: auto; margin-bottom: 4px; }
 .t-state-logo-error { filter: grayscale(.7); opacity: .85; }
-.t-work-cause { align-self: stretch; margin: 0; padding: 8px 10px; border-radius: 6px; background: var(--orca-secondary); font: 12px/1.5 ui-monospace, monospace; overflow-wrap: anywhere; white-space: pre-wrap; }
+.t-work-cause { align-self: stretch; margin: 0; padding: 8px 10px; border-radius: 6px; background: var(--orca-secondary); font: calc(12rem / 13)/1.5 ui-monospace, monospace; overflow-wrap: anywhere; white-space: pre-wrap; }
 .t-work-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .t-plugin-log { max-height: 16em; overflow-y: auto; }
-.t-title { margin: 0; font-size: 18px; font-weight: 600; }
-.t-text { margin: 0; font-size: 14px; line-height: 1.5; }
-.t-cause { font-family: ui-monospace, monospace; font-size: 12px; overflow-wrap: anywhere; }
+.t-title { margin: 0; font-size: calc(18rem / 13); font-weight: 600; }
+.t-text { margin: 0; font-size: calc(14rem / 13); line-height: 1.5; }
+.t-cause { font-family: ui-monospace, monospace; font-size: calc(12rem / 13); overflow-wrap: anywhere; }
 .t-muted { color: var(--orca-muted-foreground); }
 .t-danger { color: var(--orca-destructive); }
 .t-button {
@@ -48,7 +48,7 @@ button { font: inherit; color: inherit; }
 .t-button:hover { background: var(--orca-muted); }
 .t-button:disabled { cursor: progress; opacity: .7; }
 .t-button-main {
-  min-height: 40px; padding: 8px 20px; font-size: 15px; font-weight: 600; border-color: transparent;
+  min-height: 40px; padding: 8px 20px; font-size: calc(15rem / 13); font-weight: 600; border-color: transparent;
   background: var(--orca-primary); color: var(--orca-primary-foreground, var(--orca-background));
 }
 .t-button-main:hover { background: var(--orca-primary); opacity: .9; }

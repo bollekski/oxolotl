@@ -34,7 +34,7 @@ import {
 export const PIPELINES_CSS = `
 .p-roles{display:flex;flex-direction:column;gap:10px}
 .p-role{display:grid;grid-template-columns:minmax(0,0.8fr) repeat(3,minmax(0,1fr));gap:8px;align-items:end}
-.p-role-name{display:flex;align-items:center;gap:6px;min-height:30px;font-size:13px;font-weight:600}
+.p-role-name{display:flex;align-items:center;gap:6px;min-height:30px;font-size:1rem;font-weight:600}
 .p-role-source{grid-column:1/-1;margin-top:-4px}
 .p-foot{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .sd-field input:disabled{opacity:.5;cursor:not-allowed}

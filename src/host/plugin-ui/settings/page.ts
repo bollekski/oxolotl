@@ -25,7 +25,7 @@ export const SETTINGS_CSS = `
   .settings-nav{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--orca-border);padding:6px 8px}
 }
 .settings-card{flex:none;overflow-wrap:anywhere}
-.settings-card h2{margin:0;font-size:13px;font-weight:600}
+.settings-card h2{margin:0;font-size:1rem;font-weight:600}
 .settings-values{display:grid;grid-template-columns:fit-content(45%) minmax(0,1fr);gap:4px 12px;margin:0}
 .settings-values dd,.settings-text{margin:0}
 .settings-stages{list-style:none;padding:0;margin:0;display:grid;gap:8px}

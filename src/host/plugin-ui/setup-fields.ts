@@ -15,10 +15,10 @@ let comboCount = 0;
 export const COMBO_CSS = `
 .sd-combo{position:relative;display:flex}
 .sd-field .sd-combo input{padding-right:30px}
-.sd-combo-toggle{all:unset;box-sizing:border-box;position:absolute;right:1px;top:1px;bottom:1px;width:28px;display:flex;align-items:center;justify-content:center;border-radius:0 5px 5px 0;color:var(--orca-muted-foreground);cursor:pointer;font-size:11px}
+.sd-combo-toggle{all:unset;box-sizing:border-box;position:absolute;right:1px;top:1px;bottom:1px;width:28px;display:flex;align-items:center;justify-content:center;border-radius:0 5px 5px 0;color:var(--orca-muted-foreground);cursor:pointer;font-size:calc(11rem / 13)}
 .sd-combo-toggle:hover{color:var(--orca-foreground)}
 .sd-combo-toggle:disabled{opacity:.5;cursor:not-allowed}
-.sd-combo-list{position:fixed;z-index:70;box-sizing:border-box;margin:0;padding:4px;list-style:none;max-height:220px;overflow-y:auto;border:1px solid var(--orca-border);border-radius:8px;background:var(--orca-popover,var(--orca-card));color:var(--orca-foreground);box-shadow:0 6px 20px color-mix(in srgb,var(--orca-foreground) 18%,transparent);font-size:13px}
+.sd-combo-list{position:fixed;z-index:70;box-sizing:border-box;margin:0;padding:4px;list-style:none;max-height:220px;overflow-y:auto;border:1px solid var(--orca-border);border-radius:8px;background:var(--orca-popover,var(--orca-card));color:var(--orca-foreground);box-shadow:0 6px 20px color-mix(in srgb,var(--orca-foreground) 18%,transparent);font-size:1rem}
 .sd-combo-list[hidden]{display:none}
 .sd-combo-option{min-height:26px;display:flex;align-items:center;padding:0 8px;border-radius:5px;cursor:pointer;overflow-wrap:anywhere}
 .sd-combo-option:hover,.sd-combo-option.sd-combo-active{background:var(--orca-muted)}
