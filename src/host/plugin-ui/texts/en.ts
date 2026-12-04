@@ -484,6 +484,11 @@ export const en = {
     openingLog: "Reading the plugin log …",
     emptyLog: "The plugin log has no entries.",
     actionFailed: "The action failed. Try again.",
+    noItemsTitle: "No work items yet.",
+    noItemsText: (workDir: string, contextFile: string) =>
+      `Work items are read from ${workDir}/, the work root named in ${contextFile}. They appear here as soon as the first one exists.`,
+    openContext: (contextFile: string) => `Open ${contextFile}`,
+    openingContext: (contextFile: string) => `Opening ${contextFile} …`,
   },
   requestErrorTitle: "The list could not be loaded.",
   requestErrorNext:
@@ -785,7 +790,6 @@ export const en = {
     refreshSeconds: (seconds: number) => `${seconds} s`,
     trackerEmpty:
       "The issue tracker has no work items. Add an issue and reload the map.",
-    trackerErrorNext: "Reload the map after following the step above.",
     // The pulse controls behind the head's button "Pulse controls".
     pulse: {
       button: "Pulse controls",

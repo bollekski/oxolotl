@@ -47,7 +47,12 @@ import { START_CSS } from "./start/css.ts";
 import { listenForStart, openStart, type StartHost } from "./start/dialog.ts";
 import type { StartTarget } from "./start/model.ts";
 import { editorStyle } from "./style.ts";
-import { emptyWork, loadingWork, unreadableWork } from "./work-state.ts";
+import {
+  emptyWork,
+  loadingWork,
+  noWorkItems,
+  unreadableWork,
+} from "./work-state.ts";
 import { workspaceMessage } from "./workspace-message.ts";
 
 const root = element("div", "t-root");
@@ -172,9 +177,7 @@ async function readWork(project: ProjectRequest): Promise<WorkView> {
   } catch (error) {
     return { kind: "error", cause: messageOf(error) };
   }
-  if (answer.kind !== "no-workspace") return answer;
-  const { cause, next } = workspaceMessage(answer.problem);
-  return { kind: "error", cause: `${cause} ${next}` };
+  return answer;
 }
 
 function errorView(title: string, cause: string, next: string): HTMLElement {
@@ -340,7 +343,7 @@ function mountProjectPages(
 
   function drawWorkState(answer: Exclude<WorkView, { kind: "content" }>): void {
     const wrapper = element("div", "a-page t-work-state");
-    if (answer.kind !== "not-set-up" && answer.refreshable === true) {
+    if ("refreshable" in answer && answer.refreshable === true) {
       const failure = element("span", "k-fail");
       failure.setAttribute("role", "alert");
       wrapper.append(
@@ -362,12 +365,25 @@ function mountProjectPages(
         ),
       );
     }
-    wrapper.append(
-      answer.kind === "error"
-        ? unreadableWork(answer.cause, reload)
-        : emptyWork(project),
-    );
+    wrapper.append(workStateView(answer));
     pages.workState.replaceChildren(wrapper);
+  }
+
+  function workStateView(
+    answer: Exclude<WorkView, { kind: "content" }>,
+  ): HTMLElement {
+    switch (answer.kind) {
+      case "error":
+        return unreadableWork(answer.cause, reload);
+      case "not-set-up":
+        return emptyWork(project);
+      case "empty":
+        return noWorkItems(answer.workDir, project);
+      case "no-workspace": {
+        const { cause, next } = workspaceMessage(answer.problem);
+        return errorView(texts.workspaceErrorTitle, cause, next);
+      }
+    }
   }
 
   function updateWork(answer: WorkView): void {
@@ -488,4 +504,4 @@ async function saveState(
   }
 }
 
-type WorkView = Exclude<WorkList, { kind: "no-workspace" }>;
+type WorkView = WorkList;

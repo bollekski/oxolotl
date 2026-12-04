@@ -422,6 +422,11 @@ export const de: Texts = {
     openingLog: "Plugin-Log wird gelesen …",
     emptyLog: "Das Plugin-Log enthält keine Einträge.",
     actionFailed: "Die Aktion ist fehlgeschlagen. Versuche es erneut.",
+    noItemsTitle: "Noch keine Work Items.",
+    noItemsText: (workDir, contextFile) =>
+      `Work Items kommen aus ${workDir}/, dem Work Root aus ${contextFile}. Sie erscheinen hier, sobald das erste da ist.`,
+    openContext: (contextFile) => `${contextFile} öffnen`,
+    openingContext: (contextFile) => `${contextFile} wird geöffnet …`,
   },
   requestErrorTitle: "Die Liste ließ sich nicht laden.",
   requestErrorNext:
@@ -726,7 +731,6 @@ export const de: Texts = {
     refreshSeconds: (seconds) => `${seconds} s`,
     trackerEmpty:
       "Der Issue-Tracker enthält keine Work Items. Lege ein Issue an und lade die Karte neu.",
-    trackerErrorNext: "Führe den genannten Schritt aus und lade die Karte neu.",
     // The pulse controls behind the head's button „Puls-Regler“.
     pulse: {
       button: "Puls-Regler",

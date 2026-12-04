@@ -1,10 +1,13 @@
+import { contextFile } from "../../cross-cutting/product.model/index.ts";
 import {
+  type ContextOpen,
   type ProjectRequest,
   requests,
 } from "../plugin-worker.contract/index.ts";
 import { button, el, element } from "./element.ts";
 import { frame, messageOf, texts } from "./frame.ts";
 import { operatorActions } from "./settings/operator.ts";
+import { workspaceMessage } from "./workspace-message.ts";
 
 declare const EDITOR_AXOLOTL_URL: string;
 
@@ -38,6 +41,55 @@ export function emptyWork(project: ProjectRequest): HTMLElement {
   setup.className = "t-button t-button-main";
   message.append(setup, operator.feedback);
   return el("div", "t-center", message);
+}
+
+/** A set-up work store without work items: why the page is empty and where items come from. */
+export function noWorkItems(
+  workDir: string | null,
+  project: ProjectRequest,
+): HTMLElement {
+  const message = el(
+    "div",
+    "t-message",
+    logo("t-state-logo"),
+    element("h1", "t-title", t.noItemsTitle),
+  );
+  if (workDir === null) {
+    message.append(element("p", "t-text t-muted", texts.map.trackerEmpty));
+    return el("div", "t-center", message);
+  }
+  const failure = element("p", "t-text t-danger");
+  failure.setAttribute("role", "alert");
+  const open = button(
+    "t-button t-button-main",
+    () => {
+      void runAction(
+        open,
+        t.openingContext(contextFile),
+        () => openContext(project),
+        failure,
+      );
+    },
+    t.openContext(contextFile),
+  );
+  message.append(
+    element("p", "t-text t-muted", t.noItemsText(workDir, contextFile)),
+    open,
+    failure,
+  );
+  return el("div", "t-center", message);
+}
+
+async function openContext(project: ProjectRequest): Promise<void> {
+  const answer = (await frame.plugin.request(
+    requests.contextOpen,
+    project,
+  )) as ContextOpen;
+  if (answer.kind === "error") throw new Error(answer.cause);
+  if (answer.kind === "no-workspace") {
+    const { cause, next } = workspaceMessage(answer.problem);
+    throw new Error(`${cause} ${next}`);
+  }
 }
 
 export function unreadableWork(
