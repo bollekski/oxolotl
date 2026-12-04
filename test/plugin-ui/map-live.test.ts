@@ -2,6 +2,7 @@
 // plugin together: src/host/plugin-ui/map/live.ts against the frames of the fake Orca host.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  type AgentState,
   events,
   requests,
   startRequests,
@@ -49,6 +50,38 @@ async function busyAgents(ms: number): Promise<void> {
 }
 
 describe("the map of several open editors", () => {
+  it("refreshes the waiting count on agent status changes in the open editor", async () => {
+    let state: AgentState = "working";
+    host.orca.panels.handle(requests.workLive, async () => ({
+      kind: "live",
+      workers: { kind: "workers", workers: [] },
+      agents: { kind: "agents", agents: [{ terminal: "term_1", state }] },
+    }));
+    vi.stubGlobal("orca", host.editorFrame());
+    vi.resetModules();
+    const { followLive } = await import("../../src/host/plugin-ui/map/live.ts");
+    const { waitingAgentCount } = await import(
+      "../../src/host/plugin-ui/map/live-model.ts"
+    );
+    const show = vi.fn();
+    const live = followLive({ project: "/first" }, () => {
+      show(waitingAgentCount(live.current()));
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(show).toHaveBeenLastCalledWith(0);
+
+    state = "blocked";
+    await host.emit("agent.status.changed", { state });
+    await vi.advanceTimersByTimeAsync(2_100);
+    expect(show).toHaveBeenLastCalledWith(1);
+
+    state = "done";
+    await host.emit("agent.status.changed", { state });
+    await vi.advanceTimersByTimeAsync(2_100);
+    expect(show).toHaveBeenLastCalledWith(0);
+    live.stop();
+  });
+
   it("stays within Orca's request budget while agents work", async () => {
     const editors = [
       await openMap("/first"),

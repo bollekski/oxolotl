@@ -65,7 +65,7 @@ button.t-crumb { cursor: pointer; min-width: 24px; }
   flex: none; width: 28px; height: 28px; display: grid; place-items: center;
   padding: 0; border-radius: 6px; cursor: pointer;
 }
-.t-head > .t-head-icon { grid-area: gear; }
+.t-head-actions { grid-area: gear; display: flex; align-items: center; gap: 8px; }
 .t-head-icon:hover, button.t-crumb:hover, .t-head-icon[aria-pressed="true"] { background: var(--orca-accent); color: var(--orca-foreground); }
 .t-head-icon[aria-pressed="true"] { box-shadow: inset 0 -2px 0 var(--orca-primary); }
 .t-head-icon:disabled { visibility: hidden; }
@@ -89,15 +89,24 @@ button.t-crumb { cursor: pointer; min-width: 24px; }
 .t-tab[aria-selected="true"] { font-weight: 600; border-bottom-color: var(--orca-primary); }
 .t-count { font-size: .85em; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--orca-muted-foreground); }
 .t-count:empty, .t-views[hidden], .t-divider[hidden] { display: none; }
+.t-waiting {
+  display: flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 10px 0 8px;
+  border: 1px solid var(--orca-primary); border-radius: 999px;
+  background: color-mix(in srgb, var(--orca-primary) 12%, transparent);
+  color: var(--orca-foreground); cursor: pointer; font-weight: 600; white-space: nowrap;
+}
+.t-waiting:hover { background: color-mix(in srgb, var(--orca-primary) 22%, transparent); }
+.t-waiting-count { font-variant-numeric: tabular-nums; }
+.t-waiting[hidden] { display: none; }
 .t-head:has(.t-views[hidden]) { column-gap: 0; }
-.t-head:has(.t-views[hidden]) > .t-head-icon { margin-left: 8px; }
+.t-head:has(.t-views[hidden]) > .t-head-actions { margin-left: 8px; }
 @media (width < 640px) {
   .t-head {
     grid-template: "tabs tabs gear" auto "path path views" minmax(34px, auto) / minmax(0, 1fr) auto auto;
     padding: 0 8px;
   }
   .t-head:has(.t-views[hidden]) .t-breadcrumbs { grid-column-end: -1; }
-  .t-view-label, .t-divider, .t-path > :not(:last-child) { display: none; }
+  .t-waiting-label, .t-view-label, .t-divider, .t-path > :not(:last-child) { display: none; }
   .t-tab { padding: 0 8px; }
 }
 `;

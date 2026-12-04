@@ -454,6 +454,7 @@ async function contentView(
           settings: stored.settings,
           reload: work.refreshable === true ? reload : null,
           showPath: head.updateMapPath,
+          showWaitingCount: head.updateWaitingCount,
           start,
           composeRun: (items) => {
             turn("runs");

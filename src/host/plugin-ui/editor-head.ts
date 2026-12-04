@@ -46,7 +46,18 @@ export function createEditorHead(
   const count = element("span", "t-count");
   const runs = tab("t-tab", () => pick("runs"), `${texts.runs.tab} `, count);
   const tabs = tabList("t-tabs", texts.shell.pages, work, runs);
+  const waitingCount = element("span", "t-waiting-count");
+  const waiting = button(
+    "t-waiting",
+    () => pick("runs"),
+    icon("bell"),
+    waitingCount,
+    el("span", "t-waiting-label", ` ${texts.shell.waiting}`),
+  );
+  waiting.title = texts.shell.waitingHint;
+  waiting.hidden = true;
   const gear = iconButton("gear", texts.settings.tab, () => pick("settings"));
+  const actions = el("div", "t-head-actions", waiting, gear);
   const view = element("header", "t-head");
   const narrow = matchMedia("(width < 640px)");
 
@@ -55,8 +66,8 @@ export function createEditorHead(
     const focused = document.activeElement;
     view.replaceChildren(
       ...(narrow.matches
-        ? [tabs, gear, breadcrumbs, views, divider]
-        : [breadcrumbs, views, divider, tabs, gear]),
+        ? [tabs, actions, breadcrumbs, views, divider]
+        : [breadcrumbs, views, divider, tabs, actions]),
     );
     if (focused && focused instanceof HTMLElement && view.contains(focused))
       focused.focus();
@@ -139,6 +150,12 @@ export function createEditorHead(
     },
     updateRunCount(total: number | null): void {
       count.textContent = total === null ? "" : String(total);
+    },
+    updateWaitingCount(total: number | null): void {
+      waiting.hidden = total === null || total === 0;
+      if (total === null || total === 0) return;
+      waitingCount.textContent = String(total);
+      waiting.setAttribute("aria-label", `${total} ${texts.shell.waiting}`);
     },
     close(): void {
       narrow.removeEventListener("change", arrange);

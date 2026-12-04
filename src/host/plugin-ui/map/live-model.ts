@@ -179,6 +179,28 @@ const ATTENTION: Record<AgentState, number> = {
   done: 3,
 };
 
+/** Counts agents from the live map, including workers in run worktrees. */
+export function waitingAgentCount(
+  answer: LiveWork | { kind: "failed" } | null,
+): number | null {
+  if (answer?.kind !== "live" || answer.agents.kind !== "agents") return null;
+  const states = new Map<string, AgentState | null>();
+  if (answer.workers.kind === "workers")
+    for (const { terminal, state } of answer.workers.workers)
+      states.set(terminal, state);
+
+  let withoutTerminal = 0;
+  for (const { terminal, state } of answer.agents.agents) {
+    if (terminal !== null) states.set(terminal, state);
+    else if (needsAnswer(state)) withoutTerminal += 1;
+  }
+  return withoutTerminal + [...states.values()].filter(needsAnswer).length;
+}
+
+function needsAnswer(state: AgentState | null): boolean {
+  return state === "blocked" || state === "waiting";
+}
+
 /**
  * The agents of the workspace that stand at no star and are no single session: who needs the user
  * first, then by title.

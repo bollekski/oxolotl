@@ -650,6 +650,8 @@ export const de: Texts = {
     pages: "Seiten",
     back: "Zur Ebene darüber",
     crumbs: "Ort",
+    waiting: "warten auf dich",
+    waitingHint: "Agenten warten auf deine Antwort. Öffnet Läufe.",
     project: "Projekt",
     skills: "Skills",
   },

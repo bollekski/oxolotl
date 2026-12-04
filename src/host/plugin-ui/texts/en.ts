@@ -702,6 +702,8 @@ export const en = {
     pages: "Pages",
     back: "Back to parent",
     crumbs: "Location",
+    waiting: "waiting for you",
+    waitingHint: "Agents wait for your answer. Opens Runs.",
     project: "Project",
     skills: "Skills",
   },

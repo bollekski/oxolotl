@@ -36,6 +36,7 @@ import {
   liveInputs,
   type SignSpan,
   unlinkedAgents,
+  waitingAgentCount,
 } from "./live-model.ts";
 import {
   type Box,
@@ -78,6 +79,7 @@ type MapInit = {
   settings: MapSettings;
   reload: (() => Promise<void>) | null;
   showPath: HeadView["showPath"];
+  showWaitingCount: (count: number | null) => void;
   /** Opens the dialog "Start" for a star; `opener` gets the focus back. */
   start: (target: StartTarget, opener: HTMLElement) => void;
   /** Opens the dialog "Compose run" with `items` chosen. */
@@ -326,6 +328,7 @@ function liveSignature(view: MapView, f: Field): string {
 
 /** A new answer of `work.live`: the list "Agents" always, the field only when what it shows changed. */
 function liveChanged(view: MapView): void {
+  view.showWaitingCount(waitingAgentCount(view.live.current()));
   const { shown, workersFailure } = agentsShown(view);
   view.agentsList.show(shown, workersFailure);
   if (view.field !== null && liveSignature(view, view.field) !== view.drawnLive)

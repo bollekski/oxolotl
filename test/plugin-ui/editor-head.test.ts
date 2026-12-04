@@ -55,6 +55,7 @@ class Element {
 }
 
 beforeEach(() => {
+  vi.resetModules();
   vi.stubGlobal("orca", { locale: "en" });
   vi.stubGlobal("document", {
     createElement: (tag: string) => new Element(tag),
@@ -69,6 +70,44 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("editor navigation", () => {
+  it.each([
+    ["en", "2 waiting for you", "Agents wait for your answer. Opens Runs."],
+    [
+      "de",
+      "2 warten auf dich",
+      "Agenten warten auf deine Antwort. Öffnet Läufe.",
+    ],
+  ])(
+    "opens Runs from the waiting notice in %s",
+    async (locale, label, title) => {
+      vi.stubGlobal("orca", { locale });
+      const { createEditorHead } = await import(
+        "../../src/host/plugin-ui/editor-head.ts"
+      );
+      const pick = vi.fn();
+      const head = createEditorHead("Project", "list", pick);
+      const notice = (head.view as unknown as Element).child(4).child(0);
+      expect(notice.tag).toBe("button");
+      expect(notice.hidden).toBe(true);
+
+      head.updateWaitingCount(2);
+      expect(notice.hidden).toBe(false);
+      expect(notice.child(0).tag).toBe("svg");
+      expect(notice.text).toBe(label);
+      expect(notice.title).toBe(title);
+      expect(notice.attributes.get("aria-label")).toBe(label);
+      notice.events.get("click")?.();
+      expect(pick).toHaveBeenLastCalledWith("runs");
+
+      head.turn("runs");
+      expect(notice.hidden).toBe(false);
+      head.turn("settings");
+      expect(notice.hidden).toBe(false);
+      head.updateWaitingCount(0);
+      expect(notice.hidden).toBe(true);
+    },
+  );
+
   it("shows two page tabs, the run count and a pressed Settings button", async () => {
     const { createEditorHead } = await import(
       "../../src/host/plugin-ui/editor-head.ts"
@@ -80,7 +119,7 @@ describe("editor navigation", () => {
     expect(header.child(0).className).toBe("t-breadcrumbs");
     const views = header.child(1);
     const tabs = header.child(3);
-    const gear = header.child(4);
+    const gear = header.child(4).child(1);
     expect(tabs.child(0).text).toBe("Work");
     expect(tabs.child(0).attributes.get("aria-selected")).toBe("true");
     head.updateRunCount(3);

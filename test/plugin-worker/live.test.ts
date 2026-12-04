@@ -9,6 +9,7 @@ import { createGitRunCheckouts } from "../../src/data/run-checkouts.git/index.ts
 import { createGitRunReports } from "../../src/data/run-reports.git/index.ts";
 import { WorkStoreError } from "../../src/data/work-store.contract/index.ts";
 import { createMarkdownWorkStore } from "../../src/data/work-store.markdown/index.ts";
+import { waitingAgentCount } from "../../src/host/plugin-ui/map/live-model.ts";
 import { handleRequests } from "../../src/host/plugin-worker/handlers.ts";
 import { handleMap } from "../../src/host/plugin-worker/map-handlers.ts";
 import type {
@@ -139,6 +140,33 @@ const indexed = {
 describe("work.live", () => {
   const ask = async (host: ReturnType<typeof workerWith>) =>
     (await host.request("work.live", { project })) as LiveWork;
+
+  it("counts waiting and blocked agents from agents.list, counting a run worker once", async () => {
+    const host = workerWith({
+      storage: indexed,
+      agents: {
+        "ws-1": [
+          agent({
+            terminalId: fixer,
+            state: "blocked",
+            task: { title: `${story} build` },
+          }),
+          agent({ terminalId: null, state: "waiting" }),
+          agent({ terminalId: "term_working", state: "working" }),
+          agent({ terminalId: "term_done", state: "done" }),
+        ],
+      },
+    });
+
+    const answer = await ask(host);
+    expect(answer).toMatchObject({
+      workers: {
+        kind: "workers",
+        workers: [{ terminal: fixer, state: "blocked" }],
+      },
+    });
+    expect(waitingAgentCount(answer)).toBe(2);
+  });
 
   it("gives the story whose task a worker holds that worker, with its step, the step's agent and Orca's state of its terminal in the run's worktree", async () => {
     const host = workerWith({
