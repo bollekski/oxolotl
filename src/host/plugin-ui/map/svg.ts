@@ -98,7 +98,7 @@ const DELIVERY_ICONS = {
 
 /**
  * The mark of a story's or bug's delivery past `open`: its icon in a small disc on the upper
- * right of a star reaching `reach`. The star's tooltip and label name the delivery in words.
+ * right of a star reaching `reach`. The star's detail line names the delivery in words.
  */
 function markNode(delivery: MarkedDelivery, reach: number): SVGElement {
   const at = reach * Math.SQRT1_2 + R.mark / 2;
@@ -180,6 +180,8 @@ const R = {
   hitMargin: 4,
   /** The baseline of the label below the star's reach. */
   labelGap: 15,
+  /** The step from the label's baseline down to the detail line's. */
+  detailGap: 14,
   /** The ring of a star with an agent at work on it or below it, beyond its reach. */
   agentRing: 5,
   /** The baseline of the badge above the star's reach, and the step up to the next line. */
@@ -328,14 +330,6 @@ function badgeNode(badge: Badge, y: number): SVGElement {
     },
     y,
   );
-  const name =
-    badge.agent === null ? texts.unknownAgent : texts.agentName(badge.agent);
-  const label = texts.map.badge.label(
-    name,
-    badgeWork(badge),
-    badgeState(badge),
-  );
-  node.append(svg("title", {}, label));
   return node;
 }
 
@@ -428,7 +422,24 @@ function bodyNodes(
   return parts;
 }
 
-/** A star with its parts: hit area, rings, core or outline, label and tooltip. */
+/**
+ * A label at `y` that shows `text` cut to its short form, and in full while its star is hovered,
+ * focused or selected.
+ */
+function labelNode(text: string, short: string, y: number): SVGElement {
+  return svg(
+    "text",
+    { class: "k-label", y },
+    ...(short === text
+      ? [text]
+      : [
+          svg("tspan", { class: "k-short" }, short),
+          svg("tspan", { class: "k-full" }, text),
+        ]),
+  );
+}
+
+/** A star with its parts: hit area, rings, core or outline, label and detail line. */
 export function starNode(star: Star, p: Point, look: StarLook): SVGElement {
   const classes = ["k-star", `st-${star.state}`, ...look.extra];
   if (star.ring !== null) classes.push("k-door");
@@ -439,14 +450,21 @@ export function starNode(star: Star, p: Point, look: StarLook): SVGElement {
     star.ring === null ? null : texts.map.ring(star.ring.done, star.ring.total);
   const marked = markedDelivery(star);
   const { badge, agents } = look;
-  const tip = texts.map.tip(star.id, [
+  // What the star's shape tells only by look; badge, agents and review stand in words above it.
+  const facts = [
     ...(marked === null ? [] : [texts.map.deliveries[marked]]),
     ...(star.state === "blocked" ? [texts.map.node.states.blocked] : []),
     ...(ringText === null ? [] : [ringText]),
+  ];
+  const tip = texts.map.tip([
+    star.id,
+    ...facts,
     ...(badge === null ? [] : [badgeText(badge)]),
     ...(agents.length === 0 ? [] : [texts.map.badge.agents(agents.length)]),
     ...(star.review ? [texts.map.reviewSign] : []),
   ]);
+  // A guest's label already is its id.
+  const detail = star.guest ? facts : [star.id, ...facts];
   const parts: SVGElement[] = [
     svg("circle", { class: "k-hit", r: reach + R.hitMargin }),
   ];
@@ -457,22 +475,20 @@ export function starNode(star: Star, p: Point, look: StarLook): SVGElement {
     );
   parts.push(...bodyNodes(star, reach, look.glint));
   if (marked !== null) parts.push(markNode(marked, reach));
-  // A cut title shows in full while the star is hovered, focused or selected.
   const label = labelText(star);
-  const cut = !star.guest && label !== star.title;
   parts.push(
-    svg(
-      "text",
-      { class: "k-label", y: reach + R.labelGap },
-      ...(cut
-        ? [
-            svg("tspan", { class: "k-short" }, label),
-            svg("tspan", { class: "k-full" }, star.title),
-          ]
-        : [label]),
-    ),
+    labelNode(star.guest ? label : star.title, label, reach + R.labelGap),
   );
-  parts.push(...aboveNodes(star, reach, badge, agents), svg("title", {}, tip));
+  // Below the label, shown like a full title: what the star tells besides its title.
+  if (detail.length > 0)
+    parts.push(
+      svg(
+        "text",
+        { class: "k-label k-detail", y: reach + R.labelGap + R.detailGap },
+        texts.map.tip(detail),
+      ),
+    );
+  parts.push(...aboveNodes(star, reach, badge, agents));
   const node = svg(
     "g",
     {
@@ -543,8 +559,7 @@ export function goalNode(
       transform: "translate(-9,-10) scale(0.8)",
       d: "M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z M4 22v-7",
     }),
-    svg("text", { class: "k-label", y: R.goalLabel }, shorten(field.title)),
-    svg("title", {}, field.title),
+    labelNode(field.title, shorten(field.title), R.goalLabel),
   );
 }
 

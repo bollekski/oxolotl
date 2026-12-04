@@ -720,8 +720,6 @@ export const en = {
       session: "Session",
       live: (what: string, state: string | null) =>
         state === null ? what : `${what} · ${state}`,
-      label: (agent: string, what: string, state: string | null) =>
-        `${agent}: ${what}${state === null ? "" : `, ${state}`}. Click shows the last lines of the terminal.`,
       agents: (count: number) => (count === 1 ? "1 agent" : `${count} agents`),
       failed: (reason: string) =>
         `Workers of runs not read: ${reason} The map asks again at the next change of an agent; if this stays, look at the plugin's log in Orca.`,
@@ -754,8 +752,8 @@ export const en = {
     cut: "…",
     field: (title: string) => `Map ${title}`,
     ring: (done: number, total: number) => `${done} of ${total}`,
-    /** The star's id, then what else it tells: its delivery, that it is blocked, its ring. */
-    tip: (id: string, details: string[]) => [id, ...details].join(" · "),
+    /** What a star tells besides its title, one part after another: id, delivery, blocked, ring, … */
+    tip: (parts: string[]) => parts.join(" · "),
     deliveries: {
       open: "open",
       built: "built",

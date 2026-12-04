@@ -80,6 +80,8 @@ button.k-btn.k-primary:hover{background:var(--orca-primary);opacity:.9}
 .k-mark.dl-verified,.k-mark.dl-accepted{color:var(--orca-primary)}
 .k-mark.dl-unmet{color:var(--orca-destructive)}
 .k-star.k-guest .k-label{font:400 10px ui-monospace,monospace;fill:var(--orca-muted-foreground)}
+.k-star .k-label.k-detail{display:none;font:400 11px system-ui,sans-serif;fill:var(--orca-muted-foreground)}
+.k-star:is(:hover,:focus-visible,.k-sel) .k-label.k-detail{display:inline}
 .k-goal .k-core{fill:url(#k-gold)}
 .k-goal .k-halo{fill:${GOLD_LO};opacity:.16}
 .k-goal .k-flag{fill:none;stroke:var(--orca-background);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}

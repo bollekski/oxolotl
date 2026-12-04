@@ -663,8 +663,6 @@ export const de: Texts = {
     badge: {
       session: "Session",
       live: (what, state) => (state === null ? what : `${what} · ${state}`),
-      label: (agent, what, state) =>
-        `${agent}: ${what}${state === null ? "" : `, ${state}`}. Ein Klick zeigt die letzten Zeilen des Terminals.`,
       agents: (count) => (count === 1 ? "1 Agent" : `${count} Agenten`),
       failed: (reason) =>
         `Worker der Läufe nicht gelesen: ${reason} Die Karte fragt bei der nächsten Änderung eines Agenten erneut; bleibt das, das Log des Plugins in Orca ansehen.`,
@@ -696,7 +694,7 @@ export const de: Texts = {
     cut: "…",
     field: (title) => `Karte ${title}`,
     ring: (done, total) => `${done} von ${total}`,
-    tip: (id, details) => [id, ...details].join(" · "),
+    tip: (parts) => parts.join(" · "),
     deliveries: {
       open: "offen",
       built: "gebaut",
