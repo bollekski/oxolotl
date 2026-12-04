@@ -25,16 +25,16 @@ Entscheidungen des Nutzers vom 2026-12-04:
 
 ## Acceptance criteria
 - [x] Endet ein Work Item auf einem dieser Wege, steht danach ein Endbericht des Items in `.oxolotl/runs/<id>.md` im Checkout des Laufs, der den Weg nennt: `run advance` meldet `done`; alle Tasks einer Pipeline ohne Verify-Schritt sind fertig; der Nutzer stoppt an einem Entscheidungspunkt; `run defer`.
-  - evidence: CLI-Tests test/cli/run-through.test.ts und test/cli/run.test.ts prüfen done, Abschluss ohne Verify, Stopp und defer. test/logic/run-start.test.ts prüft die Abschlussbefehle im Coordinator-Brief.
+  - evidence: Review: end-report.ts schreibt den Endbericht bei advance done, run finish tasks_completed/stopped und run defer mit dem Weg in „Ended by“; test/cli/run-through.test.ts, test/cli/run.test.ts und test/logic/run-start.test.ts prüfen die Wege und den Coordinator-Brief.
 - [x] Der Endbericht zeigt jedes Kriterium des Items mit seinem Häkchen und seiner Urteilszeile (`evidence`, `unmet`, `n/a`, `overruled`), dazu die Fix-Runden und die Tasks. Die Befunde des Verifiers über dem Endbericht bleiben erhalten; ein späterer Abschluss ersetzt nur den Endbericht.
-  - evidence: test/logic/run-defer.test.ts prüft Häkchen, Befunde und Fix-Runden. Die CLI-Tests prüfen die Evidence-Zeile und den Austausch der Endsektion bei weiterhin vorhandenen Verifier-Befunden.
+  - evidence: Review: criterionLines zeigt Häkchen und evidence/unmet/n/a/overruled; withEndReport ersetzt nur den markierten Endbericht unter den Befunden; test/logic/run-defer.test.ts und die CLI-Tests prüfen es.
 - [x] `docs/orca-facts.md` hält gemessen, mit Version und Datum, fest, wo claude und codex Tokens, Kosten und Zeit einer Session ablegen und wie der Runner eine Task ihrer Session zuordnet.
-  - evidence: docs/orca-facts.md, Abschnitt Task usage, dokumentiert die Messung vom 2026-12-04 an Orca 1.4.290, Claude 2.1.336 und Codex 0.173.0 samt überprüfter Codex-0.174.0-Snapshot-Form.
+  - evidence: Review: docs/orca-facts.md, Abschnitt Task usage, Orca 1.4.290, claude 2.1.336, codex 0.173.0, 2026-12-04: Ablage von Tokens, Kosten, Zeit und Zuordnung über Task- und Dispatch-ID; Review ergänzte, dass codex-Input Cache-Lesungen enthält.
 - [x] Der Endbericht zeigt je ausgeführter Task eine Zeile mit Schritt, Rolle, Agent, Modell, Effort, Tokens (Eingabe, Ausgabe, Cache), Kosten und Dauer, jede Zahl mit Einheit. Jede Task einer Fix-Runde (`fix-<n>`, `<verify step>-<n>`) steht in einer eigenen Zeile.
-  - evidence: test/logic/run-defer.test.ts prüft die vollständige Messzeile einschließlich Einheiten und je eine Zeile für fix-1, verify-1, fix-2 und verify-2.
+  - evidence: Review: taskLine zeigt Schritt, Rolle, Agent, Modell, Effort, Input/Output/Cache in tokens, Kosten in USD und Dauer in ms; test/logic/run-defer.test.ts prüft je eine Zeile für fix-1, verify-1, fix-2 und verify-2.
 - [x] Fehlt ein Wert, weil der Agent ihn nicht meldet oder der Runner die Session nicht findet, steht an seiner Stelle „nicht verfügbar“ mit dem Grund, und die übrigen Werte der Zeile stehen trotzdem.
-  - evidence: test/logic/run-defer.test.ts prüft, dass bekannte Werte trotz fehlender Kosten stehen bleiben. Der echte Codex-Schritt enthält Kosten mit Grund als nicht verfügbar.
+  - evidence: Review: Measured trägt je Wert einen Grund; show schreibt „nicht verfügbar (<Grund>)“, die übrigen Werte bleiben; test/logic/run-defer.test.ts und der codex-Schritt des echten Laufs zeigen es.
 - [x] In einem echten Lauf mit einem claude- und einem codex-Schritt zeigt der Endbericht für beide Schritte Tokens und Dauer als Zahlen. Die Evidence nennt den Lauf und den Bericht.
-  - evidence: Echter Orca-Lauf run_f54a23c82500, nacherzeugter Bericht .oxolotl/runs/app-shell/010-head-and-pages.md im Belegcheckout /tmp/oxolotl-run-report-final-run_f54a23c82500 (Commit 4bb9e2378c5f7b29e5be200f4a4712b3a4995eac). Beide Schritte zeigen numerische Tokenzahlen und Dauer. Auszug in docs/orca-facts.md.
+  - evidence: Review: Lauf run_f54a23c82500, Bericht .oxolotl/runs/app-shell/010-head-and-pages.md im Checkout /tmp/oxolotl-run-report-final-run_f54a23c82500: codex-build und claude-review mit Tokens und Dauer als Zahlen; taskExecutions nach dem Review-Fix nachgerechnet (codex Input 108161 tokens).
 - [x] `npm run verify` ist grün.
-  - evidence: npm run verify ist grün: 94 Testdateien, 1.172 Tests, inklusive Typprüfung, Lint und Architekturtests.
+  - evidence: Review: npm run verify grün nach dem Fix: Build, tsc, Biome, Vitest 94 Dateien, 1172 Tests.
