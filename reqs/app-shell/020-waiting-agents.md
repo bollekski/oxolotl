@@ -2,6 +2,7 @@
 type: story
 blocked_by: [app-shell/010-head-and-pages]
 review: required
+built: 3a12e917d2b0eb43615780598c8d63056a7dd7bf
 ---
 # Head shows how many agents wait for the user
 
@@ -17,10 +18,17 @@ Changes: `src/host/plugin-ui/editor-head.ts`, `src/host/plugin-ui/editor.ts`, `s
 - Orca has no warning color: the notice uses `--orca-primary` with the bell icon and its text.
 
 ## Acceptance criteria
-- [ ] With n > 0 agents of the project in `blocked` or `waiting`, the head shows the bell, n and "waiting for you" / "warten auf dich"; with 0 it shows nothing
-- [ ] An agent changing state updates the count without reopening the editor
-- [ ] A click or Enter on the notice opens Runs; its tooltip says so
-- [ ] Below 640 CSS pixels the notice shows bell and number, and its accessible name keeps the full text
-- [ ] A test counts the waiting agents from an `agents.list` answer with every state
-- [ ] `docs/live-check/app-shell-020-waiting-agents.md` names the click steps in English and German, in a light and a dark theme
-- [ ] `npm run verify` passes
+- [x] With n > 0 agents of the project in `blocked` or `waiting`, the head shows the bell, n and "waiting for you" / "warten auf dich"; with 0 it shows nothing
+  - evidence: editor-head.test.ts checks the bell, localized count and label, visibility across pages, and hiding at zero. live.test.ts checks project agents and run-worker deduplication.
+- [x] An agent changing state updates the count without reopening the editor
+  - evidence: map-live.test.ts drives agent.status.changed through the open frame and checks 0 → 1 → 0. map.ts sends each new count to the editor head.
+- [x] A click or Enter on the notice opens Runs; its tooltip says so
+  - evidence: editor-head.test.ts checks both localized tooltips and routing to Runs. The notice uses a native button, which activates on Enter.
+- [x] Below 640 CSS pixels the notice shows bell and number, and its accessible name keeps the full text
+  - evidence: style.ts hides the notice label below 640 CSS pixels. editor-head.test.ts checks the full localized aria-label and the visible number.
+- [x] A test counts the waiting agents from an `agents.list` answer with every state
+  - evidence: test/plugin-worker/live.test.ts uses an agents.list answer with working, waiting, blocked and done and checks a count of two.
+- [x] `docs/live-check/app-shell-020-waiting-agents.md` names the click steps in English and German, in a light and a dark theme
+  - evidence: docs/live-check/app-shell-020-waiting-agents.md gives English and German steps for light and dark themes.
+- [x] `npm run verify` passes
+  - evidence: npm run verify exited 0: bundle, type check, Biome and 1,163 tests in 93 files passed.
