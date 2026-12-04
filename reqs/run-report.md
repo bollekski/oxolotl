@@ -2,6 +2,7 @@
 type: story
 refs: [docs/domain-model.md, docs/evolution.md, docs/orca-facts.md]
 review: required
+built: e6bed408768d85505df678cc6dfee4123c29a718
 ---
 # Laufbericht mit Kosten
 
