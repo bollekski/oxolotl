@@ -3,6 +3,7 @@ type: story
 blocked_by: [app-shell/010-head-and-pages]
 review: required
 built: ceaf0d233603c48ef6d7ff5736c3ec9ab0bac9f3
+verified: 6e7f4ef1134f3462f025da8354e5f887f92bf165 review
 ---
 # Whole-page states with the axolotl
 
