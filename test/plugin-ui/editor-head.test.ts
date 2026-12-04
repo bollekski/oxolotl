@@ -1,12 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { editorStyle } from "../../src/host/plugin-ui/style.ts";
-import { editorPages } from "../../src/host/plugin-worker.contract/index.ts";
+import {
+  FIRST_EDITOR_STATE,
+  parseEditorState,
+} from "../../src/host/plugin-worker.contract/index.ts";
 
 class Element {
   className = "";
   title = "";
   textContent = "";
   disabled = false;
+  hidden = false;
   readonly children: (Element | string)[] = [];
   readonly attributes = new Map<string, string>();
   readonly events = new Map<string, () => void>();
@@ -21,8 +25,9 @@ class Element {
     this.children.push(...children);
   }
 
-  replaceChildren(): void {
+  replaceChildren(...children: Element[]): void {
     this.children.length = 0;
+    this.append(...children);
   }
 
   addEventListener(event: string, handler: () => void): void {
@@ -53,12 +58,18 @@ beforeEach(() => {
   vi.stubGlobal("orca", { locale: "en" });
   vi.stubGlobal("document", {
     createElement: (tag: string) => new Element(tag),
+    createElementNS: (_namespace: string, tag: string) => new Element(tag),
   });
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
 });
 afterEach(() => vi.unstubAllGlobals());
 
 describe("editor navigation", () => {
-  it("uses the same header and action slots on every page", async () => {
+  it("shows two page tabs, the run count and a pressed Settings button", async () => {
     const { createEditorHead } = await import(
       "../../src/host/plugin-ui/editor-head.ts"
     );
@@ -67,27 +78,43 @@ describe("editor navigation", () => {
     const header = head.view as unknown as Element;
     expect(header.tag).toBe("header");
     expect(header.child(0).className).toBe("t-breadcrumbs");
-    const actions = header.child(1);
-    const tabs = [...actions.children];
-    for (const [index, page] of editorPages.entries()) {
-      head.turn(page);
-      expect(header.child(1)).toBe(actions);
-      expect(actions.children).toEqual(tabs);
-      expect(actions.child(index).attributes.get("aria-selected")).toBe("true");
-      expect(actions.child(index).focus).toHaveBeenCalledOnce();
-      actions.child(index).events.get("click")?.();
-      expect(pick).toHaveBeenLastCalledWith(page);
-    }
-    expect(editorStyle).toMatch(
-      /\.t-head \{[^}]*grid-template-columns: minmax\(0, 1fr\) 26rem/,
-    );
-    expect(editorStyle).toMatch(
-      /\.t-views \{[^}]*grid-template-columns: repeat\(5, minmax\(0, 1fr\)\)/,
-    );
-    expect(editorStyle).toMatch(
-      /@media \(max-width: 749px\) \{\s*\.t-head \{ grid-template-columns: minmax\(0, 1fr\)/,
-    );
+    const views = header.child(1);
+    const tabs = header.child(3);
+    const gear = header.child(4);
+    expect(tabs.child(0).text).toBe("Work");
+    expect(tabs.child(0).attributes.get("aria-selected")).toBe("true");
+    head.updateRunCount(3);
+    expect(tabs.child(1).text).toBe("Runs 3");
+    tabs.child(1).events.get("click")?.();
+    expect(pick).toHaveBeenLastCalledWith("runs");
+    head.turn("runs");
+    expect(tabs.child(1).attributes.get("aria-selected")).toBe("true");
+    expect(views.hidden).toBe(true);
+    gear.events.get("click")?.();
+    expect(pick).toHaveBeenLastCalledWith("settings");
+    head.turn("pipelines");
+    expect(gear.attributes.get("aria-pressed")).toBe("true");
+    expect(tabs.child(1).attributes.get("aria-selected")).toBe("false");
+    expect(tabs.child(0).attributes.get("aria-selected")).toBe("false");
+    expect(editorStyle).toContain("@media (width < 640px)");
   });
+
+  it.each([
+    ["map", { page: "work", view: "map" }],
+    ["list", { page: "work", view: "list" }],
+    ["pipelines", { page: "settings", section: "pipelines" }],
+  ] as const)(
+    "opens a stored %s at the same destination even at 320 px",
+    async (page, destination) => {
+      const { editorLocation, initialEditorPage } = await import(
+        "../../src/host/plugin-ui/editor-navigation.ts"
+      );
+      const state = parseEditorState({ ...FIRST_EDITOR_STATE, page });
+      expect(editorLocation(initialEditorPage(state.page, 320))).toEqual(
+        destination,
+      );
+    },
+  );
 
   it("keeps the first and last two levels visible with the full map path on hover", async () => {
     const { createEditorHead } = await import(

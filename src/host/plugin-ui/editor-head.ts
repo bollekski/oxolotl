@@ -1,9 +1,8 @@
-import {
-  type EditorPage,
-  editorPages,
-} from "../plugin-worker.contract/index.ts";
+import type { EditorPage } from "../plugin-worker.contract/index.ts";
+import { editorLocation } from "./editor-navigation.ts";
 import { button, el, element } from "./element.ts";
 import { texts } from "./frame.ts";
+import { icon } from "./map/svg.ts";
 
 type Crumb = { label: string; open?: () => void };
 export type EditorPath = readonly [Crumb, ...Crumb[]];
@@ -11,45 +10,76 @@ export type EditorPath = readonly [Crumb, ...Crumb[]];
 export function createEditorHead(
   name: string,
   initial: EditorPage,
-  pick: (page: EditorPage) => void,
+  pick: (page: Exclude<EditorPage, "pipelines">) => void,
 ) {
   let project = name;
-  let current = initial;
+  let current = editorLocation(initial);
+  let workView = current.page === "work" ? current.view : "map";
   let mapPath: EditorPath = [{ label: project }];
   let backToParent: (() => void) | null = null;
-  const back = button("t-back", () => backToParent?.(), texts.map.backArrow);
-  back.title = texts.map.back;
-  back.setAttribute("aria-label", texts.map.back);
+  const back = iconButton("back", texts.shell.back, () => backToParent?.());
   const path = element("nav", "t-path");
-  const actions = element("div", "t-views");
-  actions.setAttribute("role", "tablist");
-  actions.setAttribute("aria-label", texts.views.label);
-  const tabs = new Map(
-    editorPages.map((page) => {
-      const label = tabLabel(page);
-      const tab = button("t-view", () => pick(page), label);
-      tab.title = label;
-      tab.setAttribute("role", "tab");
-      actions.append(tab);
-      return [page, tab];
-    }),
+  path.setAttribute("aria-label", texts.shell.crumbs);
+  const breadcrumbs = el("div", "t-breadcrumbs", back, path);
+  const map = tab(
+    "t-view",
+    () => pick("map"),
+    icon("map"),
+    el("span", "t-view-label", texts.views.map),
   );
-  const view = el(
-    "header",
-    "t-head",
-    el("div", "t-breadcrumbs", back, path),
-    actions,
+  const list = tab(
+    "t-view",
+    () => pick("list"),
+    icon("list"),
+    el("span", "t-view-label", texts.views.list),
   );
+  for (const [control, label] of [
+    [map, texts.views.map],
+    [list, texts.views.list],
+  ] as const) {
+    control.title = label;
+    control.setAttribute("aria-label", label);
+  }
+  const views = tabList("t-views", texts.views.label, map, list);
+  const divider = element("span", "t-divider");
+  const work = tab("t-tab", () => pick(workView), texts.shell.work);
+  const count = element("span", "t-count");
+  const runs = tab("t-tab", () => pick("runs"), `${texts.runs.tab} `, count);
+  const tabs = tabList("t-tabs", texts.shell.pages, work, runs);
+  const gear = iconButton("gear", texts.settings.tab, () => pick("settings"));
+  const view = element("header", "t-head");
+  const narrow = matchMedia("(width < 640px)");
+
+  function arrange(): void {
+    // Match the focus order to the visual order at both widths.
+    const focused = document.activeElement;
+    view.replaceChildren(
+      ...(narrow.matches
+        ? [tabs, gear, breadcrumbs, views, divider]
+        : [breadcrumbs, views, divider, tabs, gear]),
+    );
+    if (focused && focused instanceof HTMLElement && view.contains(focused))
+      focused.focus();
+  }
+  arrange();
+  narrow.addEventListener("change", arrange);
 
   function drawPath(): void {
     const active: EditorPath =
-      current === "map" ? mapPath : [{ label: project }];
-    back.disabled = current !== "map" || backToParent === null;
-    const fullPath = active
+      current.page === "runs"
+        ? [{ label: project }, { label: texts.runs.tab }]
+        : current.page === "settings"
+          ? [{ label: project }, { label: texts.settings.tab }]
+          : current.view === "map"
+            ? mapPath
+            : [{ label: project }];
+    back.disabled =
+      current.page !== "work" ||
+      current.view !== "map" ||
+      backToParent === null;
+    path.title = active
       .map(({ label }) => label)
       .join(` ${texts.map.crumbSep} `);
-    path.title = fullPath;
-    path.setAttribute("aria-label", `${texts.map.crumbs} · ${fullPath}`);
     const visible =
       active.length > 3 ? [active[0], null, ...active.slice(-2)] : active;
     path.replaceChildren();
@@ -69,47 +99,101 @@ export function createEditorHead(
     }
   }
 
-  function show(page: EditorPage): void {
-    current = page;
-    for (const [key, tab] of tabs)
-      tab.setAttribute("aria-selected", String(key === page));
+  function show(): void {
+    const onWork = current.page === "work";
+    views.hidden = !onWork;
+    divider.hidden = !onWork;
+    work.setAttribute("aria-selected", String(onWork));
+    runs.setAttribute("aria-selected", String(current.page === "runs"));
+    gear.setAttribute("aria-pressed", String(current.page === "settings"));
+    map.setAttribute("aria-selected", String(onWork && current.view === "map"));
+    list.setAttribute(
+      "aria-selected",
+      String(onWork && current.view === "list"),
+    );
     drawPath();
   }
 
-  show(initial);
+  show();
   return {
     view,
     turn(page: EditorPage): void {
-      show(page);
-      tabs.get(page)?.focus();
+      const previous = current.page;
+      current = editorLocation(page);
+      if (current.page === "work") workView = current.view;
+      show();
+      if (current.page !== previous) {
+        const selected = { work, runs, settings: gear }[current.page];
+        selected.focus();
+      }
     },
     updateProject(name: string): void {
+      if (mapPath.length === 1) mapPath = [{ label: name }];
       project = name;
       drawPath();
     },
     updateMapPath(path: EditorPath, back: (() => void) | null): void {
       mapPath = path;
       backToParent = back;
-      if (current === "map") drawPath();
+      if (current.page === "work" && current.view === "map") drawPath();
+    },
+    updateRunCount(total: number | null): void {
+      count.textContent = total === null ? "" : String(total);
+    },
+    close(): void {
+      narrow.removeEventListener("change", arrange);
     },
   };
+}
+
+function tabList(
+  className: string,
+  label: string,
+  ...tabs: HTMLButtonElement[]
+): HTMLElement {
+  const view = el("div", className, ...tabs);
+  view.setAttribute("role", "tablist");
+  view.setAttribute("aria-label", label);
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("keydown", (event) => {
+      const last = tabs.length - 1;
+      const next = {
+        ArrowLeft: index === 0 ? last : index - 1,
+        ArrowRight: index === last ? 0 : index + 1,
+        Home: 0,
+        End: last,
+      }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      tabs[next]?.focus();
+    });
+  });
+  return view;
+}
+
+function tab(
+  className: string,
+  pick: () => void,
+  ...children: (Node | string)[]
+): HTMLButtonElement {
+  const control = button(className, pick, ...children);
+  control.setAttribute("role", "tab");
+  return control;
+}
+
+function iconButton(
+  name: "back" | "gear",
+  label: string,
+  pick: () => void,
+): HTMLButtonElement {
+  const control = button("t-head-icon", pick, icon(name));
+  control.title = label;
+  control.setAttribute("aria-label", label);
+  return control;
 }
 
 function separator(text: string): HTMLElement {
   const node = element("span", "t-path-sep", text);
   node.setAttribute("aria-hidden", "true");
   return node;
-}
-
-function tabLabel(page: EditorPage): string {
-  switch (page) {
-    case "runs":
-      return texts.runs.tab;
-    case "pipelines":
-      return texts.pipelines.tab;
-    case "settings":
-      return texts.settings.tab;
-    default:
-      return texts.views[page];
-  }
 }

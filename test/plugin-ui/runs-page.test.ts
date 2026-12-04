@@ -89,10 +89,12 @@ async function hiddenRuns() {
   const root = new RunElement();
   root.hidden = true;
   const choose = vi.fn();
+  const showCount = vi.fn();
   const page = mountRuns(root as unknown as HTMLElement, {
     project: { project: "/project" },
     run: "older",
     choose,
+    showCount,
     compose: {
       last: () => null,
       keep: vi.fn(),
@@ -104,7 +106,7 @@ async function hiddenRuns() {
     root.hidden = false;
     page.enter();
   };
-  return { root, choose, page, enter };
+  return { root, choose, showCount, page, enter };
 }
 
 function listed(...ids: string[]): RunsList {
@@ -144,6 +146,21 @@ function rowState(root: RunElement, runId: string): string | undefined {
 }
 
 describe("loading the Runs page", () => {
+  it("counts the indexed runs while hidden without reading their statuses", async () => {
+    list
+      .mockResolvedValueOnce(listed("newest", "older"))
+      .mockResolvedValueOnce(listed());
+    const { page, showCount } = await hiddenRuns();
+    page.refreshCount();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(showCount).toHaveBeenLastCalledWith(2);
+    expect(status).not.toHaveBeenCalled();
+    page.refreshCount();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(showCount).toHaveBeenLastCalledWith(0);
+    page.close();
+  });
+
   it("waits until shown and keeps the first request on returning to the tab", async () => {
     const first = Promise.withResolvers<RunsList>();
     list.mockReturnValueOnce(first.promise);

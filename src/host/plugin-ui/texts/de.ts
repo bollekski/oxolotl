@@ -645,6 +645,14 @@ export const de: Texts = {
     },
     requestFailed: `Im Plugin ist ein Fehler aufgetreten; sein Log in Orca nennt die Ursache. Öffne ${editorMarker} neu.`,
   },
+  shell: {
+    work: "Arbeit",
+    pages: "Seiten",
+    back: "Zur Ebene darüber",
+    crumbs: "Ort",
+    project: "Projekt",
+    skills: "Skills",
+  },
   views: {
     label: "Ansicht",
     map: "Karte",

@@ -12,7 +12,6 @@ import {
   type EditorState,
   type EditorStateAnswer,
   type EditorStateSaved,
-  editorPages,
   editorStateRequests,
   FIRST_EDITOR_STATE,
   type MapSettings,
@@ -23,6 +22,7 @@ import {
 } from "../plugin-worker.contract/index.ts";
 import { createEditorHead } from "./editor-head.ts";
 import { createEditorMemory, type EditorMemory } from "./editor-memory.ts";
+import { editorLocation, initialEditorPage } from "./editor-navigation.ts";
 import {
   type EditorProject,
   followFocus,
@@ -35,19 +35,18 @@ import { messageOf, frame as orca, texts } from "./frame.ts";
 import { refreshControls, saveMapControls } from "./map/controls.ts";
 import { MAP_CSS } from "./map/css.ts";
 import { mountMap } from "./map/map.ts";
-import { startPage } from "./map/model.ts";
-import {
-  type MountedPipelines,
-  mountPipelines,
-  PIPELINES_CSS,
-} from "./pipelines/page.ts";
+import { PIPELINES_CSS } from "./pipelines/page.ts";
 import { REQUIREMENTS_CSS } from "./requirements/css.ts";
 import { requirementsPage } from "./requirements/page.ts";
 import { listenForCompose } from "./runs/compose-dialog.ts";
 import { RUNS_CSS } from "./runs/css.ts";
 import { type MountedRuns, mountRuns } from "./runs/page.ts";
 import { launchOperator } from "./settings/operator.ts";
-import { mountSettings, SETTINGS_CSS } from "./settings/page.ts";
+import {
+  mountSettings,
+  SETTINGS_CSS,
+  type SettingsSection,
+} from "./settings/page.ts";
 import { COMBO_CSS } from "./setup-fields.ts";
 import { seen } from "./sight.ts";
 import { START_CSS } from "./start/css.ts";
@@ -376,46 +375,60 @@ async function contentView(
   );
   memory = kept;
 
-  const pages: Record<EditorPage, HTMLElement> = {
+  const pages = {
     map: element("div", "t-page"),
     list: element("div", "t-page"),
     runs: element("div", "t-page"),
-    pipelines: element("div", "t-page"),
     settings: element("div", "t-page"),
   };
-  const { page } = stored.state;
-  // Opening is no choice of the user's, so the remembered page stays.
-  let shown: EditorPage =
-    page === "map" || page === "list"
-      ? startPage(page, window.innerWidth)
-      : page;
+  let shown = initialEditorPage(stored.savedPage, window.innerWidth);
+  const initial = editorLocation(shown);
+  let settingsSection: SettingsSection =
+    initial.page === "settings" ? initial.section : "project";
   const projectName =
     work.kind === "content"
       ? work.project
       : (project.project?.split(/[/\\]/).filter(Boolean).at(-1) ??
         texts.map.kinds.project);
-  const head = createEditorHead(projectName, shown, (page) => turn(page));
+  const head = createEditorHead(projectName, shown, (page) => {
+    if (page === "settings") openSettings(settingsSection);
+    else turn(page);
+  });
   const showShown = () => {
-    for (const page of editorPages) pages[page].hidden = page !== shown;
+    const destination = editorLocation(shown);
+    const visible =
+      pages[destination.page === "work" ? destination.view : destination.page];
+    for (const page of Object.values(pages)) page.hidden = page !== visible;
   };
   let runs: MountedRuns | null = null;
-  let pipelines: MountedPipelines | null = null;
-  const settings = mountSettings(pages.settings, project);
-  const reveal = (page: EditorPage) => {
+  const settings = mountSettings(
+    pages.settings,
+    project,
+    settingsSection,
+    openSettings,
+  );
+
+  function openSettings(section: SettingsSection): void {
+    const page = section === "pipelines" ? "pipelines" : "settings";
+    if (page === shown && section === settingsSection) return;
+    settingsSection = section;
+    settings.select(section);
+    if (page !== shown) reveal(page);
+    settings.reload();
+  }
+  function reveal(page: EditorPage): void {
     shown = page;
     showShown();
     head.turn(page);
     kept.remember({ page });
     // Only typing needs to rest before a save; a turn is saved at once.
     void kept.flush();
-  };
-  const turn = (page: EditorPage) => {
+  }
+  function turn(page: "map" | "list" | "runs"): void {
     if (page === shown) return;
     reveal(page);
     if (page === "runs") runs?.enter();
-    if (page === "pipelines") pipelines?.reload();
-    if (page === "settings") settings.reload();
-  };
+  }
   const starts: StartHost = {
     project,
     memory: {
@@ -426,7 +439,7 @@ async function contentView(
       if (shown !== "runs") reveal("runs");
       runs?.show(runId);
     },
-    showStages: () => turn("settings"),
+    showStages: () => openSettings("stages"),
   };
   const start = (target: StartTarget, opener: HTMLElement) =>
     openStart(starts, target, opener);
@@ -513,6 +526,7 @@ async function contentView(
     project,
     run: kept.state().run,
     choose: (run) => kept.remember({ run }),
+    showCount: head.updateRunCount,
     compose: {
       last: () => kept.state().lastStart,
       keep: (lastStart) => kept.remember({ lastStart }),
@@ -520,13 +534,12 @@ async function contentView(
       keepDraft: (composing) => kept.remember({ composing }),
     },
   });
-  pipelines = mountPipelines(pages.pipelines, project);
-  const mountedPipelines = pipelines;
   showShown();
   if (shown === "runs") runs.enter();
-  if (shown === "settings") settings.reload();
+  else runs.refreshCount();
+  if (!pages.settings.hidden) settings.reload();
   const view = element("div", "t-pages");
-  view.append(head.view, failure, ...editorPages.map((page) => pages[page]));
+  view.append(head.view, failure, ...Object.values(pages));
   const mounted = runs;
   return {
     view,
@@ -541,11 +554,12 @@ async function contentView(
         } else {
           drawWorkState(answer);
         }
-        mounted.reload();
-        if (shown === "pipelines") mountedPipelines.reload();
-        if (shown === "settings") settings.reload();
+        if (pages.runs.hidden) mounted.refreshCount();
+        else mounted.reload();
+        if (!pages.settings.hidden) settings.reload();
       },
       close: () => {
+        head.close();
         map?.close();
         mounted.close();
         settings.close();
@@ -563,6 +577,7 @@ async function storedState(project: ProjectRequest): Promise<
       kind: "stored";
       settings: MapSettings;
       state: EditorState;
+      savedPage: EditorPage | null;
       broken: string[];
     }
   | { kind: "unavailable"; view: HTMLElement }
@@ -589,13 +604,12 @@ async function storedState(project: ProjectRequest): Promise<
       view: errorView(texts.workspaceErrorTitle, cause, next),
     };
   }
+  const saved = editor.kind === "state" ? editor.state : null;
   return {
     kind: "stored",
     settings: map.kind === "settings" ? map.settings : DEFAULT_MAP_SETTINGS,
-    state:
-      editor.kind === "state" && editor.state !== null
-        ? editor.state
-        : FIRST_EDITOR_STATE,
+    state: saved ?? FIRST_EDITOR_STATE,
+    savedPage: saved?.page ?? null,
     broken: [map, editor].flatMap((answer) =>
       answer.kind === "error" ? [answer.cause] : [],
     ),

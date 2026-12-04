@@ -51,6 +51,8 @@ type RunsHost = {
   run: string | null;
   /** Hears each run the user picks, and the started one. */
   choose: (runId: string) => void;
+  /** The total shown in the editor head, null while the index is unavailable. */
+  showCount: (total: number | null) => void;
   /** The last composed run, which the dialog opens with. */
   compose: ComposeMemory;
 };
@@ -60,6 +62,8 @@ export type MountedRuns = {
   enter(): void;
   /** Asks for fresh data after the work changed. */
   reload(): void;
+  /** Refreshes the head from the index while the Runs page is hidden. */
+  refreshCount(): void;
   /** Opens the dialog "Compose run" with `items` chosen, for another page. */
   compose(items: string[]): void;
   /** Chooses the run another page started, and asks the worker for it. */
@@ -114,6 +118,7 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
   let closed = false;
   let loading = false;
   let listWanted = false;
+  let countWanted = false;
   let retryList = false;
   let listed: ListedRuns | null = null;
   /**
@@ -166,6 +171,7 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
     try {
       const answer = await load();
       if (closed) return;
+      host.showCount(answer.kind === "runs" ? answer.runs.length : null);
       retryList =
         answer.kind === "error" &&
         (retryList || (listed !== null && unsettled(listed).length > 0));
@@ -220,8 +226,14 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
   }
 
   async function refreshRuns(): Promise<void> {
-    if (closed || root.hidden) return;
-    if (!listWanted && !listPending()) {
+    if (closed) return;
+    const refreshCount = countWanted;
+    countWanted = false;
+    if (root.hidden) {
+      if (refreshCount) await listRuns();
+      return;
+    }
+    if (!refreshCount && !listWanted && !listPending()) {
       if (listed !== null) readStatuses(listed, unsettled(listed));
       return;
     }
@@ -424,6 +436,10 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
       if (!loading) reload();
     },
     reload,
+    refreshCount() {
+      countWanted = true;
+      if (!closed) refresh.now();
+    },
     compose: (items) => compose(items),
     show(runId) {
       started(runId);

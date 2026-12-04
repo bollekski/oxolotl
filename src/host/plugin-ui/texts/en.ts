@@ -697,6 +697,14 @@ export const en = {
     },
     requestFailed: `The plugin ran into an error; its log in Orca names the cause. Look at the plugin's log in Orca, then open ${editorMarker} again.`,
   },
+  shell: {
+    work: "Work",
+    pages: "Pages",
+    back: "Back to parent",
+    crumbs: "Location",
+    project: "Project",
+    skills: "Skills",
+  },
   views: {
     label: "View",
     map: "Map",
