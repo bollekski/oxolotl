@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en" data-theme="mo-dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Start dialog · draft</title>
+<link rel="stylesheet" href="../../../orca-themes.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    background: var(--orca-muted);
+    color: var(--orca-foreground);
+    font: 13px/1.45 system-ui, sans-serif;
+  }
+  dialog {
+    position: fixed;
+    inset: min(12vh, 96px) 8px auto;
+    margin: 0 auto;
+    width: min(560px, calc(100% - 16px));
+    max-width: none;
+    max-height: calc(100dvh - min(12vh, 96px) - 8px);
+    padding: 0;
+    border: 1px solid var(--orca-border);
+    border-radius: 14px;
+    background: var(--orca-background);
+    color: var(--orca-foreground);
+    overflow: hidden;
+  }
+  dialog[open] { display: flex; flex-direction: column; }
+  dialog::backdrop { background: color-mix(in srgb, var(--orca-background) 70%, transparent); }
+  header, footer { padding: 10px 20px; }
+  header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px solid var(--orca-border);
+  }
+  h1 { margin: 0; font-size: 15px; font-weight: 600; }
+  p { margin: 0; overflow-wrap: anywhere; }
+  .muted, .field, .summary-value { color: var(--orca-muted-foreground); font-size: 12px; }
+  .body { min-height: 0; overflow-y: auto; padding: 12px 20px; }
+  form, .mode-content { display: grid; gap: 10px; }
+  .modes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px;
+    margin: 0;
+    padding: 3px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--orca-muted);
+  }
+  .modes label { position: relative; }
+  .modes input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .modes span {
+    display: grid;
+    place-items: center;
+    min-height: 28px;
+    border: 1px solid var(--orca-border);
+    border-radius: 6px;
+    background: var(--orca-card);
+  }
+  .modes input:checked + span {
+    background: var(--orca-background);
+    box-shadow: inset 0 -2px var(--orca-primary);
+    font-weight: 600;
+  }
+  .modes input:focus-visible + span, :is(button, summary, select, textarea, input):focus-visible {
+    outline: 2px solid var(--orca-ring);
+    outline-offset: 1px;
+  }
+  .field { display: grid; gap: 3px; min-width: 0; }
+  select, textarea, input[type="text"] {
+    width: 100%;
+    min-height: 30px;
+    padding: 3px 8px;
+    border: 1px solid var(--orca-input);
+    border-radius: 6px;
+    background: var(--orca-background);
+    color: var(--orca-foreground);
+    font: 13px system-ui, sans-serif;
+  }
+  textarea { min-height: 94px; padding: 7px 8px; resize: vertical; font: 12px/1.5 ui-monospace, monospace; }
+  .prompt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 4px 8px; }
+  .prompt textarea { grid-column: 1 / -1; }
+  .prompt label { align-self: end; padding-bottom: 4px; }
+  .config { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .roles { border: 1px solid var(--orca-border); border-radius: 8px; }
+  .role { position: relative; }
+  .role + .role { border-top: 1px solid var(--orca-border); }
+  summary {
+    display: grid;
+    grid-template-columns: 6px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px 8px;
+    min-height: 32px;
+    padding: 4px 9px;
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: ""; width: 6px; height: 6px; border: solid var(--orca-muted-foreground); border-width: 0 1px 1px 0; transform: rotate(-45deg); }
+  details[open] > summary::before { transform: rotate(45deg); }
+  summary:hover, details[open] > summary { background: var(--orca-muted); }
+  .role.ordinary summary { padding-right: 36px; }
+  .role details .config { padding: 8px 10px 10px; }
+  .role-name { font-weight: 500; }
+  .summary-value { overflow-wrap: anywhere; }
+  .step-checkbox {
+    position: absolute;
+    right: 3px;
+    top: 2px;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    cursor: pointer;
+  }
+  input[type="checkbox"] { width: 14px; height: 14px; margin: 0; accent-color: var(--orca-primary); }
+  .worktree { display: flex; align-items: center; gap: 8px; min-height: 24px; cursor: pointer; }
+  .notice { padding: 6px 9px; border: 1px solid var(--orca-border); border-radius: 6px; }
+  .notice.problem { border-color: var(--orca-destructive); }
+  footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    border-top: 1px solid var(--orca-border);
+    background: var(--orca-card);
+  }
+  button {
+    min-height: 30px;
+    padding: 0 11px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--orca-foreground);
+    font: inherit;
+    cursor: pointer;
+  }
+  button:hover { background: var(--orca-muted); }
+  button.primary { background: var(--orca-primary); color: var(--orca-primary-foreground); font-weight: 500; }
+  button:disabled { opacity: .6; cursor: default; }
+  #close { padding: 0; width: 28px; min-height: 28px; color: var(--orca-muted-foreground); font-size: 16px; }
+  .reopen { margin: 12px; border-color: var(--orca-border); }
+  @media (max-width: 479px) {
+    dialog { top: 8px; max-height: calc(100dvh - 16px); }
+    header, footer, .body { padding-left: 12px; padding-right: 12px; }
+    .config { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+    summary { grid-template-columns: 6px minmax(0, 1fr); }
+    .summary-value { grid-column: 2; }
+  }
+</style>
+</head>
+<body>
+<button id="reopen" class="reopen" hidden></button>
+<dialog aria-labelledby="title" aria-describedby="target">
+  <header>
+    <div><h1 id="title"></h1><p id="target" class="muted"></p></div>
+    <button id="close" type="button">×</button>
+  </header>
+  <div class="body">
+    <form id="start">
+      <fieldset class="modes">
+        <label><input type="radio" name="mode" value="session"><span id="session-mode"></span></label>
+        <label><input type="radio" name="mode" value="pipeline" checked><span id="pipeline-mode"></span></label>
+      </fieldset>
+      <div id="session" class="mode-content" hidden>
+        <div class="prompt">
+          <label for="prompt" class="field" id="prompt-label"></label>
+          <select id="template"></select>
+          <textarea id="prompt" rows="3"></textarea>
+        </div>
+        <div class="config"></div>
+      </div>
+      <div id="pipeline" class="mode-content">
+        <label class="field"><span id="pipeline-label"></span><select id="pipeline-name"></select></label>
+        <div id="role-configs"></div>
+      </div>
+      <label class="worktree"><input type="checkbox" checked><span id="worktree"></span></label>
+      <p class="notice" role="status" hidden></p>
+    </form>
+  </div>
+  <footer>
+    <button id="cancel" type="button"></button>
+    <button id="go" class="primary" type="submit" form="start"></button>
+  </footer>
+</dialog>
+<script>
+  const copy = {
+    en: {
+      title: "Start", target: "Edit the project name", mode: "Start mode",
+      session: "Session", pipeline: "Pipeline", close: "Close", cancel: "Cancel",
+      startSession: "Start session", startRun: "Start run", worktree: "Create a worktree",
+      agent: "Agent", model: "Model", effort: "Effort", default: "Agent default",
+      prompt: "Prompt", template: "Prompt template", templates: "Choose template",
+      coordinator: "Coordinator", build: "Build", verify: "Verify", fix: "Fix (if needed)",
+      itemPrompt: "Implement the requirements for “Edit the project name”.",
+      reviewPrompt: "Review “Edit the project name” against its acceptance criteria.",
+      enable: (role) => `Run step ${role}`,
+      loading: "Loading pipelines…", empty: "No pipeline is configured. Choose Session or add a pipeline in Settings.",
+      unavailable: "The pipeline file could not be read. Check the pipeline in Settings or choose Session.",
+      checking: "Checking prerequisites…",
+      blocked: "An open dependency blocks this item. Finish the dependency before starting the run.",
+      error: "The run could not start because this checkout is in use. Create a worktree or retry when the other run finishes.",
+      noStep: "Select at least one step.",
+      noAgents: "No agent is available. Sign in to an agent, then reopen Start.",
+      needsPrompt: "Enter a prompt.",
+      needsModel: (role) => `Choose a model for ${role} or clear its effort.`,
+      starting: "Starting…", started: "Started",
+    },
+    de: {
+      title: "Starten", target: "Projektnamen bearbeiten", mode: "Startmodus",
+      session: "Session", pipeline: "Pipeline", close: "Schließen", cancel: "Abbrechen",
+      startSession: "Session starten", startRun: "Lauf starten", worktree: "Worktree anlegen",
+      agent: "Agent", model: "Modell", effort: "Effort", default: "Standard des Agenten",
+      prompt: "Prompt", template: "Prompt-Vorlage", templates: "Vorlage wählen",
+      coordinator: "Koordinator", build: "Build", verify: "Verify", fix: "Fix (bei Bedarf)",
+      itemPrompt: "Setze die Anforderungen für „Projektnamen bearbeiten“ um.",
+      reviewPrompt: "Prüfe „Projektnamen bearbeiten“ anhand der Akzeptanzkriterien.",
+      enable: (role) => `Schritt ${role} ausführen`,
+      loading: "Pipelines werden geladen …", empty: "Keine Pipeline konfiguriert. Wähle Session oder lege in den Einstellungen eine Pipeline an.",
+      unavailable: "Die Pipeline-Datei war nicht lesbar. Prüfe die Pipeline in den Einstellungen oder wähle Session.",
+      checking: "Vorbedingungen werden geprüft …",
+      blocked: "Eine offene Abhängigkeit blockiert diesen Eintrag. Schließe sie ab, bevor du den Lauf startest.",
+      error: "Der Start ist fehlgeschlagen, weil bereits ein Lauf in diesem Checkout arbeitet. Lege einen Worktree an oder starte erneut, sobald der andere Lauf beendet ist.",
+      noStep: "Wähle mindestens einen Schritt aus.",
+      noAgents: "Kein Agent verfügbar. Melde dich bei einem Agenten an und öffne den Startdialog erneut.",
+      needsPrompt: "Gib einen Prompt ein.",
+      needsModel: (role) => `Wähle für ${role} ein Modell oder leere das Feld Effort.`,
+      starting: "Startet …", started: "Gestartet",
+    },
+  };
+  const query = new URLSearchParams(location.search);
+  const language = query.get("lang") === "de" ? "de" : "en";
+  const t = copy[language];
+  const themes = ["orca-light", "orca-dark", "mo-light", "mo-dark"];
+  const theme = query.get("theme");
+  document.documentElement.lang = language;
+  if (themes.includes(theme)) document.documentElement.dataset.theme = theme;
+
+  const $ = (selector) => document.querySelector(selector);
+  const dialog = $("dialog");
+  const form = $("#start");
+  const go = $("#go");
+  const notice = $(".notice");
+  const session = $("#session");
+  const pipeline = $("#pipeline");
+  const roles = $("#role-configs");
+  const pipelineName = $("#pipeline-name");
+  const prompt = $("#prompt");
+  const template = $("#template");
+  const worktree = $(".worktree input");
+  let state = query.get("state") ?? "pipeline";
+  let activeMode = ["session", "noAgents"].includes(state) ? "session" : "pipeline";
+
+  for (const [id, label] of Object.entries({
+    title: t.title, target: `014 · ${t.target}`, "session-mode": t.session, "pipeline-mode": t.pipeline,
+    "prompt-label": t.prompt, "pipeline-label": t.pipeline, worktree: t.worktree, cancel: t.cancel, reopen: t.title,
+  })) document.getElementById(id).textContent = label;
+  $(".modes").setAttribute("aria-label", t.mode);
+  $("#close").setAttribute("aria-label", t.close);
+  template.setAttribute("aria-label", t.template);
+  template.add(new Option(t.templates, ""));
+  template.add(new Option(t.build, "build"));
+  template.add(new Option(t.verify, "verify"));
+  prompt.value = t.itemPrompt;
+  template.addEventListener("change", () => {
+    if (template.value === "") return;
+    prompt.value = template.value === "verify" ? t.reviewPrompt : t.itemPrompt;
+    render();
+  });
+
+  // Example agents and pipelines give the board deterministic previews.
+  const models = {
+    Codex: ["GPT-5.3-Codex", "GPT-5.2"],
+    Claude: ["Sonnet", "Opus"],
+  };
+  const defaults = {
+    coordinator: ["Codex", "GPT-5.3-Codex", "medium"],
+    build: ["Codex", "GPT-5.3-Codex", "high"],
+    verify: ["Claude", "Sonnet", "medium"],
+    fix: ["Codex", "GPT-5.3-Codex", "high"],
+  };
+  function field(container, name, control) {
+    const label = document.createElement("label");
+    label.className = "field";
+    label.append(t[name], control);
+    container.append(label);
+  }
+  let listCount = 0;
+  function suggestedField(container, name) {
+    const input = document.createElement("input");
+    const list = document.createElement("datalist");
+    list.id = `options-${++listCount}`;
+    input.type = "text";
+    input.dataset.field = name;
+    input.placeholder = t.default;
+    input.setAttribute("list", list.id);
+    input.spellcheck = false;
+    field(container, name, input);
+    container.append(list);
+    return { input, list };
+  }
+  function configuration(container, [initialAgent, initialModel, initialEffort], summary) {
+    const agent = document.createElement("select");
+    field(container, "agent", agent);
+    const model = suggestedField(container, "model");
+    const effort = suggestedField(container, "effort");
+    for (const name of Object.keys(models)) agent.add(new Option(name));
+    const fillModels = () => model.list.replaceChildren(...models[agent.value].map((name) => new Option(name)));
+    const updateSummary = () => {
+      if (summary) summary.textContent = [agent.value, model.input.value, effort.input.value].filter(Boolean).join(" · ");
+    };
+    effort.list.append(...["low", "medium", "high"].map((level) => new Option(level)));
+    agent.value = initialAgent;
+    fillModels();
+    model.input.value = initialModel;
+    effort.input.value = initialEffort;
+    updateSummary();
+    agent.addEventListener("change", () => {
+      fillModels();
+      model.input.value = "";
+      effort.input.value = "";
+      updateSummary();
+    });
+    model.input.addEventListener("input", updateSummary);
+    effort.input.addEventListener("input", updateSummary);
+  }
+
+  function missingModel(group) {
+    for (const config of group.querySelectorAll(".config")) {
+      const step = config.closest(".role")?.querySelector(".step-checkbox input");
+      if (step && !step.checked) continue;
+      const model = config.querySelector('[data-field="model"]').value.trim();
+      const effort = config.querySelector('[data-field="effort"]').value.trim();
+      if (!model && effort) return config.closest(".role")?.querySelector(".role-name").textContent ?? t.session;
+    }
+    return null;
+  }
+
+  function roleRow(role, open = false) {
+    const row = document.createElement("div");
+    row.className = "role";
+    row.innerHTML = '<details><summary><span class="role-name"></span><span class="summary-value"></span></summary><div class="config"></div></details>';
+    row.querySelector("details").open = open;
+    row.querySelector(".role-name").textContent = t[role];
+    configuration(row.querySelector(".config"), defaults[role], row.querySelector(".summary-value"));
+    if (role === "build" || role === "verify") {
+      row.classList.add("ordinary");
+      const label = document.createElement("label");
+      label.className = "step-checkbox";
+      const check = document.createElement("input");
+      check.type = "checkbox";
+      check.checked = true;
+      check.setAttribute("aria-label", t.enable(t[role]));
+      label.append(check);
+      row.append(label);
+    }
+    return row;
+  }
+
+  configuration(session.querySelector(".config"), defaults.coordinator);
+  for (const [name, steps] of Object.entries({ default: ["build", "verify"], review: ["verify"] })) {
+    pipelineName.add(new Option(name));
+    const group = document.createElement("div");
+    group.className = "roles";
+    group.dataset.pipeline = name;
+    group.append(...["coordinator", ...steps, "fix"].map((role) => roleRow(role, name === "default" && role === "build" && state === "expanded")));
+    roles.append(group);
+  }
+  worktree.checked = state !== "error";
+  form.elements.mode.value = activeMode;
+  function render() {
+    session.hidden = activeMode !== "session";
+    pipeline.hidden = activeMode !== "pipeline";
+    const group = [...roles.children].find((item) => item.dataset.pipeline === pipelineName.value);
+    for (const item of roles.children) item.hidden = item !== group;
+    const unavailable = ["loading", "empty", "unavailable"].includes(state);
+    pipeline.querySelector(".field").hidden = unavailable;
+    roles.hidden = unavailable;
+    session.querySelector(".config").hidden = state === "noAgents";
+    const noStep = !group.querySelector("input:checked");
+    const missingPrompt = !prompt.value.trim();
+    const pipelineMessage = unavailable || ["checking", "blocked", "error"].includes(state) ? state : noStep ? "noStep" : null;
+    const message = activeMode === "pipeline" ? pipelineMessage : state === "noAgents" ? state : missingPrompt ? "needsPrompt" : null;
+    const needsModel = message === null || message === "error" ? missingModel(activeMode === "pipeline" ? group : session) : null;
+    notice.hidden = message === null && needsModel === null;
+    notice.textContent = needsModel === null ? (message === null ? "" : t[message]) : t.needsModel(needsModel);
+    notice.classList.toggle("problem", needsModel !== null || ["unavailable", "blocked", "error", "noStep", "noAgents", "needsPrompt"].includes(message));
+    const busy = state === "starting" || state === "started";
+    form.inert = busy;
+    $("#cancel").disabled = busy;
+    $("#close").disabled = busy;
+    go.disabled = busy || needsModel !== null || (message !== null && message !== "error");
+    go.textContent = busy ? t[state] : activeMode === "session" ? t.startSession : t.startRun;
+  }
+  form.addEventListener("change", () => {
+    activeMode = form.elements.mode.value;
+    if (state === "error") state = "pipeline";
+    render();
+  });
+  form.addEventListener("input", render);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (go.disabled) return;
+    state = "starting";
+    render();
+    setTimeout(() => { state = "started"; render(); dialog.close(); }, 900);
+  });
+  dialog.addEventListener("cancel", (event) => {
+    if ($("#close").disabled) event.preventDefault();
+  });
+  dialog.addEventListener("close", () => {
+    $("#reopen").hidden = false;
+    $("#reopen").focus();
+    if (state === "started") state = activeMode;
+  });
+  $("#reopen").addEventListener("click", () => {
+    $("#reopen").hidden = true;
+    render();
+    dialog.showModal();
+  });
+  $("#close").addEventListener("click", () => dialog.close());
+  $("#cancel").addEventListener("click", () => dialog.close());
+  render();
+  dialog.showModal();
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+</script>
+</body>
+</html>

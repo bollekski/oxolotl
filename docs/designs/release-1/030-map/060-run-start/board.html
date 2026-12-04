@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en" data-theme="mo-dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>oxolotl · Start dialog draft</title>
+<link rel="stylesheet" href="../../../orca-themes.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.45 system-ui, sans-serif; background: var(--orca-background); color: var(--orca-foreground); }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 10px 16px;
+    background: var(--orca-card);
+    border-bottom: 1px solid var(--orca-border);
+  }
+  h1, h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  label { display: flex; align-items: center; gap: 5px; }
+  select {
+    min-height: 28px;
+    background: var(--orca-background);
+    color: var(--orca-foreground);
+    border: 1px solid var(--orca-input);
+    border-radius: 6px;
+    padding: 0 6px;
+    font: inherit;
+  }
+  :is(select, a):focus-visible { outline: 2px solid var(--orca-ring); outline-offset: 2px; }
+  section { padding: 14px 16px; }
+  .row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; margin-top: 6px; }
+  figure { margin: 0; }
+  figcaption { margin-bottom: 4px; }
+  a { color: var(--orca-muted-foreground); }
+  .frame { border: 1px solid var(--orca-border); border-radius: 8px; overflow: hidden; }
+  iframe { display: block; border: 0; transform-origin: top left; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Start dialog · draft</h1>
+  <label>Theme <select id="theme">
+    <option value="all">All themes</option><option>orca-light</option><option>orca-dark</option><option>mo-light</option><option selected>mo-dark</option>
+  </select></label>
+  <label>Language <select id="lang"><option>de</option><option>en</option><option value="all">Both languages</option></select></label>
+  <label>Width <select id="width"><option value="all">Both widths</option><option>900</option><option>320</option></select></label>
+  <label>Scale <select id="scale"><option value="1">100%</option><option value="0.8" selected>80%</option><option value="0.5">50%</option></select></label>
+</header>
+<main id="board"></main>
+<script>
+  const states = {
+    session: "Session",
+    pipeline: "Pipeline",
+    expanded: "Pipeline · Build expanded",
+    loading: "Loading pipelines",
+    empty: "No pipeline configured",
+    unavailable: "Pipeline file error",
+    noAgents: "Session · no agent",
+    checking: "Checking prerequisites",
+    blocked: "Blocked by a dependency",
+    starting: "Starting a run",
+    error: "Start failed",
+  };
+  const themes = ["orca-light", "orca-dark", "mo-light", "mo-dark"];
+  const languages = ["de", "en"];
+  const widths = [900, 320];
+  const height = 640;
+  const board = document.querySelector("#board");
+  const selection = (id) => document.getElementById(id).value;
+  const chosen = (id, all) => all.filter((value) => selection(id) === "all" || selection(id) === String(value));
+
+  function preview(state, theme, lang, width) {
+    const url = `Start-dialog.html?${new URLSearchParams({ state, theme, lang })}`;
+    const scale = Number(selection("scale"));
+    const caption = `${lang} · ${theme} · ${width} × ${height}`;
+    return `<figure>
+      <figcaption><a href="${url}" target="_blank" rel="noopener">${caption}</a></figcaption>
+      <div class="frame" style="width:${width * scale + 2}px;height:${height * scale + 2}px">
+        <iframe src="${url}" title="${states[state]} · ${caption}" width="${width}" height="${height}" style="transform:scale(${scale})" loading="lazy"></iframe>
+      </div>
+    </figure>`;
+  }
+  function draw() {
+    const selectedThemes = chosen("theme", themes);
+    const selectedLanguages = chosen("lang", languages);
+    const selectedWidths = chosen("width", widths);
+    board.innerHTML = Object.entries(states).map(([state, name]) => `<section><h2>${name}</h2><div class="row">${selectedThemes.flatMap((theme) =>
+      selectedLanguages.flatMap((lang) => selectedWidths.map((width) => preview(state, theme, lang, width))),
+    ).join("")}</div></section>`).join("");
+  }
+  const query = new URLSearchParams(location.search);
+  for (const id of ["theme", "lang", "width", "scale"]) {
+    const control = document.getElementById(id);
+    const requested = query.get(id);
+    if ([...control.options].some((option) => option.value === requested)) control.value = requested;
+    control.addEventListener("change", draw);
+  }
+  draw();
+</script>
+</body>
+</html>
