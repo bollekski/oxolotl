@@ -18,22 +18,22 @@ Changes: `src/host/plugin-ui/editor-head.ts`, `src/host/plugin-ui/editor.ts`, `s
 
 ## Acceptance criteria
 - [x] The head is one bar: back button and breadcrumbs, on Work the view switch Map/List, the tabs Work and Runs, and a gear button, in the order of the draft
-  - evidence: editor-head.test.ts checks the single header and controls. Chromium checks their order at 1280 and 900 CSS px.
+  - evidence: Review: editor-head.ts arranges back and breadcrumbs, Map/List, divider, Work and Runs tabs and gear in the draft's order in one header; editor-head.test.ts checks it.
 - [x] The tab Runs shows the number of runs as in the draft
-  - evidence: runs-page.test.ts checks the count from runs.list while Work is shown, including zero. Chromium shows the indexed total on the Runs tab.
+  - evidence: Review: runs/page.ts reports runs.list's total to the head also while Runs is hidden; editor-head.test.ts and runs-page.test.ts check the count, zero included.
 - [x] The gear opens Settings and shows it pressed; Settings lists the sections Project, Stages, Gates, Skills and Pipelines, and Pipelines shows today's Pipelines page
-  - evidence: Chromium opens all five sections from the gear and shows the existing pipeline selector and fields. settings/page.ts mounts the existing Pipelines editor.
+  - evidence: Review: the gear sets aria-pressed; settings/page.ts lists Project, Stages, Gates, Skills and Pipelines and mounts the existing Pipelines page in its section.
 - [x] The selected tab carries an underline in `--orca-primary`; every color of the head comes from `var(--orca-*)`
-  - evidence: style.ts uses var(--orca-primary) for the selected tab underline and Orca theme properties for the head colors.
+  - evidence: Review: style.ts underlines the selected tab with var(--orca-primary); head colors use var(--orca-*), unselected tabs a transparent border as in the draft.
 - [x] Below 640 CSS pixels the back button, the last breadcrumb and the view switch move below the tabs, the view switch shows icons with labels for assistive technology, and at 320 pixels nothing overflows horizontally
-  - evidence: Chromium checks row positions, icon-only labels with accessible names and horizontal widths at 320 CSS px in English and German, light and dark.
+  - evidence: Review: below 640 px the head grid puts tabs and gear above back, last crumb and view switch; view labels hide while aria-label keeps Map/List; the Settings nav wraps.
 - [x] A stored page `pipelines` opens Settings at Pipelines, a stored `map` or `list` opens Work in that view, covered by a test
-  - evidence: editor-head.test.ts parses stored map, list and pipelines and checks their actual editor destinations at 320 CSS px.
+  - evidence: Review: editor-head.test.ts parses stored map, list and pipelines and checks Work map, Work list and Settings Pipelines; below 640 px a stored map opens on the list as release-1/030-map/020-map-field requires.
 - [x] Tabs, view switch, gear and sections work by keyboard with a visible focus ring, as `.claude/rules/ui.md` requires
-  - evidence: Chromium operates the view switch, Runs tab, gear and Settings sections with the keyboard and checks a visible focus ring. The header DOM follows the visual order at both widths.
+  - evidence: Review: tabs, view switch, gear and sections are buttons with arrow keys in the tablists; the global :focus-visible ring uses --orca-ring; DOM order follows the visual order at both widths.
 - [x] Every new text is in `en.ts` and `de.ts`
-  - evidence: texts/en.ts and texts/de.ts contain the new labels. Chromium checks both languages.
+  - evidence: Review: texts.shell in en.ts and de.ts holds the new labels; de.ts is typed by en.ts.
 - [x] `docs/live-check/app-shell-010-head-and-pages.md` names the click steps in English and German, in a light and a dark theme, at 1280, 900 and 320 pixels
-  - evidence: docs/live-check/app-shell-010-head-and-pages.md lists the click steps in both languages at 1280, 900 and 320 CSS px in light and dark themes.
+  - evidence: Review: docs/live-check/app-shell-010-head-and-pages.md names the click steps in English and German, light and dark, at 1280, 900 and 320 px.
 - [x] `npm run verify` passes
-  - evidence: npm run verify passed the editor build, type check, Biome and Vitest (93 files, 1158 tests).
+  - evidence: Review: npm run verify passed after the fixes: build, tsc, Biome, Vitest 93 files, 1159 tests.
