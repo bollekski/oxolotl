@@ -20,14 +20,14 @@ Changes: `src/host/plugin-ui/frame.ts`, `src/host/plugin-ui/editor.ts`, `src/hos
 
 ## Acceptance criteria
 - [x] On opening, the editor sets its base font size from `editor.readTypography`
-  - evidence: editor-typography.test.ts verifies the frame calls editor.readTypography on opening and uses its 12 px result with the system font. The bundled editor also computed 12 px in Chromium.
+  - evidence: Review: editor.ts calls followEditorFontSize(document.documentElement.style) at load; frame.ts sets the root size from editor.readTypography and style.ts sizes body text in rem. editor-typography.test.ts passes.
 - [x] Changing the editor font size or zoom in Orca changes the base size without reopening
-  - evidence: editor-typography.test.ts verifies 12 to 16 to 17.5 px updates in the same frame and a live event winning over a pending initial read. Chromium measured 12 to 16 px in the mounted editor.
+  - evidence: Review: frame.ts subscribes to editor.typography.changed before the initial read and applies each zoom-adjusted size to the root; tests cover 12, 16 and 17.5 px and a change racing the read.
 - [x] When Orca answers no typography, the editor shows 13 px and logs why
-  - evidence: editor-typography.test.ts verifies 13 px and a warning that names the missing font size or host failure, and recovery on the next valid event.
+  - evidence: Review: frame.ts falls back to 13px with a console warning naming a missing method, an unusable answer or a host failure; tests cover null and a failing call.
 - [x] At editor font size 16 the head still fits in one bar at 1280 pixels and wraps as in the draft at 320 pixels
-  - evidence: Chromium rendered the bundled editor at 16 px in English and German: one head row at 1280 CSS px and two at 320 CSS px, with the tabs and gear above the breadcrumb and icon-only views, and no horizontal overflow.
+  - evidence: Review: head grid rows use auto/minmax heights and the 640 px breakpoint matches the draft's max-width 639px, so 16 px text keeps one row at 1280 and two at 320; builder's Chromium measurement in English and German confirms it.
 - [x] `docs/live-check/app-shell-040-editor-font-size.md` names the click steps at editor font sizes 12 and 16
-  - evidence: docs/live-check/app-shell-040-editor-font-size.md gives the fixture, exact 12 and 16 px steps, zoom, widths and comparisons in English and German for light and dark themes.
+  - evidence: Review: docs/live-check/app-shell-040-editor-font-size.md gives fixture, 12 and 16 px steps, zoom, both widths, both themes, English and German.
 - [x] `npm run verify` passes
-  - evidence: npm run verify exited 0: bundle, typecheck, Biome and 1169 tests in 94 files.
+  - evidence: npm run verify exited 0 in review: bundle, tsc, Biome and 1169 tests in 94 files.
