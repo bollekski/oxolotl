@@ -27,7 +27,10 @@ Noted on 2026-12-04 from a conversation about self-improving agents (concept: `d
 - Default autonomy is level 2: the coach proposes, the human decides. Level 3 only where a hard
   measure decides alone.
 - Rights, not instructions, keep the coach away from the replay set, the run records and the
-  verify brief.
+  verify brief. A step file declares them in its frontmatter (`writes: none` or globs), and the
+  runner adapter enforces them. A step file stays the neutral agent definition; no separate
+  agent layer.
+- The first kind of candidate is one changed step file.
 
 ## Open
 The open questions of `docs/coach.md`. A first slice for dogfooding could be level 2 by hand:

@@ -78,6 +78,33 @@ From weak to strong:
    check in `src/logic/pipeline/advance.ts` was such a case. Here the coach proposes a bug, not a
    candidate.
 
+## Steps carry roles and rights
+
+A step file in `.oxolotl/steps/` already is an agent definition in oxolotl's own neutral format:
+frontmatter with `kind`, `agent`, `model` and `effort`, the brief below it. No second layer
+"agent" beside "step" is needed; a pipeline that needs one role at several positions references
+the same step file several times. A product's own agent format (one agent tool's agent files, say)
+stays out: it would tie oxolotl to one product. The runner adapter translates the step.
+
+What a step lacks for the coach is **rights**. The separation of roles holds only when it is
+enforced, not written into a brief: the verifier reads only, the coach writes only into its
+candidate. The frontmatter gains a field for that, for example:
+
+```markdown
+---
+kind: verify
+writes: none
+---
+```
+
+`writes` is `none` or a list of globs a step may write. The runner adapter enforces it with the
+mechanism of the agent it starts. A step without `writes` keeps today's behavior.
+
+So the step file is the natural unit of a **candidate**: one changed step file, versioned,
+compared against the live one, and reverted by restoring the old file. Candidates that change
+rules, context, settings or gates (below) stay possible, but a step file is the first kind to
+build.
+
 ## The answer key
 
 In the video the answer key is a table of inputs and the answer the owner would give. Software
@@ -125,6 +152,8 @@ cannot safely improve the verify brief.
 
 ## Open questions
 
+- Whether the runner can enforce `writes` when it starts a worker, for each agent it starts.
+  Orca is the first runner; record the finding in `docs/orca-facts.md`.
 - Where a candidate lives: a branch per candidate, or a candidate folder beside the live steps.
 - What triggers the coach: after every run, after N runs, on demand, or when a pattern crosses a
   threshold.
