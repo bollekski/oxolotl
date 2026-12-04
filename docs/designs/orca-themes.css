@@ -1,0 +1,58 @@
+/* The --orca-* variables a plugin frame receives, for drafts: Orca's built-in light and dark
+   theme and the mo theme for Orca (light "mo Hell", dark "mo Dunkel"). Pick one with
+   data-theme on <html>; the class light/dark follows the theme, as Orca sets it.
+   Orca defines no --orca-warning: code that uses it needs a fallback. mo sets no destructive
+   colour, so mo inherits Orca's. Values read from Orca 1.4.287 and the mo theme 0.1.0. */
+
+[data-theme="orca-light"] {
+  color-scheme: light;
+  --orca-background: #fff; --orca-foreground: #0a0a0a;
+  --orca-card: #fff; --orca-card-foreground: #0a0a0a;
+  --orca-popover: #fff; --orca-popover-foreground: #0a0a0a;
+  --orca-primary: #171717; --orca-primary-foreground: #fafafa;
+  --orca-secondary: #f5f5f5; --orca-secondary-foreground: #171717;
+  --orca-muted: #f5f5f5; --orca-muted-foreground: #696969;
+  --orca-accent: #f5f5f5; --orca-accent-foreground: #171717;
+  --orca-destructive: #e40014; --orca-destructive-foreground: #fff;
+  --orca-border: #e5e5e5; --orca-input: #e5e5e5; --orca-ring: #a1a1a1;
+  --orca-radius: .625rem;
+}
+[data-theme="orca-dark"] {
+  color-scheme: dark;
+  --orca-background: #0a0a0a; --orca-foreground: #f0f0f0;
+  --orca-card: #171717; --orca-card-foreground: #f0f0f0;
+  --orca-popover: #171717; --orca-popover-foreground: #f0f0f0;
+  --orca-primary: #e5e5e5; --orca-primary-foreground: #171717;
+  --orca-secondary: #262626; --orca-secondary-foreground: #f0f0f0;
+  --orca-muted: #262626; --orca-muted-foreground: #acacac;
+  --orca-accent: #404040; --orca-accent-foreground: #f0f0f0;
+  --orca-destructive: #ff6568; --orca-destructive-foreground: #450a0a;
+  --orca-border: #ffffff12; --orca-input: #ffffff26; --orca-ring: #737373;
+  --orca-radius: .625rem;
+}
+[data-theme="mo-light"] {
+  color-scheme: light;
+  --orca-background: #f4f2ed; --orca-foreground: #2e2b27;
+  --orca-card: #fff; --orca-card-foreground: #2e2b27;
+  --orca-popover: #fff; --orca-popover-foreground: #2e2b27;
+  --orca-primary: #8c9c7c; --orca-primary-foreground: #fff;
+  --orca-secondary: #eae7e0; --orca-secondary-foreground: #2e2b27;
+  --orca-muted: #faf8f4; --orca-muted-foreground: #5a554e;
+  --orca-accent: #eae7e0; --orca-accent-foreground: #2e2b27;
+  --orca-destructive: #e40014; --orca-destructive-foreground: #fff;
+  --orca-border: #dfdad1; --orca-input: #c9c3b8; --orca-ring: #8c9c7c;
+  --orca-radius: .625rem;
+}
+[data-theme="mo-dark"] {
+  color-scheme: dark;
+  --orca-background: #0e0d0c; --orca-foreground: #f0ebe3;
+  --orca-card: #1a1918; --orca-card-foreground: #f0ebe3;
+  --orca-popover: #232120; --orca-popover-foreground: #f0ebe3;
+  --orca-primary: #dca95c; --orca-primary-foreground: #0e0d0c;
+  --orca-secondary: #232120; --orca-secondary-foreground: #f0ebe3;
+  --orca-muted: #1a1918; --orca-muted-foreground: #a9a29a;
+  --orca-accent: #232120; --orca-accent-foreground: #f0ebe3;
+  --orca-destructive: #ff6568; --orca-destructive-foreground: #450a0a;
+  --orca-border: #2c2a27; --orca-input: #3a3733; --orca-ring: #e6ba6f;
+  --orca-radius: .625rem;
+}
