@@ -151,7 +151,7 @@ describe("Orca runner", () => {
             agent: "codex",
             model: "example-model",
             effort: "medium",
-            inputTokens: 150,
+            inputTokens: 90,
             outputTokens: 25,
             cacheTokens: 65,
             cost: { unavailable: "agent did not report costs" },

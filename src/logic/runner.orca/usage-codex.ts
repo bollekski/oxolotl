@@ -37,7 +37,7 @@ export function codexUsage(
   return {
     model: text(context?.model),
     effort: text(context?.effort),
-    inputTokens: measure(input, "input tokens"),
+    inputTokens: measure(uncachedInput(input, cached), "input tokens"),
     outputTokens: measure(
       delta(before, after, "output_tokens"),
       "output tokens",
@@ -64,6 +64,16 @@ function turnSpans(entry: Entry, end: number): boolean {
     completed !== undefined &&
     completed >= end
   );
+}
+
+// codex counts cache reads in its input tokens; the report shows them as cache only, as for claude.
+function uncachedInput(
+  input: number | undefined,
+  cached: number | undefined,
+): number | undefined {
+  return input === undefined || cached === undefined || cached > input
+    ? undefined
+    : input - cached;
 }
 
 function snapshot(entry: Entry | undefined): Entry | undefined {

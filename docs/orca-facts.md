@@ -355,7 +355,8 @@ and codex 0.174.0. A running codex 0.174.0 session showed the same token snapsho
   `token_count` carries a cumulative snapshot in `info.total_token_usage` with
   `input_tokens`, `output_tokens`, `cached_input_tokens` and `cache_write_input_tokens`.
   The adapter subtracts the prior snapshot if the session already had usage. Cache
-  reads are part of the reported input count. `turn_context.payload` records the
+  reads are part of the reported input count; the adapter subtracts them from the input,
+  so input means uncached input for codex as for claude. `turn_context.payload` records the
   model and effort. `task_complete` carries
   `duration_ms`, along with Unix seconds for start and completion. Neither measured
   codex version showed a cost field in its session records.
@@ -366,7 +367,7 @@ The CLI returned `done` when regenerating
 
 | Step | Agent | Input | Output | Cache | Cost | Dispatch duration |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| build | codex | 5890177 tokens | 21264 tokens | 5782016 tokens | unavailable | 674190 ms |
+| build | codex | 108161 tokens | 21264 tokens | 5782016 tokens | unavailable | 674190 ms |
 | review | claude | 28 tokens | 11577 tokens | 984968 tokens | 1.0946076 USD | 271999 ms |
 
 ## Run worktrees
