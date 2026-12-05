@@ -25,3 +25,16 @@ Concept: `docs/evolution.md`. Decided with the user on 2026-12-04:
   assumed.
 - Rights are checked by a candidate gate on the diff; the step field `writes` waits for level 3,
   because the first runner cannot enforce globs (`docs/orca-facts.md`).
+
+Decided with the user on 2026-12-05, from the second source of the concept:
+
+- oxolotl has three loops: inner (build, verify, fix), outer (merge, live check, bugs after
+  merge) and memory; evolution is the memory loop.
+- Corrections by people rank first in the retrospective: overrules, escaped bugs, answers against
+  the recommendation, hand changes to steps and rules. The coach traces a bug's origin item
+  itself; the user need not know it.
+- The coach's question goes through the channel of feature `run-questions`, with a
+  recommendation and the options promote, reject or a text that revises the candidate.
+- The existing tests a build changed or removed are computed and judged by verify
+  (`evolution/015-changed-tests`).
+- Shadow stays an open question for after the canary.

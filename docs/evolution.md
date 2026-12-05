@@ -1,8 +1,12 @@
 # Evolution: a factory that improves itself
 
-Status: concept, 2026-12-04. Source of the idea: the video "How To Build Self-Improving AI Agents"
-(https://www.youtube.com/watch?v=UUg5oij7ptw), which condenses a university course on
-self-improving agents, carried over to the pipeline of oxolotl. Feature: `reqs/evolution.md`.
+Status: concept, 2026-12-04, enriched 2026-12-05. Feature: `reqs/evolution.md`. Sources:
+
+- "How To Build Self-Improving AI Agents" (https://www.youtube.com/watch?v=UUg5oij7ptw), which
+  condenses a university course on self-improving agents: roles, candidates, measuring.
+- "How Anthropic Actually Uses Claude Code on Their Hardest Problems"
+  (https://www.youtube.com/watch?v=I2uKGtp57r8), on Anthropic's factory for a Python-to-Rust
+  migration: three loops, corrections by people as the signal, the attention queue.
 
 **Evolution** is oxolotl's term for the self-improvement of a factory: the setting, the folder
 `.oxolotl/evolution/` and the feature carry it. The **coach** is the role that proposes a change.
@@ -27,28 +31,42 @@ Models overrate their own work. The video cites an agent that reported an improv
 54 self-improvement cycles while 56 % of the changes were flat or worse. Hence the separation of
 roles, checked by a deterministic gate, not by instruction.
 
-## Two loops
+## Three loops
 
-The pipeline `default` already has generator and verifier: `build`, then `verify`, then up to
-two `fix` rounds, then a human merge. That is the **inner loop**. It improves the **product**,
-the code of one item. The fixer belongs to it: it repairs the result, it does not change how the
-next item is built.
+Each loop catches what the one inside it misses, and each runs on a longer clock.
 
-Evolution is the **outer loop**. It improves the **factory**: what every future build, verify
-and fix reads. It is no step of a pipeline and runs across runs.
+- The **inner loop** asks "does this build meet the item?". The pipeline `default` runs it:
+  `build`, then `verify`, then up to two `fix` rounds. It improves the **product**, the code of
+  one item, in minutes. The fixer belongs to it: it repairs the result, it does not change how the
+  next item is built.
+- The **outer loop** asks "does it hold in use?". The human merge is its seam with the inner
+  loop: the user reviews what the inner loop calls done, and that is where the user's attention
+  pays most. After the merge, the user's live checks and every bug found later report back what
+  the inner loop missed; a fix enters the inner loop again as a bug and brings a regression test.
+  It runs over hours or days.
+- The **memory loop** asks "why does it keep happening?". Evolution is this loop. It improves the
+  **factory**: what every future build, verify and fix reads. It is no step of a pipeline, runs
+  across runs, and turns when a mistake repeats.
+
+Anthropic's outer loop compared every production request against the old implementation, an
+oracle most projects lack. In oxolotl the person who merges, checks and reports bugs is the outer
+loop's signal, so the factory records that person's corrections where they happen (see
+"Corrections by people").
 
 ```
-item - build - verify - fix - verify - merge (human)        inner loop, per item
+item - build - verify - fix - verify                        inner loop, per item
                  |
-     verdicts, fix rounds, overruled, cost, duration, repeated work
+        merge (human), live check, bugs after merge          outer loop, in use
                  |
-         retrospective (coach)                               outer loop, across runs
+  corrections by people, then verdicts, fix rounds, cost
+                 |
+         retrospective (coach)                               memory loop, across runs
                  |
        pattern -> candidate (one change)
                  |
      targeted cases, then canary on real runs
                  |
-          promote or reject (human, level 2)
+   promote, reject or revise (human, one answer, level 2)
 ```
 
 `lehre.md` is the same loop done by hand: a human reads what went wrong and writes the lesson.
@@ -67,7 +85,9 @@ model and effort:
   effort that worked on it;
 - the runner's tasks and transcripts, as long as the runner keeps them, and the tool calls the
   host reports per agent, which show repeated work;
-- cost, tokens and duration per step, once run reports carry them (feature `run-report`).
+- cost, tokens and duration per step, once run reports carry them (feature `run-report`);
+- the existing tests a build changed or removed, once run reports carry them
+  (`evolution/015-changed-tests`).
 
 The run reports `.oxolotl/runs/<id>.md` live on a run's branch and are not merged; today the
 work store and its history are the record that lasts.
@@ -75,11 +95,38 @@ work store and its history are the record that lasts.
 A trend over weeks can come from the factory or from a growing code base. Only a comparison in
 the same period (canary) tells them apart.
 
+## Corrections by people
+
+The strongest signal of the memory loop is a person correcting the factory, because every
+correction marks something the inner loop called done. Verdicts are an agent judging an agent;
+they rank second. The coach reads corrections first:
+
+- **Overrules**: `overruled` lines on criteria.
+- **Escaped bugs**: a bug found after a merge. The user reports what is wrong and need not know
+  where it came from; the coach traces it. It takes the lines the bug's fix changed, finds with
+  `git blame` the commit that wrote them, and when that commit is the `built` commit of an item,
+  that item and the steps that built and verified it are the origin. Otherwise the origin stays
+  unknown, and the bug counts toward no step.
+- **Answers against the recommendation**: a question of a run (feature `run-questions`) that the
+  user answered other than the factory recommended.
+- **Reactive changes**: a step file or rule the user had changed by hand after a run, visible in
+  the Git history of `.oxolotl/steps/` and the rules. This is level 1 below: the reactive half of
+  evolution, a fix after one incident. The retrospective is the proactive half, a pattern across
+  many.
+
+Weakened tests are a correction that never happened: a build that loosens an existing assertion
+turns the inner loop green without fixing the code. Anthropic found over 100 weakened assertions
+in its migration. oxolotl computes the existing tests a build changed or removed, the verify step
+judges each one, and the coach counts them per step (`evolution/015-changed-tests`).
+
 ## What a candidate can change
 
 From weak to strong:
 
-1. **Step briefs**: the text of `.oxolotl/steps/*.md`. Cheap, weakest effect.
+1. **Step briefs**: the text of `.oxolotl/steps/*.md`. Cheap, weakest effect. This includes
+   when a step asks the user and when it decides alone. Answers that keep going against the
+   recommendation say the factory decides too much; answers that always follow it say it asks
+   too often.
 2. **Principles and rules**: what reaches a step as `{principles}` and the project's rules,
    including **removing** a rule that has no effect or produces worthless findings.
 3. **How items are written**: the skill that shapes items and phrases their acceptance criteria.
@@ -107,9 +154,14 @@ no second layer "agent" is needed, and a product's own agent format stays out.
   candidate exists at a time.
 - `.oxolotl/evolution/proposal.md` beside it holds the pattern, its evidence (items, criteria,
   commits), the change, the expected effect and the measure that would show it.
-- The user answers once: promote or reject. Promote copies the candidate over the live step.
-  Either answer adds one line to `.oxolotl/evolution/history.md` (date, step, promoted or
-  rejected, a one-line reason) and removes candidate and proposal. Old live versions stay in Git.
+- The user answers once: promote, reject, or a text that says what to do instead. Promote copies
+  the candidate over the live step. A text makes the coach revise the candidate, still one
+  change, and ask again. Promote and reject add one line to `.oxolotl/evolution/history.md`
+  (date, step, promoted or rejected, a one-line reason) and remove candidate and proposal. Old
+  live versions stay in Git.
+- The question is a question of the factory like any question of a run: it reaches the user
+  through the same channel (feature `run-questions`) with the recommendation of the coach and
+  the options. Until that channel exists, the coach asks in its terminal.
 
 ## Measuring a candidate
 
@@ -131,6 +183,11 @@ Measuring with full re-runs is expensive, so evolution measures cheap first:
    commits; they enter the worktree only after the build, so the builder cannot build toward
    them.
 
+Open for later: **shadow** as a fourth way. Live step and candidate both work the same real
+item; only the live result counts, the candidate's is thrown away. The pair on one item cancels
+the noise between items that a canary has to average out, at the cost of a second build per
+item. Anthropic ran its new implementation as a shadow of the old one on all production traffic.
+
 Measures, hard ones first: hidden tests green, gates green at the first verify, fix rounds until
 `verified`, findings at the first verify, cost in tokens and time. Every failure can add a case
 or a row: a bug traced back to a merged item, a run that ended in `limit_reached`, every
@@ -151,7 +208,7 @@ The operator fixes at setup whether a project evolves and when: the setting `evo
 Apart from the trigger, autonomy has three levels:
 
 1. **The human notices, the agent writes**: after a run the user says "change the brief so this
-   does not happen again". Works today.
+   does not happen again". Works today. The coach reads these reactive changes as corrections.
 2. **The coach proposes, the human decides**: the coach leaves a candidate with its measures and
    one question, promote or reject. It never promotes on its own. Default, and the right level for
    briefs, rules and how items are written.
@@ -159,6 +216,10 @@ Apart from the trigger, autonomy has three levels:
    the measures pass or after at most 10 iterations, keeps each promoted version in the history
    and shows the measures of every round. Only for candidates that move hard measures alone, such
    as model or effort; without a hard measure the factory drifts until nobody knows how it works.
+
+The same answers widen the factory's autonomy over questions: when the user always follows the
+recommendation for a class of questions, the coach may propose that a stand-in agent decides that
+class (feature `run-questions`). The user decides that proposal like any candidate.
 
 ## Rights
 
@@ -186,3 +247,11 @@ and commits, so it is not `writes: none`.
   measure after level 2 by hand need.
 - `approvals` is deferred; the promote or reject answer is recorded in `history.md`, not as an
   approval.
+- `run-questions` carries the factory's questions to the user, the coach's question among them,
+  and records the answers the coach reads as corrections.
+
+## Open questions
+
+- Shadow beside or instead of canary, once the canary has run (`evolution/070-canary`).
+- Which classes of questions a stand-in may take over, and how many answers in a row make a class
+  safe.

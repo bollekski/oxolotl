@@ -9,7 +9,7 @@ changed step file with the pattern and evidence behind it, and decides with one 
 level 2 by hand: no measuring yet.
 
 ## Context
-Concept: `docs/evolution.md` (Retrospective, Candidate and history).
+Concept: `docs/evolution.md` (Retrospective, Corrections by people, Candidate and history).
 
 Changes: `.oxolotl/evolution/coach.md`, `.oxolotl/evolution/history.md`, `docs/evolution.md`
 
@@ -33,9 +33,23 @@ verify step are the measure the factory is judged by; you read them.
 ## 1. Read the history
 
 Read every item finished since the last line of `.oxolotl/evolution/history.md`, or every item
-when it has none. For each item collect, with `oxo show <id> --json` and `git log -p` of its file:
+when it has none.
 
-- the `unmet`, `n/a` and `overruled` lines and the evidence texts;
+Collect the corrections first; they rank above every verdict:
+
+- the `overruled` lines on criteria;
+- every bug in range traced to its origin: take the lines its fix changed, find with
+  `git blame <fix commit>^` the commit that wrote them, and when that commit is the `built`
+  commit of an item, that item is the origin; otherwise write "origin unknown";
+- every change to `.oxolotl/steps/` or the project's rules that a person made by hand, from
+  `git log -p` of those paths.
+
+Done when every overrule and every bug in range has a row, each bug with its origin or
+"origin unknown".
+
+Then, for each item, collect with `oxo show <id> --json` and `git log -p` of its file:
+
+- the `unmet` and `n/a` lines and the evidence texts;
 - its fix rounds: each `changes` followed by a new `built`;
 - the steps that worked on it, with `agent`, `model` and `effort` as the step files read at
   that commit (`git log -p -- .oxolotl/steps/ .oxolotl/pipelines/`);
@@ -45,7 +59,8 @@ Done when every item in range has a row of these facts.
 
 ## 2. Find the pattern
 
-A pattern recurs across items; one item is an anecdote. Examples: "verify reports missing error
+A pattern recurs across items; one item is an anecdote. A pattern backed by corrections ranks
+above one backed by verdicts alone. Examples: "verify reports missing error
 paths in 6 of 10 items", "every fix round of one model reopens the same criterion". Rank the
 patterns by the number of items and the fix rounds they cost. Done when the top pattern names its
 count and every item behind it.
@@ -63,8 +78,10 @@ it.
 
 ## 4. Hand over
 
-Show the user the pattern, the change and the proposal's path, and ask one question: promote or
-reject. On promote, copy the candidate over the live step. On either answer, append one line to
+Show the user the pattern, the change and the proposal's path, and ask one question with your
+recommendation and three options: promote, reject, or a text that says what to do instead. On a
+text, revise the candidate, keep it one change, and ask again. On promote, copy the candidate
+over the live step. On promote or reject, append one line to
 `.oxolotl/evolution/history.md`: `<date> <step> promoted|rejected <one-line reason>`, remove
 candidate and proposal, and commit.
 ```
@@ -73,7 +90,9 @@ candidate and proposal, and commit.
 - [ ] `.oxolotl/evolution/coach.md` holds the brief
 - [ ] A fresh session started with the brief on this repository wrote `.oxolotl/evolution/steps/<step>.md` and `.oxolotl/evolution/proposal.md`; the candidate differs from the live step in one sentence or one frontmatter field
 - [ ] The proposal names a pattern across at least two items, with item ids, criteria and commits as evidence, and the agent, model and effort of the step for each item
+- [ ] The proposal lists the corrections in range first: overrules, bugs with their origin item or "origin unknown", and hand changes to steps and rules
 - [ ] Until the user's answer, the session changed no file outside `.oxolotl/evolution/`
+- [ ] The question carries the coach's recommendation and the options promote, reject or a text; a text leads to a revised candidate and a new question
 - [ ] `.oxolotl/evolution/history.md` holds the user's answer as one line with date, step, promoted or rejected and reason; candidate and proposal are gone
 - [ ] What the session showed about the brief is in `docs/evolution.md` or the brief
 - [ ] `oxo check` and `npm run verify` pass
