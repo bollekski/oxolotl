@@ -163,9 +163,7 @@ export type InitializationSettings = {
   tracker?: string;
   /** The selected stages, or undefined to keep the current setting. */
   stages?: readonly number[];
-  /** A selected skillset and its defaults, or undefined to keep the current selection. */
-  skillset?: { name: string; defaults: SkillMap };
-  defaultSkillset: { name: string; defaults: SkillMap };
+  /** Approved mappings to merge with the existing mappings. */
   skills?: SkillMap;
 };
 
@@ -173,7 +171,7 @@ export interface ProjectInitialization {
   /** Reads the settings and prepares the write for after the project skills are installed. */
   prepareInitialization(
     settings: InitializationSettings,
-  ): Promise<{ skillset: string; save: () => Promise<void> }>;
+  ): Promise<() => Promise<void>>;
 }
 
 /** Base error of the project settings: a file that cannot be read or holds an invalid value. */

@@ -1,6 +1,7 @@
 import {
   projectStages,
   type StageNumber,
+  stageSkills,
 } from "../../cross-cutting/stage.model/index.ts";
 import type { DocumentCatalog } from "../../data/document-store.contract/index.ts";
 import type {
@@ -47,7 +48,7 @@ export function createStages({
     return selection.map((number) => ({
       number,
       reached: reached[number],
-      effectiveSkill: skillOf(number, project.skills, project.file),
+      effectiveSkill: skillOf(number, project.skills),
     }));
   }
 
@@ -55,30 +56,16 @@ export function createStages({
     status,
     next: async () => (await status()).find(({ reached }) => !reached),
     check: async () => {
-      const { file, stages, skills } = await settings.stageSettings();
-      const selection = stageSelection(stages);
-      if (selection === null) {
-        const finding: StageFinding = {
-          severity: "error",
-          rule: "invalid-stages",
-          id: file,
-          file,
-          value: shown(stages),
-        };
-        return [finding];
-      }
-      return selection
-        .filter((stage) => skills[purposeOf(stage)] === undefined)
-        .map(
-          (stage): StageFinding => ({
-            severity: "error",
-            rule: "stage-without-skill",
-            id: file,
-            file,
-            stage,
-            purpose: purposeOf(stage),
-          }),
-        );
+      const { file, stages } = await settings.stageSettings();
+      if (stageSelection(stages) !== null) return [];
+      const finding: StageFinding = {
+        severity: "error",
+        rule: "invalid-stages",
+        id: file,
+        file,
+        value: shown(stages),
+      };
+      return [finding];
     },
   };
 }
@@ -106,20 +93,12 @@ function isStageNumber(value: unknown): value is StageNumber {
   return projectStages.some((number) => number === value);
 }
 
-function purposeOf(number: StageNumber) {
-  return `stage-${number}` as const;
-}
-
 function skillOf(
   number: StageNumber,
   skills: SkillMap,
-  file: string,
 ): StageStatus["effectiveSkill"] {
-  const purpose = purposeOf(number);
-  const mapped = skills[purpose];
-  if (mapped === undefined)
-    throw new StagesError(
-      `${file}: the selected stage ${number} has no skill. Map one under skills, such as "${purpose}": "<skill>", or run init --skillset <name> to add the skillset's defaults.`,
-    );
-  return { name: mapped, source: "map" };
+  const mapped = skills[`stage-${number}`];
+  return mapped === undefined
+    ? { name: stageSkills[number], source: "bundled" }
+    : { name: mapped, source: "map" };
 }

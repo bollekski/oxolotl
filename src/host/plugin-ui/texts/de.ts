@@ -262,7 +262,6 @@ export const de: Texts = {
     createPipeline: "Pipeline anlegen",
     backend: "Backend",
     localBackend: "Lokal",
-    skillset: "Skillset",
     size: "Größe",
     risk: "Risiko",
     unset: "Unbestimmt",

@@ -154,7 +154,6 @@ describe("migrate over a worktree of this repository", () => {
     expect(migrated.stderr).toBe("");
     expect(migrated.status).toBe(0);
     const check = run(worktree, "check", "--json");
-    // The bundled skillset maps cut to shape, which the model may not call: a warning only.
     expect(
       JSON.parse(check.stdout).findings.filter(
         (finding: { severity: string }) => finding.severity === "error",

@@ -320,7 +320,6 @@ export const en = {
     createPipeline: "Create pipeline",
     backend: "Backend",
     localBackend: "Local",
-    skillset: "Skillset",
     size: "Size",
     risk: "Risk",
     unset: "Unset",

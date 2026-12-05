@@ -40,6 +40,16 @@ type RunSkillFinding = {
   skillFile: string;
 };
 
+type MissingRunSkillFinding = {
+  rule: "run-skill-missing";
+  severity: "warning";
+  id: string;
+  file: string;
+  purpose: string;
+  skill: string;
+  agent: string;
+};
+
 /** A finding `check` reports: of the work tree, of a pipeline file, or of the project settings. */
 export type CheckFinding =
   | Finding
@@ -47,6 +57,7 @@ export type CheckFinding =
   | ScaleFinding
   | StageFinding
   | ContextVersionFinding
+  | MissingRunSkillFinding
   | RunSkillFinding;
 type CheckRule = CheckFinding["rule"];
 type CheckFindingOf<R extends CheckRule> = Extract<CheckFinding, { rule: R }>;
@@ -178,6 +189,8 @@ export const en: Texts = {
       newer
         ? `schemaVersion is ${version}, but this release supports ${expected}. Upgrade ${productName} to a release that supports ${version}.`
         : `${version === null ? "schemaVersion is missing" : `schemaVersion is ${version}`}. Set "schemaVersion": ${expected} at the top level, keep the other settings, and run ${cliName} check again.`,
+    "run-skill-missing": ({ purpose, skill, agent }) =>
+      `skills maps ${purpose} to "${skill}", but the pipeline agent ${agent} finds no SKILL.md for it in its project, user or plugin skills, so a run cannot start it. Install the skill for ${agent}, or map ${purpose} to a skill every pipeline agent has.`,
     "run-skill-not-invocable": ({ purpose, skill, skillFile }) =>
       `skills maps ${purpose} to "${skill}", but ${skillFile} sets disable-model-invocation: true, so a run's agent cannot start it from its brief. Map ${purpose} to a skill the model may call, or remove that line from the skill.`,
     "invalid-setting": ({ key, value, allowed }) =>
@@ -186,8 +199,6 @@ export const en: Texts = {
       `the work tree has ${growthText(growth, { epics: "epics", features: "features", atMost: "at most" })}, more than size ${growth.size} expects. Check whether the project has grown and record a new size; the size stays as it is.`,
     "invalid-stages": ({ value }) =>
       `stages is ${value}. Write a list of distinct stage numbers from ${projectStages[0]} to ${projectStages[projectStages.length - 1]}, such as [1, 2, 4].`,
-    "stage-without-skill": ({ stage, purpose }) =>
-      `stage ${stage} is selected but has no skill. Map one under skills, such as "${purpose}": "<skill>", or run init --skillset <name> to add the skillset's defaults.`,
   },
   scale: ({ size, risk }) =>
     [

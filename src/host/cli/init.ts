@@ -14,7 +14,7 @@ import {
 import {
   writeAgentInstructionPointers,
   writeAgentInstructions,
-} from "./skillsets.ts";
+} from "./agent-instructions.ts";
 
 export function parseStages(value: string): number[] | null {
   if (value === "all") return [...projectStages];
@@ -97,10 +97,9 @@ function knownAgent(
 /** Writes the managed AGENTS.md block and each installed agent's pointer; returns diagnostics for the user. */
 export async function writeProjectInstructions(
   projectDir: string,
-  adapterInstructions: string | undefined,
   runner: Pick<Runner, "installedAgents" | "agentSkills">,
 ): Promise<string> {
-  await writeAgentInstructions(projectDir, adapterInstructions);
+  await writeAgentInstructions(projectDir);
   const installed = await installedAgentsForInit(runner);
   if ("diagnostic" in installed) return installed.diagnostic;
   await writeAgentInstructionPointers(

@@ -29,10 +29,10 @@ Geschrieben am 2026-11-30 nach einem Interview mit dem Nutzer über `/shape`, zu
   Stufe mit ihrem Skill (Zuordnung `stage-<n>` aus `release-1/080-setup`).
 - Je Stufe ein eigener Skill von oxolotl, englisch: `stage-brief`, `stage-sizing`,
   `stage-factory`, `stage-architecture`, `stage-stack`, `stage-principles`. Jeder interviewt
-  den Nutzer und schreibt den Record seiner Stufe erst nach dessen Okay. Ein Skillset kann einzelne
-  Stufen über die Zuordnung ersetzen. Keine eigene Pipeline: Der Nutzer startet je Stufe eine
+  den Nutzer und schreibt den Record seiner Stufe erst nach dessen Okay. Die Zuordnung `stage-<n>` kann
+  einzelne Stufen durch einen anderen Skill ersetzen (Skillsets entfallen seit 2026-12-05). Keine eigene Pipeline: Der Nutzer startet je Stufe eine
   frische Session.
-- Ein Tab „Einstellungen“ im Editor von oxolotl zeigt nur an: Backend, Skillset, Stufen mit
+- Ein Tab „Einstellungen“ im Editor von oxolotl zeigt nur an: Backend, Stufen mit
   erreicht oder offen, Größe, Risiko, wirksame Gates mit Herkunft und die Zuordnung der Skills.
   Bearbeitet wird über `oxo init` oder die Datei. Bewusst ohne Entwurf (Entscheidung des Nutzers).
 

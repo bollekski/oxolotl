@@ -3,9 +3,18 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { contextFile } from "../../src/cross-cutting/product.model/index.ts";
-import { stageSkills } from "../../src/logic/skillset.contract/index.ts";
 import { settingsJson, writeContextFile } from "../settings-file.ts";
 import { cli, gitProject, removeProject } from "./project.ts";
+
+const stageSkills = {
+  "stage-1": "stage-north-star",
+  "stage-2": "stage-sizing",
+  "stage-3": "stage-factory",
+  "stage-4": "stage-architecture",
+  "stage-5": "stage-stack",
+  "stage-6": "stage-principles",
+  "stage-7": "stage-rules",
+};
 
 let dir: string;
 beforeEach(async () => {
@@ -53,21 +62,6 @@ it.each([
   expect(run("check").stdout).toContain(`${contextFile}: stages`);
 });
 
-it("reports a selected stage without a skill", async () => {
-  await settings({ stages: [1, 2], skills: { "stage-1": "stage-brief" } });
-  const result = run("check", "--json");
-  expect(result.status).toBe(1);
-  expect(JSON.parse(result.stdout).findings).toMatchObject([
-    {
-      severity: "error",
-      rule: "stage-without-skill",
-      id: contextFile,
-      location: contextFile,
-    },
-  ]);
-  expect(run("check").stdout).toContain('"stage-2": "<skill>"');
-});
-
 it("reports the reached North Star stage and two open stages", () => {
   const status = run("status");
   expect(status.status).toBe(0);
@@ -104,12 +98,14 @@ it("names the first open stage and selects its configured skill when mapped", as
   expect(run("next").stdout).toContain("Stufe 2: project-sizing");
 });
 
-it("fails loud for a selected stage without a skill and names the key", async () => {
+it("runs the bundled skill of a selected stage the mapping leaves out", async () => {
   await settings({ stages: [1, 2], skills: { "stage-1": "stage-brief" } });
-  const result = run("next");
-  expect(result.status).toBe(1);
-  expect(result.stderr).toContain("the selected stage 2 has no skill");
-  expect(result.stderr).toContain('"stage-2"');
+  expect(readJson("check").findings).toEqual([]);
+  expect(readJson("next").stage).toEqual({
+    number: 2,
+    reached: false,
+    effectiveSkill: { name: "stage-sizing", source: "bundled" },
+  });
 });
 
 it("leaves unconfigured stages out of the workflow even when size proposes them", async () => {

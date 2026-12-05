@@ -40,9 +40,6 @@ import {
 import { createOrcaRunner } from "../../logic/runner.orca/index.ts";
 import { createScale } from "../../logic/scale/index.ts";
 import type { Scale } from "../../logic/scale.contract/index.ts";
-import { createBundledSkillset } from "../../logic/skillset.bundled/index.ts";
-import type { Skillset } from "../../logic/skillset.contract/index.ts";
-import { createMattPocockSkillset } from "../../logic/skillset.matt-pocock/index.ts";
 import { createStages } from "../../logic/stages/index.ts";
 import type { Stages } from "../../logic/stages.contract/index.ts";
 import { deliveriesToClose } from "../../logic/work/index.ts";
@@ -59,7 +56,11 @@ import {
   workStoreOf,
 } from "../composition/index.ts";
 import { ensureEditorMarker } from "../editor-marker/index.ts";
-import { installProjectSkills, lockedSkills } from "../project-skills/index.ts";
+import {
+  installProjectSkills,
+  lockedSkills,
+  missingSkills,
+} from "../project-skills/index.ts";
 import { parseAddRequest, renderAddJson, renderAddLine } from "./add.ts";
 import {
   type CheckFinding,
@@ -120,7 +121,6 @@ import {
   renderShowJson,
   renderShowText,
 } from "./show.ts";
-import { setupSkillset } from "./skillsets.ts";
 import { renderStatusJson, renderStatusTree } from "./status.ts";
 import { type Texts, textsFor } from "./texts/index.ts";
 import { deliveriesOnBranch, renderToClose } from "./to-close.ts";
@@ -165,7 +165,6 @@ type Project = {
 const optionSpecs = {
   tracker: { type: "string" },
   stages: { type: "string" },
-  skillset: { type: "string" },
   map: { type: "string", multiple: true },
   skill: { type: "string" },
   sha: { type: "string" },
@@ -235,22 +234,6 @@ type Command = {
   run(invocation: Invocation): Promise<Outcome>;
 };
 
-const defaultSkillset = createBundledSkillset();
-const skillsets: readonly Skillset[] = [
-  defaultSkillset,
-  createMattPocockSkillset(),
-];
-
-function skillsetOf(name: string): Skillset {
-  const skillset = skillsets.find((candidate) => candidate.name === name);
-  if (skillset === undefined) {
-    throw new UsageError(
-      `pass one of ${skillsets.map(({ name }) => name).join(", ")} to --skillset`,
-    );
-  }
-  return skillset;
-}
-
 function parseSkillMap(entries: string[]): SkillMap | null {
   const mapping = [];
   for (const entry of entries) {
@@ -266,8 +249,9 @@ function parseSkillMap(entries: string[]): SkillMap | null {
 const commands: Record<string, Command> = {
   init: {
     summary: "Sets up project settings, agent instructions and bundled skills.",
-    synopsis: `[--tracker local|github] [--stages all|none|<n>,...] [--skillset ${skillsets.map(({ name }) => name).join("|")}] [--map <purpose>=<skill>]... [--json]`,
-    options: ["tracker", "stages", "skillset", "map"],
+    synopsis:
+      "[--tracker local|github] [--stages all|none|<n>,...] [--map <purpose>=<skill>]... [--json]",
+    options: ["tracker", "stages", "map"],
     positionals: 0,
     run: async ({ options }) => {
       const { tracker } = options;
@@ -291,10 +275,6 @@ const commands: Record<string, Command> = {
           diagnostics: `${cliName} init: pass all, none, or a comma-separated list from ${projectStages[0]} to ${projectStages[projectStages.length - 1]} to --stages.\n`,
         };
       }
-      const selected =
-        options.skillset === undefined
-          ? undefined
-          : skillsetOf(options.skillset);
       const skills =
         options.map === undefined ? undefined : parseSkillMap(options.map);
       if (skills === null) {
@@ -305,40 +285,26 @@ const commands: Record<string, Command> = {
       const dir = projectRootOf(process.cwd());
       if (tracker === "github") checkGitHubConnection(dir);
       const settings = createJsonProjectSettings({ projectDir: dir });
-      const { save, skillset: name } = await settings.prepareInitialization({
+      const save = await settings.prepareInitialization({
         tracker,
         stages,
-        skillset: selected,
-        defaultSkillset,
         skills,
       });
-      const skillset = skillsetOf(name);
       const pipelines = createPipelines(settings);
       await pipelines.writeStarter();
       const runner = runnerFor(dir);
       const agents = await projectAgents(pipelines, runner);
-      const missing = await setupSkillset(dir, skillset, agents);
       const installedSkills = await installProjectSkills(dir, agents);
-      const instructionDiagnostics = await writeProjectInstructions(
-        dir,
-        skillset.agentInstructions,
-        runner,
-      );
+      const diagnostics = await writeProjectInstructions(dir, runner);
       await save();
       await ensureEditorMarker(dir);
-      const diagnostics = missing
-        .map(
-          (command) =>
-            `${cliName} init: ${name} is missing for a pipeline agent. Run ${command} in ${dir}.\n`,
-        )
-        .join("");
       const output = options.json
         ? `${JSON.stringify({ schemaVersion: 1, file: contextFile, installedSkills })}\n`
         : `Project initialized in ${dir}.\n${installedSkills.map((path) => `Installed ${path}.\n`).join("")}`;
       return {
         output,
         exitCode: 0,
-        diagnostics: diagnostics + instructionDiagnostics,
+        diagnostics,
       };
     },
   },
@@ -1164,22 +1130,30 @@ async function openProject(
           },
         ];
       const { skills } = await settings.context();
-      const locked = await lockedSkills(
-        dir,
-        homedir(),
-        runPurposes.flatMap((purpose) => {
-          const skill = skills[purpose];
-          return skill === undefined ? [] : [{ purpose, skill }];
-        }),
-        await knownProjectAgents(pipelines, runner),
-      );
-      return locked.map((found) => ({
-        rule: "run-skill-not-invocable",
-        severity: "warning",
-        id: contextFile,
-        file: contextFile,
-        ...found,
-      }));
+      const mapped = runPurposes.flatMap((purpose) => {
+        const skill = skills[purpose];
+        return skill === undefined ? [] : [{ purpose, skill }];
+      });
+      const agents = await knownProjectAgents(pipelines, runner);
+      const [missing, locked] = await Promise.all([
+        missingSkills(dir, homedir(), mapped, agents),
+        lockedSkills(dir, homedir(), mapped, agents),
+      ]);
+      const where = { id: contextFile, file: contextFile };
+      return [
+        ...missing.map((found) => ({
+          rule: "run-skill-missing" as const,
+          severity: "warning" as const,
+          ...where,
+          ...found,
+        })),
+        ...locked.map((found) => ({
+          rule: "run-skill-not-invocable" as const,
+          severity: "warning" as const,
+          ...where,
+          ...found,
+        })),
+      ];
     },
     scale: createScale({
       settings,

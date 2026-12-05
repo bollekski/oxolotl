@@ -47,7 +47,6 @@ describe("project.settings", () => {
       settings: {
         initialized: true,
         backend: "github",
-        skillset: "example",
         size: "m",
         risk: "high",
         stages: [
@@ -85,17 +84,16 @@ describe("project.settings", () => {
     await rm(join(project, ".oxolotl"), { recursive: true });
     await rm(join(project, "reqs"), { recursive: true });
     const { host, read, watch } = worker();
-    expect(await read()).toMatchObject({
+    expect(await read()).toEqual({
       kind: "settings",
       settings: {
         initialized: false,
         backend: "local",
-        skillset: "oxolotl",
         size: null,
         risk: null,
         gates: [],
         stages: [],
-        skills: { "stage-2": "stage-sizing" },
+        skills: {},
       },
     });
     expect(await watch()).toMatchObject({ kind: "unwatched" });

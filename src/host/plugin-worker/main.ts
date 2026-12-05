@@ -37,8 +37,6 @@ import type { Runner } from "../../logic/runner.contract/index.ts";
 import { createOrcaRunner } from "../../logic/runner.orca/index.ts";
 import { readScaleValues } from "../../logic/scale/index.ts";
 import { ScaleError } from "../../logic/scale.contract/index.ts";
-import { createBundledSkillset } from "../../logic/skillset.bundled/index.ts";
-import { stageSkills } from "../../logic/skillset.contract/index.ts";
 import { createStages } from "../../logic/stages/index.ts";
 import { StagesError } from "../../logic/stages.contract/index.ts";
 import type { Work } from "../../logic/work.contract/index.ts";
@@ -62,7 +60,10 @@ import {
   type WorkChanged,
   type WorkList,
 } from "../plugin-worker.contract/index.ts";
-import { installProjectSkills } from "../project-skills/index.ts";
+import {
+  hasBundledSkill,
+  installProjectSkills,
+} from "../project-skills/index.ts";
 import { handleRequests } from "./handlers.ts";
 import { handleMap } from "./map-handlers.ts";
 import { BrokenMapSettingsError, readMapSettings } from "./map-settings.ts";
@@ -192,30 +193,19 @@ export default function activate(host: OrcaWorker): void {
   setInterval(() => void sessions.sweep(), SESSIONS_EVERY_MS).unref();
 }
 
-const defaultSkillset = createBundledSkillset();
-const bundledOperatorSkills = new Set([
-  "setup",
-  "create-pipeline",
-  "override",
-  ...Object.values(stageSkills),
-]);
-
 async function prepareOperatorSkill(
   projectDir: string,
   agent: string,
   skill: string,
 ): Promise<void> {
-  if (bundledOperatorSkills.has(skill))
+  if (await hasBundledSkill(skill))
     await installProjectSkills(projectDir, [
       runnerOf(projectDir).agentSkills(agent),
     ]);
 }
 
 async function settingsView(projectDir: string): Promise<ProjectSettingsView> {
-  const { stage, scale, ...project } = await readProjectSettings(
-    projectDir,
-    defaultSkillset,
-  );
+  const { stage, scale, ...project } = await readProjectSettings(projectDir);
   const [stages, pipelines] = await Promise.all([
     createStages({
       settings: { stageSettings: async () => stage },

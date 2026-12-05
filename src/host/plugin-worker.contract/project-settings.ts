@@ -24,7 +24,6 @@ type ProjectGate = { source: string } & (
 export type ProjectSettingsView = Pick<ScaleStatus, "size" | "risk"> & {
   initialized: boolean;
   backend: string;
-  skillset: string;
   stages: StageStatus[];
   gates: ProjectGate[];
   skills: Readonly<Record<string, string>>;

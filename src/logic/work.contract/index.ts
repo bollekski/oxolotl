@@ -57,7 +57,11 @@ export type Progress = {
   criteria: { ticked: number; total: number };
 };
 
-export type EffectiveSkill = { name: string; source: "item" | "map" };
+/** `bundled`: no item skill and no mapping, so the skill oxolotl ships for the purpose. */
+export type EffectiveSkill = {
+  name: string;
+  source: "item" | "map" | "bundled";
+};
 export type NextItem = ItemStatus & { effectiveSkill?: EffectiveSkill };
 
 export type ItemStatus = {

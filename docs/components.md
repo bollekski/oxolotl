@@ -30,9 +30,6 @@ downwards, to CrossCutting, or sideways within a layer without forming a cycle (
 | `scale` | Logic | Size and risk of the project (`skills/stage-sizing/size-scale.md`): checks `size` and `risk`, proposes stages from size and risk (the single source of that mapping) and the factory decision, and warns of growth beyond the guide values | yes |
 | `stages` | Logic | Checks the selected stages and derives progress and effective skills from project settings and document and decision records | yes |
 | `agent-focus` | Logic | Which work item each agent session of the host works on: per turn, from the agent starting to work until it waits again, the first item a tool call names by its whole id, as `oxo show <id>` or a write command does; kept in memory | yes |
-| `skillset.contract` | Logic | Default skill mappings, project setup files and per-agent installation guidance | yes |
-| `skillset.bundled` | Logic | Implements the `oxolotl` skillset, maps shaping to the bundled skill and needs no external installation | yes |
-| `skillset.matt-pocock` | Logic | Maps the Matt Pocock skills and supplies the agent instructions and install commands | yes |
 | `runner.orca` | Logic | Orca as foreign service: runs with a new worktree or in a checkout, tasks, single agent sessions in a workspace or a new worktree, the installed agents it starts, coordinator launch and whether its terminal is closed, steps and coordinator to Orca agents, task lookup by item id, the newest run listing an item in its objective, adding tasks to a run (`docs/domain-model.md`, "Runs") | yes |
 | `migration.rqm` | Logic | Plans the one-time lift of a project from the earlier rqm format into the work store (`docs/domain-model.md`, "Changes against the earlier rqm format"); pure, `cli migrate` reads and writes the files | yes |
 | `work-store.markdown` | Data | Work items and debt as Markdown with frontmatter; stored facts only; writes, moves and deletes their files, watches its folder for `watch` of the contract, and asks `run-checkouts` which records are uncommitted and commits them for `uncommitted` and `commit`. It alone knows the files: the contract hands out ids and a record's `location`, the place the user changes it, which this adapter fills with the file relative to the project folder; outside it, code only shows or opens a location (`test/architecture/record-files.test.ts`) | yes |
@@ -139,17 +136,19 @@ package, and the step files with their plain `key: value` frontmatter, so the pl
   itself and an example. While an `oxolotl.json` still lies at the project root,
   oxolotl reads neither file: every command that needs the settings, `check` and `init` among them,
   fails with its path and the next step, `git mv oxolotl.json .oxolotl/oxolotl.json`.
-- `oxo init` writes `work`, `stages`, `verify`, `principles`, `skillset` and `skills`, and the
+- `oxo init` writes `work`, `stages`, `verify`, `principles` and `skills`, and the
   starter pipeline `default` with the steps `build`, `verify` and `fix`, each only where no file
-  exists; without flags it keeps existing settings. Fresh projects use a
-  local work store under `reqs/`, no stages, no gates and principles, and the bundled skillset,
-  whose defaults map every stage to its stage skill. `--skillset` selects an adapter and
-  supplies its default mapping. `--map <purpose>=<skill>` overrides individual entries and
-  can be repeated. Setup with `--tracker github` checks the GitHub remote `origin` and a token
-  from `GITHUB_TOKEN` or `gh auth token` before saving `"work": {"tracker": "github"}`.
+  exists. Without flags it keeps existing supported settings. Fresh projects use a
+  local work store under `reqs/` and start with empty stages, gates, principles and skill
+  mappings; stages and shaping run the bundled skills until a mapping replaces them. The
+  operator discovers available skills and proposes mappings. It passes the
+  approved changes to init with one `--map <purpose>=<skill>` per entry. Init removes the
+  former skillset selection from existing project settings and preserves their skill mappings
+  unless explicitly updated. Setup with `--tracker github` checks the GitHub remote `origin`
+  and a token from `GITHUB_TOKEN` or `gh auth token` before saving `"work": {"tracker": "github"}`.
 - `oxo init` maintains a marked block in `AGENTS.md` with pointers to project guidance, the
-  operator skill and the configured gates, plus instructions from the selected skillset. It
-  appends `@AGENTS.md` to the project instructions file of each installed agent that needs a
+  operator skill and the configured gates. It appends `@AGENTS.md` to the project instructions
+  file of each installed agent that needs a
   pointer. If the runner cannot list installed agents, init reports that on stderr and skips the
   pointers. It copies the package's `skills/` files into
   each distinct pipeline agent skills folder and lists every destination in its output
@@ -225,7 +224,7 @@ Orca agents is part of `runner.orca` (steps name their agent in the step file, t
 the pipeline file); one without `agent` gets the default agent of the runner, which
 `runner.orca` sets. Through `runner.contract`, the adapter resolves agent
 aliases, supplies project and user skill locations for setup, and formats skill invocations for run
-briefs. The skillset supplies its installation commands and marker files. The read hooks are Host scripts, one per agent,
+briefs. The read hooks are Host scripts, one per agent,
 on the agent's event for reading a file: Claude Code on `Read` (release 1); Codex on `Bash`, parsing
 the paths from the command, because it reads through the shell; agy on `view_file` (CLI only,
 per a forum report). Each hook lives in `src/host/read-hooks/<agent>.ts`, runs

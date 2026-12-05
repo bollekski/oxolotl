@@ -16,22 +16,6 @@ import {
   writePipeline,
 } from "./project.ts";
 
-const defaultSkills = {
-  skillset: "oxolotl",
-  skills: {
-    "raw-epic": "shape",
-    "raw-feature": "shape",
-    cut: "shape",
-    "stage-1": "stage-north-star",
-    "stage-2": "stage-sizing",
-    "stage-3": "stage-factory",
-    "stage-4": "stage-architecture",
-    "stage-5": "stage-stack",
-    "stage-6": "stage-principles",
-    "stage-7": "stage-rules",
-  },
-};
-
 const judgements = { verify: {}, principles: [] };
 
 const installedSkills = [
@@ -114,7 +98,7 @@ describe("init", () => {
       work: "reqs",
       stages: [],
       ...judgements,
-      ...defaultSkills,
+      skills: {},
     });
     expect(await readdir(join(project, ".claude/skills"))).toEqual(
       installedSkills,
@@ -175,7 +159,7 @@ describe("init", () => {
     expect(result.stderr).toContain("The runner is offline");
     expect(result.stderr).toContain("rerun oxo init");
     expect(await readdir(project)).not.toContain("CLAUDE.md");
-    expect(await config()).toMatchObject(defaultSkills);
+    expect(await config()).toMatchObject({ skills: {} });
   });
 
   it("reports an unavailable runner CLI and completes setup without pointers", async () => {
@@ -299,7 +283,7 @@ describe("init", () => {
     expect(await config()).toEqual({
       schemaVersion: 1,
       ...judgements,
-      ...defaultSkills,
+      skills: {},
       work: { tracker: "github" },
       stages: [1, 2, 5],
     });
@@ -308,7 +292,7 @@ describe("init", () => {
     expect(await config()).toEqual({
       schemaVersion: 1,
       ...judgements,
-      ...defaultSkills,
+      skills: {},
       work: { tracker: "github" },
       stages: [],
     });
@@ -343,6 +327,7 @@ describe("init", () => {
     ["--stages", "8"],
     ["--stages", "1,,2"],
     ["--tracker", "unknown"],
+    ["--skillset", "matt-pocock"],
   ])("rejects %s %s before writing files", async (flag, value) => {
     expect(run(["init", flag, value]).status).toBe(2);
     expect(await readdir(project)).toEqual([".git", "bin"]);

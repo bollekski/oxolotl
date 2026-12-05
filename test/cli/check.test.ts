@@ -148,6 +148,37 @@ describe("check of the skills a run starts", () => {
     );
   }
 
+  it("reports a run purpose mapped to a skill a pipeline agent cannot find", async () => {
+    const dir = await gitProject("basic");
+    try {
+      await skill(dir, "open-verify", "description: Verify.\n");
+      await writeContextFile(
+        dir,
+        settingsJson({ skills: { story: "absent", verify: "open-verify" } }),
+      );
+      const result = spawnSync("node", [cli, "check", "--json"], {
+        cwd: dir,
+        encoding: "utf8",
+        env: { ...process.env, HOME: dir },
+      });
+
+      expect(result.status).toBe(0);
+      expect(JSON.parse(result.stdout).findings).toEqual([
+        {
+          severity: "warning",
+          rule: "run-skill-missing",
+          id: ".oxolotl/oxolotl.json",
+          location: ".oxolotl/oxolotl.json",
+          message: expect.stringContaining(
+            'skills maps story to "absent", but the pipeline agent claude finds no SKILL.md',
+          ),
+        },
+      ]);
+    } finally {
+      await removeProject(dir);
+    }
+  });
+
   it("warns about a run purpose mapped to a skill the model may not call", async () => {
     const dir = await gitProject("basic");
     try {

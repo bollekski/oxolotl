@@ -6,7 +6,6 @@
     "verify": "npm run verify"
   },
   "principles": [],
-  "skillset": "oxolotl",
   "skills": {
     "raw-epic": "shape",
     "raw-feature": "shape",

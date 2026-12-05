@@ -19,7 +19,6 @@ function worker(settings: Record<string, string>, cli = "bundled-oxo") {
     read: async () => ({
       initialized: true,
       backend: "local",
-      skillset: "example",
       size: null,
       risk: null,
       gates: [],

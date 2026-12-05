@@ -1,7 +1,6 @@
 import { join } from "node:path";
 import { contextFile } from "../../cross-cutting/product.model/index.ts";
 import type {
-  InitializationSettings,
   ProjectInitialization,
   ProjectSettings,
   ProjectStageSettings,
@@ -15,7 +14,7 @@ import {
   scaleOf,
   stageSettingsOf,
 } from "./context.ts";
-import { type Mapping, optionalTextOf } from "./file.ts";
+import type { Mapping } from "./file.ts";
 import { prepareInitialization, starterContextValues } from "./initialize.ts";
 import { readPipelines } from "./pipeline.ts";
 import { createPipeline, writePipeline } from "./pipeline-write.ts";
@@ -27,19 +26,15 @@ type JsonProjectSettingsSettings = {
 };
 
 /** Project settings for the editor, showing init's defaults while there is no ProjectContext. */
-export async function readProjectSettings(
-  projectDir: string,
-  defaultSkillset: InitializationSettings["defaultSkillset"],
-) {
+export async function readProjectSettings(projectDir: string) {
   const stored = await readContextMappingIfPresent(projectDir);
   const document = stored ?? {
     path: join(projectDir, contextFile),
-    values: starterContextValues(defaultSkillset),
+    values: starterContextValues(),
   };
   return {
     initialized: stored !== null,
     backend: backendOf(document),
-    skillset: optionalTextOf(document, "skillset", "") ?? defaultSkillset.name,
     stage: stageSettingsOf(document),
     scale: scaleOf(document),
   };

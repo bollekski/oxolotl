@@ -12,4 +12,4 @@ Close setup or a stage with these two steps.
    - Without `stage`, every selected stage is reached and the work tree is next. Offer to cut
      the first epic with its features from the original request in `north-star.md`, or from a
      request the user states when the project has none, with the skill `skills` maps to
-     `raw-epic`. Offer a fresh session or this one, as above.
+     `raw-epic`, or the bundled `shape` without one. Offer a fresh session or this one, as above.

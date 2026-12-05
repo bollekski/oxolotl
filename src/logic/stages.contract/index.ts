@@ -3,24 +3,17 @@ import type { StageNumber } from "../../cross-cutting/stage.model/index.ts";
 export type StageStatus = {
   number: StageNumber;
   reached: boolean;
-  /** The skill the project's mapping names for the stage. */
-  effectiveSkill: { name: string; source: "map" };
+  /** The skill the project's mapping names for the stage, else the stage's bundled skill. */
+  effectiveSkill: { name: string; source: "map" | "bundled" };
 };
 
 export type StageFinding = {
   severity: "error";
+  rule: "invalid-stages";
   id: string;
   file: string;
-} & (
-  | { rule: "invalid-stages"; value: string }
-  | {
-      /** A selected stage the skill mapping names no skill for. */
-      rule: "stage-without-skill";
-      stage: StageNumber;
-      /** The key of the skill mapping the stage takes, such as `stage-2`. */
-      purpose: `stage-${StageNumber}`;
-    }
-);
+  value: string;
+};
 
 export interface Stages {
   /** The selected stages, in the order of the project settings. */

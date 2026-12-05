@@ -1,7 +1,7 @@
 # Contributing
 
-Use Node.js 24 or later. Run `npm ci` to install dependencies and `npm run verify`
-before committing. Verification runs the type checker, linter and test suite.
+Use Node.js 24 or later. Run `npm ci` to install dependencies and follow the
+[commit checks](AGENTS.md#gates).
 
 To try the plugin in Orca, run `npm run deploy`: it copies what the plugin needs
 into `deploy/`, loads that folder into Orca and starts the worker anew. Orca

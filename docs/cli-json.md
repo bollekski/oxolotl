@@ -21,13 +21,14 @@ document with it, and raise `schemaVersion` when the rule above asks for it.
 
 Decided as compatible on 2026-11-25, with every version kept: `items[].delivery` of a todo in
 `status` and `next` changed from null to a delivery value, and `check` no longer reports the rule
-`tick-without-verified`, since the builder ticks.
+`tick-without-verified`, since the builder ticks. Likewise on 2026-12-05: `check` no longer reports
+`stage-without-skill`, since a stage without a mapping runs its bundled skill.
 
 ## init
 
-`oxo init --json` prints the project settings file relative to the Git root. `--skillset <name>`
-selects the skillset and `--map <purpose>=<skill>` updates the entry for that purpose. A missing
-external skillset produces an installation hint on standard error.
+`oxo init --json` prints the project settings file relative to the Git root.
+Repeat `--map <purpose>=<skill>` to update individual skill mappings. The operator proposes
+these mappings from available skills and passes the approved changes to init.
 
 ```json
 {
@@ -108,7 +109,7 @@ current folder.
 | `stages` | array | The selected stages in project settings order. Empty without a selection. |
 | `stages[].number` | integer | Stage number from 1 through 6. |
 | `stages[].reached` | boolean | Whether all records required for the stage exist. |
-| `stages[].effectiveSkill` | object | The skill's `name` and `source`, which is `map`: the project's mapping `skills.stage-<n>` names it. |
+| `stages[].effectiveSkill` | object | The skill's `name` and `source`: `map` when the project's mapping `skills.stage-<n>` names it, else `bundled` for the stage's bundled skill. |
 | `factory` | string or null | The factory decision the size proposes: `yes`, `no` or `user-decides`; null without `size`. |
 | `growth` | object or null | The work tree against the guide values of the size, once it holds more epics or features than they allow; null without `size` or within them. `check` warns of the same growth. |
 | `growth.size` | string | The size whose guide values the tree exceeds. |
@@ -152,7 +153,8 @@ For an issue-tracker project, the frontier sorts by issue number across the tree
 
 `oxo next --json` prints the first open project stage and the frontier of work items.
 When a skill applies, the item's `effectiveSkill` has `name` and `source`.
-The source is `item` for a stored skill or `map` for a project mapping.
+The source is `item` for a stored skill, `map` for a project mapping, or `bundled` for the skill
+oxolotl ships for the purpose when neither applies (`shape` for a raw epic or feature).
 
 ```json
 {
@@ -220,7 +222,7 @@ when at least one finding is an error, else 0, also with warnings.
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `schemaVersion` | integer | Version of this output, currently 2. Version 1 named the place `file`. |
-| `findings` | array | Work tree findings ordered by `id`, then pipeline findings ordered by pipeline name. Findings for the same item or pipeline follow the order of the rules below. Then come the findings for `.oxolotl/oxolotl.json` in this order: `project-settings-schema-version` or `run-skill-not-invocable`, `invalid-setting`, `outgrown-size`, `invalid-stages` or `stage-without-skill`. Empty when the tree, pipelines and settings are sound. |
+| `findings` | array | Work tree findings ordered by `id`, then pipeline findings ordered by pipeline name. Findings for the same item or pipeline follow the order of the rules below. Then come the findings for `.oxolotl/oxolotl.json` in this order: `project-settings-schema-version` or `run-skill-missing` and `run-skill-not-invocable`, `invalid-setting`, `outgrown-size`, `invalid-stages`. Empty when the tree, pipelines and settings are sound. |
 | `findings[].severity` | string | `error` or `warning`. Only an error makes the command exit 1. |
 | `findings[].rule` | string | The kind of finding, see below. |
 | `findings[].id` | string | The item or debt the finding is about. For a cycle, the item with the smallest id in it. For a pipeline, `pipelines/<name>`. For project settings, the settings file `.oxolotl/oxolotl.json`. |
@@ -245,13 +247,13 @@ when at least one finding is an error, else 0, also with warnings.
 | `unknown-dep` | error | A step of a pipeline names a step id in `deps` that the pipeline does not have; once per entry. |
 | `duplicate-step` | error | More than one step of a pipeline carries the same id; once per id. |
 | `project-settings-schema-version` | error | `schemaVersion` in `.oxolotl/oxolotl.json` is missing or differs from the supported version. The message names the migration step for older settings or asks for a compatible release for newer settings. |
+| `run-skill-missing` | warning | `skills` of `.oxolotl/oxolotl.json` maps `cut`, `story`, `bug`, `verify` or `fix` to a skill a pipeline agent finds no `SKILL.md` of, searched as for `run-skill-not-invocable`; once per purpose and agent, purposes in that order. A warning, since a fresh checkout may lack skills that init or the user installs into ignored folders. Not reported while `project-settings-schema-version` is. |
 | `run-skill-not-invocable` | warning | `skills` of `.oxolotl/oxolotl.json` maps `cut`, `story`, `bug`, `verify` or `fix`, the purposes whose skill an agent starts without a user, from its brief, to a skill whose `SKILL.md` sets `disable-model-invocation: true`; once per purpose, in that order. The `SKILL.md` is searched where a pipeline agent reads skills: a plain name in its project and user skill folders, `<plugin>:<skill>` in that plugin under its plugin roots. A skill found nowhere is no finding. Not reported while `project-settings-schema-version` is. |
 | `invalid-setting` | error | `size` or `risk` of `.oxolotl/oxolotl.json` holds a value outside `skills/stage-sizing/size-scale.md`; once per key. |
 | `invalid-stages` | error | `stages` of `.oxolotl/oxolotl.json` is set and holds something other than an array of distinct stage numbers from 1 through 6. |
 | `outgrown-size` | warning | The work tree holds more epics or features than the guide values of `size`; once. The size stays as it is. |
 | `dep-cycle` | error | Steps of a pipeline wait for each other in a cycle through `deps`, or for a step in one; once per pipeline, naming those steps. |
 | `missing-pipeline` | error | The project has no pipeline file at all; once, with `id` `pipelines/default` and the file init writes as `location`. |
-| `stage-without-skill` | error | A stage that `stages` of `.oxolotl/oxolotl.json` selects has no skill under `skills`; once per stage. |
 | `round-step-id` | error | A step that a pipeline lists under `steps` has the id `fix` or one ending in `-<number>`, like the tasks of a fix round that `run advance` counts; once per step. |
 
 A pipeline file of the wrong shape, such as a step without `role`, is no finding: the command

@@ -11,67 +11,48 @@ import {
   skillsOf,
   workOf,
 } from "./context.ts";
-import {
-  mappingOf,
-  optionalTextOf,
-  parseMapping,
-  readIfPresent,
-} from "./file.ts";
+import { mappingOf, parseMapping, readIfPresent } from "./file.ts";
 
 // What init writes into a project without settings; from then on the file alone counts.
 const starterWorkFolder = "reqs";
 
-export function starterContextValues({
-  name,
-  defaults,
-}: InitializationSettings["defaultSkillset"]): Record<string, unknown> {
+export function starterContextValues(): Record<string, unknown> {
   return {
     schemaVersion: projectSettingsSchemaVersion,
     work: starterWorkFolder,
     stages: [],
     verify: {},
     principles: [],
-    skillset: name,
-    skills: defaults,
+    skills: {},
   };
 }
 
 export async function prepareInitialization(
   projectDir: string,
   settings: InitializationSettings,
-): Promise<{ skillset: string; save: () => Promise<void> }> {
+): Promise<() => Promise<void>> {
   await refuseFormerContextFile(projectDir);
   const path = join(projectDir, contextFile);
   const { values } = await readInitializationSettings(path, settings);
   localWorkFolder(path, values);
-  return {
-    skillset:
-      optionalTextOf({ path, values }, "skillset", "") ??
-      settings.defaultSkillset.name,
-    save: () => writeSettings(projectDir, path, settings),
-  };
+  return () => writeSettings(projectDir, path, settings);
 }
 
 function leavesSettingsAsIs({
   tracker,
   stages,
-  skillset,
   skills,
 }: InitializationSettings): boolean {
-  return (
-    tracker === undefined &&
-    stages === undefined &&
-    skillset === undefined &&
-    skills === undefined
-  );
+  return tracker === undefined && stages === undefined && skills === undefined;
 }
 
 function updatedSettings(
   path: string,
   current: Record<string, unknown>,
-  { tracker, stages, skillset, skills }: InitializationSettings,
+  { tracker, stages, skills }: InitializationSettings,
 ): Record<string, unknown> {
   const updated = { ...current };
+  delete updated.skillset;
   if (tracker !== undefined) {
     const work = current.work;
     updated.work =
@@ -87,20 +68,12 @@ function updatedSettings(
           : { tracker };
   }
   if (stages !== undefined) updated.stages = stages;
-  if (skillset !== undefined) updated.skillset = skillset.name;
-  if (skillset !== undefined || skills !== undefined) {
+  if (skills !== undefined) {
     const currentSkills =
       current.skills === undefined
         ? {}
         : mappingOf(current.skills, path, "skills").values;
-    const defaults = skillset?.defaults;
-    const switching =
-      skillset !== undefined && current.skillset !== skillset.name;
-    updated.skills = {
-      ...defaults,
-      ...(switching ? {} : currentSkills),
-      ...skills,
-    };
+    updated.skills = { ...currentSkills, ...skills };
   }
   // init leaves a file it did not write as it is; the commands that read it name a missing key.
   if (updated.skills !== undefined) skillsOf({ path, values: updated });
@@ -114,11 +87,14 @@ async function readInitializationSettings(
   const source = await readIfPresent(path);
   const current =
     source === null
-      ? starterContextValues(settings.defaultSkillset)
+      ? starterContextValues()
       : parseMapping(source, path).values;
   return {
     values: updatedSettings(path, current, settings),
-    shouldWrite: source === null || !leavesSettingsAsIs(settings),
+    shouldWrite:
+      source === null ||
+      Object.hasOwn(current, "skillset") ||
+      !leavesSettingsAsIs(settings),
   };
 }
 

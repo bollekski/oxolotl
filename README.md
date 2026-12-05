@@ -48,9 +48,9 @@ The npm package also carries the skills for single agent sessions. See
 1. In Orca, open the workspace of your project, a Git repository, and click **oxolotl** in the
    status bar. The oxolotl editor opens.
 2. A project that is not set up yet shows **Start setup**. Click it. An agent session opens and
-   asks for the skillset and where your work lives: as files in the repo, or in an issue
-   tracker. It writes the North Star and sizes the project, and the sizing recommends the
-   further stages. When setup is done, the editor shows the map.
+   asks where your work lives and proposes which available skills to use for the project.
+   It saves the mappings you confirm and hands over to the North Star and sizing.
+   Sizing recommends the further stages. When setup is done, the editor shows the map.
 3. On the map, select a story and click **Start**. Choose **Run** and click **Start run**. Agents
    build, test and review the story; the map shows where they work.
 

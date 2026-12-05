@@ -54,6 +54,8 @@ export const de: Texts = {
       newer
         ? `schemaVersion ist ${version}, doch diese Version unterstützt ${expected}. Aktualisiere ${productName} auf eine Version, die ${version} unterstützt.`
         : `${version === null ? "schemaVersion fehlt" : `schemaVersion ist ${version}`}. Setze "schemaVersion": ${expected} auf oberster Ebene, behalte die übrigen Einstellungen bei und führe ${cliName} check erneut aus.`,
+    "run-skill-missing": ({ purpose, skill, agent }) =>
+      `skills ordnet ${purpose} den Skill „${skill}“ zu, aber der Pipeline-Agent ${agent} findet dafür keine SKILL.md in seinen Projekt-, Nutzer- oder Plugin-Skills, daher kann ein Lauf ihn nicht starten. Installiere den Skill für ${agent} oder ordne ${purpose} einen Skill zu, den jeder Pipeline-Agent hat.`,
     "run-skill-not-invocable": ({ purpose, skill, skillFile }) =>
       `skills ordnet ${purpose} den Skill „${skill}“ zu, aber ${skillFile} setzt disable-model-invocation: true, daher kann der Agent eines Laufs ihn aus seinem Brief nicht starten. Ordne ${purpose} einen Skill zu, den das Modell aufrufen darf, oder entferne diese Zeile aus dem Skill.`,
     "invalid-setting": ({ key, value, allowed }) =>
@@ -62,8 +64,6 @@ export const de: Texts = {
       `Der Arbeitsbaum hat ${growthText(growth, { epics: "Epics", features: "Features", atMost: "höchstens" })}, mehr als Größe ${growth.size} erwarten lässt. Prüfe, ob das Projekt gewachsen ist, und halte eine neue Größe fest; die Größe bleibt, wie sie ist.`,
     "invalid-stages": ({ value }) =>
       `stages ist ${value}. Schreibe eine Liste verschiedener Stufennummern von ${projectStages[0]} bis ${projectStages[projectStages.length - 1]}, etwa [1, 2, 4].`,
-    "stage-without-skill": ({ stage, purpose }) =>
-      `Stufe ${stage} ist gewählt, hat aber keinen Skill. Ordne unter skills einen zu, etwa "${purpose}": "<skill>", oder führe init --skillset <name> aus, das die Vorgaben des Skillsets ergänzt.`,
   },
   scale: ({ size, risk }) =>
     [

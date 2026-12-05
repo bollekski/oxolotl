@@ -1,13 +1,19 @@
 import { cp, readdir } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { AgentSkills } from "../../logic/runner.contract/index.ts";
 
 export { lockedSkills } from "./locked.ts";
+export { missingSkills } from "./missing.ts";
 
 const bundledSkills = fileURLToPath(
   new URL("../../../skills/", import.meta.url),
 );
+
+export async function hasBundledSkill(skill: string): Promise<boolean> {
+  const files = await bundledSkillFiles();
+  return files.includes(`${skill}${sep}SKILL.md`);
+}
 
 /** Refreshes bundled skills in each agent's project folder and returns the destination files. */
 export async function installProjectSkills(

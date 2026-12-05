@@ -27,8 +27,8 @@ A change to the CLI, a skill, a view or how they work together keeps the axolotl
 
 ## Gates
 
-Run `npm run verify` before every commit: type check, biome and vitest with the architecture
-tests. It must pass.
+Before committing changes to application code, tests, or files used to run, build, test, or
+package oxolotl, run `npm run verify` and require it to pass.
 
 Tests live under `test/`, not inside a component folder: the architecture test reads a test inside
 a contract or model as part of it and reports its `vitest` import.

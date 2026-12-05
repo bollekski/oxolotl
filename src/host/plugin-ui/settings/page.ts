@@ -147,7 +147,6 @@ function sections(
       s.backend,
       settings.backend === "local" ? s.localBackend : settings.backend,
     ],
-    [s.skillset, settings.skillset],
     [s.size, settings.size ?? s.unset],
     [s.risk, settings.risk === null ? s.unset : s.risks[settings.risk]],
   ]);

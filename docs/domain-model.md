@@ -142,8 +142,9 @@ consequences.
 
 ## ProjectContext
 
-`skillset` selects the skillset that supplies project setup and default skills. `skills` maps
-purposes such as `story`, `bug` and `verify` to skill names. Steps of kind build and fix use
+`skills` maps purposes such as `story`, `bug` and `verify` to skill names. The operator proposes
+mappings from available skills and records the user's choices. The stage purposes and the
+shaping of a raw epic or feature run oxolotl's bundled skills while the mapping names none. Steps of kind build and fix use
 the item's skill or its mapped skill; steps of kind verify use their own mapping. A code review is
 no step of its own: a verify step whose brief asks for it does it.
 
@@ -185,8 +186,8 @@ Stage progress is derived. A stage is reached when all its records exist.
 through them. An empty list starts the project at the work tree. Its items
 point to project records through `refs`.
 
-The mapping `skills.stage-<n>` sets a stage's effective skill; a selected stage without one is an
-error. init writes the skillset's defaults, which name a skill for every stage.
+A stage runs its bundled stage skill, such as `stage-sizing` for stage 2; the mapping
+`skills.stage-<n>` replaces it.
 The stage skill writes its records with the user's consent in an interactive session.
 
 ## Size and risk
