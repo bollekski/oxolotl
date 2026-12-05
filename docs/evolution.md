@@ -252,6 +252,6 @@ and commits, so it is not `writes: none`.
 
 ## Open questions
 
-- Shadow beside or instead of canary, once the canary has run (`evolution/070-canary`).
+- Shadow beside or instead of canary, once the canary has run (`evolution/050-candidate-measures` cuts the canary story).
 - Which classes of questions a stand-in may take over, and how many answers in a row make a class
   safe.

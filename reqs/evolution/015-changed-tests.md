@@ -14,8 +14,8 @@ assertions in tests its agent had ported; the tests passed while the code was wr
 a weakened test: `expect(x).toBe(3)` becomes `expect(x).toBeDefined()`, a test case is deleted
 or skipped, an expected error text is changed to match a wrong output.
 
-- A test file is a file that matches the project's test globs. The setting moves here from
-  `evolution/090-replay-set`, which reuses it for its hidden tests.
+- A test file is a file that matches the project's test globs. A later replay set reuses the
+  setting for its hidden tests.
 - The diff of a build runs from the parent of `built` to `built`. An existing test file is one
   that exists at the parent; a test file the build adds is no finding.
 - The fact is computed, not judged: verify decides whether a criterion asks for the change or the

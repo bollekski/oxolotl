@@ -1,15 +1,18 @@
 ---
 type: story
 ---
-# A coach session proposes one changed step file from the project's history
+# A coach session proposes one changed step file, and a gate holds it to one change
 
 ## Goal
 The user starts a coach session by hand on oxolotl's own repository and gets one candidate, a
 changed step file with the pattern and evidence behind it, and decides with one answer. This is
-level 2 by hand: no measuring yet.
+level 2 by hand: no measuring yet. A candidate holds the rights of the coach without trusting its
+brief: `oxo check` refuses every candidate that is not exactly one change of one existing step.
 
 ## Context
-Concept: `docs/evolution.md` (Retrospective, Corrections by people, Candidate and history).
+Concept: `docs/evolution.md` (Retrospective, Corrections by people, Candidate and history, Rights).
+
+Rights at run time wait for a runner that enforces them; the gate checks the result.
 
 Changes: `.oxolotl/evolution/coach.md`, `.oxolotl/evolution/history.md`, `docs/evolution.md`
 
@@ -100,4 +103,5 @@ candidate and proposal, and commit.
 - [ ] The question carries the coach's recommendation and the options promote, reject or a text; a text leads to a revised candidate and a new question
 - [ ] `.oxolotl/evolution/history.md` holds the user's answer as one line with date, step, promoted or rejected and reason; candidate and proposal are gone
 - [ ] What the session showed about the brief is in `docs/evolution.md` or the brief
+- [ ] `oxo check` reports an error, each covered by a test and named in `docs/cli-json.md`, when: `.oxolotl/evolution/steps/` holds more than one file; the candidate names a step missing from `.oxolotl/steps/`; it changes `kind`, more than one frontmatter field, or frontmatter and brief together; it has no `.oxolotl/evolution/proposal.md`; a line of `.oxolotl/evolution/history.md` lacks date, step, `promoted` or `rejected`, or reason
 - [ ] `oxo check` and `npm run verify` pass

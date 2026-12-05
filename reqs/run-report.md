@@ -15,7 +15,7 @@ Heute:
 - `docs/domain-model.md` („Runs“): Der Bericht `.oxolotl/runs/<id>.md` liegt im Checkout des Laufs und hält die Befunde des Verifiers. Nur `run defer` (`src/logic/pipeline/defer.ts`) hängt einen Endbericht an: offene Kriterien mit ihrer `unmet`-Zeile, Fix-Runden und Tasks.
 - Die übrigen Abschlusswege schreiben keinen Bericht. `run advance` (`src/logic/pipeline/advance.ts`) meldet `done`. Eine Pipeline ohne Verify-Schritt endet nach ihren Tasks, ohne `oxo` aufzurufen. Stoppt der Nutzer an einem Entscheidungspunkt (`no_progress`, `limit_reached`), beendet der Coordinator den Lauf laut `src/logic/pipeline/coordinator-brief.ts` ebenfalls ohne `oxo`-Aufruf. Auf diesen Wegen braucht der Coordinator-Brief einen Aufruf, der den Endbericht schreibt.
 - Messwerte gibt es im Code noch nicht. Der `Runner`-Contract (`src/logic/runner.contract/index.ts`) liefert keine, und `RunTask` trägt keine Zeitstempel. `docs/orca-facts.md` kennt einen Fakt: Eine claude-Session schreibt `usage` je Antwort in `~/.claude/projects/<project>/<session-id>.jsonl`. codex legt Sitzungen als `~/.codex/sessions/<yyyy>/<mm>/<dd>/rollout-*.jsonl` ab (gesehen 2026-12-04, Inhalt nicht gemessen). Wie der Runner eine Task ihrer Agent-Session zuordnet, ist offen. Die Story misst das zuerst und hält es in `docs/orca-facts.md` fest.
-- `docs/evolution.md` („Retrospective“) braucht diese Werte je Schritt. `evolution/050-step-measures` wartet auf diese Story.
+- `docs/evolution.md` („Retrospective“) braucht diese Werte je Schritt. `evolution/050-candidate-measures` wartet auf diese Story.
 
 Der Runner liefert die Messwerte hinter `runner.contract`. Die Namen claude und codex stehen nur in `runner.orca` und dessen Doku (AGENTS.md, „Technology neutrality“).
 
