@@ -15,6 +15,11 @@ Changes: `.oxolotl/evolution/coach.md`, `.oxolotl/evolution/history.md`, `docs/e
 
 - The run reports `.oxolotl/runs/<id>.md` are not merged; the work store under `reqs/` and its Git
   history are the record. A fix round shows as `changes` followed by a new `built`.
+- Settle with the user before the first session: the coach asks its question in its terminal
+  while the channel of feature `run-questions` is missing (assumed yes). Record the answer here.
+- The first session collects the corrections before the verdicts: overrules, bugs with their
+  origin traced by `git blame`, hand changes to steps and rules (`docs/evolution.md`,
+  "Corrections by people").
 - The brief below adapts the coach and loop prompts of the video to the pipeline. Write it as the
   file `.oxolotl/evolution/coach.md`; sharpen it where the first session shows a gap.
 
