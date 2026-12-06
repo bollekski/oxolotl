@@ -43,20 +43,20 @@ The next steps of the concept, each cut by this story or recorded as not needed,
 
 ## Acceptance criteria
 - [x] The coach reads tokens, cost and duration per step and per agent, model and effort for every item in range
-  - evidence: coach.md step 1 reads every task line of each item's end report (step, role, agent, model, effort, tokens, cost, duration) and tables them per step and per agent, model and effort (5374f59); brief only, no coach session ran
+  - evidence: coach.md section 1 reads each task line of the end report (step, role, agent, model, effort, tokens, cost, duration) and tables per step and per agent, model and effort; reviewed at 1d7a94d
 - [x] The proposal names the trend of cost and duration of the step it changes
-  - evidence: coach.md step 3: each proposal holds the trend of cost and duration per item of the step it changes, week by week (5374f59); brief only, no coach session ran
+  - evidence: coach.md section 3: each proposal holds the trend of cost and duration per item of the step it changes, week by week; reviewed at 1d7a94d
 - [x] The proposal names repeated work it found, with the count per item
-  - evidence: coach.md step 1 counts repeated tool calls per item from the transcripts; step 3: each proposal names them with the count per item or 'none found' (5374f59); brief only
+  - evidence: coach.md section 1 counts repeated tool calls per item; section 3 names them per proposal with count per item or 'none found'; reviewed at 1d7a94d
 - [x] The coach starts no run of its own; each proposal names the measure a canary compares, its value today and the bound of a regression
-  - evidence: coach.md step 3 'Start no run, build no item again and run no verify of your own'; each proposal names the measure with today's value and the regression bound; docs/evolution.md 'Measuring a candidate' (5374f59)
+  - evidence: coach.md section 3 'Start no run, build no item again and run no verify of your own' and the measure with today's value and regression bound; docs/evolution.md 'Measuring a candidate'
 - [x] A proposal of another lever than a step file names the lever, the file and the change; promote applies it, or adds a story or bug for code
-  - evidence: coach.md step 3: another lever gets no candidate, names lever, file and change; step 4: promote applies it or adds a story or bug with oxo add; docs/evolution.md 'Candidate and history' (5374f59)
+  - evidence: coach.md sections 3 and 4: another lever names lever, file and change; promote applies it or adds a story or bug with oxo add; docs/evolution.md 'Candidate and history'
 - [x] Several proposals that can be judged on their own wait at once under `.oxolotl/evolution/proposals/`; `oxo check` reports a candidate without the proposal named after its step
-  - evidence: proposals under .oxolotl/evolution/proposals/ (readEvolution), extra-candidate removed, candidate-without-proposal per candidate names proposals/<step>.md; test/logic/evolution.test.ts 'accepts candidates of several steps' and 'reports a candidate without the proposal named after its step', test/data/project-settings.test.ts, test/cli/check.test.ts; docs/cli-json.md
+  - evidence: src/data/project-settings.json/evolution.ts lists proposals/; src/logic/evolution/index.ts missingProposal per candidate; test/logic/evolution.test.ts 'accepts candidates of several steps' and 'reports a candidate without the proposal named after its step'; docs/cli-json.md
 - [x] The user decides each proposal with one answer
-  - evidence: coach.md step 4: one question per proposal with promote, reject or a text; one history line per proposal (5374f59)
+  - evidence: coach.md section 4: one question per proposal with promote, reject or a text, one history line per proposal
 - [x] Each next step of the context is a story under `reqs/evolution/` with criteria and `blocked_by`, or a line in `docs/evolution.md` that says why it is not needed; the question shadow or canary is answered in the canary story or left open there by name
-  - evidence: Stories evolution/060-canary (shadow answered: no shadow), 080-level-3 (blocked_by 060), 090-step-writes (blocked_by 080); docs/evolution.md 'Next steps' records replay set and verifier key as not needed for their cost
+  - evidence: reqs/evolution/060-canary (shadow answered: no shadow), 080-level-3 (blocked_by 060), 090-step-writes (blocked_by 080); docs/evolution.md 'Next steps' records replay set and verifier key as not needed; feature reqs/evolution.md updated with the decision of 2026-12-06
 - [x] `oxo check` and `npm run verify` pass
-  - evidence: oxo check: No findings; npm run verify exit 0, 96 files, 1246 tests (5374f59)
+  - evidence: oxo check: no findings; npm run verify exit 0, 96 files, 1246 tests at 1d7a94d

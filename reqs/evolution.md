@@ -38,3 +38,13 @@ Decided with the user on 2026-12-05, from the second source of the concept:
 - The existing tests a build changed or removed are computed and judged by verify
   (`evolution/015-changed-tests`).
 - Shadow stays an open question for after the canary.
+
+Decided with the user on 2026-12-06, in `evolution/050-candidate-measures`; it replaces the
+decisions above on measuring, the verifier key and shadow:
+
+- Evolution starts no run of its own. The proposal backs the change with the evidence the runs
+  left behind; a canary on real items measures it. Targeted cases, replay set, verifier key and
+  shadow are not built, each for its cost.
+- A proposal can change another lever than a step file: a rule, a principle, a skill, context, a
+  gate or code, the last as a story or bug. Several proposals that can be judged on their own wait
+  at once under `.oxolotl/evolution/proposals/`; the user answers each once.
