@@ -1,6 +1,7 @@
 ---
 type: story
 blocked_by: [run-report, evolution/010-retrospective-by-hand]
+review: required
 ---
 # The coach measures its candidate on cost and on small cases, and the measures cut the next stories
 

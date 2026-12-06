@@ -1,5 +1,6 @@
 ---
 type: story
+review: required
 ---
 # Verify and coach see the existing tests a build changed or removed
 
