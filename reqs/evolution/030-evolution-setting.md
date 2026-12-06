@@ -21,25 +21,25 @@ Concept: `docs/evolution.md` (Trigger and autonomy). The session runs the brief
 
 ## Acceptance criteria
 - [x] The project settings accept `evolution` with the four values and a number for `threshold`; a missing setting reads as `off`
-  - evidence: src/logic/evolution/index.ts parsedTrigger (missing reads off); src/data/project-settings.json/index.ts evolutionSetting; test/logic/evolution.test.ts 'the setting evolution' accepts; test/data/project-settings.test.ts 'the setting evolution'
+  - evidence: verified at b1e8b75: parsedTrigger reads a missing key as off and accepts off/on-demand/after-run/{threshold:N>=1}; test/logic/evolution.test.ts and test/data/project-settings.test.ts 'the setting evolution' pass
 - [x] `oxo check` reports an unknown value or `threshold` without a number
-  - evidence: src/logic/evolution/index.ts settingFindings, rules unknown-evolution and evolution-threshold-without-number; test/logic/evolution.test.ts 'reports %j as %s'; test/cli/check.test.ts 'check with the setting evolution'
+  - evidence: settingFindings reports unknown-evolution and evolution-threshold-without-number (also for "threshold" as a string); test/cli/check.test.ts 'check with the setting evolution' passes
 - [x] The setup of the factory asks the question and writes the answer
-  - evidence: skills/setup/SKILL.md step 7 asks whether and when the factory evolves, recommends, waits, writes evolution into .oxolotl/oxolotl.json and runs oxo check
+  - evidence: skills/setup/SKILL.md step 7 offers the four values, recommends one, waits, writes evolution into .oxolotl/oxolotl.json keeping other keys, runs oxo check
 - [x] `docs/cli-json.md` names the setting
-  - evidence: docs/cli-json.md check section names evolution and its two rules; new section evolve; coach field in run merge and run advance
+  - evidence: docs/cli-json.md check section names evolution and both rules; section evolve; coach field of run merge and run advance
 - [x] With `on-demand` the user starts a coach session from oxolotl
-  - evidence: oxo evolve (src/host/cli/main.ts, Evolution.startCoach) launches the coach brief through the runner; test/cli/evolve.test.ts 'starts a coach session with on-demand'; test/logic/evolution.test.ts 'a coach session the user starts'
+  - evidence: oxo evolve calls Evolution.startCoach, which launches .oxolotl/evolution/coach.md through runner.launchAgent; test/cli/evolve.test.ts 'starts a coach session with on-demand' passes
 - [x] With `after-run` the merge of a run starts one coach session
-  - evidence: src/logic/pipeline/merge.ts and auto-merge.ts call Evolution.afterMerge; test/logic/evolution.test.ts 'starts one session with after-run'; test/logic/run-merge.test.ts and run-merge-gate.test.ts pass the coach outcome and ask once in the base checkout
+  - evidence: mergeRun and mergeAfterVerification call evolutionAt(run.checkout).afterMerge() once after a clean merge; test/logic/evolution.test.ts 'starts one session with after-run', run-merge and run-merge-gate tests pass
 - [x] With `threshold` a coach session starts when a finding recurs in N finished items
-  - evidence: Per the user's answer (option A): afterMerge counts items verified after the last commit of history.md (RunCheckouts.lastCommitOf/isAncestor) and starts at N; test/logic/evolution.test.ts 'with a threshold, items %s'; test/data/run-checkouts.test.ts 'the history of a file'
+  - evidence: per the user's option A, afterMerge counts verified items not ancestors of the last commit of history.md and starts at N; test/logic/evolution.test.ts 'with a threshold, items %s' passes
 - [x] With `off` nothing starts a coach session
-  - evidence: test/logic/evolution.test.ts: afterMerge with missing/off is not-due without launch; startCoach refused with off; test/cli/evolve.test.ts 'starts nothing with off'
+  - evidence: dueAfterMerge returns false for off; startCoach throws EvolutionError for off; test/cli/evolve.test.ts 'starts nothing with off' passes
 - [x] A coach session never starts while a candidate waits for the user's answer
-  - evidence: pendingAnswerOf in src/logic/evolution/index.ts; test/logic/evolution.test.ts 'starts none while a candidate waits' (answer-pending) and startCoach refused for a waiting candidate or proposal
+  - evidence: pendingAnswerOf runs before every launch in startCoach and afterMerge; test/logic/evolution.test.ts 'starts none while a candidate waits' passes
 - [x] `npm run verify` passes
-  - evidence: npm run verify on b3f260a's tree: 96 files, 1246 tests passed, typecheck and lint clean
+  - evidence: npm run verify on the working tree at 354c307: 96 files, 1246 tests passed, typecheck and lint clean
 
 ## Not part of it
 - Showing or changing the setting in the editor's Settings.
