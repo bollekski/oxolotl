@@ -2,6 +2,7 @@
 type: story
 review: required
 built: 74df3220143392eee31059b12a34505c4aea0481
+verified: 78781666f5f7fbcc725b3ff5e3c0cb6d84bf46e3 review
 ---
 # Verify and coach see the existing tests a build changed or removed
 
