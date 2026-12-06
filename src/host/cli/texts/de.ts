@@ -62,6 +62,20 @@ export const de: Texts = {
       `${key} ist ${value}. Schreibe einen von ${allowed.join(", ")}.`,
     "outgrown-size": ({ growth }) =>
       `Der Arbeitsbaum hat ${growthText(growth, { epics: "Epics", features: "Features", atMost: "höchstens" })}, mehr als Größe ${growth.size} erwarten lässt. Prüfe, ob das Projekt gewachsen ist, und halte eine neue Größe fest; die Größe bleibt, wie sie ist.`,
+    "extra-candidate": ({ candidates }) =>
+      `enthält ${candidates.length} Kandidaten: ${candidates.join(", ")}. Ein Kandidat ist eine Änderung eines Steps; behalte einen und entferne die anderen.`,
+    "candidate-unknown-step": ({ step, stepFile }) =>
+      `ist ein Kandidat für den Step "${step}", dessen Datei ${stepFile} fehlt. Benenne den Kandidaten nach einem vorhandenen Step.`,
+    "candidate-changes-kind": ({ from, to }) =>
+      `ändert kind von ${from} zu ${to}. Behalte die Art des Steps; ändere einen Satz des Briefs oder eines von agent, model und effort.`,
+    "candidate-several-changes": ({ changes }) =>
+      `ändert ${changes.join(", ")} zugleich. Behalte eine Änderung: einen Satz des Briefs oder eines von agent, model und effort.`,
+    "candidate-unchanged": ({ step }) =>
+      `gleicht dem aktiven Step "${step}". Ändere eine Sache, oder entferne den Kandidaten.`,
+    "candidate-without-proposal": () =>
+      "fehlt neben dem Kandidaten. Schreibe das Muster mit seinen Belegen, die Änderung und das Maß, das sie zeigen würde, oder entferne den Kandidaten.",
+    "invalid-history-line": ({ line, text }) =>
+      `Zeile ${line} "${text}" ist keine Antwort. Schreibe <Datum> <Step> promoted|rejected <Grund>, das Datum als YYYY-MM-DD.`,
     "invalid-stages": ({ value }) =>
       `stages ist ${value}. Schreibe eine Liste verschiedener Stufennummern von ${projectStages[0]} bis ${projectStages[projectStages.length - 1]}, etwa [1, 2, 4].`,
   },

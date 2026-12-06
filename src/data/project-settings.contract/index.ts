@@ -158,6 +158,24 @@ export interface ProjectSettings {
   createStep(step: Omit<StepSettings, "file">): Promise<string | null>;
 }
 
+/** What the coach of evolution left in its folder, as the files state it. */
+export type EvolutionSettings = {
+  /** The candidate step files, ordered by id; each `file` lies in the candidate folder. */
+  candidates: StepSettings[];
+  /** Whether the proposal file exists. */
+  proposal: boolean;
+  /** The history file, relative to the project root, and its lines; no lines without the file. */
+  history: { file: string; lines: string[] };
+};
+
+export interface ProjectEvolutionSettings {
+  /**
+   * The candidates, proposal and history of evolution. Throws ProjectSettingsError for a candidate
+   * that is no valid step file.
+   */
+  evolution(): Promise<EvolutionSettings>;
+}
+
 export type InitializationSettings = {
   /** The tracker selected for the project, or undefined to keep the current setting. */
   tracker?: string;

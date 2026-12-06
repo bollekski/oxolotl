@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { settingsJson, writeContextFile } from "../settings-file.ts";
@@ -113,6 +113,45 @@ describe("check --json with pipeline files", () => {
 
   it("exits 1", () => {
     expect(check("pipelines").exitCode).toBe(1);
+  });
+});
+
+describe("check --json with an evolution folder", () => {
+  it("reports a candidate that changes two fields of its step", async () => {
+    const dir = await gitProject("basic");
+    try {
+      const live = await readFile(
+        join(dir, ".oxolotl/steps/verify.md"),
+        "utf8",
+      );
+      const steps = join(dir, ".oxolotl/evolution/steps");
+      await mkdir(steps, { recursive: true });
+      await writeFile(
+        join(steps, "verify.md"),
+        live.replace(
+          "kind: verify\n",
+          "kind: verify\nmodel: sonnet\neffort: high\n",
+        ),
+      );
+      await writeFile(
+        join(dir, ".oxolotl/evolution/proposal.md"),
+        "# Proposal\n",
+      );
+      const result = checkIn(dir, "--json");
+      expect(result.exitCode).toBe(1);
+      expect(JSON.parse(result.stdout).findings).toEqual([
+        {
+          severity: "error",
+          rule: "candidate-several-changes",
+          id: ".oxolotl/evolution/steps/verify.md",
+          location: ".oxolotl/evolution/steps/verify.md",
+          message:
+            "changes model, effort at once. Keep one change: one sentence of the brief or one of agent, model and effort.",
+        },
+      ]);
+    } finally {
+      await removeProject(dir);
+    }
   });
 });
 

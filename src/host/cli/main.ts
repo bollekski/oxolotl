@@ -27,6 +27,8 @@ import {
   checkGitHubConnection,
   githubDefaultBranch,
 } from "../../data/work-store.github/index.ts";
+import { createEvolution } from "../../logic/evolution/index.ts";
+import type { Evolution } from "../../logic/evolution.contract/index.ts";
 import { planRqmMigration } from "../../logic/migration.rqm/index.ts";
 import { createPipelines } from "../../logic/pipeline/index.ts";
 import {
@@ -153,6 +155,7 @@ type Project = {
   workDir: string | null;
   work: Work;
   pipelines: Pipelines;
+  evolution: Evolution;
   checkSettings: () => Promise<CheckFinding[]>;
   scale: Scale;
   stages: Stages;
@@ -374,11 +377,13 @@ const commands: Record<string, Command> = {
     options: [],
     positionals: 0,
     run: async ({ open, texts, options }) => {
-      const { work, pipelines, checkSettings, scale, stages } = await open();
+      const { work, pipelines, evolution, checkSettings, scale, stages } =
+        await open();
       const findings = (
         await Promise.all([
           work.check(),
           pipelines.check(),
+          evolution.check(),
           checkSettings(),
           scale.check(),
           stages.check(),
@@ -1118,6 +1123,7 @@ async function openProject(
     deliveriesToClose: () => deliveriesToClose(store),
     work,
     pipelines,
+    evolution: createEvolution({ settings }),
     checkSettings: async () => {
       const issue = await settings.contextVersionIssue();
       if (issue !== null)

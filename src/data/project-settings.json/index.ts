@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { contextFile } from "../../cross-cutting/product.model/index.ts";
 import type {
+  ProjectEvolutionSettings,
   ProjectInitialization,
   ProjectSettings,
   ProjectStageSettings,
@@ -14,6 +15,7 @@ import {
   scaleOf,
   stageSettingsOf,
 } from "./context.ts";
+import { readEvolution } from "./evolution.ts";
 import type { Mapping } from "./file.ts";
 import { prepareInitialization, starterContextValues } from "./initialize.ts";
 import { readPipelines } from "./pipeline.ts";
@@ -42,7 +44,8 @@ export async function readProjectSettings(projectDir: string) {
 
 type JsonProjectSettings = ProjectSettings &
   ProjectInitialization &
-  ProjectStageSettings & {
+  ProjectStageSettings &
+  ProjectEvolutionSettings & {
     contextVersionIssue(): Promise<ReturnType<typeof contextVersionIssue>>;
   };
 
@@ -85,6 +88,7 @@ function settingsOver(
     stageSettings: async () => stageSettingsOf(await contextMapping()),
     pipelines: () => readPipelines(projectDir),
     steps: () => readSteps(projectDir),
+    evolution: () => readEvolution(projectDir),
     writePipeline: (pipeline) => writePipeline(projectDir, pipeline),
     writeStep: (step) => writeStep(projectDir, step),
     createPipeline: (pipeline) => createPipeline(projectDir, pipeline),

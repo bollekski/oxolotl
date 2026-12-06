@@ -20,6 +20,7 @@ Changes: `.oxolotl/evolution/coach.md`, `.oxolotl/evolution/history.md`, `docs/e
   history are the record. A fix round shows as `changes` followed by a new `built`.
 - Settle with the user before the first session: the coach asks its question in its terminal
   while the channel of feature `run-questions` is missing (assumed yes). Record the answer here.
+  Settled 2026-12-06: yes, the coach asks in its terminal; the first session runs as an Orca worker.
 - The first session collects the corrections before the verdicts: overrules, bugs with their
   origin traced by `git blame`, hand changes to steps and rules (`docs/evolution.md`,
   "Corrections by people").
@@ -95,7 +96,8 @@ candidate and proposal, and commit.
 ```
 
 ## Acceptance criteria
-- [ ] `.oxolotl/evolution/coach.md` holds the brief
+- [x] `.oxolotl/evolution/coach.md` holds the brief
+  - evidence: .oxolotl/evolution/coach.md holds the brief of the story verbatim
 - [ ] A fresh session started with the brief on this repository wrote `.oxolotl/evolution/steps/<step>.md` and `.oxolotl/evolution/proposal.md`; the candidate differs from the live step in one sentence or one frontmatter field
 - [ ] The proposal names a pattern across at least two items, with item ids, criteria and commits as evidence, and the agent, model and effort of the step for each item
 - [ ] The proposal lists the corrections in range first: overrules, bugs with their origin item or "origin unknown", and hand changes to steps and rules
@@ -103,5 +105,6 @@ candidate and proposal, and commit.
 - [ ] The question carries the coach's recommendation and the options promote, reject or a text; a text leads to a revised candidate and a new question
 - [ ] `.oxolotl/evolution/history.md` holds the user's answer as one line with date, step, promoted or rejected and reason; candidate and proposal are gone
 - [ ] What the session showed about the brief is in `docs/evolution.md` or the brief
-- [ ] `oxo check` reports an error, each covered by a test and named in `docs/cli-json.md`, when: `.oxolotl/evolution/steps/` holds more than one file; the candidate names a step missing from `.oxolotl/steps/`; it changes `kind`, more than one frontmatter field, or frontmatter and brief together; it has no `.oxolotl/evolution/proposal.md`; a line of `.oxolotl/evolution/history.md` lacks date, step, `promoted` or `rejected`, or reason
+- [x] `oxo check` reports an error, each covered by a test and named in `docs/cli-json.md`, when: `.oxolotl/evolution/steps/` holds more than one file; the candidate names a step missing from `.oxolotl/steps/`; it changes `kind`, more than one frontmatter field, or frontmatter and brief together; it has no `.oxolotl/evolution/proposal.md`; a line of `.oxolotl/evolution/history.md` lacks date, step, `promoted` or `rejected`, or reason
+  - evidence: src/logic/evolution: rules extra-candidate, candidate-unknown-step, candidate-changes-kind, candidate-several-changes (frontmatter and brief together included), candidate-without-proposal, invalid-history-line, plus candidate-unchanged; test/logic/evolution.test.ts, test/data/project-settings.test.ts, test/cli/check.test.ts; rows in docs/cli-json.md
 - [ ] `oxo check` and `npm run verify` pass

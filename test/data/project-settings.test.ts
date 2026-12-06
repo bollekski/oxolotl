@@ -274,3 +274,50 @@ describe("a project without files", () => {
     await expect(read).rejects.toThrow(key);
   });
 });
+
+describe("evolution", () => {
+  it("reads no candidate, no proposal and no history line without the folder", async () => {
+    expect(await settingsOf(fixture).evolution()).toEqual({
+      candidates: [],
+      proposal: false,
+      history: { file: ".oxolotl/evolution/history.md", lines: [] },
+    });
+  });
+
+  it("reads candidates as step files, the proposal and the history lines", async () => {
+    const project = await mkdtemp(join(tmpdir(), "oxolotl-settings-"));
+    try {
+      const folder = join(project, ".oxolotl/evolution");
+      await mkdir(join(folder, "steps"), { recursive: true });
+      await writeFile(
+        join(folder, "steps/verify.md"),
+        "---\nkind: verify\nmodel: opus\n---\n\nCheck the build.\n",
+      );
+      await writeFile(join(folder, "proposal.md"), "# Proposal\n");
+      await writeFile(
+        join(folder, "history.md"),
+        "2026-12-06 verify rejected one item only\n",
+      );
+      expect(await settingsOf(project).evolution()).toEqual({
+        candidates: [
+          {
+            id: "verify",
+            file: ".oxolotl/evolution/steps/verify.md",
+            kind: "verify",
+            agent: null,
+            model: "opus",
+            effort: null,
+            brief: "Check the build.",
+          },
+        ],
+        proposal: true,
+        history: {
+          file: ".oxolotl/evolution/history.md",
+          lines: ["2026-12-06 verify rejected one item only", ""],
+        },
+      });
+    } finally {
+      await rm(project, { recursive: true, force: true });
+    }
+  });
+});

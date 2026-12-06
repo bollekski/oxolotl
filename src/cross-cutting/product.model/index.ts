@@ -30,6 +30,21 @@ export const stepsDir = `${configDir}steps/`;
 /** The extension of a step file: frontmatter, then the brief template as Markdown. */
 export const stepExtension = ".md";
 
+/**
+ * The folder of evolution under configDir: the coach's brief, its candidate step, the proposal
+ * behind it and the history of the user's answers.
+ */
+export const evolutionDir = `${configDir}evolution/`;
+
+/** The folder of the candidate step files, `<step id>${stepExtension}`, relative to the project root. */
+export const candidateStepsDir = `${evolutionDir}steps/`;
+
+/** The proposal behind the candidate, relative to the project root. */
+export const proposalFile = `${evolutionDir}proposal.md`;
+
+/** One line per answer to a candidate, relative to the project root. */
+export const evolutionHistoryFile = `${evolutionDir}history.md`;
+
 /** The section of a clone's local settings that holds where each run works. */
 export const runConfigSection = `${name}-run`;
 
