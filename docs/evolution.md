@@ -85,12 +85,13 @@ model and effort:
   effort that worked on it;
 - the runner's tasks and transcripts, as long as the runner keeps them, and the tool calls the
   host reports per agent, which show repeated work;
-- cost, tokens and duration per step, once run reports carry them (feature `run-report`);
+- cost, tokens and duration per task with its step, agent, model and effort, from the end report
+  of each run report (feature `run-report`), and their trend per step week by week;
 - the existing tests a build changed or removed, once run reports carry them
   (`evolution/015-changed-tests`).
 
-The run reports `.oxolotl/runs/<id>.md` live on a run's branch and are not merged; today the
-work store and its history are the record that lasts.
+A merged run brings its run reports `.oxolotl/runs/<id>.md` along; an unmerged run keeps them on
+its branch. Transcripts last only as long as the runner keeps them.
 
 A trend over weeks can come from the factory or from a growing code base. Only a comparison in
 the same period (canary) tells them apart.
@@ -170,7 +171,10 @@ Measuring with full re-runs is expensive, so evolution measures cheap first:
 1. **Targeted cases.** From the pattern the coach builds a few small cases that trigger it: a
    start commit and a short item, such as the part of an item where verify kept reporting missing
    error paths. Live step and candidate each run on these cases in throwaway worktrees. Minutes,
-   not whole runs.
+   not whole runs. A case lives at `.oxolotl/evolution/cases/<name>.md`: a frontmatter with
+   `start` (the commit) and `pattern`, the item below it. Cases stay for later candidates. The
+   proposal shows per case and run gates green at the first verify, fix rounds, findings, tokens
+   and time.
 2. **Canary.** The candidate takes a share of the real runs, for example every third item, while
    the rest runs with the live step in the same period. It costs little extra, since the work is
    done anyway, and the same period cancels out the growing code base. A regression ends the
@@ -267,8 +271,21 @@ verify step (`.oxolotl/evolution/history.md`). What it showed is now in the brie
   corrected it by running or waiving the check; a step that asks them (lever 1) followed those
   corrections. The coach picks the lever the corrections point to.
 
+## Next steps
+
+`evolution/050-candidate-measures` cut the steps after targeted cases:
+
+- Canary: `evolution/060-canary`.
+- Verifier key: `evolution/070-verifier-key`.
+- Level 3: `evolution/080-level-3`, after the canary.
+- Step writes: `evolution/090-step-writes`, after level 3.
+- Replay set: not needed while targeted cases separate live step and candidate; it costs a full
+  build per finished item. The coach brief says in the proposal when no case separated them, and
+  only then is it cut.
+
 ## Open questions
 
-- Shadow beside or instead of canary, once the canary has run (`evolution/050-candidate-measures` cuts the canary story).
+- Shadow beside or instead of canary, once the canary has run; left open by name in
+  `evolution/060-canary`.
 - Which classes of questions a stand-in may take over, and how many answers in a row make a class
   safe.
