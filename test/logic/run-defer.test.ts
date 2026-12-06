@@ -3,6 +3,10 @@ import { describe, expect, it } from "vitest";
 import { cliName } from "../../src/cross-cutting/product.model/index.ts";
 import { createMarkdownDocumentStore } from "../../src/data/document-store.markdown/index.ts";
 import { createJsonProjectSettings } from "../../src/data/project-settings.json/index.ts";
+import type {
+  FileChange,
+  RunCheckouts,
+} from "../../src/data/run-checkouts.contract/index.ts";
 import type { RunReports } from "../../src/data/run-reports.contract/index.ts";
 import { createMarkdownWorkStore } from "../../src/data/work-store.markdown/index.ts";
 import { createPipelines, createRuns } from "../../src/logic/pipeline/index.ts";
@@ -81,10 +85,40 @@ function reportStore(): RunReports & { saved: Map<string, string> } {
   };
 }
 
-function defer(run: StoryRun | null, story: string, reports = reportStore()) {
-  const settings = createJsonProjectSettings({ projectDir });
+/** The test globs a project sets, and the changes its repository holds per commit range. */
+type TestHistory = {
+  tests: string[];
+  changes: (from: string, to: string, globs: string[]) => FileChange[];
+};
+
+function defer(
+  run: StoryRun | null,
+  story: string,
+  reports = reportStore(),
+  history?: TestHistory,
+) {
+  const stored = createJsonProjectSettings({ projectDir });
+  const settings =
+    history === undefined
+      ? stored
+      : {
+          ...stored,
+          context: async () => ({
+            ...(await stored.context()),
+            tests: history.tests,
+          }),
+        };
+  const checkouts: RunCheckouts =
+    history === undefined
+      ? untouched.checkouts
+      : {
+          ...untouched.checkouts,
+          fileChanges: async (from, to, globs) =>
+            history.changes(from, to, globs),
+        };
   return createRuns({
     ...untouched,
+    checkouts,
     cli: cliName,
     work: createWork(
       createMarkdownWorkStore({
@@ -214,6 +248,63 @@ describe("run defer", () => {
     ).resolves.toMatchObject({ story, runId: "run_1", rounds });
     expect(reports.saved.get(story)).toContain("## End report");
   });
+
+  it("lists the existing test files the build changed or removed, from the parent of built to built", async () => {
+    const reports = reportStore();
+    const asked: string[][] = [];
+    await defer(runAtLimit, "030-unmet", reports, {
+      tests: ["test/**"],
+      changes: (from, to, globs) => {
+        asked.push([from, to, ...globs]);
+        return [
+          { file: "test/a.test.ts", change: "changed", removed: 3, added: 1 },
+          { file: "test/b.test.ts", change: "removed", removed: 40, added: 0 },
+          { file: "test/c.test.ts", change: "added", removed: 0, added: 12 },
+          { file: "test/d.bin", change: "changed", removed: null, added: null },
+        ];
+      },
+    });
+    expect(asked).toEqual([["abc1234^", "abc1234", "test/**"]]);
+    expect(reports.saved.get("030-unmet")).toContain(
+      "### Changed tests\n\n- test/a.test.ts: changed, 3 lines removed, 1 added\n- test/b.test.ts: removed, 40 lines removed, 0 added\n- test/d.bin: changed, binary\n\n### Tasks",
+    );
+  });
+
+  it.each([
+    {
+      case: "the build changed no existing test file",
+      story: "030-unmet",
+      history: { tests: ["test/**"], changes: () => [] },
+      section: "(none)",
+    },
+    {
+      case: "the item records no build",
+      story: "010-ready",
+      history: { tests: ["test/**"], changes: () => [] },
+      section: "(no build recorded)",
+    },
+    {
+      case: "the project sets no test globs",
+      story: "030-unmet",
+      history: undefined,
+      section:
+        "The test globs are not set: write `tests` into .oxolotl/oxolotl.json to list the test files a build changed or removed.",
+    },
+  ])(
+    "says so in the changed tests when $case",
+    async ({ story, history, section }) => {
+      const reports = reportStore();
+      await defer(
+        { runId: "run_1", tasks: [task(`${story} build`, "open")] },
+        story,
+        reports,
+        history,
+      );
+      expect(reports.saved.get(story)).toContain(
+        `### Changed tests\n\n${section}\n\n### Tasks`,
+      );
+    },
+  );
 
   it("refuses an unmet story without a run", async () => {
     await expect(defer(null, "030-unmet")).rejects.toThrow(

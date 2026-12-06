@@ -21,6 +21,7 @@ export const untouched = {
     commit: refuse("commit"),
     fileAt: refuse("read a commit"),
     changedFiles: refuse("compare commits"),
+    fileChanges: refuse("compare commits"),
     record: refuse("record a run"),
     recordOf: refuse("read a record"),
     records: async () => [],

@@ -50,7 +50,15 @@ export function contextOf(document: Mapping): ProjectContext {
     work: workOf(document),
     language: optionalTextOf(document, "language", ""),
     ...judgementsOf(document),
+    tests: testsOf(document),
   };
+}
+
+/** The test globs; null without the key, an error for anything but a list of texts. */
+function testsOf(document: Mapping): string[] | null {
+  return document.values.tests === undefined
+    ? null
+    : textsOf(document, "tests", "");
 }
 
 /** The stage selection as written, with the checked settings a stage can require. */

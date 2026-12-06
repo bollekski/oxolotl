@@ -82,6 +82,7 @@ it("quotes issue ids in worker commands and skips the work-store commit for an i
     verify: [],
     principles: [],
     skills: {},
+    tests: null,
   };
   const item: ItemContent = {
     id: "#42",
@@ -112,6 +113,54 @@ it("quotes issue ids in worker commands and skips the work-store commit for an i
   expect(verify).toContain("oxo verified '#42' --by verify");
 });
 
+it.each([
+  {
+    tests: ["test/**", "src/**/*.test.ts"],
+    line: '- Judge each existing test file the build changed or removed: a file at the parent of `built` that matches one of the test globs `test/**`, `src/**/*.test.ts` and that the diff from that parent to `built` changes or removes. A change a criterion asks for stands; for every other one, write the finding "weakened test: <file>: <what the test no longer checks>" into .oxolotl/runs/042-work.md.\n- Write each finding outside the criteria',
+  },
+  {
+    tests: null,
+    line: "- The test globs are not set, so no existing test file the build changed or removed is listed for you to judge.\n- Write each finding outside the criteria",
+  },
+])(
+  "asks the verifier to judge each existing test file the build changed or removed, for test globs $tests",
+  ({ tests, line }) => {
+    const context = {
+      work: "reqs",
+      language: null,
+      verify: [],
+      principles: [],
+      skills: {},
+      tests,
+    };
+    const item: ItemContent = {
+      id: "042-work",
+      type: "story",
+      title: "Work",
+      location: "reqs/042-work.md",
+      delivery: "open",
+      criteria: [],
+      body: "",
+      built: null,
+      references: [],
+    };
+    const verify = briefOf(
+      { kind: "verify", id: "verify", brief: "{id}" },
+      item,
+      context,
+      cliName,
+    );
+    const build = briefOf(
+      { kind: "build", id: "build", brief: "{id}" },
+      item,
+      context,
+      cliName,
+    );
+    expect(verify).toContain(line);
+    expect(build).not.toContain("test globs");
+  },
+);
+
 it("starts a brief with the skill's invocation as its first line, before the project's language", () => {
   const context = {
     work: { tracker: "tracker" },
@@ -119,6 +168,7 @@ it("starts a brief with the skill's invocation as its first line, before the pro
     verify: [],
     principles: [],
     skills: { verify: "plugin:check" },
+    tests: null,
   };
   const item: ItemContent = {
     id: "#42",

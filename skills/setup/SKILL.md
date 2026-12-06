@@ -26,7 +26,15 @@ setting and mapping it is not told to change, and refreshes oxolotl's bundled sk
    approved change. If the GitHub remote or login check fails, relay the diagnostic and rerun
    after the user resolves it. Then run `oxo check` and resolve each `run-skill-missing`
    warning with the user.
-6. Report the saved tracker and stages, any diagnostic, the skill files and the `AGENTS.md`
-   block that init reports, and the mapping from purpose to skill as `skills` in
-   `.oxolotl/oxolotl.json` holds it, one line per purpose. Then continue with
+6. Ask for the test globs: the globs, relative to the Git root, that name the project's test
+   files, so a run can list the existing tests a build changed or removed. Propose them from the
+   tracked files (`git ls-files`), such as `test/**` or `src/**/*.test.ts`; `**` spans folders,
+   `*` stays within one. Show the proposal with the files it names and the test files it misses,
+   and wait for the user's answer. Write the confirmed globs as the list `tests` into
+   `.oxolotl/oxolotl.json`, keeping every other key, and run `oxo check`. On a rerun, propose
+   the existing `tests`. Done when `tests` names every test file and nothing else, or the user
+   declined, which leaves `tests` as it was.
+7. Report the saved tracker and stages, any diagnostic, the skill files and the `AGENTS.md`
+   block that init reports, the mapping from purpose to skill as `skills` in
+   `.oxolotl/oxolotl.json` holds it, one line per purpose, and the test globs. Then continue with
    [the next step](next-step.md).

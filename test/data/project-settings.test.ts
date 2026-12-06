@@ -28,6 +28,7 @@ describe("context", () => {
       ],
       principles: ["Name things after the domain.", "Fail loud."],
       skills: {},
+      tests: null,
     });
   });
 });
@@ -206,7 +207,19 @@ describe("a project without files", () => {
       verify: [],
       principles: [],
       skills: {},
+      tests: null,
     });
+  });
+
+  it("reads the test globs in the order of the file", async () => {
+    await writeContextFile(
+      project,
+      settingsJson({ tests: ["test/**", "src/**/*.test.ts"] }),
+    );
+    expect((await settingsOf(project).context()).tests).toEqual([
+      "test/**",
+      "src/**/*.test.ts",
+    ]);
   });
 
   it("uses the local reqs folder when the work selection is absent", async () => {
@@ -218,6 +231,11 @@ describe("a project without files", () => {
     [settingsJson({ verify: ["npm test"] }), /verify/],
     [settingsJson({ principles: "Fail loud." }), /principles/],
     [settingsJson({ language: 3 }), /language/],
+    [
+      settingsJson({ tests: "test/**" }),
+      /tests is "test\/\*\*"; write a list of texts/,
+    ],
+    [settingsJson({ tests: ["test/**", 3] }), /tests is \["test\/\*\*",3\]/],
     [
       settingsJson({ skills: { story: "tdd", review: "x" } }),
       /unknown purposes review/,

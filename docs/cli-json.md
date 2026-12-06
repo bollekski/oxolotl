@@ -204,6 +204,13 @@ not fit under its parent in the work store.
 files under `.oxolotl/pipelines/`, and of project settings. The command exits 1
 when at least one finding is an error, else 0, also with warnings.
 
+The optional setting `tests` of `.oxolotl/oxolotl.json` lists the globs of the project's test
+files relative to the project root, such as `["test/**", "src/**/*.test.ts"]`; `**` spans folders,
+`*` stays within one. The end report and the verify brief name the existing test files a build
+changed or removed by them. A `tests` that is no list of non-blank texts stops `check`, like
+every command that reads the settings: it exits 1, prints no findings and names the value on
+stderr.
+
 ```json
 {
   "schemaVersion": 2,
@@ -986,7 +993,12 @@ uses the named run or finds the newest run of the item. It adds an end report to
 `.oxolotl/runs/<id>.md` and commits that file alone on the branch. An id
 with `/` yields subfolders. The verifier's findings in that file stay above the end report.
 Under `## End report` it names the conclusion, every criterion with its tick and verdict lines,
-the latest fix round and configured limit, and every task with its state. Executed tasks list
+the latest fix round and configured limit, under `### Changed tests` every existing test file the
+build changed or removed, and every task with its state. Changed tests come from the diff from the
+parent of `built` to `built`, among the files matching `tests` of `.oxolotl/oxolotl.json`: one
+line per file that exists at the parent, `- <file>: changed|removed, <n> lines removed, <m> added`,
+or `binary` in place of the counts; `(none)` without such a file, `(no build recorded)` without
+`built`, and a sentence that the test globs are not set without `tests`. Executed tasks list
 their step, role, agent, model, effort, tokens, cost and duration. Missing measurements carry
 the reason. The pipeline defaults to `default`. A later call replaces the end report, and an
 unchanged report adds no commit. The coordinator ends the run after recording the deferral.

@@ -36,7 +36,7 @@ export function briefOf(
   const skill =
     step.kind === "verify" ? context.skills?.verify : item.effectiveSkill?.name;
   const brief = inLanguage(
-    `${filled}\n\n${finishOf(step, item, cli, typeof context.work === "string")}`,
+    `${filled}\n\n${finishOf(step, item, cli, context)}`,
     context.language,
   );
   return skill === undefined || invokeSkill === undefined
@@ -59,8 +59,9 @@ function finishOf(
   step: BriefStep,
   item: ItemContent,
   cli: string,
-  local: boolean,
+  context: ProjectContext,
 ): string {
+  const local = typeof context.work === "string";
   const read = readLine(item, cli);
   switch (step.kind) {
     case "build":
@@ -80,7 +81,7 @@ function finishOf(
         read,
         "",
         "Finish:",
-        ...verifyFinish(step.id, item, cli, local),
+        ...verifyFinish(step.id, item, cli, local, context.tests),
       ].join("\n");
   }
 }
@@ -147,6 +148,7 @@ function verifyFinish(
   item: ItemContent,
   cli: string,
   local: boolean,
+  tests: string[] | null,
 ): string[] {
   const report = runReportOf(item.id);
   const record = (verdict: string) =>
@@ -160,6 +162,7 @@ function verifyFinish(
           `- Record your verdict on each criterion; \`${show(item, cli)}\` gives each its number <n>. Tick each met one with ${criterion(item, cli, "evidence", "proof")}, or with ${criterion(item, cli, "na", "why it no longer applies")}. Open each unmet one with ${criterion(item, cli, "unmet", "reason")}. The command leaves a criterion with an \`overruled\` line as it is and says so.`,
         ]
       : []),
+    changedTestsJudgement(report, tests),
     `- Write each finding outside the criteria into ${report}. Keep there only findings that still hold; without any finding, add none.`,
     `- ${commit} then record your verdict in this checkout: ${record("verified")} when ${hasCriteria(item) ? "every criterion is met" : "the work is done"} and you have no finding, else ${record("changes")}.`,
     ...(local
@@ -167,6 +170,15 @@ function verifyFinish(
       : []),
     "- Report the task as succeeded once the verdict is recorded, whichever it is.",
   ];
+}
+
+// A build that loosens an existing test turns the gates green without fixing the code
+// (docs/evolution.md, "Corrections by people"), so verify judges each such file.
+function changedTestsJudgement(report: string, tests: string[] | null): string {
+  if (tests === null)
+    return "- The test globs are not set, so no existing test file the build changed or removed is listed for you to judge.";
+  const globs = tests.map((glob) => `\`${glob}\``).join(", ");
+  return `- Judge each existing test file the build changed or removed: a file at the parent of \`built\` that matches one of the test globs ${globs} and that the diff from that parent to \`built\` changes or removes. A change a criterion asks for stands; for every other one, write the finding "weakened test: <file>: <what the test no longer checks>" into ${report}.`;
 }
 
 function hasCriteria(item: ItemContent): boolean {

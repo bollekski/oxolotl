@@ -1,5 +1,6 @@
 import {
   type Checkout,
+  type FileChange,
   RunCheckoutError,
   type RunCheckouts,
 } from "../run-checkouts.contract/index.ts";
@@ -21,6 +22,7 @@ export function createGitRunCheckouts({
     commit: commitFiles,
     fileAt: (commit, file) => fileAt(projectDir, commit, file),
     changedFiles: (from, to) => changedFiles(projectDir, from, to),
+    fileChanges: (from, to, globs) => fileChanges(projectDir, from, to, globs),
     record: (run) => writeRecord(projectDir, run),
     recordOf: async (runId) =>
       (await readRecords(projectDir)).find((run) => run.runId === runId) ??
@@ -140,6 +142,77 @@ async function changedFiles(
     after,
   ]);
   return names.split("\0").filter(Boolean);
+}
+
+async function fileChanges(
+  projectDir: string,
+  from: string,
+  to: string,
+  globs: string[],
+): Promise<FileChange[]> {
+  // Without a pathspec git compares every file, so no glob must mean no file.
+  if (globs.length === 0) return [];
+  const range = await Promise.all([
+    commitId(projectDir, from),
+    commitId(projectDir, to),
+  ]);
+  const diff = (format: string) =>
+    git(projectDir, [
+      "diff",
+      format,
+      "--no-renames",
+      "--relative",
+      "-z",
+      ...range,
+      "--",
+      ...globs.map((glob) => `:(glob)${glob}`),
+    ]);
+  const [statuses, counts] = await Promise.all([
+    diff("--name-status"),
+    diff("--numstat"),
+  ]);
+  const lines = lineCountsOf(counts);
+  return changeKindsOf(statuses)
+    .map(({ file, change }) => ({
+      file,
+      change,
+      ...(lines.get(file) ?? { removed: null, added: null }),
+    }))
+    .sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
+}
+
+/** `--name-status -z` without renames: a status letter, then the path, each ended by NUL. */
+function changeKindsOf(output: string): Pick<FileChange, "file" | "change">[] {
+  const fields = output.split("\0").filter(Boolean);
+  const kinds: Pick<FileChange, "file" | "change">[] = [];
+  for (let index = 0; index + 1 < fields.length; index += 2) {
+    const status = fields[index] as string;
+    kinds.push({
+      file: fields[index + 1] as string,
+      change: status === "A" ? "added" : status === "D" ? "removed" : "changed",
+    });
+  }
+  return kinds;
+}
+
+/** `--numstat -z` without renames: `added<TAB>removed<TAB>path` ended by NUL; `-` for binary. */
+function lineCountsOf(
+  output: string,
+): Map<string, Pick<FileChange, "removed" | "added">> {
+  return new Map(
+    output
+      .split("\0")
+      .filter(Boolean)
+      .map((record) => {
+        const [added, removed, ...path] = record.split("\t");
+        const count = (value: string | undefined) =>
+          value === "-" || value === undefined ? null : Number(value);
+        return [
+          path.join("\t"),
+          { removed: count(removed), added: count(added) },
+        ];
+      }),
+  );
 }
 
 /** The commit's id; a RunCheckoutError names a commit the repository does not hold. */

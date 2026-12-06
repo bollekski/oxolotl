@@ -38,6 +38,31 @@ describe("check --json", () => {
   });
 });
 
+describe("check with test globs", () => {
+  it.each([["test/**"], [["test/**", 3]]])(
+    "stops on tests %j, which is no list of texts, and names the value",
+    async (tests) => {
+      const dir = await gitProject("basic");
+      try {
+        await writeContextFile(dir, settingsJson({ tests }));
+        const result = spawnSync("node", [cli, "check", "--json"], {
+          cwd: dir,
+          encoding: "utf8",
+        });
+        expect(result.status).toBe(1);
+        expect(result.stderr).toContain(
+          `.oxolotl/oxolotl.json: tests is ${JSON.stringify(tests)}; write a list of texts`,
+        );
+
+        await writeContextFile(dir, settingsJson({ tests: ["test/**"] }));
+        expect(checkIn(dir)).toEqual({ stdout: "No findings.\n", exitCode: 0 });
+      } finally {
+        await removeProject(dir);
+      }
+    },
+  );
+});
+
 describe("check with a project settings schema version", () => {
   it.each([undefined, 0])(
     "reports schema version %s with a migration step",

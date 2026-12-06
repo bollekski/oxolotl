@@ -166,6 +166,9 @@ export function recording(project: string): Recording {
       changedFiles: async () => {
         throw new Error("start and merge compare no commits");
       },
+      fileChanges: async () => {
+        throw new Error("start and merge compare no commits");
+      },
       commit: async (folder, files, message) => {
         calls.push("commit");
         commits.push({ folder, files, message });

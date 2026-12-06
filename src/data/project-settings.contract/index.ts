@@ -63,6 +63,11 @@ export type ProjectContext = {
   principles: string[];
   /** The skill per purpose; a purpose the mapping lacks has no skill. */
   skills: SkillMap;
+  /**
+   * The globs of the project's test files relative to the project root, such as `test/**`, in the
+   * order of the file; null when unset. `**` spans folders, `*` stays within one.
+   */
+  tests: string[] | null;
 };
 
 /**

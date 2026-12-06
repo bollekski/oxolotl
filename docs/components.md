@@ -175,7 +175,8 @@ package, and the step files with their plain `key: value` frontmatter, so the pl
   Pipelines stay out of the ProjectContext, which holds judgements,
   not flow.
 - In `.oxolotl/oxolotl.json`, `language` is a text such as `de`, `verify` maps each label to its
-  command (`"verify": {"test": "npm test"}`), and `principles` is a list of texts.
+  command (`"verify": {"test": "npm test"}`), `principles` is a list of texts, and the optional
+  `tests` is a list of globs that name the project's test files.
 - `size` and `risk` of `.oxolotl/oxolotl.json` pass through Data as written, and `logic/scale` decides
   their validity, so `check` reports a wrong value instead of stopping on it. A `.oxolotl/oxolotl.json`
   with the former key `gates` fails and names where the merge gate went.

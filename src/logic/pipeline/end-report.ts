@@ -12,6 +12,7 @@ import type {
   TaskExecution,
 } from "../runner.contract/index.ts";
 import type { Criterion, ItemContent } from "../work.contract/index.ts";
+import { changedTestsSection } from "./changed-tests.ts";
 import { fixRoundsOf, latestRoundOf, requireRun } from "./run-progress.ts";
 import type { RunsDependencies } from "./runs.ts";
 import { stepNamed } from "./task-step.ts";
@@ -77,7 +78,7 @@ function requireCompletedWithoutVerify(
 }
 
 export async function saveEndReport(
-  { runner, reports }: RunsDependencies,
+  { runner, reports, settings, checkouts }: RunsDependencies,
   item: ItemContent,
   pipeline: Pipeline,
   run: StoryRun,
@@ -87,6 +88,11 @@ export async function saveEndReport(
   const taskIds = run.tasks.map(({ taskId }) => taskId);
   const executions = await runner.taskExecutions(run.runId, taskIds);
   const findings = await reports.load(item.id);
+  const changedTests = await changedTestsSection(
+    checkouts,
+    (await settings.context()).tests,
+    item,
+  );
   const report = await reports.save(
     item.id,
     withEndReport(
@@ -105,6 +111,8 @@ export async function saveEndReport(
         ...(item.criteria.length === 0
           ? ["(none)"]
           : item.criteria.flatMap(criterionLines)),
+        "",
+        ...changedTests,
         "",
         "### Tasks",
         "",

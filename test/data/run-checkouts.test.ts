@@ -98,6 +98,54 @@ describe("uncommitted", () => {
   });
 });
 
+describe("fileChanges", () => {
+  it("names the changes to files matching a glob, with removed and added lines, ordered by path", async () => {
+    await mkdir(join(dir, "test/unit"), { recursive: true });
+    await writeFile(join(dir, "test/unit/kept.test.ts"), "a\nb\nc\n");
+    await writeFile(join(dir, "test/gone.test.ts"), "x\ny\n");
+    await writeFile(join(dir, "src.ts"), "one\n");
+    git("add", ".");
+    git("commit", "--quiet", "-m", "before");
+    const before = git("rev-parse", "HEAD");
+    await writeFile(join(dir, "test/unit/kept.test.ts"), "a\nB\n");
+    await rm(join(dir, "test/gone.test.ts"));
+    await writeFile(join(dir, "test/new.test.ts"), "n\n");
+    await writeFile(join(dir, "src.ts"), "two\n");
+    git("add", "-A");
+    git("commit", "--quiet", "-m", "after");
+    expect(await checkouts().fileChanges(before, "HEAD", ["test/**"])).toEqual([
+      { file: "test/gone.test.ts", change: "removed", removed: 2, added: 0 },
+      { file: "test/new.test.ts", change: "added", removed: 0, added: 1 },
+      {
+        file: "test/unit/kept.test.ts",
+        change: "changed",
+        removed: 2,
+        added: 1,
+      },
+    ]);
+  });
+
+  it("keeps a single star within one folder and names nothing without a glob", async () => {
+    await mkdir(join(dir, "test/unit"), { recursive: true });
+    await writeFile(join(dir, "test/unit/deep.test.ts"), "a\n");
+    await writeFile(join(dir, "test/top.test.ts"), "a\n");
+    git("add", ".");
+    git("commit", "--quiet", "-m", "tests");
+    const files = async (globs: string[]) =>
+      (await checkouts().fileChanges("HEAD^", "HEAD", globs)).map(
+        ({ file }) => file,
+      );
+    expect(await files(["test/*.test.ts"])).toEqual(["test/top.test.ts"]);
+    expect(await files([])).toEqual([]);
+  });
+
+  it("throws RunCheckoutError for a commit the repository does not hold", async () => {
+    await expect(
+      checkouts().fileChanges("0000000", "HEAD", ["test/**"]),
+    ).rejects.toThrow(RunCheckoutError);
+  });
+});
+
 describe("commit", () => {
   it("commits the named files alone", async () => {
     await writeFile(join(dir, "a.txt"), "two\n");

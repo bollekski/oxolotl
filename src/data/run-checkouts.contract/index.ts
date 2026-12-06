@@ -16,6 +16,17 @@ export type RunRecord = {
   branches: { run: string; base: string } | null;
 };
 
+/**
+ * What a commit range did to one file: added it, changed it or removed it, with the lines it
+ * removed and added; both null for a binary file.
+ */
+export type FileChange = {
+  file: string;
+  change: "added" | "changed" | "removed";
+  removed: number | null;
+  added: number | null;
+};
+
 export type BranchMerge =
   /** `commit` is the tip of the base branch after the merge. */
   | { outcome: "merged"; commit: string }
@@ -45,6 +56,13 @@ export interface RunCheckouts {
    * RunCheckoutError for a commit the repository does not hold.
    */
   changedFiles(from: string, to: string): Promise<string[]>;
+  /**
+   * The changes between the two commits to the files of the project folder that match one of the
+   * globs, paths relative to it, ordered by path; empty for no glob. A glob is relative to the
+   * project folder; `**` spans folders, `*` stays within one. A renamed file counts as removed
+   * and added. Throws RunCheckoutError for a commit the repository does not hold.
+   */
+  fileChanges(from: string, to: string, globs: string[]): Promise<FileChange[]>;
   record(run: RunRecord): Promise<void>;
   /** The record of the run; null when this clone holds none. */
   recordOf(runId: string): Promise<RunRecord | null>;

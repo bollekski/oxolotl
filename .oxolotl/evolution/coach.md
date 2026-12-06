@@ -36,9 +36,15 @@ Then, for each item, collect with `oxo show <id> --json` and `git log -p` of its
 - the steps that worked on it, with `agent`, `model` and `effort` as the step files read at
   that commit (`git log -p -- .oxolotl/steps/ .oxolotl/pipelines/`), or "unknown" before
   those files existed;
-- the run's tasks and transcripts where the runner still holds them.
+- the run's tasks and transcripts where the runner still holds them;
+- the `weakened test` findings of its run report `.oxolotl/runs/<id>.md`, which stays on the
+  run's branch (`git log --all -p -- .oxolotl/runs/<id>.md`), with the end report's list of
+  changed tests beside them. Each finding counts toward the step that last changed the file
+  before the verify that found it, the build or a fix round.
 
-Done when every item in range has a row of these facts.
+Done when every item in range has a row of these facts, and a table counts the weakened-test
+findings per step and per agent, model and effort, "unknown" where the step files did not yet
+exist.
 
 ## 2. Find the pattern
 
