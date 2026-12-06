@@ -97,7 +97,7 @@ keys and stay English; the text after them is in the project language.
 | progress | counts of units per delivery value; ticked/total criteria | the tree |
 | blocked | yes/no plus blockers | `blocked_by` of the item and its ancestors |
 | disposition | as stored, inherited | ancestors |
-| execution | task status of the runner | the runner, read by run id |
+| task state | `open`, `completed`, `failed` | the runner, read by run id |
 | source state | the remote ticket's workflow state | the remote source |
 
 - **delivery**: `built` once `built` is set; `verified` once `verified` is set and every
@@ -124,7 +124,7 @@ material additionally carries `origin` (who, when, where from).
 The document store is an interface. Its first implementation is Markdown under `docs/` in the
 project repository, searched with grep; every search result names document and location. Raw
 material lives there too in the first release. Confidentiality comes later as a second store
-behind the same interface. The glossary is `GLOSSARY.md` at the root.
+behind the same interface. Project terminology is defined in the [glossary](../GLOSSARY.md).
 
 ## Decisions
 
