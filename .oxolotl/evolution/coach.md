@@ -52,9 +52,10 @@ count and every item behind it.
 
 Pick the lever the pattern needs (`docs/evolution.md`, "What a candidate can change"); when
 people corrected the pattern, pick the lever their corrections point to. When it is a step file,
-take the step that worked on most items of the pattern, copy it to `.oxolotl/evolution/steps/<step>.md` and make exactly one change: one
-sentence of the brief, or one of `agent`, `model`, `effort`. When it is another lever, write
-no candidate and name the lever.
+take the step that worked on most items of the pattern, copy it to
+`.oxolotl/evolution/steps/<step>.md` and make exactly one change: one sentence of the brief, or
+one of `agent`, `model`, `effort`. When it is another lever, write no candidate and name the
+lever.
 
 Write `.oxolotl/evolution/proposal.md`: the pattern with its count, the evidence (item ids,
 criteria, commits), the change as a diff, the effect you expect, and the measure that would show
