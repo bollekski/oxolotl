@@ -5,6 +5,7 @@ import type {
 } from "../../data/project-settings.contract/index.ts";
 import type { BranchMerge } from "../../data/run-checkouts.contract/index.ts";
 import type { SavedRunReport } from "../../data/run-reports.contract/index.ts";
+import type { CoachStart } from "../evolution.contract/index.ts";
 
 // The pipeline a run follows (docs/components.md, "Project settings"; ADR-0012).
 
@@ -203,13 +204,21 @@ export type MergedRun = {
   branch: string;
   /** The branch the run started from. */
   base: string;
-} & BranchMerge;
+} & (
+  | (Extract<BranchMerge, { outcome: "merged" }> & {
+      /** What the merge did about the coach (docs/evolution.md, "Trigger and autonomy"). */
+      coach: CoachStart;
+    })
+  | Extract<BranchMerge, { outcome: "conflict" }>
+);
 
 /** What `advance` found after a verify, and the fix round it added if any. */
 export type AdvancedRun = { story: string } & (
   | {
       /** The item is verified; the run is finished with it. */
       outcome: "done";
+      /** What the automatic merge did about the coach; null when this advance merged nothing. */
+      coach: CoachStart | null;
     }
   | {
       /** The item is unmet; a fix task and its subsequent checks were added. */

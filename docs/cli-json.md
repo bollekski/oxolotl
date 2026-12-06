@@ -211,6 +211,15 @@ changed or removed by them. A `tests` that is no list of non-blank texts stops `
 every command that reads the settings: it exits 1, prints no findings and names the value on
 stderr.
 
+The optional setting `evolution` of `.oxolotl/oxolotl.json` decides whether and when a coach
+session starts (`docs/evolution.md`, "Trigger and autonomy"): `"off"`, the reading without the
+key; `"on-demand"`, where `evolve` starts one; `"after-run"`, where every merge of a run starts
+one; or `{"threshold": <items>}` with a whole number from 1, where a merge starts one once that
+many items reached delivery `verified` after the last commit that changed
+`.oxolotl/evolution/history.md` (every verified item without one). No merge starts a session while
+a candidate under `.oxolotl/evolution/steps/` or `.oxolotl/evolution/proposal.md` waits for the
+user's answer. `check` reports any other value as a finding.
+
 ```json
 {
   "schemaVersion": 2,
@@ -267,6 +276,8 @@ stderr.
 | `candidate-several-changes` | error | A candidate differs from its live step in more than one of `kind`, `agent`, `model`, `effort` and the brief, frontmatter and brief together included; once per candidate. |
 | `candidate-unchanged` | error | A candidate equals its live step; once per candidate. |
 | `candidate-without-proposal` | error | A candidate exists and `.oxolotl/evolution/proposal.md` does not; once. |
+| `unknown-evolution` | error | `evolution` of `.oxolotl/oxolotl.json` is none of `"off"`, `"on-demand"`, `"after-run"` and `{"threshold": <items>}`; once. |
+| `evolution-threshold-without-number` | error | `evolution` of `.oxolotl/oxolotl.json` is `"threshold"`, or `{"threshold": …}` without a whole number from 1; once. |
 | `invalid-history-line` | error | A non-blank line of `.oxolotl/evolution/history.md` is not `<YYYY-MM-DD> <step> promoted\|rejected <reason>`; once per line. |
 | `round-step-id` | error | A step that a pipeline lists under `steps` has the id `fix` or one ending in `-<number>`, like the tasks of a fix round that `run advance` counts; once per step. |
 
@@ -276,6 +287,28 @@ stops with exit 1 and a message on stderr naming the file and the key.
 
 Without `--json` the command prints one line per finding for humans, `<severity> <location>: <message>`,
 or `No findings.`, with severity and message in the user's language; that text is no contract.
+
+## evolve
+
+`oxo evolve --json` starts a coach session in the project's folder: the runner's default agent
+with the brief `.oxolotl/evolution/coach.md` as its first prompt.
+
+```json
+{
+  "schemaVersion": 1,
+  "terminal": "term_7c1d"
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schemaVersion` | integer | Version of this output, currently 1. |
+| `terminal` | string | The runner's handle of the session's terminal. |
+
+It exits 1 and names the reason and the next step on stderr, starting nothing, when the setting
+`evolution` is `off` or missing or invalid (see `check`), while a candidate or proposal waits for
+the user's answer, when `.oxolotl/evolution/coach.md` is missing, and when the runner refuses the
+start. Without `--json` it prints `coach session started: <terminal>`; that text is no contract.
 
 ## debts
 
@@ -886,7 +919,8 @@ started from, in the checkout that has that branch checked out. `<run>` is the r
   "branch": "run/release-1/010-alpha/010-open",
   "base": "main",
   "outcome": "merged",
-  "commit": "4f1c2e9d0b7a6c5e3f2a1b0c9d8e7f6a5b4c3d2e"
+  "commit": "4f1c2e9d0b7a6c5e3f2a1b0c9d8e7f6a5b4c3d2e",
+  "coach": { "outcome": "not-due", "trigger": "off" }
 }
 ```
 
@@ -899,6 +933,12 @@ started from, in the checkout that has that branch checked out. `<run>` is the r
 | `outcome` | string | `merged` or `conflict`. |
 | `commit` | string | `merged` only: the tip of `base` after the merge. |
 | `files` | array of strings | `conflict` only: the files both branches changed in ways git cannot join. |
+| `coach` | object | `merged` only: what the merge did about the coach, by the setting `evolution` of the checkout the run started from (see `check`). A started session works in that checkout. |
+| `coach.outcome` | string | `started`: a coach session started. `not-due`: the setting `evolution` starts none on this merge. `answer-pending`: a candidate or proposal waits for the user's answer. `refused`: an invalid setting, a missing `.oxolotl/evolution/coach.md` or the runner stopped the start; the merge stands. |
+| `coach.terminal` | string | `started` only: the runner's handle of the session's terminal. |
+| `coach.trigger` | string | `not-due` only: `off`, `on-demand`, `after-run` or `threshold`. |
+| `coach.file` | string | `answer-pending` only: the waiting candidate or proposal, relative to the project root. |
+| `coach.reason` | string | `refused` only: the reason and the next step. |
 
 A conflict leaves `base` and its checkout as they were, prints the JSON and exits 1. The command
 exits 1 with the reason and the next step on stderr, changing nothing, when this clone holds no
@@ -976,6 +1016,12 @@ the files.
 | `tasks[].story` | string | The id of the task's item. |
 | `openTasks` | array of strings | `tasks_open` only: the titles of the item's tasks that have not completed, in the order of the run. |
 | `openCriteria` | array of strings | `no_progress` and `limit_reached`: the criteria not ticked, in the order of the item; empty when only findings are left. |
+| `coach` | object or null | `done` only: what the automatic merge did about the coach, as in `run merge`; null when this advance merged nothing. |
+| `coach.outcome` | string | `started`: a coach session started. `not-due`: the setting `evolution` starts none on this merge. `answer-pending`: a candidate or proposal waits for the user's answer. `refused`: an invalid setting, a missing `.oxolotl/evolution/coach.md` or the runner stopped the start; the merge stands. |
+| `coach.terminal` | string | `started` only: the runner's handle of the session's terminal. |
+| `coach.trigger` | string | `not-due` only: `off`, `on-demand`, `after-run` or `threshold`. |
+| `coach.file` | string | `answer-pending` only: the waiting candidate or proposal, relative to the project root. |
+| `coach.reason` | string | `refused` only: the reason and the next step. |
 
 The command exits 2 with the usage without `--from`. It exits 1 and names the reason on stderr
 when the id has no verdict yet (its delivery is neither `verified` nor `unmet`), when the runner

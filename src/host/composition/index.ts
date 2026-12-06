@@ -5,6 +5,7 @@ import { stat } from "node:fs/promises";
 import { createMarkdownDocumentStore } from "../../data/document-store.markdown/index.ts";
 import type {
   ProjectContext,
+  ProjectEvolutionSettings,
   ProjectSettings,
 } from "../../data/project-settings.contract/index.ts";
 import { createJsonProjectSettings } from "../../data/project-settings.json/index.ts";
@@ -16,6 +17,8 @@ import {
   createMarkdownRecordReader,
   createMarkdownWorkStore,
 } from "../../data/work-store.markdown/index.ts";
+import { createEvolution } from "../../logic/evolution/index.ts";
+import type { Evolution } from "../../logic/evolution.contract/index.ts";
 import { createPipelines, createRuns } from "../../logic/pipeline/index.ts";
 import type { Runs } from "../../logic/pipeline.contract/index.ts";
 import type { Runner } from "../../logic/runner.contract/index.ts";
@@ -87,6 +90,22 @@ type RunsWiring = {
   workAt(folder: string): Promise<Work>;
 };
 
+/** Evolution of the project in `projectDir`, whose coach sessions the runner starts there. */
+export function projectEvolution(wiring: {
+  projectDir: string;
+  settings: ProjectSettings & ProjectEvolutionSettings;
+  work: Work;
+  runner: Runner;
+}): Evolution {
+  return createEvolution({
+    settings: wiring.settings,
+    runner: wiring.runner,
+    workspace: wiring.projectDir,
+    work: wiring.work,
+    checkouts: createGitRunCheckouts({ projectDir: wiring.projectDir }),
+  });
+}
+
 /** The runs of the project. */
 export function createProjectRuns(wiring: RunsWiring): Runs {
   const { projectDir, settings } = wiring;
@@ -97,6 +116,13 @@ export function createProjectRuns(wiring: RunsWiring): Runs {
     pipelinesAt: async (folder) =>
       createPipelines(createJsonProjectSettings({ projectDir: folder })),
     runner: wiring.runner,
+    evolutionAt: async (folder) =>
+      projectEvolution({
+        projectDir: folder,
+        settings: createJsonProjectSettings({ projectDir: folder }),
+        work: await wiring.workAt(folder),
+        runner: wiring.runner,
+      }),
     reports: createGitRunReports({ projectDir }),
     checkouts: createGitRunCheckouts({ projectDir }),
     workAt: wiring.workAt,

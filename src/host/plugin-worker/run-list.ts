@@ -78,6 +78,10 @@ export async function mergeRun(
     if (merged.outcome === "conflict")
       return { kind: "conflict", branch, base, files: merged.files };
     await keepMerged(orca, projectDir, runId);
+    if (merged.coach.outcome === "refused")
+      orca.log(
+        `run ${runId} is merged, but no coach session started: ${merged.coach.reason}`,
+      );
     return { kind: "merged", branch, base };
   } catch (error) {
     if (

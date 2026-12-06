@@ -1,5 +1,7 @@
 import {
   candidateStepsDir,
+  coachBriefFile,
+  evolutionHistoryFile,
   proposalFile,
   stepExtension,
   stepsDir,
@@ -10,11 +12,20 @@ import type {
   ProjectSettings,
   StepSettings,
 } from "../../data/project-settings.contract/index.ts";
-import type {
-  Evolution,
-  EvolutionFinding,
-  StepPart,
+import {
+  RunCheckoutError,
+  type RunCheckouts,
+} from "../../data/run-checkouts.contract/index.ts";
+import {
+  type CoachStart,
+  type Evolution,
+  EvolutionError,
+  type EvolutionFinding,
+  type EvolutionTrigger,
+  type StepPart,
 } from "../evolution.contract/index.ts";
+import { type Runner, RunnerError } from "../runner.contract/index.ts";
+import { type Work, WorkError } from "../work.contract/index.ts";
 
 // docs/evolution.md, "Candidate and history": at most one candidate, a copy of an existing step
 // with exactly one change, a sentence of the brief or one field of the frontmatter, and a proposal
@@ -22,20 +33,197 @@ import type {
 
 type EvolutionDependencies = {
   settings: Pick<ProjectSettings, "steps"> & ProjectEvolutionSettings;
+  runner: Pick<Runner, "launchAgent">;
+  /** The project's folder, where a coach session works. */
+  workspace: string;
+  /** The items, for the threshold. */
+  work: Pick<Work, "status">;
+  /** The project's history, for the threshold. */
+  checkouts: Pick<RunCheckouts, "lastCommitOf" | "isAncestor">;
 };
 
-export function createEvolution({
-  settings,
-}: EvolutionDependencies): Evolution {
+export function createEvolution(
+  dependencies: EvolutionDependencies,
+): Evolution {
+  const { settings } = dependencies;
   return {
     check: async () => {
-      const [steps, evolution] = await Promise.all([
+      const [setting, steps, evolution] = await Promise.all([
+        settings.evolutionSetting(),
         settings.steps(),
         settings.evolution(),
       ]);
-      return findingsOf(steps, evolution);
+      return [
+        ...settingFindings(setting.file, setting.value),
+        ...findingsOf(steps, evolution),
+      ];
     },
+    startCoach: () => startCoach(dependencies),
+    afterMerge: () => afterMerge(dependencies),
   };
+}
+
+async function startCoach({
+  settings,
+  runner,
+  workspace,
+}: EvolutionDependencies): Promise<{ terminal: string }> {
+  const trigger = await triggerOf(settings);
+  if (trigger.kind === "off")
+    throw new EvolutionError(
+      `The setting evolution is off in ${(await settings.evolutionSetting()).file}, so no coach session starts. Set it to "on-demand", "after-run" or {"threshold": <items>} to let the coach work.`,
+    );
+  const evolution = await settings.evolution();
+  const waiting = pendingAnswerOf(evolution);
+  if (waiting !== null)
+    throw new EvolutionError(
+      `${waiting} waits for your answer, so no coach session starts. Answer the coach first: promote, reject, or say what to do instead.`,
+    );
+  return launchCoach(runner, workspace, evolution.coachBrief);
+}
+
+async function afterMerge(
+  dependencies: EvolutionDependencies,
+): Promise<CoachStart> {
+  const { settings, runner, workspace } = dependencies;
+  try {
+    const trigger = await triggerOf(settings);
+    if (!(await dueAfterMerge(dependencies, trigger)))
+      return { outcome: "not-due", trigger: trigger.kind };
+    const evolution = await settings.evolution();
+    const waiting = pendingAnswerOf(evolution);
+    if (waiting !== null) return { outcome: "answer-pending", file: waiting };
+    const { terminal } = await launchCoach(
+      runner,
+      workspace,
+      evolution.coachBrief,
+    );
+    return { outcome: "started", terminal };
+  } catch (error) {
+    if (
+      error instanceof EvolutionError ||
+      error instanceof RunnerError ||
+      error instanceof RunCheckoutError ||
+      error instanceof WorkError
+    )
+      return { outcome: "refused", reason: error.message };
+    throw error;
+  }
+}
+
+/** Whether the setting asks for a coach session after this merge. */
+async function dueAfterMerge(
+  dependencies: EvolutionDependencies,
+  trigger: EvolutionTrigger,
+): Promise<boolean> {
+  switch (trigger.kind) {
+    case "off":
+    case "on-demand":
+      return false;
+    case "after-run":
+      return true;
+    case "threshold":
+      return (await finishedSinceLastAnswer(dependencies)) >= trigger.items;
+  }
+}
+
+/**
+ * The items with delivery `verified` whose verdict commit came after the last line of the history,
+ * every one without a history. The coach decides whether a finding recurs in them.
+ */
+async function finishedSinceLastAnswer({
+  work,
+  checkouts,
+}: EvolutionDependencies): Promise<number> {
+  const [items, lastAnswer] = await Promise.all([
+    work.status(true),
+    checkouts.lastCommitOf(evolutionHistoryFile),
+  ]);
+  const verdicts = items.flatMap(({ delivery, record }) => {
+    const commit = record?.verified?.split(" ")[0];
+    return delivery === "verified" && commit !== undefined ? [commit] : [];
+  });
+  if (lastAnswer === null) return verdicts.length;
+  const earlier = await Promise.all(
+    verdicts.map((commit) => checkouts.isAncestor(commit, lastAnswer)),
+  );
+  return earlier.filter((before) => !before).length;
+}
+
+async function launchCoach(
+  runner: Pick<Runner, "launchAgent">,
+  workspace: string,
+  brief: string | null,
+): Promise<{ terminal: string }> {
+  if (brief === null)
+    throw new EvolutionError(
+      `${coachBriefFile} is missing, so the coach has no brief. Write the brief of the coach session there.`,
+    );
+  const { handle } = await runner.launchAgent({
+    workspace,
+    agent: null,
+    model: null,
+    effort: null,
+    prompt: brief,
+  });
+  return { terminal: handle };
+}
+
+/** The candidate or proposal that waits for the user's answer; null when none waits. */
+function pendingAnswerOf({
+  candidates,
+  proposal,
+}: EvolutionSettings): string | null {
+  const [candidate] = candidates;
+  if (candidate !== undefined) return candidate.file;
+  return proposal ? proposalFile : null;
+}
+
+const simpleTriggers = ["off", "on-demand", "after-run"] as const;
+
+/** The setting `evolution`; throws EvolutionError for an invalid one, which check reports. */
+async function triggerOf(
+  settings: ProjectEvolutionSettings,
+): Promise<EvolutionTrigger> {
+  const { file, value } = await settings.evolutionSetting();
+  const trigger = parsedTrigger(value);
+  if (trigger !== null) return trigger;
+  throw new EvolutionError(
+    `${file}: evolution is ${JSON.stringify(value)}. Write "off", "on-demand", "after-run" or {"threshold": <items>} with a whole number of items from 1.`,
+  );
+}
+
+/** The trigger the value states; off without the key; null for an invalid value. */
+function parsedTrigger(value: unknown): EvolutionTrigger | null {
+  if (value === undefined) return { kind: "off" };
+  const simple = simpleTriggers.find((kind) => kind === value);
+  if (simple !== undefined) return { kind: simple };
+  if (!isThreshold(value)) return null;
+  const items = value.threshold;
+  return Number.isSafeInteger(items) && typeof items === "number" && items >= 1
+    ? { kind: "threshold", items }
+    : null;
+}
+
+function isThreshold(value: unknown): value is { threshold: unknown } {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.keys(value).length === 1 &&
+    "threshold" in value
+  );
+}
+
+function settingFindings(file: string, value: unknown): EvolutionFinding[] {
+  if (parsedTrigger(value) !== null) return [];
+  const where = { severity: "error" as const, id: file, file };
+  const shown = JSON.stringify(value);
+  return [
+    value === "threshold" || isThreshold(value)
+      ? { ...where, rule: "evolution-threshold-without-number", value: shown }
+      : { ...where, rule: "unknown-evolution", value: shown },
+  ];
 }
 
 function findingsOf(

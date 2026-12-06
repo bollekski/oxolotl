@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import {
   candidateStepsDir,
+  coachBriefFile,
   evolutionHistoryFile,
   proposalFile,
 } from "../../cross-cutting/product.model/index.ts";
@@ -14,10 +15,11 @@ import { readStepsIn } from "./step.ts";
 export async function readEvolution(
   projectDir: string,
 ): Promise<EvolutionSettings> {
-  const [candidates, proposal, history] = await Promise.all([
+  const [candidates, proposal, history, coachBrief] = await Promise.all([
     readStepsIn(projectDir, candidateStepsDir),
     readIfPresent(join(projectDir, proposalFile)),
     readIfPresent(join(projectDir, evolutionHistoryFile)),
+    readIfPresent(join(projectDir, coachBriefFile)),
   ]);
   return {
     candidates,
@@ -26,5 +28,6 @@ export async function readEvolution(
       file: evolutionHistoryFile,
       lines: history === null ? [] : history.replace(/\r\n/g, "\n").split("\n"),
     },
+    coachBrief,
   };
 }

@@ -120,6 +120,7 @@ describe("run advance --json", () => {
       schemaVersion: 1,
       story: "040-verified",
       outcome: "done",
+      coach: null,
     });
     expect(readFileSync(log, "utf8")).not.toContain("task-create");
   });

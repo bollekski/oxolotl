@@ -63,6 +63,29 @@ describe("check with test globs", () => {
   );
 });
 
+describe("check with the setting evolution", () => {
+  it("reports a threshold without a number with the next step", async () => {
+    const dir = await gitProject("basic");
+    try {
+      await writeContextFile(dir, settingsJson({ evolution: "threshold" }));
+      const result = checkIn(dir, "--json");
+      expect(result.exitCode).toBe(1);
+      expect(JSON.parse(result.stdout).findings).toEqual([
+        {
+          severity: "error",
+          rule: "evolution-threshold-without-number",
+          id: ".oxolotl/oxolotl.json",
+          location: ".oxolotl/oxolotl.json",
+          message:
+            'evolution is "threshold", a threshold without a number of items. Write {"threshold": <items>} with a whole number from 1, such as {"threshold": 5}.',
+        },
+      ]);
+    } finally {
+      await removeProject(dir);
+    }
+  });
+});
+
 describe("check with a project settings schema version", () => {
   it.each([undefined, 0])(
     "reports schema version %s with a migration step",

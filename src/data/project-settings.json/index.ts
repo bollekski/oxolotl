@@ -89,6 +89,10 @@ function settingsOver(
     pipelines: () => readPipelines(projectDir),
     steps: () => readSteps(projectDir),
     evolution: () => readEvolution(projectDir),
+    evolutionSetting: async () => ({
+      file: contextFile,
+      value: (await contextMapping()).values.evolution,
+    }),
     writePipeline: (pipeline) => writePipeline(projectDir, pipeline),
     writeStep: (step) => writeStep(projectDir, step),
     createPipeline: (pipeline) => createPipeline(projectDir, pipeline),

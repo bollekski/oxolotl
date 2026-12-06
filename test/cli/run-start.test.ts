@@ -381,6 +381,7 @@ describe("run merge", () => {
       base: "main",
       outcome: "merged",
       commit: git("rev-parse", "main"),
+      coach: { outcome: "not-due", trigger: "off" },
     });
     expect(await readFile(join(project, "feature.txt"), "utf8")).toBe(
       "from the run\n",

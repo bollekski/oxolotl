@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import {
   cliName,
+  coachBriefFile,
   configDir,
   contextFile,
   formerContextFile,
@@ -27,7 +28,6 @@ import {
   checkGitHubConnection,
   githubDefaultBranch,
 } from "../../data/work-store.github/index.ts";
-import { createEvolution } from "../../logic/evolution/index.ts";
 import type { Evolution } from "../../logic/evolution.contract/index.ts";
 import { planRqmMigration } from "../../logic/migration.rqm/index.ts";
 import { createPipelines } from "../../logic/pipeline/index.ts";
@@ -53,6 +53,7 @@ import { ownInvocation } from "../cli-invocation/index.ts";
 import {
   createProjectRuns,
   localMinute,
+  projectEvolution,
   statOf,
   workOf,
   workStoreOf,
@@ -79,6 +80,7 @@ import {
   renderSetJson,
   renderUnsetJson,
 } from "./edit.ts";
+import { renderEvolveJson, renderEvolveLine } from "./evolve.ts";
 import { type CommandHelp, renderCommandHelp, renderOverview } from "./help.ts";
 import {
   knownProjectAgents,
@@ -393,6 +395,20 @@ const commands: Record<string, Command> = {
         ? renderCheckJson(findings)
         : renderCheckList(findings, texts);
       return { output, exitCode: exitCodeOf(findings) };
+    },
+  },
+  evolve: {
+    summary: `Starts a coach session in the project's folder with the brief ${coachBriefFile}, through the runner's default agent. Refused while the setting evolution is off, and while a candidate or proposal waits for the user's answer. Run it in an Orca terminal.`,
+    synopsis: "[--json]",
+    options: [],
+    positionals: 0,
+    run: async ({ open, texts, options }) => {
+      const { evolution } = await open();
+      const started = await evolution.startCoach();
+      const output = options.json
+        ? renderEvolveJson(started)
+        : renderEvolveLine(started, texts);
+      return { output, exitCode: 0 };
     },
   },
   debts: {
@@ -1123,7 +1139,7 @@ async function openProject(
     deliveriesToClose: () => deliveriesToClose(store),
     work,
     pipelines,
-    evolution: createEvolution({ settings }),
+    evolution: projectEvolution({ projectDir: dir, settings, work, runner }),
     checkSettings: async () => {
       const issue = await settings.contextVersionIssue();
       if (issue !== null)

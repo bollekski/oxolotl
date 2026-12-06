@@ -136,8 +136,13 @@ export async function advanceRun(
         "done",
       );
     }
-    await mergeAfterVerification(dependencies, story, state.pipeline, from);
-    return { story, outcome: "done" };
+    const coach = await mergeAfterVerification(
+      dependencies,
+      story,
+      state.pipeline,
+      from,
+    );
+    return { story, outcome: "done", coach };
   }
   const { pipeline, verify, item, run, latestRound } = state;
   const limit = fixRoundsOf(pipeline);

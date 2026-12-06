@@ -82,10 +82,19 @@ describe("run merge gate", () => {
       expect(kept.checkouts.merges).toEqual([]);
       await verified(second);
       complete(kept, run.runId, second);
-      await expect(advance(second)).resolves.toMatchObject({ outcome: "done" });
+      kept.evolution.answer = { outcome: "started", terminal: "term_coach" };
+      await expect(advance(second)).resolves.toEqual({
+        story: second,
+        outcome: "done",
+        coach:
+          merge === "auto"
+            ? { outcome: "started", terminal: "term_coach" }
+            : null,
+      });
       expect(kept.checkouts.merges).toEqual(
         merge === "auto" ? [{ base: "main", branch: "run/x" }] : [],
       );
+      expect(kept.evolution.folders).toEqual(merge === "auto" ? [project] : []);
     },
   );
 
@@ -149,6 +158,7 @@ async function started(
   });
   const runs = runsOf(worktree, {
     runner: kept.runner,
+    evolution: kept.evolution,
     checkouts: {
       ...kept.checkouts,
       current: async () => run.worktree,

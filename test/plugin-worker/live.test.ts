@@ -80,6 +80,7 @@ function workerWith(options: FakeOrcaHostOptions) {
       reports: createGitRunReports({ projectDir }),
       checkouts: createGitRunCheckouts({ projectDir }),
       workAt: () => Promise.reject(new Error("the map starts no run")),
+      evolutionAt: () => Promise.reject(new Error("the map merges no run")),
       cli: cliName,
     });
   };

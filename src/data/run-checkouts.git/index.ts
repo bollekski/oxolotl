@@ -23,6 +23,8 @@ export function createGitRunCheckouts({
     fileAt: (commit, file) => fileAt(projectDir, commit, file),
     changedFiles: (from, to) => changedFiles(projectDir, from, to),
     fileChanges: (from, to, globs) => fileChanges(projectDir, from, to, globs),
+    lastCommitOf: (file) => lastCommitOf(projectDir, file),
+    isAncestor: (commit, of) => isAncestor(projectDir, commit, of),
     record: (run) => writeRecord(projectDir, run),
     recordOf: async (runId) =>
       (await readRecords(projectDir)).find((run) => run.runId === runId) ??
@@ -45,13 +47,31 @@ export async function isRunBranchMerged(
     branchTip(projectDir, run),
   ]);
   if (baseTip === null || runTip === null) return false;
-  // merge-base --is-ancestor exits 1 when the run's tip is outside the base's history.
+  return isAncestor(projectDir, runTip, baseTip);
+}
+
+async function isAncestor(
+  projectDir: string,
+  commit: string,
+  of: string,
+): Promise<boolean> {
+  // merge-base --is-ancestor exits 1 when the commit is outside the history of `of`.
   const { exit } = await gitOr(
     projectDir,
-    ["merge-base", "--is-ancestor", runTip, baseTip],
+    ["merge-base", "--is-ancestor", commit, of],
     [1],
   );
   return exit === 0;
+}
+
+async function lastCommitOf(
+  projectDir: string,
+  file: string,
+): Promise<string | null> {
+  const commit = (
+    await git(projectDir, ["log", "-1", "--format=%H", "--", file])
+  ).trim();
+  return commit === "" ? null : commit;
 }
 
 async function branchTip(

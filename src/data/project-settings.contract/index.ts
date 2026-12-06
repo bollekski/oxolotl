@@ -171,6 +171,8 @@ export type EvolutionSettings = {
   proposal: boolean;
   /** The history file, relative to the project root, and its lines; no lines without the file. */
   history: { file: string; lines: string[] };
+  /** The text of the coach's brief; null without the file. */
+  coachBrief: string | null;
 };
 
 export interface ProjectEvolutionSettings {
@@ -179,6 +181,11 @@ export interface ProjectEvolutionSettings {
    * that is no valid step file.
    */
   evolution(): Promise<EvolutionSettings>;
+  /**
+   * The setting `evolution` of the ProjectContext file as written, unchecked: whether it is valid
+   * decides the evolution logic. The value is undefined without the key.
+   */
+  evolutionSetting(): Promise<{ file: string; value: unknown }>;
 }
 
 export type InitializationSettings = {

@@ -38,7 +38,12 @@ export function renderRunAdvanceLines(
 ): string {
   switch (advanced.outcome) {
     case "done":
-      return lines([texts.runDone(advanced.story)]);
+      return lines([
+        texts.runDone(advanced.story),
+        ...(advanced.coach === null
+          ? []
+          : [texts.coachAfterMerge(advanced.coach)]),
+      ]);
     case "fix_round":
       return lines([
         texts.runFixRound(advanced.story, advanced.round, advanced.limit),
@@ -103,6 +108,7 @@ export function renderRunMergeLines(merged: MergedRun, texts: Texts): string {
     case "merged":
       return lines([
         texts.runMerged(merged.branch, merged.base, merged.commit),
+        texts.coachAfterMerge(merged.coach),
       ]);
     case "conflict":
       return lines([

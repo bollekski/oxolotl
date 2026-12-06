@@ -29,7 +29,7 @@ downwards, to CrossCutting, or sideways within a layer without forming a cycle (
 | `pipeline` | Logic | Plans runs of stories, bugs, todos and debts as task graphs, one run per group of independent items on a parallel start and one item after another within a run, starts a verify-only run, renders each step's brief and starts a single agent session on an item, advances a run after a verify (ADR-0012), defers an item with an end report and merges its branch (`docs/domain-model.md`, "Runs") | yes |
 | `scale` | Logic | Size and risk of the project (`skills/stage-sizing/size-scale.md`): checks `size` and `risk`, proposes stages from size and risk (the single source of that mapping) and the factory decision, and warns of growth beyond the guide values | yes |
 | `stages` | Logic | Checks the selected stages and derives progress and effective skills from project settings and document and decision records | yes |
-| `evolution` | Logic | The candidate gate of evolution (`docs/evolution.md`, "Rights"): at most one candidate step, of a step that exists, with exactly one change, a proposal beside it, and a well-formed history | yes |
+| `evolution` | Logic | The setting `evolution` and the start of a coach session it asks for, by the user or after a merge, never while a candidate waits (`docs/evolution.md`, "Trigger and autonomy"); the candidate gate (`docs/evolution.md`, "Rights"): at most one candidate step, of a step that exists, with exactly one change, a proposal beside it, and a well-formed history | yes |
 | `agent-focus` | Logic | Which work item each agent session of the host works on: per turn, from the agent starting to work until it waits again, the first item a tool call names by its whole id, as `oxo show <id>` or a write command does; kept in memory | yes |
 | `runner.orca` | Logic | Orca as foreign service: runs with a new worktree or in a checkout, tasks, single agent sessions in a workspace or a new worktree, the installed agents it starts, coordinator launch and whether its terminal is closed, steps and coordinator to Orca agents, task lookup by item id, the newest run listing an item in its objective, adding tasks to a run (`docs/domain-model.md`, "Runs") | yes |
 | `migration.rqm` | Logic | Plans the one-time lift of a project from the earlier rqm format into the work store (`docs/domain-model.md`, "Changes against the earlier rqm format"); pure, `cli migrate` reads and writes the files | yes |
@@ -90,7 +90,7 @@ verification commit is on the current branch and outside the default branch's hi
 - `configDir`: the folder for pipelines and run reports, `.oxolotl/`
 - `pipelinesDir`: the folder of the pipeline files, `.oxolotl/pipelines/`
 - `stepsDir` and `stepExtension`: the folder and extension of the step files, `.oxolotl/steps/`, `.md`
-- `evolutionDir`, `candidateStepsDir`, `proposalFile` and `evolutionHistoryFile`: the folder of evolution `.oxolotl/evolution/`, its candidate steps `steps/`, `proposal.md` and `history.md`
+- `evolutionDir`, `coachBriefFile`, `candidateStepsDir`, `proposalFile` and `evolutionHistoryFile`: the folder of evolution `.oxolotl/evolution/`, the coach's brief `coach.md`, its candidate steps `steps/`, `proposal.md` and `history.md`
 - `runReportOf(item)`: the report of an item's run, `.oxolotl/runs/<id>.md`
 - `runConfigSection`: the section of the local git config for run records, `oxolotl-run`
 - `pluginId`: the id in Orca's plugin manifest
@@ -178,7 +178,8 @@ package, and the step files with their plain `key: value` frontmatter, so the pl
   command (`"verify": {"test": "npm test"}`), `principles` is a list of texts, and the optional
   `tests` is a list of globs that name the project's test files.
 - `size` and `risk` of `.oxolotl/oxolotl.json` pass through Data as written, and `logic/scale` decides
-  their validity, so `check` reports a wrong value instead of stopping on it. A `.oxolotl/oxolotl.json`
+  their validity, so `check` reports a wrong value instead of stopping on it. `evolution` passes
+  through the same way to `logic/evolution`. A `.oxolotl/oxolotl.json`
   with the former key `gates` fails and names where the merge gate went.
 
 The plugin worker hears the work store's changes through `watch` of its contract, and watches

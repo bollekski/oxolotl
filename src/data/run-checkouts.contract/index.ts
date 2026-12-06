@@ -63,6 +63,16 @@ export interface RunCheckouts {
    * and added. Throws RunCheckoutError for a commit the repository does not hold.
    */
   fileChanges(from: string, to: string, globs: string[]): Promise<FileChange[]>;
+  /**
+   * The newest commit in the history of the checkout's HEAD that changed the file, its path
+   * relative to the project folder; null when none did.
+   */
+  lastCommitOf(file: string): Promise<string | null>;
+  /**
+   * Whether `commit` is `of` or in its history. Throws RunCheckoutError for a commit the
+   * repository does not hold.
+   */
+  isAncestor(commit: string, of: string): Promise<boolean>;
   record(run: RunRecord): Promise<void>;
   /** The record of the run; null when this clone holds none. */
   recordOf(runId: string): Promise<RunRecord | null>;

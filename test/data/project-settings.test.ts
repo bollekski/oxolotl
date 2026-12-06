@@ -299,6 +299,7 @@ describe("evolution", () => {
       candidates: [],
       proposal: false,
       history: { file: ".oxolotl/evolution/history.md", lines: [] },
+      coachBrief: null,
     });
   });
 
@@ -312,6 +313,7 @@ describe("evolution", () => {
         "---\nkind: verify\nmodel: opus\n---\n\nCheck the build.\n",
       );
       await writeFile(join(folder, "proposal.md"), "# Proposal\n");
+      await writeFile(join(folder, "coach.md"), "# Coach\n");
       await writeFile(
         join(folder, "history.md"),
         "2026-12-06 verify rejected one item only\n",
@@ -333,9 +335,28 @@ describe("evolution", () => {
           file: ".oxolotl/evolution/history.md",
           lines: ["2026-12-06 verify rejected one item only", ""],
         },
+        coachBrief: "# Coach\n",
       });
     } finally {
       await rm(project, { recursive: true, force: true });
     }
   });
+});
+
+describe("the setting evolution", () => {
+  it.each([[undefined], ["after-run"], [{ threshold: 4 }]])(
+    "hands %j over as written, with the file",
+    async (evolution) => {
+      const project = await mkdtemp(join(tmpdir(), "oxolotl-settings-"));
+      try {
+        await writeContextFile(project, settingsJson({ evolution }));
+        expect(await settingsOf(project).evolutionSetting()).toEqual({
+          file: ".oxolotl/oxolotl.json",
+          value: evolution,
+        });
+      } finally {
+        await rm(project, { recursive: true, force: true });
+      }
+    },
+  );
 });

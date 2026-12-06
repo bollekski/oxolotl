@@ -264,3 +264,24 @@ describe("merge", () => {
     );
   });
 });
+
+describe("the history of a file", () => {
+  it("names the newest commit that changed the file, null for none", async () => {
+    await commit(dir, "history.md", "one\n");
+    const first = git("rev-parse", "HEAD");
+    await commit(dir, "b.txt", "other\n");
+    expect(await checkouts().lastCommitOf("history.md")).toBe(first);
+    expect(await checkouts().lastCommitOf("missing.md")).toBeNull();
+  });
+
+  it("tells whether a commit lies in the history of another", async () => {
+    const earlier = git("rev-parse", "HEAD");
+    await commit(dir, "b.txt", "other\n");
+    const later = git("rev-parse", "HEAD");
+    expect(await checkouts().isAncestor(earlier, later)).toBe(true);
+    expect(await checkouts().isAncestor(later, earlier)).toBe(false);
+    await expect(
+      checkouts().isAncestor("0000000000000000000000000000000000000000", later),
+    ).rejects.toThrow(RunCheckoutError);
+  });
+});

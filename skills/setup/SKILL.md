@@ -34,7 +34,15 @@ setting and mapping it is not told to change, and refreshes oxolotl's bundled sk
    `.oxolotl/oxolotl.json`, keeping every other key, and run `oxo check`. On a rerun, propose
    the existing `tests`. Done when `tests` names every test file and nothing else, or the user
    declined, which leaves `tests` as it was.
-7. Report the saved tracker and stages, any diagnostic, the skill files and the `AGENTS.md`
+7. Ask whether the factory should evolve and when: a coach reads what the runs left behind and
+   proposes one change to a step at a time, which the user promotes or rejects. Offer `off` (no
+   coach), `on-demand` (the user starts it with `oxo evolve`), `after-run` (every merged run
+   starts it) and `{"threshold": <items>}` (a merge starts it once that many items were verified
+   since the last answer to the coach), and recommend one. On a rerun, propose the existing
+   `evolution`. Wait for the answer, write it as `evolution` into `.oxolotl/oxolotl.json`,
+   keeping every other key, and run `oxo check`. Done when `check` reports no finding on
+   `evolution`.
+8. Report the saved tracker and stages, any diagnostic, the skill files and the `AGENTS.md`
    block that init reports, the mapping from purpose to skill as `skills` in
-   `.oxolotl/oxolotl.json` holds it, one line per purpose, and the test globs. Then continue with
+   `.oxolotl/oxolotl.json` holds it, one line per purpose, the test globs and `evolution`. Then continue with
    [the next step](next-step.md).

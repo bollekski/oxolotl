@@ -10,6 +10,7 @@ import type {
   RunRecord,
 } from "../../src/data/run-checkouts.contract/index.ts";
 import { createMarkdownWorkStore } from "../../src/data/work-store.markdown/index.ts";
+import type { CoachStart } from "../../src/logic/evolution.contract/index.ts";
 import {
   createPipelines,
   createRuns,
@@ -61,6 +62,8 @@ export type Recording = {
   };
   /** The calls to the runner and the checkouts that change something, in order. */
   calls: string[];
+  /** The folders a merge asked to start a coach session in, and what each ask answers. */
+  evolution: { folders: string[]; answer: CoachStart };
 };
 
 export function recording(project: string): Recording {
@@ -183,7 +186,14 @@ export function recording(project: string): Recording {
         merges.push({ base, branch });
         return { outcome: "merged", commit: "c0ffee1" };
       },
+      lastCommitOf: async () => {
+        throw new Error("start and merge read no history");
+      },
+      isAncestor: async () => {
+        throw new Error("start and merge read no history");
+      },
     },
+    evolution: { folders: [], answer: { outcome: "not-due", trigger: "off" } },
   };
 }
 
@@ -230,7 +240,12 @@ export function sessionsOf(
 
 export function runsOf(
   project: string,
-  { runner, checkouts }: Pick<Recording, "runner" | "checkouts">,
+  {
+    runner,
+    checkouts,
+    evolution = { folders: [], answer: { outcome: "not-due", trigger: "off" } },
+  }: Pick<Recording, "runner" | "checkouts"> &
+    Partial<Pick<Recording, "evolution">>,
   settings: ProjectSettings = createJsonProjectSettings({
     projectDir: project,
   }),
@@ -245,6 +260,12 @@ export function runsOf(
     pipelinesAt: async (folder) =>
       folder === project ? createPipelines(settings) : pipelinesAt(folder),
     runner,
+    evolutionAt: async (folder) => ({
+      afterMerge: async () => {
+        evolution.folders.push(folder);
+        return evolution.answer;
+      },
+    }),
     checkouts,
     reports: {
       load: async () => null,

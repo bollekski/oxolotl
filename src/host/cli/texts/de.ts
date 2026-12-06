@@ -76,6 +76,10 @@ export const de: Texts = {
       "fehlt neben dem Kandidaten. Schreibe das Muster mit seinen Belegen, die Änderung und das Maß, das sie zeigen würde, oder entferne den Kandidaten.",
     "invalid-history-line": ({ line, text }) =>
       `Zeile ${line} "${text}" ist keine Antwort. Schreibe <Datum> <Step> promoted|rejected <Grund>, das Datum als YYYY-MM-DD.`,
+    "unknown-evolution": ({ value }) =>
+      `evolution ist ${value}. Schreibe "off", "on-demand", "after-run" oder {"threshold": <Items>}; ohne den Schlüssel entwickelt sich das Projekt nicht.`,
+    "evolution-threshold-without-number": ({ value }) =>
+      `evolution ist ${value}, eine Schwelle ohne Anzahl Items. Schreibe {"threshold": <Items>} mit einer ganzen Zahl ab 1, etwa {"threshold": 5}.`,
     "invalid-stages": ({ value }) =>
       `stages ist ${value}. Schreibe eine Liste verschiedener Stufennummern von ${projectStages[0]} bis ${projectStages[projectStages.length - 1]}, etwa [1, 2, 4].`,
   },
@@ -128,6 +132,19 @@ export const de: Texts = {
     `${branch} in ${base} gemergt: ${commit}`,
   runMergeConflict: (branch, base) =>
     `${branch} hat Konflikte mit ${base}; ${base} bleibt unverändert. Merge von Hand und löse diese Dateien:`,
+  coachAfterMerge: (coach) => {
+    switch (coach.outcome) {
+      case "started":
+        return `  Coach-Session gestartet: ${coach.terminal}`;
+      case "not-due":
+        return `  keine Coach-Session: evolution ist ${coach.trigger}`;
+      case "answer-pending":
+        return `  keine Coach-Session: ${coach.file} wartet auf deine Antwort`;
+      case "refused":
+        return `  keine Coach-Session: ${coach.reason}`;
+    }
+  },
+  coachStarted: (terminal) => `Coach-Session gestartet: ${terminal}`,
   noTodos: "Keine Todos.",
   dueMarker: "FÄLLIG",
   added: (id) => `angelegt ${id}`,

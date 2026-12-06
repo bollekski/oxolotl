@@ -3,7 +3,10 @@ import {
   name as productName,
 } from "../../../cross-cutting/product.model/index.ts";
 import { projectStages } from "../../../cross-cutting/stage.model/index.ts";
-import type { EvolutionFinding } from "../../../logic/evolution.contract/index.ts";
+import type {
+  CoachStart,
+  EvolutionFinding,
+} from "../../../logic/evolution.contract/index.ts";
 import type { Edit } from "../../../logic/migration.contract/index.ts";
 import type { PipelineFinding } from "../../../logic/pipeline.contract/index.ts";
 import type {
@@ -119,6 +122,10 @@ export type Texts = {
   runMerged: (branch: string, base: string, commit: string) => string;
   /** `run merge` found a conflict, then one line per file. */
   runMergeConflict: (branch: string, base: string) => string;
+  /** What a merge did about the coach, below the merge's line. */
+  coachAfterMerge: (coach: CoachStart) => string;
+  /** `evolve` started a coach session. */
+  coachStarted: (terminal: string) => string;
   noTodos: string;
   /** Marks a todo whose due day has come. */
   dueMarker: string;
@@ -213,6 +220,10 @@ export const en: Texts = {
       "is missing beside the candidate. Write the pattern with its evidence, the change and the measure that would show it, or remove the candidate.",
     "invalid-history-line": ({ line, text }) =>
       `line ${line} "${text}" is no answer. Write <date> <step> promoted|rejected <reason>, the date as YYYY-MM-DD.`,
+    "unknown-evolution": ({ value }) =>
+      `evolution is ${value}. Write "off", "on-demand", "after-run" or {"threshold": <items>}; without the key the project does not evolve.`,
+    "evolution-threshold-without-number": ({ value }) =>
+      `evolution is ${value}, a threshold without a number of items. Write {"threshold": <items>} with a whole number from 1, such as {"threshold": 5}.`,
     "invalid-stages": ({ value }) =>
       `stages is ${value}. Write a list of distinct stage numbers from ${projectStages[0]} to ${projectStages[projectStages.length - 1]}, such as [1, 2, 4].`,
   },
@@ -265,6 +276,19 @@ export const en: Texts = {
     `merged ${branch} into ${base}: ${commit}`,
   runMergeConflict: (branch, base) =>
     `${branch} conflicts with ${base}, which is unchanged. Merge it by hand and resolve these files:`,
+  coachAfterMerge: (coach) => {
+    switch (coach.outcome) {
+      case "started":
+        return `  coach session started: ${coach.terminal}`;
+      case "not-due":
+        return `  no coach session: evolution is ${coach.trigger}`;
+      case "answer-pending":
+        return `  no coach session: ${coach.file} waits for your answer`;
+      case "refused":
+        return `  no coach session: ${coach.reason}`;
+    }
+  },
+  coachStarted: (terminal) => `coach session started: ${terminal}`,
   noTodos: "No todos.",
   dueMarker: "DUE",
   added: (id) => `added ${id}`,

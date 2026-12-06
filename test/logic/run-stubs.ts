@@ -26,7 +26,10 @@ export const untouched = {
     recordOf: refuse("read a record"),
     records: async () => [],
     merge: refuse("merge"),
+    lastCommitOf: refuse("read the history"),
+    isAncestor: refuse("read the history"),
   } satisfies RunCheckouts,
+  evolutionAt: async () => ({ afterMerge: refuse("start a coach session") }),
   workAt: refuse("open another checkout"),
   pipelinesAt,
 };

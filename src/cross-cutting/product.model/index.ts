@@ -39,6 +39,9 @@ export const evolutionDir = `${configDir}evolution/`;
 /** The folder of the candidate step files, `<step id>${stepExtension}`, relative to the project root. */
 export const candidateStepsDir = `${evolutionDir}steps/`;
 
+/** The brief of a coach session, relative to the project root. */
+export const coachBriefFile = `${evolutionDir}coach.md`;
+
 /** The proposal behind the candidate, relative to the project root. */
 export const proposalFile = `${evolutionDir}proposal.md`;
 

@@ -173,7 +173,12 @@ describe("a run through oxo in the local work store", () => {
         tasksAtRunner,
       ),
     );
-    expect(advanced).toEqual({ schemaVersion: 1, story, outcome: "done" });
+    expect(advanced).toEqual({
+      schemaVersion: 1,
+      story,
+      outcome: "done",
+      coach: { outcome: "not-due", trigger: "off" },
+    });
     const status = JSON.parse(oxo(worktree, ["status", "--json"])) as {
       items: { id: string; delivery: string }[];
     };

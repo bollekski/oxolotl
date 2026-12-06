@@ -49,14 +49,17 @@ async function refusal(runId: string, reason: RegExp) {
 describe("run merge", () => {
   it("merges a finished run's branch into the branch it started from", async () => {
     await finishedRun();
+    kept.evolution.answer = { outcome: "started", terminal: "term_coach" };
     expect(await runs().merge("run_1")).toEqual({
       runId: "run_1",
       branch: "run/x",
       base: "main",
       outcome: "merged",
       commit: "c0ffee1",
+      coach: { outcome: "started", terminal: "term_coach" },
     });
     expect(kept.checkouts.merges).toEqual([{ base: "main", branch: "run/x" }]);
+    expect(kept.evolution.folders).toEqual([project]);
   });
 
   it("reports the files of a conflict", async () => {
@@ -69,6 +72,7 @@ describe("run merge", () => {
       outcome: "conflict",
       files: ["a.ts"],
     });
+    expect(kept.evolution.folders).toEqual([]);
   });
 
   it("refuses while the coordinator may still start an open task", async () => {
