@@ -250,6 +250,23 @@ and commits, so it is not `writes: none`.
 - `run-questions` carries the factory's questions to the user, the coach's question among them,
   and records the answers the coach reads as corrections.
 
+## First session
+
+The first coach session ran on 2026-12-06 over 68 verified items and promoted one sentence of the
+verify step (`.oxolotl/evolution/history.md`). What it showed is now in the brief
+`.oxolotl/evolution/coach.md`:
+
+- "Finished" means delivery `verified`, and the Git history may start after the first item.
+- A fix's lines blame to several commits, so the origin of a bug is the item that wrote most of
+  them.
+- Agents commit under the user's name, so "by hand" means every commit on steps and rules that no
+  run made.
+- Agent, model and effort are unknown for items built before the step files existed.
+- Candidate and proposal are committed before the question, since the answer removes them.
+- The pattern (criteria only a live run can prove) fits lever 3, how items are written, but people
+  corrected it by running or waiving the check; a step that asks them (lever 1) followed those
+  corrections. The coach picks the lever the corrections point to.
+
 ## Open questions
 
 - Shadow beside or instead of canary, once the canary has run (`evolution/050-candidate-measures` cuts the canary story).

@@ -9,17 +9,22 @@ verify step are the measure the factory is judged by; you read them.
 
 ## 1. Read the history
 
-Read every item finished since the last line of `.oxolotl/evolution/history.md`, or every item
-when it has none.
+Read every item with delivery `verified` since the last line of
+`.oxolotl/evolution/history.md`, or every such item when it has none. When `git log` ends
+before the range starts, name the commit where it ends and read the older history wherever the
+repository still holds it, such as the reflog.
 
 Collect the corrections first; they rank above every verdict:
 
 - the `overruled` lines on criteria;
 - every bug in range traced to its origin: take the lines its fix changed, find with
   `git blame <fix commit>^` the commit that wrote them, and when that commit is the `built`
-  commit of an item, that item is the origin; otherwise write "origin unknown";
+  commit of an item, that item is the origin; otherwise write "origin unknown". When the lines
+  blame to several commits, the item that wrote most of them is the origin; list the others
+  beside it;
 - every change to `.oxolotl/steps/` or the project's rules that a person made by hand, from
-  `git log -p` of those paths.
+  `git log -p` of those paths. Agents commit under the user's name, so count every commit on
+  those paths that is no commit of a run.
 
 Done when every overrule and every bug in range has a row, each bug with its origin or
 "origin unknown".
@@ -29,7 +34,8 @@ Then, for each item, collect with `oxo show <id> --json` and `git log -p` of its
 - the `unmet` and `n/a` lines and the evidence texts;
 - its fix rounds: each `changes` followed by a new `built`;
 - the steps that worked on it, with `agent`, `model` and `effort` as the step files read at
-  that commit (`git log -p -- .oxolotl/steps/ .oxolotl/pipelines/`);
+  that commit (`git log -p -- .oxolotl/steps/ .oxolotl/pipelines/`), or "unknown" before
+  those files existed;
 - the run's tasks and transcripts where the runner still holds them.
 
 Done when every item in range has a row of these facts.
@@ -44,14 +50,15 @@ count and every item behind it.
 
 ## 3. Write the candidate
 
-Pick the lever the pattern needs (`docs/evolution.md`, "What a candidate can change"). When it
-is a step file, copy it to `.oxolotl/evolution/steps/<step>.md` and make exactly one change: one
+Pick the lever the pattern needs (`docs/evolution.md`, "What a candidate can change"); when
+people corrected the pattern, pick the lever their corrections point to. When it is a step file,
+take the step that worked on most items of the pattern, copy it to `.oxolotl/evolution/steps/<step>.md` and make exactly one change: one
 sentence of the brief, or one of `agent`, `model`, `effort`. When it is another lever, write
 no candidate and name the lever.
 
 Write `.oxolotl/evolution/proposal.md`: the pattern with its count, the evidence (item ids,
 criteria, commits), the change as a diff, the effect you expect, and the measure that would show
-it.
+it. Commit candidate and proposal, so the evidence stays in Git after step 4 removes them.
 
 ## 4. Hand over
 
