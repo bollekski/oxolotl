@@ -3,6 +3,7 @@ type: story
 blocked_by: [run-report, evolution/010-retrospective-by-hand]
 review: required
 built: 38f1f1446f6fd0da971df163748b31b8810cc7a4
+verified: ebea4bb1f26c328c1317e6f574f714ba4bcf75c8 review
 ---
 # The coach measures its candidate on cost and on real runs, and the measures cut the next stories
 
