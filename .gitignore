@@ -13,3 +13,5 @@ deploy/
 !docs/brand/*.jpeg# Local links to skills/ for agents working on this repo; plugin Git trees cannot hold symlinks.
 .agents/skills/
 .claude/skills/
+.archify/
+archify/
