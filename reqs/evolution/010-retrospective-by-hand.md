@@ -1,5 +1,6 @@
 ---
 type: story
+built: 4b91a595065e32cf37231549a0c6942f0ae192dd
 ---
 # A coach session proposes one changed step file, and a gate holds it to one change
 
