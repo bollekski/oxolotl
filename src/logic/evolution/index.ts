@@ -1,8 +1,8 @@
 import {
-  candidateStepsDir,
   coachBriefFile,
   evolutionHistoryFile,
-  proposalFile,
+  proposalExtension,
+  proposalsDir,
   stepExtension,
   stepsDir,
 } from "../../cross-cutting/product.model/index.ts";
@@ -27,9 +27,10 @@ import {
 import { type Runner, RunnerError } from "../runner.contract/index.ts";
 import { type Work, WorkError } from "../work.contract/index.ts";
 
-// docs/evolution.md, "Candidate and history": at most one candidate, a copy of an existing step
-// with exactly one change, a sentence of the brief or one field of the frontmatter, and a proposal
-// beside it. The gate checks the files, since no runner enforces the coach's rights yet.
+// docs/evolution.md, "Candidate and history": at most one candidate per step, a copy of an
+// existing step with exactly one change, a sentence of the brief or one field of the frontmatter,
+// and a proposal named after the step. The gate checks the files, since no runner enforces the
+// coach's rights yet.
 
 type EvolutionDependencies = {
   settings: Pick<ProjectSettings, "steps"> & ProjectEvolutionSettings;
@@ -169,14 +170,12 @@ async function launchCoach(
   return { terminal: handle };
 }
 
-/** The candidate or proposal that waits for the user's answer; null when none waits. */
+/** The first candidate or proposal that waits for the user's answer; null when none waits. */
 function pendingAnswerOf({
   candidates,
-  proposal,
+  proposals,
 }: EvolutionSettings): string | null {
-  const [candidate] = candidates;
-  if (candidate !== undefined) return candidate.file;
-  return proposal ? proposalFile : null;
+  return candidates[0]?.file ?? proposals[0] ?? null;
 }
 
 const simpleTriggers = ["off", "on-demand", "after-run"] as const;
@@ -228,28 +227,14 @@ function settingFindings(file: string, value: unknown): EvolutionFinding[] {
 
 function findingsOf(
   steps: StepSettings[],
-  { candidates, proposal, history }: EvolutionSettings,
+  { candidates, proposals, history }: EvolutionSettings,
 ): EvolutionFinding[] {
   return [
-    ...extraCandidates(candidates),
     ...candidates.flatMap((candidate) => candidateFindings(candidate, steps)),
-    ...missingProposal(candidates, proposal),
+    ...candidates.flatMap((candidate) => missingProposal(candidate, proposals)),
     ...history.lines.flatMap((text, index) =>
       historyLineFindings(history.file, index + 1, text),
     ),
-  ];
-}
-
-function extraCandidates(candidates: StepSettings[]): EvolutionFinding[] {
-  if (candidates.length < 2) return [];
-  return [
-    {
-      severity: "error",
-      id: candidateStepsDir,
-      file: candidateStepsDir,
-      rule: "extra-candidate",
-      candidates: candidates.map(({ file }) => file),
-    },
   ];
 }
 
@@ -307,21 +292,23 @@ function changedParts(live: StepSettings, candidate: StepSettings): StepPart[] {
 }
 
 function missingProposal(
-  candidates: StepSettings[],
-  proposal: boolean,
+  candidate: StepSettings,
+  proposals: string[],
 ): EvolutionFinding[] {
-  if (candidates.length === 0 || proposal) return [];
+  const proposal = `${proposalsDir}${candidate.id}${proposalExtension}`;
+  if (proposals.includes(proposal)) return [];
   return [
     {
       severity: "error",
-      id: proposalFile,
-      file: proposalFile,
+      id: proposal,
+      file: proposal,
       rule: "candidate-without-proposal",
+      step: candidate.id,
     },
   ];
 }
 
-// `<date> <step> promoted|rejected <one-line reason>`, the date as YYYY-MM-DD.
+// `<date> <proposal> promoted|rejected <one-line reason>`, the date as YYYY-MM-DD.
 const historyLine =
   /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01]) \S+ (promoted|rejected) \S/;
 

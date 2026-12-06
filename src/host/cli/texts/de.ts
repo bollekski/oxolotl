@@ -62,8 +62,6 @@ export const de: Texts = {
       `${key} ist ${value}. Schreibe einen von ${allowed.join(", ")}.`,
     "outgrown-size": ({ growth }) =>
       `Der Arbeitsbaum hat ${growthText(growth, { epics: "Epics", features: "Features", atMost: "höchstens" })}, mehr als Größe ${growth.size} erwarten lässt. Prüfe, ob das Projekt gewachsen ist, und halte eine neue Größe fest; die Größe bleibt, wie sie ist.`,
-    "extra-candidate": ({ candidates }) =>
-      `enthält ${candidates.length} Kandidaten: ${candidates.join(", ")}. Ein Kandidat ist eine Änderung eines Steps; behalte einen und entferne die anderen.`,
     "candidate-unknown-step": ({ step, stepFile }) =>
       `ist ein Kandidat für den Step "${step}", dessen Datei ${stepFile} fehlt. Benenne den Kandidaten nach einem vorhandenen Step.`,
     "candidate-changes-kind": ({ from, to }) =>
@@ -72,10 +70,10 @@ export const de: Texts = {
       `ändert ${changes.join(", ")} zugleich. Behalte eine Änderung: einen Satz des Briefs oder eines von agent, model und effort.`,
     "candidate-unchanged": ({ step }) =>
       `gleicht dem aktiven Step "${step}". Ändere eine Sache, oder entferne den Kandidaten.`,
-    "candidate-without-proposal": () =>
-      "fehlt neben dem Kandidaten. Schreibe das Muster mit seinen Belegen, die Änderung und das Maß, das sie zeigen würde, oder entferne den Kandidaten.",
+    "candidate-without-proposal": ({ step }) =>
+      `fehlt neben dem Kandidaten für den Step "${step}". Schreibe das Muster mit seinen Belegen, die Änderung und das Maß, das sie zeigen würde, oder entferne den Kandidaten.`,
     "invalid-history-line": ({ line, text }) =>
-      `Zeile ${line} "${text}" ist keine Antwort. Schreibe <Datum> <Step> promoted|rejected <Grund>, das Datum als YYYY-MM-DD.`,
+      `Zeile ${line} "${text}" ist keine Antwort. Schreibe <Datum> <Proposal> promoted|rejected <Grund>, das Datum als YYYY-MM-DD.`,
     "unknown-evolution": ({ value }) =>
       `evolution ist ${value}. Schreibe "off", "on-demand", "after-run" oder {"threshold": <Items>}; ohne den Schlüssel entwickelt sich das Projekt nicht.`,
     "evolution-threshold-without-number": ({ value }) =>

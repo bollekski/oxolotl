@@ -167,8 +167,8 @@ export interface ProjectSettings {
 export type EvolutionSettings = {
   /** The candidate step files, ordered by id; each `file` lies in the candidate folder. */
   candidates: StepSettings[];
-  /** Whether the proposal file exists. */
-  proposal: boolean;
+  /** The proposal files, relative to the project root, ordered by name. */
+  proposals: string[];
   /** The history file, relative to the project root, and its lines; no lines without the file. */
   history: { file: string; lines: string[] };
   /** The text of the coach's brief; null without the file. */
@@ -177,7 +177,7 @@ export type EvolutionSettings = {
 
 export interface ProjectEvolutionSettings {
   /**
-   * The candidates, proposal and history of evolution. Throws ProjectSettingsError for a candidate
+   * The candidates, proposals and history of evolution. Throws ProjectSettingsError for a candidate
    * that is no valid step file.
    */
   evolution(): Promise<EvolutionSettings>;

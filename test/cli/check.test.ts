@@ -181,8 +181,9 @@ describe("check --json with an evolution folder", () => {
           "kind: verify\nmodel: sonnet\neffort: high\n",
         ),
       );
+      await mkdir(join(dir, ".oxolotl/evolution/proposals"));
       await writeFile(
-        join(dir, ".oxolotl/evolution/proposal.md"),
+        join(dir, ".oxolotl/evolution/proposals/verify.md"),
         "# Proposal\n",
       );
       const result = checkIn(dir, "--json");

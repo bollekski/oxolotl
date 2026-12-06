@@ -297,22 +297,25 @@ describe("evolution", () => {
   it("reads no candidate, no proposal and no history line without the folder", async () => {
     expect(await settingsOf(fixture).evolution()).toEqual({
       candidates: [],
-      proposal: false,
+      proposals: [],
       history: { file: ".oxolotl/evolution/history.md", lines: [] },
       coachBrief: null,
     });
   });
 
-  it("reads candidates as step files, the proposal and the history lines", async () => {
+  it("reads candidates as step files, the proposals and the history lines", async () => {
     const project = await mkdtemp(join(tmpdir(), "oxolotl-settings-"));
     try {
       const folder = join(project, ".oxolotl/evolution");
       await mkdir(join(folder, "steps"), { recursive: true });
+      await mkdir(join(folder, "proposals"), { recursive: true });
       await writeFile(
         join(folder, "steps/verify.md"),
         "---\nkind: verify\nmodel: opus\n---\n\nCheck the build.\n",
       );
-      await writeFile(join(folder, "proposal.md"), "# Proposal\n");
+      await writeFile(join(folder, "proposals/verify.md"), "# Proposal\n");
+      await writeFile(join(folder, "proposals/rules.md"), "# Proposal\n");
+      await writeFile(join(folder, "proposals/notes.txt"), "no proposal\n");
       await writeFile(join(folder, "coach.md"), "# Coach\n");
       await writeFile(
         join(folder, "history.md"),
@@ -330,7 +333,10 @@ describe("evolution", () => {
             brief: "Check the build.",
           },
         ],
-        proposal: true,
+        proposals: [
+          ".oxolotl/evolution/proposals/rules.md",
+          ".oxolotl/evolution/proposals/verify.md",
+        ],
         history: {
           file: ".oxolotl/evolution/history.md",
           lines: ["2026-12-06 verify rejected one item only", ""],

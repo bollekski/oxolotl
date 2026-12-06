@@ -18,5 +18,5 @@ again before building.
 - [ ] The rights the first runner can enforce per agent are measured again and recorded with version and date in its facts file
 - [ ] A step file accepts `writes: none` or a list of globs; `oxo check` reports another value
 - [ ] The runner starts a step with the rights its `writes` declares, and refuses a step whose `writes` its agent cannot enforce, naming the step, the agent and the next step
-- [ ] At level 3 the coach runs with writes limited to `.oxolotl/evolution/`
+- [ ] At level 3 the coach runs with writes limited to `.oxolotl/evolution/` and the live step it promotes
 - [ ] `oxo check` and `npm run verify` pass

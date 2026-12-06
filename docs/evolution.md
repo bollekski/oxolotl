@@ -64,7 +64,7 @@ item - build - verify - fix - verify                        inner loop, per item
                  |
        pattern -> candidate (one change)
                  |
-     targeted cases, then canary on real runs
+     evidence, then canary on real runs
                  |
    promote, reject or revise (human, one answer, level 2)
 ```
@@ -150,58 +150,51 @@ no second layer "agent" is needed, and a product's own agent format stays out.
 
 ## Candidate and history
 
-- The candidate lies at `.oxolotl/evolution/steps/<step>.md`: a copy of the live step with
-  exactly one change, a sentence of the brief or one field of the frontmatter. At most one
-  candidate exists at a time.
-- `.oxolotl/evolution/proposal.md` beside it holds the pattern, its evidence (items, criteria,
-  commits), the change, the expected effect and the measure that would show it.
-- The user answers once: promote, reject, or a text that says what to do instead. Promote copies
-  the candidate over the live step. A text makes the coach revise the candidate, still one
-  change, and ask again. Promote and reject add one line to `.oxolotl/evolution/history.md`
-  (date, step, promoted or rejected, a one-line reason) and remove candidate and proposal. Old
-  live versions stay in Git.
+- A proposal lies at `.oxolotl/evolution/proposals/<name>.md`: the pattern, its evidence (items,
+  criteria, commits), the change, the expected effect and the measure that would show it.
+- A proposal of a step file has a candidate at `.oxolotl/evolution/steps/<step>.md`: a copy of the
+  live step with exactly one change, a sentence of the brief or one field of the frontmatter. Its
+  proposal is named after the step, so a step has at most one candidate.
+- A proposal of another lever (a rule, a principle, a skill, context, a gate, code) has no
+  candidate: it names the lever and the change as a diff or text. On promote the coach applies
+  it, except code, for which it adds a story or bug that the factory builds.
+- Several proposals go out together when each can be judged on its own: no two change the same
+  file, and none needs another to work. The user answers each once: promote, reject, or a text
+  that says what to do instead. A text makes the coach revise that proposal, still one change,
+  and ask again. Promote and reject add one line to `.oxolotl/evolution/history.md` (date,
+  proposal, promoted or rejected, a one-line reason) and remove the proposal and its candidate.
+  Old live versions stay in Git.
 - The question is a question of the factory like any question of a run: it reaches the user
   through the same channel (feature `run-questions`) with the recommendation of the coach and
   the options. Until that channel exists, the coach asks in its terminal.
 
 ## Measuring a candidate
 
-Measuring with full re-runs is expensive, so evolution measures cheap first:
+Decided with the user on 2026-12-06: evolution starts no run of its own. A run that builds an item
+a second or third time, only to compare, costs more than a changed sentence of a brief can earn.
+Every measure comes from work the factory does anyway.
 
-1. **Targeted cases.** From the pattern the coach builds a few small cases that trigger it: a
-   start commit and a short item, such as the part of an item where verify kept reporting missing
-   error paths. Live step and candidate each run on these cases in throwaway worktrees. Minutes,
-   not whole runs. A case lives at `.oxolotl/evolution/cases/<name>.md`: a frontmatter with
-   `start` (the commit) and `pattern`, the item below it. Cases stay for later candidates. The
-   proposal shows per case and run gates green at the first verify, fix rounds, findings, tokens
-   and time.
-2. **Canary.** The candidate takes a share of the real runs, for example every third item, while
-   the rest runs with the live step in the same period. It costs little extra, since the work is
-   done anyway, and the same period cancels out the growing code base. A regression ends the
-   canary. The inner loop (verify and the human merge) still guards every item.
-3. **Replay set**, only when targeted cases measure too weakly. A row is a finished item: its
-   text, the commit its build started from (the parent of `built`) and the commit a human
-   accepted, stored as references, nothing copied. A replay builds the item from the start commit
-   once with the live step and once with the candidate. **Hidden tests** are the files that match
-   the project's test globs (a setting the operator fixes at setup) and differ between both
-   commits; they enter the worktree only after the build, so the builder cannot build toward
-   them.
+1. **Before the answer: the evidence.** The proposal names the pattern with its count, the
+   corrections and verdicts behind it, the trend of cost and duration of the step it changes, the
+   repeated work it found, and the measure the canary compares with the bound of a regression.
+   The user decides on that evidence.
+2. **Canary.** The candidate takes a share of the real items of its step, for example every third
+   item, while the rest runs with the live step in the same period. Each item is built once, so
+   it costs nothing extra, and the same period cancels out the growing code base. A regression
+   beyond the bound ends the canary as `rejected`. The inner loop (verify and the human merge)
+   still guards every item.
 
-Open for later: **shadow** as a fourth way. Live step and candidate both work the same real
-item; only the live result counts, the candidate's is thrown away. The pair on one item cancels
-the noise between items that a canary has to average out, at the cost of a second build per
-item. Anthropic ran its new implementation as a shadow of the old one on all production traffic.
+Measures, all read from the run reports and the work store: gates green at the first verify, fix
+rounds until `verified`, findings at the first verify, cost in tokens and time. Every failure can
+sharpen the next proposal: a bug traced back to a merged item, a run that ended in
+`limit_reached`, every acceptance a human refused.
 
-Measures, hard ones first: hidden tests green, gates green at the first verify, fix rounds until
-`verified`, findings at the first verify, cost in tokens and time. Every failure can add a case
-or a row: a bug traced back to a merged item, a run that ended in `limit_reached`, every
-acceptance a human refused.
+**A candidate of a verify step has no measure of its own.** On a canary its own verdicts would
+judge the items that measure it. The user decides it on the evidence of the proposal alone.
 
-**The verify step is never measured by itself.** A candidate for a verify step needs a second
-measure: the **verifier key**, a set of builds with one planted defect each. A step of the factory
-takes an accepted build and plants exactly one defect of a given kind (an unmet criterion, a
-breach of a rule, a missing test, a missing error path) and records which. Verify is scored on
-how many it finds. oxolotl assumes no tool for this; agents plant the defects.
+Not built, each for its cost: **targeted cases** and a **replay set** build items again with the
+live step and with the candidate; a **shadow** builds every real item twice; a **verifier key**
+runs verify again on builds with planted defects.
 
 ## Trigger and autonomy
 
@@ -213,9 +206,9 @@ Apart from the trigger, autonomy has three levels:
 
 1. **The human notices, the agent writes**: after a run the user says "change the brief so this
    does not happen again". Works today. The coach reads these reactive changes as corrections.
-2. **The coach proposes, the human decides**: the coach leaves a candidate with its measures and
-   one question, promote or reject. It never promotes on its own. Default, and the right level for
-   briefs, rules and how items are written.
+2. **The coach proposes, the human decides**: the coach leaves proposals with their measures and
+   one question each, promote or reject. It never promotes on its own. Default, and the right
+   level for briefs, rules and how items are written.
 3. **The coach improves without the human**: it promotes a candidate that measures better, until
    the measures pass or after at most 10 iterations, keeps each promoted version in the history
    and shows the measures of every round. Only for candidates that move hard measures alone, such
@@ -229,7 +222,8 @@ class (feature `run-questions`). The user decides that proposal like any candida
 
 The coach writes into `.oxolotl/evolution/` only; the live steps, the work store, the run records,
 the gates and the verify brief are the measure it is judged by. A deterministic **candidate gate**
-checks this on the diff: exactly one candidate, of a step that exists, with one change.
+checks this on the diff: each candidate of a step that exists, with one change, and its proposal
+beside it. A proposal of another lever changes nothing before the user's answer.
 
 Rights at run time, a step field `writes: none | <globs>` enforced by the runner, are deferred to
 level 3, which runs unattended. The first runner cannot enforce globs for any agent it starts
@@ -238,12 +232,13 @@ and commits, so it is not `writes: none`.
 
 ## Constraints
 
-- **Noise**: a run is not deterministic. Comparing candidates needs several items or cases; the
-  canary's share and the number of cases trade cost against certainty.
-- **Axolotl**: the user sees one proposal with its measures and decides with one answer.
-  Retrospective, cases and canary stay behind that answer.
-- **Neutrality**: evolution assumes no tool of the project beyond its gates; agents do the work a
-  mutation tool or a test splitter would do.
+- **Cost**: evolution starts no run of its own; it reads what the runs left behind, and a canary
+  uses items the factory builds anyway.
+- **Noise**: a run is not deterministic. Comparing candidates needs several items; the canary's
+  share trades the time until an answer against certainty.
+- **Axolotl**: the user sees each proposal with its measures and decides it with one answer.
+  Retrospective and canary stay behind that answer.
+- **Neutrality**: evolution assumes no tool of the project beyond its gates.
 
 ## Relations
 
@@ -273,19 +268,17 @@ verify step (`.oxolotl/evolution/history.md`). What it showed is now in the brie
 
 ## Next steps
 
-`evolution/050-candidate-measures` cut the steps after targeted cases:
+`evolution/050-candidate-measures` cut the steps after the retrospective:
 
-- Canary: `evolution/060-canary`.
-- Verifier key: `evolution/070-verifier-key`.
+- Canary: `evolution/060-canary`; it also answers shadow or canary.
 - Level 3: `evolution/080-level-3`, after the canary.
 - Step writes: `evolution/090-step-writes`, after level 3.
-- Replay set: not needed while targeted cases separate live step and candidate; it costs a full
-  build per finished item. The coach brief says in the proposal when no case separated them, and
-  only then is it cut.
+- Replay set: not needed; it builds finished items again, a cost a changed brief cannot earn
+  (decided 2026-12-06).
+- Verifier key: not needed for the same reason; it runs verify again on planted defects. A
+  candidate of a verify step is decided on its evidence.
 
 ## Open questions
 
-- Shadow beside or instead of canary, once the canary has run; left open by name in
-  `evolution/060-canary`.
 - Which classes of questions a stand-in may take over, and how many answers in a row make a class
   safe.

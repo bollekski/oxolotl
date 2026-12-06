@@ -217,8 +217,8 @@ key; `"on-demand"`, where `evolve` starts one; `"after-run"`, where every merge 
 one; or `{"threshold": <items>}` with a whole number from 1, where a merge starts one once that
 many items reached delivery `verified` after the last commit that changed
 `.oxolotl/evolution/history.md` (every verified item without one). No merge starts a session while
-a candidate under `.oxolotl/evolution/steps/` or `.oxolotl/evolution/proposal.md` waits for the
-user's answer. `check` reports any other value as a finding.
+a candidate under `.oxolotl/evolution/steps/` or a proposal under `.oxolotl/evolution/proposals/`
+waits for the user's answer. `check` reports any other value as a finding.
 
 ```json
 {
@@ -270,15 +270,14 @@ user's answer. `check` reports any other value as a finding.
 | `outgrown-size` | warning | The work tree holds more epics or features than the guide values of `size`; once. The size stays as it is. |
 | `dep-cycle` | error | Steps of a pipeline wait for each other in a cycle through `deps`, or for a step in one; once per pipeline, naming those steps. |
 | `missing-pipeline` | error | The project has no pipeline file at all; once, with `id` `pipelines/default` and the file init writes as `location`. |
-| `extra-candidate` | error | `.oxolotl/evolution/steps/` holds more than one candidate step file; once, naming every file. |
 | `candidate-unknown-step` | error | A candidate under `.oxolotl/evolution/steps/` has no live step file of its id under `.oxolotl/steps/`; once per candidate. |
 | `candidate-changes-kind` | error | A candidate has another `kind` than its live step; once per candidate. |
 | `candidate-several-changes` | error | A candidate differs from its live step in more than one of `kind`, `agent`, `model`, `effort` and the brief, frontmatter and brief together included; once per candidate. |
 | `candidate-unchanged` | error | A candidate equals its live step; once per candidate. |
-| `candidate-without-proposal` | error | A candidate exists and `.oxolotl/evolution/proposal.md` does not; once. |
+| `candidate-without-proposal` | error | A candidate `.oxolotl/evolution/steps/<step>.md` has no proposal `.oxolotl/evolution/proposals/<step>.md`; once per candidate, `id` and `location` the missing proposal. |
 | `unknown-evolution` | error | `evolution` of `.oxolotl/oxolotl.json` is none of `"off"`, `"on-demand"`, `"after-run"` and `{"threshold": <items>}`; once. |
 | `evolution-threshold-without-number` | error | `evolution` of `.oxolotl/oxolotl.json` is `"threshold"`, or `{"threshold": …}` without a whole number from 1; once. |
-| `invalid-history-line` | error | A non-blank line of `.oxolotl/evolution/history.md` is not `<YYYY-MM-DD> <step> promoted\|rejected <reason>`; once per line. |
+| `invalid-history-line` | error | A non-blank line of `.oxolotl/evolution/history.md` is not `<YYYY-MM-DD> <proposal> promoted\|rejected <reason>`; once per line. |
 | `round-step-id` | error | A step that a pipeline lists under `steps` has the id `fix` or one ending in `-<number>`, like the tasks of a fix round that `run advance` counts; once per step. |
 
 A pipeline file or candidate step file of the wrong shape, such as a step without `role` or a

@@ -32,6 +32,8 @@ const candidate = (change: Partial<StepSettings>): StepSettings => ({
 
 type Project = {
   setting?: unknown;
+  /** The live steps; the verify step without. */
+  steps?: StepSettings[];
   evolution?: Partial<EvolutionSettings>;
   /** The verdict commit of each verified item. */
   verified?: string[];
@@ -48,10 +50,10 @@ function evolutionOf(project: Project) {
   const launches: AgentLaunch[] = [];
   const evolution = createEvolution({
     settings: {
-      steps: async () => [live],
+      steps: async () => project.steps ?? [live],
       evolution: async () => ({
         candidates: [],
-        proposal: false,
+        proposals: [],
         history: { file: ".oxolotl/evolution/history.md", lines: [] },
         coachBrief: brief,
         ...project.evolution,
@@ -91,7 +93,10 @@ function evolutionOf(project: Project) {
 
 function check(evolution: Partial<EvolutionSettings>) {
   return evolutionOf({
-    evolution: { proposal: true, ...evolution },
+    evolution: {
+      proposals: [".oxolotl/evolution/proposals/verify.md"],
+      ...evolution,
+    },
   }).evolution.check();
 }
 
@@ -112,27 +117,40 @@ describe("evolution check", () => {
     expect(await check({ candidates: [candidate(change)] })).toEqual([]);
   });
 
-  it("reports more than one candidate once, naming every file", async () => {
-    const findings = await check({
-      candidates: [
-        candidate({ model: "sonnet" }),
-        candidate({ id: "build", file: ".oxolotl/evolution/steps/build.md" }),
-      ],
-    });
-    expect(findings[0]).toEqual({
-      severity: "error",
-      id: ".oxolotl/evolution/steps/",
-      file: ".oxolotl/evolution/steps/",
-      rule: "extra-candidate",
-      candidates: [
-        ".oxolotl/evolution/steps/verify.md",
-        ".oxolotl/evolution/steps/build.md",
-      ],
-    });
+  it("accepts candidates of several steps, each with its proposal", async () => {
+    const build: StepSettings = {
+      ...live,
+      id: "build",
+      file: ".oxolotl/steps/build.md",
+      kind: "build",
+    };
+    const findings = await evolutionOf({
+      steps: [live, build],
+      evolution: {
+        candidates: [
+          candidate({ model: "sonnet" }),
+          {
+            ...build,
+            file: ".oxolotl/evolution/steps/build.md",
+            effort: "high",
+          },
+        ],
+        proposals: [
+          ".oxolotl/evolution/proposals/build.md",
+          ".oxolotl/evolution/proposals/verify.md",
+        ],
+      },
+    }).evolution.check();
+    expect(findings).toEqual([]);
   });
 
   it("reports a candidate for a step without a live file", async () => {
-    expect(await check({ candidates: [candidate({ id: "review" })] })).toEqual([
+    expect(
+      await check({
+        candidates: [candidate({ id: "review" })],
+        proposals: [".oxolotl/evolution/proposals/review.md"],
+      }),
+    ).toEqual([
       {
         severity: "error",
         id: ".oxolotl/evolution/steps/review.md",
@@ -173,21 +191,24 @@ describe("evolution check", () => {
     ]);
   });
 
-  it("reports a candidate without a proposal, and no proposal without a candidate", async () => {
+  it("reports a candidate without the proposal named after its step, and no proposal without a candidate", async () => {
     expect(
       await check({
         candidates: [candidate({ model: "sonnet" })],
-        proposal: false,
+        proposals: [".oxolotl/evolution/proposals/rules.md"],
       }),
     ).toEqual([
       {
         severity: "error",
-        id: ".oxolotl/evolution/proposal.md",
-        file: ".oxolotl/evolution/proposal.md",
+        id: ".oxolotl/evolution/proposals/verify.md",
+        file: ".oxolotl/evolution/proposals/verify.md",
         rule: "candidate-without-proposal",
+        step: "verify",
       },
     ]);
-    expect(await check({ proposal: false })).toEqual([]);
+    expect(
+      await check({ proposals: [".oxolotl/evolution/proposals/rules.md"] }),
+    ).toEqual([]);
   });
 
   it.each([
@@ -278,15 +299,18 @@ describe("a coach session the user starts", () => {
         setting: "on-demand",
         evolution: {
           candidates: [candidate({ model: "sonnet" })],
-          proposal: true,
+          proposals: [".oxolotl/evolution/proposals/verify.md"],
         },
       },
       /\.oxolotl\/evolution\/steps\/verify\.md waits for your answer/,
     ],
     [
       "a proposal without candidate waits",
-      { setting: "on-demand", evolution: { proposal: true } },
-      /\.oxolotl\/evolution\/proposal\.md waits for your answer/,
+      {
+        setting: "on-demand",
+        evolution: { proposals: [".oxolotl/evolution/proposals/rules.md"] },
+      },
+      /\.oxolotl\/evolution\/proposals\/rules\.md waits for your answer/,
     ],
     [
       "the brief is missing",
@@ -362,7 +386,7 @@ describe("a coach session after a merge", () => {
       setting: "after-run",
       evolution: {
         candidates: [candidate({ model: "sonnet" })],
-        proposal: true,
+        proposals: [".oxolotl/evolution/proposals/verify.md"],
       },
     });
     expect(await evolution.afterMerge()).toEqual({

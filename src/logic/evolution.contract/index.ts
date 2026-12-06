@@ -1,6 +1,6 @@
 // Evolution (docs/evolution.md): the setting that decides whether and when a coach session starts,
-// and the candidate gate ("Rights"): the coach writes into its own folder, and the gate holds what
-// it wrote to one change of one existing step.
+// and the candidate gate ("Rights"): the coach writes into its own folder, and the gate holds each
+// candidate to one change of one existing step with a proposal beside it.
 
 /**
  * When a project evolves, the setting `evolution` ("Trigger and autonomy"): never, when the user
@@ -41,11 +41,6 @@ export type StepPart = "kind" | "agent" | "model" | "effort" | "brief";
 
 type EvolutionFindingSubject =
   | {
-      rule: "extra-candidate";
-      /** Every candidate file, relative to the project root, ordered. */
-      candidates: string[];
-    }
-  | {
       rule: "candidate-unknown-step";
       step: string;
       /** The live step file the candidate would replace, which is missing. */
@@ -59,7 +54,11 @@ type EvolutionFindingSubject =
       changes: StepPart[];
     }
   | { rule: "candidate-unchanged"; step: string }
-  | { rule: "candidate-without-proposal" }
+  | {
+      rule: "candidate-without-proposal";
+      /** The step of the candidate; the finding's file is the proposal named after it. */
+      step: string;
+    }
   | {
       rule: "unknown-evolution";
       /** The value of `evolution`, quoted as the settings file writes it. */
@@ -87,9 +86,9 @@ export type EvolutionFinding = {
 
 export interface Evolution {
   /**
-   * Every finding of the setting `evolution` and of the evolution folder: the setting, the number
-   * of candidates, then per candidate its step, kind and changes, then the proposal, then each
-   * invalid history line.
+   * Every finding of the setting `evolution` and of the evolution folder: the setting, then per
+   * candidate its step, kind and changes, then per candidate its proposal, then each invalid
+   * history line.
    */
   check(): Promise<EvolutionFinding[]>;
   /**

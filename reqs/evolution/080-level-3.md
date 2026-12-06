@@ -18,7 +18,7 @@ Concept: `docs/evolution.md` (Trigger and autonomy, level 3). Waits for the cana
 
 ## Acceptance criteria
 - [ ] The operator sets the autonomy level at setup; level 2 stays the default; `oxo check` reports an unknown level
-- [ ] At level 3 the coach promotes a candidate of `agent`, `model` or `effort` that measures better on cases and canary, without asking the user
+- [ ] At level 3 the coach promotes a candidate of `agent`, `model` or `effort` that measures better on the canary, without asking the user
 - [ ] A candidate of a brief, a rule or how items are written still waits for the user's answer at level 3
 - [ ] The coach stops after the measures pass or after 10 iterations; each promoted version has a history line
 - [ ] The user sees one summary with the measures of every round

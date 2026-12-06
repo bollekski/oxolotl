@@ -206,8 +206,6 @@ export const en: Texts = {
       `${key} is ${value}. Write one of ${allowed.join(", ")}.`,
     "outgrown-size": ({ growth }) =>
       `the work tree has ${growthText(growth, { epics: "epics", features: "features", atMost: "at most" })}, more than size ${growth.size} expects. Check whether the project has grown and record a new size; the size stays as it is.`,
-    "extra-candidate": ({ candidates }) =>
-      `holds ${candidates.length} candidates: ${candidates.join(", ")}. A candidate is one change of one step; keep one and remove the others.`,
     "candidate-unknown-step": ({ step, stepFile }) =>
       `is a candidate for the step "${step}", whose file ${stepFile} is missing. Name the candidate after an existing step.`,
     "candidate-changes-kind": ({ from, to }) =>
@@ -216,10 +214,10 @@ export const en: Texts = {
       `changes ${changes.join(", ")} at once. Keep one change: one sentence of the brief or one of agent, model and effort.`,
     "candidate-unchanged": ({ step }) =>
       `equals the live step "${step}". Make one change, or remove the candidate.`,
-    "candidate-without-proposal": () =>
-      "is missing beside the candidate. Write the pattern with its evidence, the change and the measure that would show it, or remove the candidate.",
+    "candidate-without-proposal": ({ step }) =>
+      `is missing beside the candidate for the step "${step}". Write the pattern with its evidence, the change and the measure that would show it, or remove the candidate.`,
     "invalid-history-line": ({ line, text }) =>
-      `line ${line} "${text}" is no answer. Write <date> <step> promoted|rejected <reason>, the date as YYYY-MM-DD.`,
+      `line ${line} "${text}" is no answer. Write <date> <proposal> promoted|rejected <reason>, the date as YYYY-MM-DD.`,
     "unknown-evolution": ({ value }) =>
       `evolution is ${value}. Write "off", "on-demand", "after-run" or {"threshold": <items>}; without the key the project does not evolve.`,
     "evolution-threshold-without-number": ({ value }) =>
