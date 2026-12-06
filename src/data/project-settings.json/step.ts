@@ -19,13 +19,25 @@ const stepKinds: readonly StepKind[] = ["build", "verify", "fix"];
 const keys = ["kind", "agent", "model", "effort"] as const;
 type Key = (typeof keys)[number];
 
-export async function readSteps(projectDir: string): Promise<StepSettings[]> {
-  const ids = await namesIn(join(projectDir, stepsDir), stepExtension);
-  return Promise.all(ids.map((id) => readStep(projectDir, id)));
+export function readSteps(projectDir: string): Promise<StepSettings[]> {
+  return readStepsIn(projectDir, stepsDir);
 }
 
-async function readStep(projectDir: string, id: string): Promise<StepSettings> {
-  const file = `${stepsDir}${id}${stepExtension}`;
+/** Every step file in the folder, relative to the project root, ordered by id; empty without the folder. */
+export async function readStepsIn(
+  projectDir: string,
+  folder: string,
+): Promise<StepSettings[]> {
+  const ids = await namesIn(join(projectDir, folder), stepExtension);
+  return Promise.all(ids.map((id) => readStep(projectDir, folder, id)));
+}
+
+async function readStep(
+  projectDir: string,
+  folder: string,
+  id: string,
+): Promise<StepSettings> {
+  const file = `${folder}${id}${stepExtension}`;
   const path = join(projectDir, file);
   const source = await readListed(path);
   const { values, brief } = parseStep(source, path);
