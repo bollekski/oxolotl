@@ -2,6 +2,7 @@
 type: story
 blocked_by: [evolution/010-retrospective-by-hand]
 review: required
+built: b1e8b75b5bd6a9dfc36c2512a6fa117dc199fb2e
 ---
 # The operator sets whether and when a project evolves, and the trigger starts a coach session
 
