@@ -3,6 +3,7 @@ import {
   candidateStepsDir,
   coachBriefFile,
   evolutionHistoryFile,
+  evolutionRoundsFile,
   proposalExtension,
   proposalsDir,
 } from "../../cross-cutting/product.model/index.ts";
@@ -16,26 +17,31 @@ import { readStepsIn } from "./step.ts";
 
 // The folder of evolution (docs/evolution.md, "Candidate and history"): candidates have the shape
 // of a step file, a proposal is free text with an optional frontmatter of `key: value` lines (the
-// share of a canary, "Measuring a candidate"), the history is one line per answer.
+// share of a canary, "Measuring a candidate"), the history is one line per answer, the rounds file
+// holds the target and the rounds of a level-3 series ("Trigger and autonomy").
 
 export async function readEvolution(
   projectDir: string,
 ): Promise<EvolutionSettings> {
-  const [candidates, proposals, history, coachBrief] = await Promise.all([
-    readStepsIn(projectDir, candidateStepsDir),
-    readProposals(projectDir),
-    readIfPresent(join(projectDir, evolutionHistoryFile)),
-    readIfPresent(join(projectDir, coachBriefFile)),
-  ]);
+  const [candidates, proposals, history, rounds, coachBrief] =
+    await Promise.all([
+      readStepsIn(projectDir, candidateStepsDir),
+      readProposals(projectDir),
+      readIfPresent(join(projectDir, evolutionHistoryFile)),
+      readIfPresent(join(projectDir, evolutionRoundsFile)),
+      readIfPresent(join(projectDir, coachBriefFile)),
+    ]);
   return {
     candidates,
     proposals,
-    history: {
-      file: evolutionHistoryFile,
-      lines: history === null ? [] : history.replace(/\r\n/g, "\n").split("\n"),
-    },
+    history: { file: evolutionHistoryFile, lines: linesOf(history) },
+    rounds: { file: evolutionRoundsFile, lines: linesOf(rounds) },
     coachBrief,
   };
+}
+
+function linesOf(text: string | null): string[] {
+  return text === null ? [] : text.replace(/\r\n/g, "\n").split("\n");
 }
 
 async function readProposals(projectDir: string): Promise<ProposalSettings[]> {

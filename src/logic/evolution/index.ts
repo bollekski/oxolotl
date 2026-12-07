@@ -18,12 +18,14 @@ import {
   type RunCheckouts,
 } from "../../data/run-checkouts.contract/index.ts";
 import {
+  type AutonomyLevel,
   type Canary,
   type CoachStart,
   type Evolution,
   EvolutionError,
   type EvolutionFinding,
   type EvolutionTrigger,
+  maxRounds,
   type StepPart,
 } from "../evolution.contract/index.ts";
 import { type Runner, RunnerError } from "../runner.contract/index.ts";
@@ -52,13 +54,15 @@ export function createEvolution(
   const { settings } = dependencies;
   return {
     check: async () => {
-      const [setting, steps, evolution] = await Promise.all([
+      const [setting, autonomy, steps, evolution] = await Promise.all([
         settings.evolutionSetting(),
+        settings.autonomySetting(),
         settings.steps(),
         settings.evolution(),
       ]);
       return [
         ...settingFindings(setting.file, setting.value),
+        ...autonomyFindings(autonomy.file, autonomy.value),
         ...findingsOf(steps, evolution),
       ];
     },
@@ -84,13 +88,14 @@ async function startCoach({
     throw new EvolutionError(
       `The setting evolution is off in ${(await settings.evolutionSetting()).file}, so no coach session starts. Set it to "on-demand", "after-run" or {"threshold": <items>} to let the coach work.`,
     );
+  const level = await autonomyOf(settings);
   const evolution = await settings.evolution();
   const waiting = pendingAnswerOf(evolution);
   if (waiting !== null)
     throw new EvolutionError(
       `${waiting} waits for your answer, so no coach session starts. Answer the coach first: promote, reject, or say what to do instead.`,
     );
-  return launchCoach(runner, workspace, evolution.coachBrief);
+  return launchCoach(runner, workspace, evolution.coachBrief, level);
 }
 
 async function afterMerge(
@@ -99,6 +104,7 @@ async function afterMerge(
   const { settings, runner, workspace } = dependencies;
   try {
     const trigger = await triggerOf(settings);
+    const level = await autonomyOf(settings);
     const evolution = await settings.evolution();
     const canaryRuns = evolution.proposals.some(hasCanary);
     if (
@@ -112,6 +118,7 @@ async function afterMerge(
       runner,
       workspace,
       evolution.coachBrief,
+      level,
     );
     return { outcome: "started", terminal };
   } catch (error) {
@@ -169,6 +176,7 @@ async function launchCoach(
   runner: Pick<Runner, "launchAgent">,
   workspace: string,
   brief: string | null,
+  level: AutonomyLevel,
 ): Promise<{ terminal: string }> {
   if (brief === null)
     throw new EvolutionError(
@@ -179,7 +187,7 @@ async function launchCoach(
     agent: null,
     model: null,
     effort: null,
-    prompt: brief,
+    prompt: `${brief.trimEnd()}\n\nThe autonomy level of this project is ${level}.\n`,
   });
   return { terminal: handle };
 }
@@ -265,6 +273,38 @@ function isThreshold(value: unknown): value is { threshold: unknown } {
   );
 }
 
+const autonomyLevels: readonly AutonomyLevel[] = [2, 3];
+
+/** The setting `autonomy`; level 2 without the key; throws EvolutionError for an invalid one. */
+async function autonomyOf(
+  settings: ProjectEvolutionSettings,
+): Promise<AutonomyLevel> {
+  const { file, value } = await settings.autonomySetting();
+  const level = parsedAutonomy(value);
+  if (level !== null) return level;
+  throw new EvolutionError(
+    `${file}: autonomy is ${JSON.stringify(value)}. Write 2 (the coach proposes, you decide) or 3 (the coach promotes a candidate of agent, model or effort that measures better), or remove the key for level 2.`,
+  );
+}
+
+function parsedAutonomy(value: unknown): AutonomyLevel | null {
+  if (value === undefined) return 2;
+  return autonomyLevels.find((level) => level === value) ?? null;
+}
+
+function autonomyFindings(file: string, value: unknown): EvolutionFinding[] {
+  if (parsedAutonomy(value) !== null) return [];
+  return [
+    {
+      severity: "error",
+      id: file,
+      file,
+      rule: "unknown-autonomy",
+      value: JSON.stringify(value),
+    },
+  ];
+}
+
 function settingFindings(file: string, value: unknown): EvolutionFinding[] {
   if (parsedTrigger(value) !== null) return [];
   const where = { severity: "error" as const, id: file, file };
@@ -278,7 +318,7 @@ function settingFindings(file: string, value: unknown): EvolutionFinding[] {
 
 function findingsOf(
   steps: StepSettings[],
-  { candidates, proposals, history }: EvolutionSettings,
+  { candidates, proposals, history, rounds }: EvolutionSettings,
 ): EvolutionFinding[] {
   return [
     ...candidates.flatMap((candidate) => candidateFindings(candidate, steps)),
@@ -287,6 +327,7 @@ function findingsOf(
     ...history.lines.flatMap((text, index) =>
       historyLineFindings(history.file, index + 1, text),
     ),
+    ...roundsFindings(rounds.file, rounds.lines),
   ];
 }
 
@@ -363,6 +404,46 @@ function missingProposal(
 // `<date> <proposal> promoted|rejected <one-line reason>`, the date as YYYY-MM-DD.
 const historyLine =
   /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01]) \S+ (promoted|rejected) \S/;
+
+const roundsTarget = /^target: \S/;
+
+/**
+ * The rounds file of a level-3 series: a first line `target: <measures that pass>`, then one line
+ * per round in the form of a history line, at most maxRounds.
+ */
+function roundsFindings(file: string, lines: string[]): EvolutionFinding[] {
+  const written = lines
+    .map((text, index) => ({ text, line: index + 1 }))
+    .filter(({ text }) => text.trim() !== "");
+  const first = written[0];
+  if (first === undefined) return [];
+  const where = { severity: "error" as const, id: file, file };
+  const hasTarget = roundsTarget.test(first.text);
+  const rounds = hasTarget ? written.slice(1) : written;
+  return [
+    ...(hasTarget
+      ? []
+      : [{ ...where, rule: "rounds-without-target" as const }]),
+    ...rounds
+      .filter(({ text }) => !historyLine.test(text))
+      .map(({ text, line }) => ({
+        ...where,
+        rule: "invalid-round-line" as const,
+        line,
+        text,
+      })),
+    ...(rounds.length > maxRounds
+      ? [
+          {
+            ...where,
+            rule: "too-many-rounds" as const,
+            rounds: rounds.length,
+            limit: maxRounds,
+          },
+        ]
+      : []),
+  ];
+}
 
 function historyLineFindings(
   file: string,

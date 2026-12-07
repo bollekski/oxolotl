@@ -45,7 +45,9 @@ describe("evolve", () => {
     });
     expect(launches).toHaveLength(1);
     const [launch] = launches;
-    expect(launch?.[launch.indexOf("--prompt") + 1]).toBe("# Coach\n");
+    expect(launch?.[launch.indexOf("--prompt") + 1]).toBe(
+      "# Coach\n\nThe autonomy level of this project is 2.\n",
+    );
   });
 
   it("starts nothing with off and names the next step", async () => {

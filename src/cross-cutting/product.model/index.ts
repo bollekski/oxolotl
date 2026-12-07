@@ -54,6 +54,12 @@ export const proposalExtension = ".md";
 /** One line per answer to a proposal, relative to the project root. */
 export const evolutionHistoryFile = `${evolutionDir}history.md`;
 
+/**
+ * The level-3 series that runs, relative to the project root: its target, then one line per round
+ * with the measures, until the coach shows the summary and removes the file.
+ */
+export const evolutionRoundsFile = `${evolutionDir}rounds.md`;
+
 /** The section of a clone's local settings that holds where each run works. */
 export const runConfigSection = `${name}-run`;
 

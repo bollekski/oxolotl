@@ -86,6 +86,14 @@ export const de: Texts = {
             : `bound ist ${value || "nicht gesetzt"}. Schreibe bound: <Regression>, auf den Maßen des Proposals: eine Regression darüber beendet den Canary als rejected.`,
     "invalid-history-line": ({ line, text }) =>
       `Zeile ${line} "${text}" ist keine Antwort. Schreibe <Datum> <Proposal> promoted|rejected <Grund>, das Datum als YYYY-MM-DD.`,
+    "unknown-autonomy": ({ value }) =>
+      `autonomy ist ${value}. Schreibe 2 (der Coach schlägt vor, der Nutzer entscheidet) oder 3 (der Coach übernimmt einen Kandidaten von agent, model oder effort, der auf seinem Canary besser misst); ohne den Schlüssel gilt Stufe 2.`,
+    "rounds-without-target": () =>
+      `beginnt ohne sein Ziel. Schreibe target: <die Maße, die genügen> als erste Zeile, dann eine Zeile je Runde.`,
+    "invalid-round-line": ({ line, text }) =>
+      `Zeile ${line} "${text}" ist keine Runde. Schreibe <Datum> <Proposal> promoted|rejected <Maße beider Gruppen>, das Datum als YYYY-MM-DD.`,
+    "too-many-rounds": ({ rounds, limit }) =>
+      `hält ${rounds} Runden, mehr als ${limit}. Eine Serie der Stufe 3 endet nach ${limit} Runden: zeige dem Nutzer die Zusammenfassung jeder Runde und entferne die Datei.`,
     "unknown-evolution": ({ value }) =>
       `evolution ist ${value}. Schreibe "off", "on-demand", "after-run" oder {"threshold": <Items>}; ohne den Schlüssel entwickelt sich das Projekt nicht.`,
     "evolution-threshold-without-number": ({ value }) =>

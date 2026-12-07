@@ -299,6 +299,7 @@ describe("evolution", () => {
       candidates: [],
       proposals: [],
       history: { file: ".oxolotl/evolution/history.md", lines: [] },
+      rounds: { file: ".oxolotl/evolution/rounds.md", lines: [] },
       coachBrief: null,
     });
   });
@@ -338,6 +339,10 @@ describe("evolution", () => {
         join(folder, "history.md"),
         "2026-12-06 verify rejected one item only\n",
       );
+      await writeFile(
+        join(folder, "rounds.md"),
+        "target: fix rounds per item 0.5 or less\n",
+      );
       expect(await settingsOf(project).evolution()).toEqual({
         candidates: [
           {
@@ -366,6 +371,10 @@ describe("evolution", () => {
           file: ".oxolotl/evolution/history.md",
           lines: ["2026-12-06 verify rejected one item only", ""],
         },
+        rounds: {
+          file: ".oxolotl/evolution/rounds.md",
+          lines: ["target: fix rounds per item 0.5 or less", ""],
+        },
         coachBrief: "# Coach\n",
       });
     } finally {
@@ -384,6 +393,24 @@ describe("the setting evolution", () => {
         expect(await settingsOf(project).evolutionSetting()).toEqual({
           file: ".oxolotl/oxolotl.json",
           value: evolution,
+        });
+      } finally {
+        await rm(project, { recursive: true, force: true });
+      }
+    },
+  );
+});
+
+describe("the setting autonomy", () => {
+  it.each([[undefined], [3], ["often"]])(
+    "hands %j over as written, with the file",
+    async (autonomy) => {
+      const project = await mkdtemp(join(tmpdir(), "oxolotl-settings-"));
+      try {
+        await writeContextFile(project, settingsJson({ autonomy }));
+        expect(await settingsOf(project).autonomySetting()).toEqual({
+          file: ".oxolotl/oxolotl.json",
+          value: autonomy,
         });
       } finally {
         await rm(project, { recursive: true, force: true });

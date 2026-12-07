@@ -184,6 +184,8 @@ export type EvolutionSettings = {
   proposals: ProposalSettings[];
   /** The history file, relative to the project root, and its lines; no lines without the file. */
   history: { file: string; lines: string[] };
+  /** The rounds file of a level-3 series and its lines; no lines without the file. */
+  rounds: { file: string; lines: string[] };
   /** The text of the coach's brief; null without the file. */
   coachBrief: string | null;
 };
@@ -199,6 +201,11 @@ export interface ProjectEvolutionSettings {
    * decides the evolution logic. The value is undefined without the key.
    */
   evolutionSetting(): Promise<{ file: string; value: unknown }>;
+  /**
+   * The setting `autonomy` of the ProjectContext file as written, unchecked, like
+   * evolutionSetting.
+   */
+  autonomySetting(): Promise<{ file: string; value: unknown }>;
 }
 
 export type InitializationSettings = {

@@ -230,6 +230,14 @@ export const en: Texts = {
             : `bound is ${value || "missing"}. Write bound: <regression>, on the measures of the proposal: a regression beyond it ends the canary as rejected.`,
     "invalid-history-line": ({ line, text }) =>
       `line ${line} "${text}" is no answer. Write <date> <proposal> promoted|rejected <reason>, the date as YYYY-MM-DD.`,
+    "unknown-autonomy": ({ value }) =>
+      `autonomy is ${value}. Write 2 (the coach proposes, the user decides) or 3 (the coach promotes a candidate of agent, model or effort that measures better on its canary); without the key the level is 2.`,
+    "rounds-without-target": () =>
+      `starts without its target. Write target: <the measures that pass> as the first line, then one line per round.`,
+    "invalid-round-line": ({ line, text }) =>
+      `line ${line} "${text}" is no round. Write <date> <proposal> promoted|rejected <measures of both groups>, the date as YYYY-MM-DD.`,
+    "too-many-rounds": ({ rounds, limit }) =>
+      `holds ${rounds} rounds, more than ${limit}. A level-3 series stops after ${limit} rounds: show the user the summary of every round and remove the file.`,
     "unknown-evolution": ({ value }) =>
       `evolution is ${value}. Write "off", "on-demand", "after-run" or {"threshold": <items>}; without the key the project does not evolve.`,
     "evolution-threshold-without-number": ({ value }) =>

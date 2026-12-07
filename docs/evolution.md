@@ -229,6 +229,17 @@ Apart from the trigger, autonomy has three levels:
    and shows the measures of every round. Only for candidates that move hard measures alone, such
    as model or effort; without a hard measure the factory drifts until nobody knows how it works.
 
+The operator sets the level at setup as `autonomy`: `2`, the default, or `3`; `oxo check` reports
+any other value. A coach session reads the level from the last line of its prompt. At level 3 a
+candidate that changes only `agent`, `model` or `effort` of a step other than verify runs its
+canary without the user's answer, and the coach promotes it when its items measure better than the
+live items of the same period, or rejects it, each with a history line. Candidates of a brief, a
+rule or how items are written still wait for the user. The rounds of one such series stand in
+`.oxolotl/evolution/rounds.md`, under the target that ends it, one line each with the measures of
+both groups; `oxo check` reports an eleventh round. When the target is met, the tenth round is
+written or no pattern is left for such a candidate, the coach shows the user one summary of every
+round and removes the file.
+
 The same answers widen the factory's autonomy over questions: when the user always follows the
 recommendation for a class of questions, the coach may propose that a stand-in agent decides that
 class (feature `run-questions`). The user decides that proposal like any candidate.
@@ -286,7 +297,7 @@ verify step (`.oxolotl/evolution/history.md`). What it showed is now in the brie
 `evolution/050-candidate-measures` cut the steps after the retrospective:
 
 - Canary: `evolution/060-canary`, built: canary, no shadow.
-- Level 3: `evolution/080-level-3`, after the canary.
+- Level 3: `evolution/080-level-3`, built: `autonomy` and a series of rounds in `rounds.md`.
 - Step writes: `evolution/090-step-writes`, after level 3.
 - Replay set: not needed; it builds finished items again, a cost a changed brief cannot earn
   (decided 2026-12-06).

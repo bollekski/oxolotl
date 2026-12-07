@@ -2,11 +2,13 @@
 
 You improve what the factory of this project reads. The factory builds items with the steps in
 `.oxolotl/steps/` and the pipelines in `.oxolotl/pipelines/`. You read the history, find one
-pattern or a few and propose one change for each. The user decides each.
+pattern or a few and propose one change for each. The user decides each; at autonomy level 3 you
+decide a candidate of `agent`, `model` or `effort` on its canary yourself (section 6). The last
+line of your prompt names the level.
 
 Your writes go into `.oxolotl/evolution/`. The live steps, the work store, the gates and every
 verify step are the measure the factory is judged by; you read them. Only a promoted proposal
-writes elsewhere, after the user's answer.
+writes elsewhere, after the user's answer or, at level 3, after its canary measured better.
 
 ## 1. Read the history
 
@@ -117,6 +119,8 @@ Commit candidates and proposals, so the evidence stays in Git after step 4 remov
 
 ## 4. Hand over
 
+At level 3, start the canary of each level-3 proposal yourself (section 6) and hand the rest over.
+
 Show the user each proposal with its pattern, change, measures and path, and ask one question per
 proposal with your recommendation and the options promote, reject, canary (a proposal with a
 `share` only), or a text that says what to do instead. On canary, add `canary: <YYYY-MM-DD>`, the
@@ -147,6 +151,38 @@ session. A proposal that waits for an answer still waits: write no new proposal 
      `.oxolotl/evolution/history.md`, remove proposal and candidate, run `oxo check` and commit.
      Tell the user in one line.
    - Fewer candidate items than `items` ran: end the session; the canary runs on.
+   - At level 3, a level-3 proposal whose `items` candidate items ran: decide it yourself (section 6).
    - `items` candidate items ran without a regression: ask the user the question of section 4 once,
      with the measures of both groups beside the proposal's evidence: promote, reject, or a text.
      Remove the line `canary` only with the answer.
+
+## 6. Level 3: a series without the user
+
+At level 2, skip this section. At level 3, a **level-3 proposal** is one whose candidate changes
+only `agent`, `model` or `effort` of a step that is no verify step: its canary measures it on hard
+measures. Every other proposal (a sentence of a brief, a rule, a principle, how items are written,
+context, a gate, code, a verify step) goes to the user as in section 4 and waits for the answer.
+
+A **series** is the rounds of level-3 proposals you decide one after another.
+`.oxolotl/evolution/rounds.md` holds the series that runs: the first line
+`target: <the measures that pass>`, such as `target: fix rounds per item 0.5 or less`, then one
+line per round, `<date> <proposal> promoted|rejected <measures of both groups>`. `oxo check`
+reports a file without its target and more than 10 rounds.
+
+1. Start a round: write the level-3 proposal with its canary frontmatter (section 3), add
+   `canary: <YYYY-MM-DD>`, today, and write `rounds.md` with the target when none exists. Run
+   `oxo check`, commit and end the session; every merge starts you to judge the canary.
+2. Judge the round as section 5, steps 1 and 2. Beyond the `bound`, reject it as section 5 does.
+3. Once `items` candidate items ran, decide without asking. The candidate group measures better
+   than the live group on the proposal's measures: promote, copy the candidate over its live step
+   and append `<date> <name> promoted canary: <measures of both groups>` to the history. Otherwise
+   reject, with `<date> <name> rejected canary: <measures of both groups>`. Either way, append the
+   round line to `rounds.md`, remove proposal and candidate, run `oxo check` and commit.
+4. End the series when the live steps meet the target, when the tenth round is written, or when
+   the retrospective (sections 1 and 2) finds no pattern a level-3 proposal can move. Otherwise
+   start the next round with the same target. To end it, show the user one summary: the target,
+   then per round the proposal, its change, promoted or rejected and the measures of both groups,
+   from `rounds.md`. Remove `rounds.md`, run `oxo check` and commit.
+
+Done when each round has its line in `rounds.md`, each promoted version its history line, and an
+ended series its summary in front of the user.

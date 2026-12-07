@@ -63,21 +63,33 @@ describe("check with test globs", () => {
   );
 });
 
-describe("check with the setting evolution", () => {
-  it("reports a threshold without a number with the next step", async () => {
+describe("check with the settings evolution and autonomy", () => {
+  it.each<[string, Record<string, unknown>, string, string]>([
+    [
+      "a threshold without a number",
+      { evolution: "threshold" },
+      "evolution-threshold-without-number",
+      'evolution is "threshold", a threshold without a number of items. Write {"threshold": <items>} with a whole number from 1, such as {"threshold": 5}.',
+    ],
+    [
+      "an unknown autonomy level",
+      { autonomy: 4 },
+      "unknown-autonomy",
+      "autonomy is 4. Write 2 (the coach proposes, the user decides) or 3 (the coach promotes a candidate of agent, model or effort that measures better on its canary); without the key the level is 2.",
+    ],
+  ])("reports %s with the next step", async (_, settings, rule, message) => {
     const dir = await gitProject("basic");
     try {
-      await writeContextFile(dir, settingsJson({ evolution: "threshold" }));
+      await writeContextFile(dir, settingsJson(settings));
       const result = checkIn(dir, "--json");
       expect(result.exitCode).toBe(1);
       expect(JSON.parse(result.stdout).findings).toEqual([
         {
           severity: "error",
-          rule: "evolution-threshold-without-number",
+          rule,
           id: ".oxolotl/oxolotl.json",
           location: ".oxolotl/oxolotl.json",
-          message:
-            'evolution is "threshold", a threshold without a number of items. Write {"threshold": <items>} with a whole number from 1, such as {"threshold": 5}.',
+          message,
         },
       ]);
     } finally {

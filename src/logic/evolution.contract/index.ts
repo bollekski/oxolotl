@@ -12,6 +12,17 @@ export type EvolutionTrigger =
   | { kind: "after-run" }
   | { kind: "threshold"; items: number };
 
+/**
+ * How far the coach may go without the user, the setting `autonomy` ("Trigger and autonomy"):
+ * at level 2 it proposes and the user decides every proposal; at level 3 it promotes a candidate of
+ * `agent`, `model` or `effort` that measures better on its canary without asking. Level 1, the
+ * user changing the factory by hand, needs no coach and no setting.
+ */
+export type AutonomyLevel = 2 | 3;
+
+/** The rounds of one level-3 series: after this many the coach stops and shows its summary. */
+export const maxRounds = 10;
+
 /** What a merge did about the coach: started a session, or why it started none. */
 export type CoachStart =
   | {
@@ -129,6 +140,23 @@ type EvolutionFindingSubject =
       value: string;
     }
   | {
+      rule: "unknown-autonomy";
+      /** The value of `autonomy`, quoted as the settings file writes it. */
+      value: string;
+    }
+  | { rule: "rounds-without-target" }
+  | {
+      rule: "invalid-round-line";
+      /** 1-based. */
+      line: number;
+      text: string;
+    }
+  | {
+      rule: "too-many-rounds";
+      rounds: number;
+      limit: number;
+    }
+  | {
       rule: "invalid-history-line";
       /** 1-based. */
       line: number;
@@ -145,9 +173,9 @@ export type EvolutionFinding = {
 
 export interface Evolution {
   /**
-   * Every finding of the setting `evolution` and of the evolution folder: the setting, then per
-   * candidate its step, kind and changes, then per candidate its proposal, then per proposal its
-   * canary, then each invalid history line.
+   * Every finding of the settings `evolution` and `autonomy` and of the evolution folder: the
+   * settings, then per candidate its step, kind and changes, then per candidate its proposal, then
+   * per proposal its canary, then each invalid history line, then the rounds of a level-3 series.
    */
   check(): Promise<EvolutionFinding[]>;
   /**
@@ -157,8 +185,9 @@ export interface Evolution {
    */
   canaries(): Promise<Canary[]>;
   /**
-   * Starts a coach session for the user in the project's folder. Throws EvolutionError with the
-   * setting `off` or an invalid one, while a candidate or proposal waits for the user's answer,
+   * Starts a coach session for the user in the project's folder; its prompt is the coach's brief and
+   * a last line with the autonomy level. Throws EvolutionError with the setting `off`, an invalid
+   * `evolution` or `autonomy`, while a candidate or proposal waits for the user's answer,
    * and without the coach's brief; a RunnerError of the start passes on. A proposal whose canary
    * runs waits for its measures, not for an answer.
    */

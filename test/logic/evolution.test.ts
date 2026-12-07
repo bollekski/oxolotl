@@ -36,6 +36,7 @@ const candidate = (change: Partial<StepSettings>): StepSettings => ({
 
 type Project = {
   setting?: unknown;
+  autonomy?: unknown;
   /** The live steps; the verify step without. */
   steps?: StepSettings[];
   evolution?: Partial<EvolutionSettings>;
@@ -68,12 +69,17 @@ function evolutionOf(project: Project) {
         candidates: [],
         proposals: [],
         history: { file: ".oxolotl/evolution/history.md", lines: [] },
+        rounds: { file: ".oxolotl/evolution/rounds.md", lines: [] },
         coachBrief: brief,
         ...project.evolution,
       }),
       evolutionSetting: async () => ({
         file: ".oxolotl/oxolotl.json",
         value: project.setting,
+      }),
+      autonomySetting: async () => ({
+        file: ".oxolotl/oxolotl.json",
+        value: project.autonomy,
       }),
     },
     runner: {
@@ -451,6 +457,71 @@ describe("the setting evolution", () => {
   });
 });
 
+describe("the setting autonomy", () => {
+  it.each([[undefined], [2], [3]])("accepts %j", async (autonomy) => {
+    expect(await evolutionOf({ autonomy }).evolution.check()).toEqual([]);
+  });
+
+  it.each([[1], [4], ["3"], [2.5], [null]])(
+    "reports %j as unknown-autonomy",
+    async (autonomy) => {
+      expect(await evolutionOf({ autonomy }).evolution.check()).toEqual([
+        {
+          severity: "error",
+          id: ".oxolotl/oxolotl.json",
+          file: ".oxolotl/oxolotl.json",
+          rule: "unknown-autonomy",
+          value: JSON.stringify(autonomy),
+        },
+      ]);
+    },
+  );
+});
+
+describe("the rounds of a level-3 series", () => {
+  const roundsFile = ".oxolotl/evolution/rounds.md";
+  const target = "target: gates green at the first verify 80 % or more";
+  const round = (n: number) =>
+    `2026-12-0${(n % 9) + 1} build promoted canary: round ${n}, gates green 70 % against 60 %`;
+  const roundsCheck = (lines: string[]) =>
+    evolutionOf({
+      evolution: { rounds: { file: roundsFile, lines } },
+    }).evolution.check();
+  const where = { severity: "error", id: roundsFile, file: roundsFile };
+
+  it.each<[string, string[]]>([
+    ["no file", []],
+    ["a target alone", [target, ""]],
+    [
+      "ten rounds",
+      [target, ...Array.from({ length: 10 }, (_, n) => round(n + 1)), ""],
+    ],
+  ])("accepts %s", async (_, lines) => {
+    expect(await roundsCheck(lines)).toEqual([]);
+  });
+
+  it("reports an eleventh round", async () => {
+    expect(
+      await roundsCheck([
+        target,
+        ...Array.from({ length: 11 }, (_, n) => round(n + 1)),
+      ]),
+    ).toEqual([{ ...where, rule: "too-many-rounds", rounds: 11, limit: 10 }]);
+  });
+
+  it("reports rounds without a target and a line that is no round", async () => {
+    expect(await roundsCheck([round(1), "build got better"])).toEqual([
+      { ...where, rule: "rounds-without-target" },
+      {
+        ...where,
+        rule: "invalid-round-line",
+        line: 2,
+        text: "build got better",
+      },
+    ]);
+  });
+});
+
 describe("a coach session the user starts", () => {
   it.each(["on-demand", "after-run", { threshold: 3 }])(
     "starts with %j in the project's folder with the coach's brief",
@@ -463,16 +534,36 @@ describe("a coach session the user starts", () => {
           agent: null,
           model: null,
           effort: null,
-          prompt: brief,
+          prompt: `${brief}\n\nThe autonomy level of this project is 2.\n`,
         },
       ]);
     },
   );
 
+  it.each([
+    [undefined, 2],
+    [2, 2],
+    [3, 3],
+  ])("with autonomy %j tells the coach level %i", async (autonomy, level) => {
+    const { evolution, launches } = evolutionOf({
+      setting: "on-demand",
+      autonomy,
+    });
+    await evolution.startCoach();
+    expect(launches.map(({ prompt }) => prompt)).toEqual([
+      `${brief}\n\nThe autonomy level of this project is ${level}.\n`,
+    ]);
+  });
+
   it.each<[string, Project, RegExp]>([
     ["evolution is missing", {}, /evolution is off/],
     ["evolution is off", { setting: "off" }, /evolution is off/],
     ["evolution is invalid", { setting: "often" }, /evolution is "often"/],
+    [
+      "autonomy is invalid",
+      { setting: "on-demand", autonomy: "3" },
+      /autonomy is "3"\. Write 2 .* or 3/,
+    ],
     [
       "a candidate waits",
       {
@@ -578,6 +669,11 @@ describe("a coach session after a merge", () => {
 
   it.each<[string, Project, RegExp]>([
     ["the setting is invalid", { setting: "daily" }, /evolution is "daily"/],
+    [
+      "autonomy is invalid",
+      { setting: "after-run", autonomy: 4 },
+      /autonomy is 4/,
+    ],
     [
       "the runner refuses",
       { setting: "after-run", refuseLaunch: true },

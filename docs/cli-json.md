@@ -222,6 +222,15 @@ starts a session while a candidate under `.oxolotl/evolution/steps/` or a propos
 `.oxolotl/evolution/proposals/` waits for the user's answer; a proposal whose canary runs, and its
 candidate, wait for measures, not for an answer. `check` reports any other value as a finding.
 
+The optional setting `autonomy` of `.oxolotl/oxolotl.json` is the coach's autonomy level
+(`docs/evolution.md`, "Trigger and autonomy"): `2`, the reading without the key, where the user
+decides every proposal, or `3`, where the coach promotes a candidate of `agent`, `model` or
+`effort` that measures better on its canary without asking. A coach session gets the level as the
+last line of its prompt. `check` reports any other value as `unknown-autonomy`; `evolve` and a
+merge start no session then. At level 3, `.oxolotl/evolution/rounds.md` holds the series that
+runs: a first line `target: <the measures that pass>`, then one line per round in the form of a
+history line, at most 10.
+
 A canary (`docs/evolution.md`, "Measuring a candidate") runs while the proposal named after a step
 carries `canary: <YYYY-MM-DD>` in a frontmatter of `key: value` lines between two `---` lines, with
 `share: <n>`, a whole number from 2. A run then gives the candidate's one change to one in n items
@@ -294,6 +303,10 @@ runs as canary. `run start` and `run advance` refuse while `check` reports a can
 | `canary-on-verify-step` | error | A proposal carries `canary` while its candidate is one of a verify step, which never runs as canary; once per proposal. |
 | `canary-without-candidate` | error | A proposal carries `canary` without a candidate `.oxolotl/evolution/steps/<name>.md` of its name; once per proposal. |
 | `invalid-canary` | error | A proposal carries `canary` that is no day `YYYY-MM-DD`, no `share` that is a whole number from 2, no `items` that is a whole number from 1, or no non-empty `bound`; once per key. The field `key` names it: `canary`, `share`, `items` or `bound`. |
+| `unknown-autonomy` | error | `autonomy` of `.oxolotl/oxolotl.json` is neither `2` nor `3`; once. |
+| `rounds-without-target` | error | The first non-blank line of `.oxolotl/evolution/rounds.md` is not `target: <measures>`; once. |
+| `invalid-round-line` | error | A non-blank line of `.oxolotl/evolution/rounds.md` after its target is not `<YYYY-MM-DD> <proposal> promoted\|rejected <measures>`; once per line. |
+| `too-many-rounds` | error | `.oxolotl/evolution/rounds.md` holds more than 10 rounds; once. |
 | `invalid-history-line` | error | A non-blank line of `.oxolotl/evolution/history.md` is not `<YYYY-MM-DD> <proposal> promoted\|rejected <reason>`; once per line. |
 | `round-step-id` | error | A step that a pipeline lists under `steps` has the id `fix` or one ending in `-<number>`, like the tasks of a fix round that `run advance` counts; once per step. |
 
@@ -307,7 +320,8 @@ or `No findings.`, with severity and message in the user's language; that text i
 ## evolve
 
 `oxo evolve --json` starts a coach session in the project's folder: the runner's default agent
-with the brief `.oxolotl/evolution/coach.md` as its first prompt.
+with the brief `.oxolotl/evolution/coach.md` as its first prompt, followed by a line with the
+autonomy level (see `check`).
 
 ```json
 {

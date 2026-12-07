@@ -93,6 +93,10 @@ function settingsOver(
       file: contextFile,
       value: (await contextMapping()).values.evolution,
     }),
+    autonomySetting: async () => ({
+      file: contextFile,
+      value: (await contextMapping()).values.autonomy,
+    }),
     writePipeline: (pipeline) => writePipeline(projectDir, pipeline),
     writeStep: (step) => writeStep(projectDir, step),
     createPipeline: (pipeline) => createPipeline(projectDir, pipeline),
