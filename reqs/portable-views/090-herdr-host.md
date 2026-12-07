@@ -1,15 +1,15 @@
 ---
 type: story
-blocked_by: [portable-views/080-local-server, portable-views/010-spike-host-facts, exchangeable-runner/080-runner-herdr]
+blocked_by: [portable-views/080-local-server, exchangeable-runner/010-spike-facts]
 ---
 # The herdr app shows an oxolotl pane that reaches the facade
 
 ## Goal
 A user of the herdr app opens oxolotl as a pane beside their terminals. The pane is connected to
-the project's `oxo ui` and switches between oxolotl's views, which stories 100 to 150 fill.
+the project's `oxo ui` and switches between oxolotl's views, which stories 100 to 130 fill.
 
 ## Context
-- Measured facts: story 010. Runner: `exchangeable-runner/080`. Facade over HTTP of `oxo ui`:
+- Measured facts: `exchangeable-runner/010`. Facade over HTTP of `oxo ui`:
   story 080 and the feature spec's decisions of 2026-12-07.
 - herdr implementations of workspaces, session observation and navigation; status stays
   missing. The mod's source lives in `src/host/herdr-app/mod/`, next to the Host binding in

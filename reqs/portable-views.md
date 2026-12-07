@@ -32,7 +32,7 @@ contracts next to the runner; its source is `docs/architecture/exchangeable-runn
   requests and events, the texts and, where the mod can load them, the view models stay one.
 - `oxo ui` serves the facade over HTTP on loopback to such a mod, because a mod has `fetch` and
   `exec` but no Node APIs. It requires a token, because the server can start agents and any local
-  page could otherwise reach it. How the mod gets the token is measured in story 010.
+  page could otherwise reach it. How the mod gets the token is measured in story `exchangeable-runner/010`.
 - Without a host's own storage, UI state and settings live in the user's folders after the
   platform's convention, kept apart: state per project folder (on Linux under
   `~/.local/state/oxolotl/`), settings in one file (on Linux `~/.config/oxolotl/settings.json`).

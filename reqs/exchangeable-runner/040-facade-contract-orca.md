@@ -1,6 +1,6 @@
 ---
 type: story
-blocked_by: [exchangeable-runner/010-spike-runner-facts, exchangeable-runner/030-agent-catalog]
+blocked_by: [exchangeable-runner/010-spike-facts, exchangeable-runner/030-agent-catalog]
 ---
 # oxo run commands for the task graph, forwarded to Orca
 

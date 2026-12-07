@@ -15,7 +15,7 @@ reports its tool calls, and Orca's tool hook is no longer needed.
 - `oxo-read-hook-claude-code` shows the shape of an own hook. The agent catalog of
   `exchangeable-runner/030` knows each agent's hook format.
 - The hook names its session from the environment: Orca's terminal handle or the herdr app's
-  terminal variable (story 010).
+  terminal variable (`exchangeable-runner/010`).
 - Design: deliberately without design (the badges stay as they are).
 
 ## Acceptance criteria
