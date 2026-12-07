@@ -1,0 +1,280 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "oxolotl: austauschbarer Runner (Zielbild exchangeable-runner)",
+  "output": "exchangeable-runner.html",
+  "quality_profile": "showcase",
+  "locale": "de"
+ },
+ "layout": {
+  "mode": "auto"
+ },
+ "components": [
+  {
+   "id": "user",
+   "type": "external",
+   "label": "Nutzer",
+   "sublabel": "startet Runs, sieht Map"
+  },
+  {
+   "id": "agents",
+   "type": "external",
+   "label": "Coordinator + Worker",
+   "sublabel": "Agents, rufen nur oxo"
+  },
+  {
+   "id": "orcaui",
+   "type": "frontend",
+   "label": "Orca-Plugin",
+   "sublabel": "UI + Worker, nur Ansicht"
+  },
+  {
+   "id": "cli",
+   "type": "backend",
+   "label": "oxo CLI",
+   "sublabel": "inkl. Run-Fassade"
+  },
+  {
+   "id": "logic",
+   "type": "backend",
+   "label": "pipeline · work · evolution",
+   "sublabel": "Fachlogik"
+  },
+  {
+   "id": "workstore",
+   "type": "database",
+   "label": "Work-Store",
+   "sublabel": "Markdown / GitHub"
+  },
+  {
+   "id": "runner",
+   "type": "backend",
+   "label": "runner.contract",
+   "sublabel": "Tasks, Worker, Warten",
+   "tag": "Fassade"
+  },
+  {
+   "id": "catalog",
+   "type": "backend",
+   "label": "Agent-Katalog",
+   "sublabel": "Skills, Modelle, Messung",
+   "tag": "neu"
+  },
+  {
+   "id": "observe",
+   "type": "backend",
+   "label": "Session-Beobachtung",
+   "sublabel": "Agents, Zustände",
+   "tag": "neu"
+  },
+  {
+   "id": "graph",
+   "type": "backend",
+   "label": "Task-Graph",
+   "sublabel": "für Runner ohne Orchestrierung",
+   "tag": "neu"
+  },
+  {
+   "id": "runstore",
+   "type": "database",
+   "label": "Run-Store",
+   "sublabel": "Tasks, Sessions",
+   "tag": "neu"
+  },
+  {
+   "id": "rorca",
+   "type": "backend",
+   "label": "runner.orca",
+   "sublabel": "leitet weiter"
+  },
+  {
+   "id": "rherdr",
+   "type": "backend",
+   "label": "runner.herdr",
+   "sublabel": "Grundbausteine",
+   "tag": "neu"
+  },
+  {
+   "id": "orca",
+   "type": "cloud",
+   "label": "Orca",
+   "sublabel": "Orchestrierung, Host-API"
+  },
+  {
+   "id": "herdr",
+   "type": "cloud",
+   "label": "herdr",
+   "sublabel": "Panes, Agents, Worktrees"
+  }
+ ],
+ "boundaries": [
+  {
+   "kind": "region",
+   "label": "oxolotl-Kern, ohne Produktnamen",
+   "wraps": [
+    "cli",
+    "logic",
+    "workstore",
+    "runner",
+    "catalog",
+    "observe",
+    "graph",
+    "runstore"
+   ]
+  },
+  {
+   "kind": "region",
+   "label": "Runner-Adapter",
+   "wraps": [
+    "rorca",
+    "rherdr"
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "c1",
+   "from": "user",
+   "to": "orcaui",
+   "label": "bedient",
+   "variant": "emphasis"
+  },
+  {
+   "id": "c2",
+   "from": "user",
+   "to": "cli",
+   "label": "oxo run start"
+  },
+  {
+   "id": "c3",
+   "from": "agents",
+   "to": "cli",
+   "label": "oxo run next/wait/done"
+  },
+  {
+   "id": "c4",
+   "from": "orcaui",
+   "to": "logic",
+   "label": "ruft"
+  },
+  {
+   "id": "c5",
+   "from": "cli",
+   "to": "logic",
+   "label": "ruft",
+   "variant": "emphasis"
+  },
+  {
+   "id": "c6",
+   "from": "logic",
+   "to": "workstore",
+   "label": "Items"
+  },
+  {
+   "id": "c7",
+   "from": "logic",
+   "to": "runner",
+   "label": "Run, Tasks",
+   "variant": "emphasis"
+  },
+  {
+   "id": "c8",
+   "from": "logic",
+   "to": "catalog",
+   "label": "Skills"
+  },
+  {
+   "id": "c9",
+   "from": "orcaui",
+   "to": "observe",
+   "label": "Map, Live"
+  },
+  {
+   "id": "c10",
+   "from": "runner",
+   "to": "rorca",
+   "label": "mit Orchestrierung"
+  },
+  {
+   "id": "c11",
+   "from": "runner",
+   "to": "graph",
+   "label": "ohne Orchestrierung"
+  },
+  {
+   "id": "c12",
+   "from": "graph",
+   "to": "runstore",
+   "label": "speichert"
+  },
+  {
+   "id": "c13",
+   "from": "graph",
+   "to": "rherdr",
+   "label": "starten, warten"
+  },
+  {
+   "id": "c14",
+   "from": "rorca",
+   "to": "orca",
+   "label": "orchestration CLI"
+  },
+  {
+   "id": "c15",
+   "from": "rherdr",
+   "to": "herdr",
+   "label": "CLI / Socket"
+  },
+  {
+   "id": "c16",
+   "from": "observe",
+   "to": "orca",
+   "label": "Host-API",
+   "variant": "dashed"
+  },
+  {
+   "id": "c17",
+   "from": "orca",
+   "to": "agents",
+   "label": "startet",
+   "variant": "dashed"
+  },
+  {
+   "id": "c18",
+   "from": "herdr",
+   "to": "agents",
+   "label": "startet",
+   "variant": "dashed"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Entscheidungen",
+   "items": [
+    "Coordinator bleibt Agent; Agents sprechen nur oxo",
+    "Orca: Fassade leitet an Orcas Orchestrierung weiter",
+    "herdr: Task-Graph geteilt in Logic, nicht im Adapter"
+   ]
+  },
+  {
+   "dot": "cyan",
+   "title": "Neu im Feature",
+   "items": [
+    "Agent-Katalog, Session-Beobachtung",
+    "Task-Graph + Run-Store, runner.herdr",
+    "gemeinsame Contract-Tests für alle Runner"
+   ]
+  },
+  {
+   "dot": "rose",
+   "title": "Nicht im Feature",
+   "items": [
+    "herdr-Ansichten (herdr-views)",
+    "Host-Contract für zweiten UI-Host",
+    "herdr-Session-Beobachtung kommt mit herdr-views"
+   ]
+  }
+ ]
+}

@@ -11,6 +11,11 @@ change to its logic, data, CLI or skills. Coordinator and workers of a run speak
 a runner adapter forwards to the runner. herdr opens oxolotl to its users (source: conversation
 with the user, 2026-12-07).
 
+## Target picture
+`docs/architecture/exchangeable-runner.svg` shows the target components and who calls whom; its
+source is `docs/architecture/exchangeable-runner.architecture.json`. Update both when the cut
+changes.
+
 ## Decisions (user, 2026-12-07)
 - herdr comes next to Orca, it does not replace it. This supersedes the replacement plan in
   `.notes/herdr-integration-plan.md`, which rejected two runners side by side.
