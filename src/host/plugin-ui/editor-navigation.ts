@@ -21,6 +21,6 @@ export function editorLocation(page: EditorPage) {
     case "pipelines":
       return { page: "settings", section: "pipelines" } as const;
     case "settings":
-      return { page: "settings", section: "project" } as const;
+      return { page: "settings", section: null } as const;
   }
 }

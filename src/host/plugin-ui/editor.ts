@@ -160,13 +160,13 @@ async function mountProject(
     reading = next.catch((error: unknown) => console.error(error));
     return next;
   };
-  const mounted = mountProjectPages(project, stored, reload);
-  root.replaceChildren(mounted.view);
   // Only the fixture marker in the fixture project holds the loading state open.
   const held =
     loadingFixture &&
     project.project?.split(/[/\\]/).filter(Boolean).slice(-3).join("/") ===
       "test/fixtures/page-loading";
+  const mounted = mountProjectPages(project, stored, reload, held);
+  root.replaceChildren(mounted.view);
   const stop = held ? () => {} : followWork(orca, project, reload, seen);
   return () => {
     stop();
@@ -212,6 +212,7 @@ function mountProjectPages(
   project: ProjectRequest,
   stored: Awaited<ReturnType<typeof storedState>>,
   reload: () => Promise<void>,
+  loadingFixture: boolean,
 ) {
   const failure = element("div", "t-banner");
   failure.setAttribute("role", "alert");
@@ -241,8 +242,6 @@ function mountProjectPages(
   };
   let shown = initialEditorPage(stored.savedPage, window.innerWidth);
   const initial = editorLocation(shown);
-  let settingsSection: SettingsSection =
-    initial.page === "settings" ? initial.section : "project";
   let work: WorkView | null = null;
   const projectName =
     project.project?.split(/[/\\]/).filter(Boolean).at(-1) ??
@@ -254,7 +253,7 @@ function mountProjectPages(
     projectName,
     shown,
     (page) => {
-      if (page === "settings") openSettings(settingsSection);
+      if (page === "settings") openSettings(null);
       else turn(page);
     },
     operator.logoAction(texts.shell.operator),
@@ -275,17 +274,20 @@ function mountProjectPages(
   const settings = mountSettings(
     pages.settings,
     project,
-    settingsSection,
-    openSettings,
+    initial.page === "settings" ? initial.section : null,
+    rememberSettingsPage,
   );
 
-  function openSettings(section: SettingsSection): void {
+  function rememberSettingsPage(section: SettingsSection | null): void {
     const page = section === "pipelines" ? "pipelines" : "settings";
-    if (page === shown && section === settingsSection) return;
-    settingsSection = section;
-    settings.select(section);
     if (page !== shown) reveal(page);
-    settings.reload();
+  }
+
+  function openSettings(section: SettingsSection | null): void {
+    const entering = editorLocation(shown).page !== "settings";
+    settings.select(section);
+    rememberSettingsPage(section);
+    if (entering && !loadingFixture) void settings.reload();
   }
   function reveal(page: EditorPage): void {
     shown = page;
@@ -440,7 +442,7 @@ function mountProjectPages(
   showShown();
   if (shown === "runs") runs.enter();
   else runs.refreshCount();
-  if (!pages.settings.hidden) settings.reload();
+  if (!pages.settings.hidden && !loadingFixture) void settings.reload();
   view.append(head.view, operator.feedback, failure, ...Object.values(pages));
   const mounted = runs;
   return {
@@ -449,7 +451,7 @@ function mountProjectPages(
       updateWork(answer);
       if (pages.runs.hidden) mounted.refreshCount();
       else mounted.reload();
-      if (!pages.settings.hidden) settings.reload();
+      if (!pages.settings.hidden && !loadingFixture) void settings.reload();
     },
     close(): void {
       clearTimeout(loading);

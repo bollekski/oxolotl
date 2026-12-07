@@ -1,4 +1,4 @@
-// The page "Pipelines" of the editor (editor.ts mounts it under its navigation): one pipeline at a
+// The Pipelines section edits one pipeline at a
 // time, its coordinator and each step with agent, model and effort. Model and effort are
 // comboboxes over what the runner offers for the installed agent; free text stays allowed. A step
 // shows its step file and the other pipelines a change reaches. What it
@@ -54,7 +54,7 @@ type Note =
   | { kind: "failed"; cause: string }
   | null;
 
-/** Mounts the page "Pipelines" into `root`. */
+/** Mounts the pipeline editor into the Settings section. */
 export function mountPipelines(
   root: HTMLElement,
   project: ProjectRequest,
@@ -65,16 +65,11 @@ export function mountPipelines(
   root.replaceChildren(
     el(
       "div",
-      "a-page",
-      el(
-        "div",
-        "a-head",
-        el("span", "a-name", s.title),
-        operator.action("new-pipeline", "+", texts.settings.createPipeline),
-      ),
-      operator.feedback,
-      content,
+      "a-head",
+      operator.action("new-pipeline", texts.settings.createPipeline),
     ),
+    operator.feedback,
+    content,
   );
   let loaded: Loaded | null = null;
   let chosen: string | null = null;
@@ -82,9 +77,13 @@ export function mountPipelines(
   const drafts = new Map<string, SetupsDraft>();
   let saving = false;
   let note: Note = null;
+  let revision = 0;
+  let readFailed = false;
 
   async function reload(): Promise<void> {
-    if (loaded === null) content.replaceChildren(loadingNote(s.loading));
+    const current = ++revision;
+    if (loaded === null || readFailed)
+      content.replaceChildren(loadingNote(s.loading));
     let answer: PipelinesSetups;
     try {
       answer = (await frame.plugin.request(
@@ -92,18 +91,32 @@ export function mountPipelines(
         project,
       )) as PipelinesSetups;
     } catch (error) {
-      content.replaceChildren(failureNote(s.errorTitle, messageOf(error)));
+      answer = { kind: "error", cause: messageOf(error) };
+    }
+    if (current !== revision) return;
+    if (answer.kind !== "pipelines") {
+      readFailed = true;
+      const cause =
+        answer.kind === "error"
+          ? answer.cause
+          : Object.values(workspaceMessage(answer.problem)).join(" ");
+      content.replaceChildren(
+        failureNote(s.errorTitle, cause),
+        el(
+          "div",
+          "",
+          button("a-btn sm", () => void reload(), texts.settings.retry),
+        ),
+      );
       return;
     }
-    if (answer.kind === "error") {
-      content.replaceChildren(failureNote(s.errorTitle, answer.cause));
+    if (
+      !readFailed &&
+      note?.kind !== "saved" &&
+      JSON.stringify(loaded) === JSON.stringify(answer)
+    )
       return;
-    }
-    if (answer.kind === "no-workspace") {
-      const { cause, next } = workspaceMessage(answer.problem);
-      content.replaceChildren(failureNote(s.errorTitle, `${cause} ${next}`));
-      return;
-    }
+    readFailed = false;
     loaded = answer;
     if (!answer.pipelines.some((pipeline) => pipeline.name === chosen))
       chosen = answer.pipelines[0]?.name ?? null;
@@ -148,14 +161,17 @@ export function mountPipelines(
     if (pipeline.kind === "unusable")
       return [failureNote(s.unusable, pipeline.cause)];
     const saved = draftOf(pipeline);
-    const draft = drafts.get(pipeline.name) ?? saved;
+    const current = () => drafts.get(pipeline.name) ?? saved;
+    const draft = current();
     const offers = agents.kind === "agents" ? agents.agents : [];
+    const actions = foot(pipeline, current);
     const change = (next: SetupsDraft) => {
+      if (JSON.stringify(next) === JSON.stringify(current())) return;
       if (JSON.stringify(next) === JSON.stringify(saved))
         drafts.delete(pipeline.name);
       else drafts.set(pipeline.name, next);
       note = null;
-      draw();
+      actions.update();
     };
     const coordinator = setupRow(
       texts.pipelines.coordinator,
@@ -163,39 +179,51 @@ export function mountPipelines(
       draft.coordinator,
       offers,
       defaultAgent,
-      (setup) => change({ ...draft, coordinator: setup }),
+      (agent) => {
+        change({ ...current(), coordinator: withAgent(agent) });
+        draw();
+      },
+      (field) =>
+        change({
+          ...current(),
+          coordinator: { ...current().coordinator, ...field },
+        }),
     );
-    const steps = pipeline.steps.map((step, index) =>
-      setupRow(
+    const steps = pipeline.steps.map((step, index) => {
+      const changeStep = (update: (setup: AgentSetup) => AgentSetup) =>
+        change({
+          ...current(),
+          steps: current().steps.map((setup, at) =>
+            at === index ? update(setup) : setup,
+          ),
+        });
+      return setupRow(
         step.kind === "fix" ? s.fixStep(step.id) : step.id,
         stepSource(step),
         draft.steps[index] ?? step,
         offers,
         defaultAgent,
-        (setup) =>
-          change({
-            ...draft,
-            steps: draft.steps.map((old, at) => (at === index ? setup : old)),
-          }),
-      ),
-    );
+        (agent) => {
+          changeStep(() => withAgent(agent));
+          draw();
+        },
+        (field) => changeStep((setup) => ({ ...setup, ...field })),
+      );
+    });
     return [
       el("span", "a-hint", s.pipelineFile(pipeline.pipelineFile)),
       ...agentsFault(agents),
       el("div", "p-roles", coordinator, ...steps),
-      foot(pipeline, draft),
+      actions.view,
     ];
   }
 
-  function foot(pipeline: Usable, draft: SetupsDraft): HTMLElement {
-    const changed = drafts.has(pipeline.name);
-    const loose = effortWithoutModel(pipeline, draft);
+  function foot(pipeline: Usable, current: () => SetupsDraft) {
     const save = button(
       "a-btn",
-      () => void saveSetups(pipeline, draft),
+      () => void saveSetups(pipeline, current()),
       saving ? s.saving : s.save,
     );
-    save.disabled = saving || !changed || loose !== null;
     const reset = button(
       "a-btn secondary",
       () => {
@@ -205,26 +233,40 @@ export function mountPipelines(
       },
       s.reset,
     );
-    reset.disabled = saving || !changed;
-    const parts: HTMLElement[] = [save, reset];
-    if (loose !== null)
-      parts.push(
-        el(
-          "span",
-          "sd-why",
-          s.effortWithoutModel(
-            loose === "coordinator" ? s.coordinator : loose.step,
+    const status = el("div", "sd-section");
+    const view = el(
+      "div",
+      "sd-section",
+      el("div", "p-foot", save, reset),
+      status,
+    );
+    function update(): void {
+      const changed = drafts.has(pipeline.name);
+      const loose = effortWithoutModel(pipeline, current());
+      save.disabled = saving || !changed || loose !== null;
+      reset.disabled = saving || !changed;
+      status.replaceChildren();
+      if (loose !== null) {
+        status.append(
+          el(
+            "span",
+            "sd-why",
+            s.effortWithoutModel(
+              loose === "coordinator" ? s.coordinator : loose.step,
+            ),
           ),
-        ),
-      );
-    if (note?.kind === "saved") {
-      const done = el("span", "a-hint", s.saved(note.files));
-      done.setAttribute("role", "status");
-      parts.push(done);
+        );
+      }
+      if (note?.kind === "saved") {
+        const done = el("span", "a-hint", s.saved(note.files));
+        done.setAttribute("role", "status");
+        status.append(done);
+      }
+      if (note?.kind === "failed")
+        status.append(failureNote(s.saveFailed, note.cause));
     }
-    const failed =
-      note?.kind === "failed" ? [failureNote(s.saveFailed, note.cause)] : [];
-    return el("div", "sd-section", el("div", "p-foot", ...parts), ...failed);
+    update();
+    return { view, update };
   }
 
   async function saveSetups(
@@ -245,7 +287,7 @@ export function mountPipelines(
     }
     saving = false;
     if (answer.kind === "saved") {
-      drafts.delete(pipeline.name);
+      if (drafts.get(pipeline.name) === draft) drafts.delete(pipeline.name);
       note = { kind: "saved", files: answer.files };
       await reload();
       return;
@@ -257,7 +299,7 @@ export function mountPipelines(
           ? answer.cause
           : Object.values(workspaceMessage(answer.problem)).join(" "),
     };
-    draw();
+    if (!readFailed) draw();
   }
 
   void reload();
@@ -286,7 +328,8 @@ function setupRow(
   setup: AgentSetup,
   offers: AgentOffer[],
   defaultAgent: string,
-  change: (setup: AgentSetup) => void,
+  changeAgent: (agent: string | null) => void,
+  changeField: (setup: Partial<Pick<AgentSetup, "model" | "effort">>) => void,
 ): HTMLElement {
   const s = texts.pipelines;
   const offer = offerOf(offers, setup, defaultAgent);
@@ -296,15 +339,14 @@ function setupRow(
     "div",
     "p-role",
     el("span", "p-role-name", agentLogo(shownAgent), el("span", "", name)),
-    agentSelect(setup, offers, defaultAgent, (agent) =>
-      change(withAgent(agent)),
-    ),
+    agentSelect(setup, offers, defaultAgent, changeAgent),
     combo({
       label: s.modelLabel,
       value: setup.model ?? "",
       options: offer?.models ?? [],
       placeholder: s.agentDefault,
-      commit: (value) => change({ ...setup, model: fieldValue(value) }),
+      commit: (value) => changeField({ model: fieldValue(value) }),
+      typed: (value) => changeField({ model: fieldValue(value) }),
     }),
     combo({
       label: s.effortLabel,
@@ -312,7 +354,8 @@ function setupRow(
       options: offer?.efforts ?? [],
       placeholder: s.agentDefault,
       closed: open ? null : s.noEffort(texts.agentName(shownAgent)),
-      commit: (value) => change({ ...setup, effort: fieldValue(value) }),
+      commit: (value) => changeField({ effort: fieldValue(value) }),
+      typed: (value) => changeField({ effort: fieldValue(value) }),
     }),
     ...source.map((line) => el("span", "a-hint p-role-source", line)),
   );

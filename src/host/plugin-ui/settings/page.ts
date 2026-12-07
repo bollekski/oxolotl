@@ -4,8 +4,10 @@ import {
   type ProjectSettingsView,
   projectSettingsRequests,
 } from "../../plugin-worker.contract/index.ts";
-import { button, el, loadingNote } from "../element.ts";
+import { button, el } from "../element.ts";
 import { frame, messageOf, texts } from "../frame.ts";
+import { logo } from "../logo.ts";
+import { svg } from "../map/svg.ts";
 import { mountPipelines } from "../pipelines/page.ts";
 import { workspaceMessage } from "../workspace-message.ts";
 import { operatorActions } from "./operator.ts";
@@ -13,27 +15,55 @@ import { operatorActions } from "./operator.ts";
 const s = texts.settings;
 
 export const SETTINGS_CSS = `
-.settings-layout{display:grid;grid-template-columns:190px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
-.settings-nav{display:flex;flex-direction:column;gap:2px;overflow-y:auto;padding:12px 8px;border-right:1px solid var(--orca-border)}
-.settings-link{min-height:30px;text-align:left;padding:0 10px;border:0;border-radius:6px;background:none;color:var(--orca-muted-foreground);cursor:pointer}
-.settings-link:hover,.settings-link[aria-current="true"]{background:var(--orca-accent);color:var(--orca-foreground)}
-.settings-link[aria-current="true"]{font-weight:600;box-shadow:inset 2px 0 var(--orca-primary)}
-.settings-section{display:flex;min-width:0;min-height:0}
-.settings-section[hidden],.settings-layout .a-page[hidden]{display:none}
+.settings-page{--settings-inset:clamp(12px,2.4vw,22px);overflow-wrap:anywhere;padding-block:clamp(20px,4vw,48px)}
+.settings-article{width:min(100%,760px);margin-inline:auto}
+.settings-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+.settings-head h1{margin:0;font-size:clamp(1.6rem,3vw,2.4rem)}
+.settings-groups{border:1px solid var(--orca-border);border-radius:10px;background:var(--orca-card)}
+.settings-group+.settings-group,.settings-stage+.settings-stage,.settings-gate+.settings-gate{border-top:1px solid var(--orca-border)}
+.settings-group h2{margin:0;font-size:1.05rem}
+.settings-header{display:grid;grid-template-columns:32px auto minmax(0,1fr) 16px;align-items:center;gap:12px;box-sizing:border-box;width:100%;min-height:64px;padding:10px var(--settings-inset);text-align:left;border:0;border-radius:inherit;background:none;cursor:pointer}
+.settings-group:first-child,.settings-group:first-child h2{border-radius:9px 9px 0 0}
+.settings-group:last-child,.settings-group:last-child h2{border-radius:0 0 9px 9px}
+.settings-header:hover,.settings-header[aria-expanded=true]{background:var(--orca-secondary)}
+.settings-header:focus-visible{outline:2px solid var(--orca-ring);outline-offset:-3px}
+.settings-badge{display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--orca-border);border-radius:6px;background:var(--orca-muted)}
+.settings-icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.settings-header[aria-expanded=true]>.settings-icon{transform:rotate(90deg)}
+.settings-summary{font-size:.92rem;font-weight:400;text-align:right;color:var(--orca-muted-foreground)}
+.settings-panel{padding:16px var(--settings-inset)}
+.settings-panel[hidden],.settings-article[hidden]{display:none}
+.settings-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;width:100%}
+.settings-facts dt,.settings-stage-facts,.settings-gate dt{color:var(--orca-muted-foreground)}
+.settings-facts dd{margin:4px 0 0;font-weight:600}
+.settings-facts div+div{border-left:1px solid var(--orca-border);padding-left:8px}
+.settings-stages{list-style:none;padding:0;margin:0}
+.settings-stage{display:flex;align-items:center;gap:8px;padding:8px 0}
+.settings-stage .a-btn{margin-left:auto}
+.settings-stage-facts{font-size:.92rem}
+.settings-gate{margin:0;padding:8px 0}
+.settings-gate dd{margin:4px 0 0}
+.settings-map{width:100%;table-layout:fixed;border-collapse:collapse;text-align:left}
+.settings-map th,.settings-map td{padding:5px 8px}
+.settings-map td{border-top:1px solid var(--orca-border)}
+.settings-notice{margin:clamp(0px,8vh,64px) auto 0;width:min(100%,440px);display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.settings-notice[hidden]{display:none}
+.settings-loading{display:grid;gap:12px;width:100%}
+.settings-empty{margin:0}
+.settings-pipeline{display:flex;flex-direction:column;gap:10px;min-width:0}
+.settings-pipeline[hidden]{display:none}
+.settings-pipeline .a-card,.settings-pipeline .a-card-body,.settings-pipeline .a-select{min-width:0}
+.settings-pipeline .a-head{justify-content:flex-end}
 @media (width < 640px){
-  .settings-layout{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
-  .settings-nav{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--orca-border);padding:6px 8px}
+  .settings-header{grid-template-columns:32px minmax(0,1fr) 16px;gap:0 10px}
+  .settings-badge{grid-row:1/3}
+  .settings-summary{grid-column:2;grid-row:2;text-align:left}
+  .settings-header>.settings-icon{grid-column:3;grid-row:1/3}
+  .settings-stage{flex-wrap:wrap}
 }
-.settings-card{flex:none;overflow-wrap:anywhere}
-.settings-card h2{margin:0;font-size:1rem;font-weight:600}
-.settings-values{display:grid;grid-template-columns:fit-content(45%) minmax(0,1fr);gap:4px 12px;margin:0}
-.settings-values dd,.settings-text{margin:0}
-.settings-stages{list-style:none;padding:0;margin:0;display:grid;gap:8px}
-.settings-stage{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.settings-stage-info{display:flex;align-items:baseline;gap:4px 8px;flex-wrap:wrap}
 `;
 
-const sectionNames = {
+const labels = {
   project: texts.shell.project,
   stages: s.stages,
   gates: s.gates,
@@ -41,94 +71,171 @@ const sectionNames = {
   pipelines: texts.pipelines.tab,
 };
 
-export type SettingsSection = keyof typeof sectionNames;
+const marks = {
+  project: "M3 7h6l2 2h10v10H3z M3 7V5h7l2 2h8v2",
+  stages:
+    "M6 7v3m0 4v3 M6 3a2 2 0 1 0 0 4 2 2 0 1 0 0-4 M6 10a2 2 0 1 0 0 4 2 2 0 1 0 0-4 M6 17a2 2 0 1 0 0 4 2 2 0 1 0 0-4 M11 5h8m-8 7h6m-6 7h8",
+  gates: "M12 3 4 6v6c0 4 4 7 8 9 4-2 8-5 8-9V6z M8 12l3 3 5-6",
+  skills: "m8 6-5 6 5 6m8-12 5 6-5 6m-3-15-2 18",
+  pipelines: "M3 9h5v6H3z M16 3h5v6h-5z M16 15h5v6h-5z M8 12h4V6h4m-4 6v6h4",
+};
+
+export type SettingsSection = keyof typeof labels;
+type Selection = SettingsSection | null;
+
+type OperatorAction = ReturnType<typeof operatorActions>["action"];
+type Gate = ProjectSettingsView["gates"][number];
 
 export function mountSettings(
   root: HTMLElement,
   project: ProjectRequest,
-  initial: SettingsSection,
-  pick: (section: SettingsSection) => void,
+  initial: Selection,
+  onSelection: (section: Selection) => void,
 ) {
   const operator = operatorActions(root, project);
-  const content = el("div", "a-content", loadingNote(s.loading));
-  const options = Object.keys(sectionNames) as SettingsSection[];
-  const buttons = options.map((section) =>
-    button("settings-link", () => pick(section), sectionNames[section]),
-  );
-  const nav = el("nav", "settings-nav", ...buttons);
-  nav.setAttribute("aria-label", s.tab);
-  const overview = el(
-    "div",
-    "a-page",
-    el("div", "a-head", operator.action("setup", s.setup)),
-    operator.feedback,
-    content,
-  );
-  const pipelineSection = el("div", "settings-section");
-  root.replaceChildren(
-    el("div", "settings-layout", nav, overview, pipelineSection),
-  );
+  const notice = el("div", "settings-notice", loading());
   let shown = initial;
+  function makeGroup(section: SettingsSection) {
+    return group(section, () => {
+      select(section === shown ? null : section);
+      onSelection(shown);
+    });
+  }
+  const panels = {
+    project: makeGroup("project"),
+    stages: makeGroup("stages"),
+    gates: makeGroup("gates"),
+    skills: makeGroup("skills"),
+    pipelines: makeGroup("pipelines"),
+  };
+  const groups = Object.values(panels);
+  const pipelineRoot = el("div", "settings-pipeline");
+  const noPipelines = el(
+    "div",
+    "settings-pipeline",
+    el("p", "a-note settings-empty", s.noPipelines),
+    el("div", "a-head", operator.action("new-pipeline", s.createPipeline)),
+  );
+  panels.pipelines.panel.append(pipelineRoot, noPipelines);
+
+  const article = el(
+    "article",
+    "settings-article",
+    el(
+      "header",
+      "settings-head",
+      el("h1", "", s.tab),
+      operator.action("setup", s.setup),
+    ),
+    el("div", "settings-groups", ...groups.map((group) => group.view)),
+  );
+  article.hidden = true;
+  root.replaceChildren(
+    el("div", "a-page settings-page", notice, article, operator.feedback),
+  );
+
   let latest = 0;
   let closed = false;
+  let current: ProjectSettingsView | null = null;
+  let pipelineCount = 0;
   let pipelines: ReturnType<typeof mountPipelines> | null = null;
-  let cards: ReturnType<typeof sections> | null = null;
 
-  function display(): void {
-    overview.hidden = shown === "pipelines";
-    pipelineSection.hidden = !overview.hidden;
-    buttons.forEach((control, index) => {
-      control.setAttribute("aria-current", String(options[index] === shown));
-    });
-    if (shown !== "pipelines" && cards !== null)
-      content.replaceChildren(cards[shown]);
+  function select(section: Selection): void {
+    const openedPipelines = shown !== "pipelines" && section === "pipelines";
+    shown = section;
+    for (const group of groups) {
+      const expanded = group.section === shown;
+      group.control.setAttribute("aria-expanded", String(expanded));
+      group.panel.hidden = !expanded;
+    }
+    if (openedPipelines) reloadPipelines();
   }
 
-  async function reloadOverview(): Promise<void> {
+  function reloadPipelines(): void {
+    if (article.hidden || shown !== "pipelines" || pipelineCount === 0) return;
+    if (pipelines === null) pipelines = mountPipelines(pipelineRoot, project);
+    else pipelines.reload();
+  }
+
+  function present(settings: ProjectSettingsView): void {
+    const facts = projectFacts(settings);
+    if (!settings.initialized) {
+      article.hidden = true;
+      showNotice(
+        logo("t-state-logo"),
+        el("h1", "t-title", s.empty),
+        el("p", "t-text t-muted", s.uninitialized),
+        projectValues(facts),
+        operator.action("setup", s.setup),
+      );
+      return;
+    }
+    notice.hidden = true;
+    article.hidden = false;
+    if (JSON.stringify(current) !== JSON.stringify(settings)) {
+      pipelineCount = settings.gates.filter(
+        (gate) => gate.kind === "merge",
+      ).length;
+      pipelineRoot.hidden = pipelineCount === 0;
+      noPipelines.hidden = pipelineCount !== 0;
+      const summary = summaries(settings, facts, pipelineCount);
+      for (const group of groups)
+        group.summary.textContent = summary[group.section];
+      panels.project.panel.replaceChildren(projectValues(facts));
+      panels.stages.panel.replaceChildren(
+        stageDetails(settings.stages, operator.action),
+      );
+      panels.gates.panel.replaceChildren(gateDetails(settings.gates));
+      panels.skills.panel.replaceChildren(skillDetails(settings.skills));
+      current = settings;
+    }
+    reloadPipelines();
+  }
+
+  function showNotice(...children: HTMLElement[]): void {
+    notice.replaceChildren(...children);
+    notice.hidden = false;
+  }
+
+  function fail(cause: string, next: string): void {
+    article.hidden = true;
+    showNotice(
+      failure(cause, next),
+      button("t-button t-button-main", () => void reload(), s.retry),
+    );
+  }
+
+  async function reload(): Promise<void> {
     const revision = ++latest;
+    if (current === null || article.hidden) showNotice(loading());
+    let answer: ProjectSettingsAnswer;
     try {
-      const answer = (await frame.plugin.request(
+      answer = (await frame.plugin.request(
         projectSettingsRequests.read,
         project,
       )) as ProjectSettingsAnswer;
-      if (closed || revision !== latest) return;
-      switch (answer.kind) {
-        case "settings":
-          cards = sections(answer.settings, operator.action);
-          display();
-          break;
-        case "error":
-          cards = null;
-          content.replaceChildren(failure(answer.cause, s.errorNext));
-          break;
-        case "no-workspace": {
-          const { cause, next } = workspaceMessage(answer.problem);
-          cards = null;
-          content.replaceChildren(failure(cause, next));
-          break;
-        }
-      }
     } catch (error) {
-      if (!closed && revision === latest) {
-        cards = null;
-        content.replaceChildren(failure(messageOf(error), s.errorNext));
+      answer = { kind: "error", cause: messageOf(error) };
+    }
+    if (closed || revision !== latest) return;
+    switch (answer.kind) {
+      case "settings":
+        present(answer.settings);
+        break;
+      case "error":
+        fail(answer.cause, s.errorNext);
+        break;
+      case "no-workspace": {
+        const { cause, next } = workspaceMessage(answer.problem);
+        fail(cause, next);
+        break;
       }
     }
   }
 
-  function reload(): void {
-    if (shown !== "pipelines") void reloadOverview();
-    else if (pipelines === null)
-      pipelines = mountPipelines(pipelineSection, project);
-    else pipelines.reload();
-  }
-
-  display();
+  select(initial);
   return {
-    select(section: SettingsSection): void {
-      shown = section;
-      display();
-    },
+    select,
     reload,
     close: () => {
       closed = true;
@@ -136,66 +243,88 @@ export function mountSettings(
   };
 }
 
-type OperatorAction = ReturnType<typeof operatorActions>["action"];
-
-function sections(
-  settings: ProjectSettingsView,
-  action: OperatorAction,
-): Record<Exclude<SettingsSection, "pipelines">, HTMLElement> {
-  const summary = values([
-    [
-      s.backend,
-      settings.backend === "local" ? s.localBackend : settings.backend,
-    ],
-    [s.size, settings.size ?? s.unset],
-    [s.risk, settings.risk === null ? s.unset : s.risks[settings.risk]],
-  ]);
+function group(section: SettingsSection, toggle: () => void) {
+  const summary = el("span", "settings-summary");
+  const panel = el("div", "settings-panel");
+  panel.id = `settings-panel-${section}`;
+  const control = button(
+    "settings-header",
+    toggle,
+    el("span", "settings-badge", mark(marks[section])),
+    el("strong", "", labels[section]),
+    summary,
+    mark("m9 5 7 7-7 7"),
+  );
+  control.setAttribute("aria-controls", panel.id);
   return {
-    project: el(
-      "section",
-      "a-card settings-card",
-      el(
-        "div",
-        "a-card-body",
-        ...(settings.initialized
-          ? []
-          : [el("p", "a-note settings-text", s.uninitialized)]),
-        summary,
-      ),
-    ),
-    stages: section(
-      s.stages,
-      settings.stages.length === 0
-        ? el("p", "a-note settings-text", s.noStages)
-        : el(
-            "ul",
-            "settings-stages",
-            ...settings.stages.map((stage) => stageRow(stage, action)),
-          ),
-    ),
-    gates: section(
-      s.gates,
-      settings.gates.length === 0
-        ? el("p", "a-note settings-text", s.noGates)
-        : values(
-            settings.gates.map((gate) => [
-              gate.kind === "verify" ? gate.label : s.merge(gate.pipeline),
-              gateValue(gate),
-            ]),
-          ),
-    ),
-    skills: section(
-      s.skills,
-      Object.keys(settings.skills).length === 0
-        ? el("p", "a-note settings-text", s.noSkills)
-        : values(Object.entries(settings.skills)),
-    ),
+    section,
+    control,
+    summary,
+    panel,
+    view: el("section", "settings-group", el("h2", "", control), panel),
   };
 }
 
-function gateValue(gate: ProjectSettingsView["gates"][number]): HTMLElement {
-  const value = gate.kind === "verify" ? gate.command : s.mergeModes[gate.mode];
-  return el("div", "", el("code", "", value), el("div", "a-hint", gate.source));
+function mark(path: string): SVGElement {
+  return svg(
+    "svg",
+    { class: "settings-icon", viewBox: "0 0 24 24", "aria-hidden": "true" },
+    svg("path", { d: path }),
+  );
+}
+
+function projectFacts({ backend, size, risk }: ProjectSettingsView) {
+  return [
+    [s.backend, backend === "local" ? s.localBackend : backend],
+    [s.size, size ?? s.unset],
+    [s.risk, risk === null ? s.unset : s.risks[risk]],
+  ] as const;
+}
+
+function summaries(
+  settings: ProjectSettingsView,
+  facts: ReturnType<typeof projectFacts>,
+  pipelineCount: number,
+) {
+  const reached = settings.stages.filter((stage) => stage.reached).length;
+  const verify = settings.gates.filter((gate) => gate.kind === "verify").length;
+  const modes = new Set(
+    settings.gates.flatMap((gate) =>
+      gate.kind === "merge" ? [s.mergeModes[gate.mode]] : [],
+    ),
+  );
+  return {
+    project: facts.map(([, value]) => value).join(" · "),
+    stages: s.stageProgress(reached, settings.stages.length),
+    gates: s.gateSummary(
+      s.verifyCount(verify),
+      [...modes].join(" / ") || s.unset,
+    ),
+    skills: s.skillCount(Object.keys(settings.skills).length),
+    pipelines: s.pipelineCount(pipelineCount),
+  };
+}
+
+function projectValues(facts: ReturnType<typeof projectFacts>): HTMLElement {
+  return el(
+    "dl",
+    "settings-facts",
+    ...facts.map(([label, value]) =>
+      el("div", "", el("dt", "", label), el("dd", "", value)),
+    ),
+  );
+}
+
+function stageDetails(
+  stages: ProjectSettingsView["stages"],
+  action: OperatorAction,
+): HTMLElement {
+  if (stages.length === 0) return el("p", "a-note settings-empty", s.noStages);
+  return el(
+    "ol",
+    "settings-stages",
+    ...stages.map((stage) => stageRow(stage, action)),
+  );
 }
 
 function stageRow(
@@ -203,15 +332,26 @@ function stageRow(
   action: OperatorAction,
 ): HTMLElement {
   const label = s.stage(stage.number, s.stageNames[stage.number]);
+  const skill = stage.effectiveSkill;
+  const name =
+    skill.source === "bundled" ? `${skill.name} ${skill.stage}` : skill.name;
   return el(
     "li",
     "settings-stage",
+    mark(
+      stage.reached ? "m4 12 5 5L20 6" : "M19 12a7 7 0 1 0-14 0 7 7 0 1 0 14 0",
+    ),
     el(
       "div",
-      "settings-stage-info",
+      "",
       el("strong", "", label),
-      el("span", "", stage.reached ? s.reached : s.open),
-      el("code", "", stage.effectiveSkill.name),
+      el(
+        "div",
+        "settings-stage-facts",
+        stage.reached ? s.reached : s.open,
+        " · ",
+        el("code", "", name),
+      ),
     ),
     ...(stage.reached
       ? []
@@ -219,35 +359,82 @@ function stageRow(
   );
 }
 
-function section(title: string, content: HTMLElement): HTMLElement {
+function gateDetails(gates: Gate[]): HTMLElement {
+  if (gates.length === 0) return el("p", "a-note settings-empty", s.noGates);
   return el(
-    "section",
-    "a-card settings-card",
-    el("div", "a-card-head", el("h2", "", title)),
-    el("div", "a-card-body", content),
+    "div",
+    "",
+    ...gates.map((gate) => {
+      const label =
+        gate.kind === "verify" ? gate.label : s.merge(gate.pipeline);
+      const value =
+        gate.kind === "verify"
+          ? el("code", "", gate.command)
+          : el("strong", "", s.mergeModes[gate.mode]);
+      return el(
+        "dl",
+        "settings-gate",
+        el("dt", "", label),
+        el("dd", "", value),
+        el("dd", "a-hint", el("code", "", gate.source)),
+      );
+    }),
   );
 }
 
-function values(
-  entries: ReadonlyArray<readonly [string, string | HTMLElement]>,
-): HTMLElement {
+function skillDetails(skills: ProjectSettingsView["skills"]): HTMLElement {
+  const assignments = Object.entries(skills);
+  if (assignments.length === 0)
+    return el("p", "a-note settings-empty", s.noSkills);
   return el(
-    "dl",
-    "settings-values",
-    ...entries.flatMap(([label, value]) => [
-      el("dt", "", label),
-      el("dd", "", value),
-    ]),
+    "table",
+    "settings-map",
+    el(
+      "thead",
+      "",
+      el("tr", "", el("th", "", s.purpose), el("th", "", s.skill)),
+    ),
+    el(
+      "tbody",
+      "",
+      ...assignments.map(([key, skill]) =>
+        el(
+          "tr",
+          "",
+          el("td", "", el("code", "", key)),
+          el("td", "", el("code", "", skill)),
+        ),
+      ),
+    ),
   );
+}
+
+function loading(): HTMLElement {
+  const lines = el(
+    "div",
+    "t-placeholder-lines",
+    ...[1, 2, 3].map(() => el("span", "t-placeholder")),
+  );
+  lines.setAttribute("aria-hidden", "true");
+  const busy = el(
+    "div",
+    "settings-loading",
+    el("h1", "t-title", s.loading),
+    lines,
+  );
+  busy.setAttribute("role", "status");
+  busy.setAttribute("aria-busy", "true");
+  return busy;
 }
 
 function failure(cause: string, next: string): HTMLElement {
   const note = el(
     "div",
-    "a-result bad",
-    el("strong", "", s.error),
-    el("span", "", cause),
-    el("span", "", next),
+    "t-message",
+    logo("t-state-logo t-state-logo-error"),
+    el("h1", "t-title t-danger", s.error),
+    el("p", "t-text", next),
+    el("p", "t-work-cause", cause),
   );
   note.setAttribute("role", "alert");
   return note;

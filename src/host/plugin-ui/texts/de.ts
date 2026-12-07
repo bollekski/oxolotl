@@ -253,12 +253,25 @@ export const de: Texts = {
   settings: {
     tab: "Einstellungen",
     loading: "Projekteinstellungen werden gelesen …",
-    error: "Die Projekteinstellungen ließen sich nicht lesen.",
+    error: "Projekteinstellungen nicht lesbar",
     errorNext:
-      "Die genannte Datei korrigieren oder ins Plugin-Log schauen, dann die Einstellungen erneut öffnen.",
+      "Korrigiere die Datei oder prüfe das Plugin-Log. Lies die Einstellungen anschließend erneut.",
+    retry: "Erneut lesen",
+    empty: "Projekt einrichten",
     uninitialized:
-      "Hier stehen die Standardwerte. Im Projektstamm oxo init ausführen oder Einrichten wählen.",
-    setup: "Einrichten",
+      "Dieses Projekt verwendet die Standardwerte. Wähle mit dem Operator Stufen, Gates und Skills, um sie hier zu sehen.",
+    setup: "Mit Operator einrichten",
+    stageProgress: (reached, chosen) => `${reached} von ${chosen} erreicht`,
+    verifyCount: (count) =>
+      `${count} ${count === 1 ? "Prüfbefehl" : "Prüfbefehle"}`,
+    gateSummary: (verify, merge) => `${verify} · Merge-Freigabe: ${merge}`,
+    skillCount: (count) =>
+      `${count} ${count === 1 ? "Zuordnung" : "Zuordnungen"}`,
+    pipelineCount: (count) =>
+      `${count} ${count === 1 ? "Pipeline" : "Pipelines"}`,
+    noPipelines: "Keine Pipelines festgelegt.",
+    purpose: "Zweck",
+    skill: "Skill",
     createPipeline: "Pipeline anlegen",
     backend: "Backend",
     localBackend: "Lokal",
@@ -280,15 +293,14 @@ export const de: Texts = {
     noStages: "Keine Stufen gewählt.",
     reached: "Erreicht",
     open: "Offen",
-    start: "Starten",
+    start: "Stufe starten",
     startStage: (stage) => `Stufe ${stage} starten`,
     stageUnavailable: (number) =>
       `Stufe ${number} ist nicht mehr offen. Öffne die Einstellungen erneut, um die aktuellen Stufen zu sehen.`,
     gates: "Gates",
     noGates: "Keine Gates festgelegt.",
-    merge: (pipeline) => `Merge · ${pipeline}`,
+    merge: (pipeline) => `Merge-Freigabe · ${pipeline}`,
     mergeModes: { auto: "Automatisch", human: "Von Hand" },
-    skills: "Zuordnung der Skills",
     noSkills: "Keine Skills zugeordnet.",
     starting: "Operator wird gestartet …",
     started: "Operator gestartet.",

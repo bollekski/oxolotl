@@ -310,19 +310,34 @@ export const en = {
   },
   settings: {
     tab: "Settings",
-    loading: "Reading project settings…",
-    error: "Project settings could not be read.",
+    loading: "Reading project settings …",
+    error: "Could not read the project settings",
     errorNext:
-      "Fix the indicated file or check the plugin log, then reopen Settings.",
+      "Correct the file or check the plugin log, then read the settings again.",
+    retry: "Read again",
+    empty: "Set up this project",
     uninitialized:
-      "Showing default values. Run oxo init in the project root or choose Set up.",
-    setup: "Set up",
+      "This project uses the defaults. Choose stages, gates and skills with the operator to see them here.",
+    setup: "Set up with operator",
+    stageProgress: (reached: number, chosen: number) =>
+      `${reached} of ${chosen} reached`,
+    verifyCount: (count: number) =>
+      `${count} verify ${count === 1 ? "command" : "commands"}`,
+    gateSummary: (verify: string, merge: string) =>
+      `${verify} · Merge approval: ${merge}`,
+    skillCount: (count: number) =>
+      `${count} ${count === 1 ? "assignment" : "assignments"}`,
+    pipelineCount: (count: number) =>
+      `${count} ${count === 1 ? "pipeline" : "pipelines"}`,
+    noPipelines: "No pipelines configured.",
+    purpose: "Purpose",
+    skill: "Skill",
     createPipeline: "Create pipeline",
     backend: "Backend",
     localBackend: "Local",
     size: "Size",
     risk: "Risk",
-    unset: "Unset",
+    unset: "Undetermined",
     risks: { low: "Low", medium: "Medium", high: "High" } satisfies Record<
       Risk,
       string
@@ -341,15 +356,14 @@ export const en = {
     noStages: "No stages selected.",
     reached: "Reached",
     open: "Open",
-    start: "Start",
+    start: "Start stage",
     startStage: (stage: string) => `Start stage ${stage}`,
     stageUnavailable: (number: StageNumber) =>
       `Stage ${number} is no longer open. Reopen Settings to see the current stages.`,
     gates: "Gates",
     noGates: "No gates configured.",
-    merge: (pipeline: string) => `Merge · ${pipeline}`,
+    merge: (pipeline: string) => `Merge approval · ${pipeline}`,
     mergeModes: { auto: "Automatic", human: "Manual" },
-    skills: "Skill mapping",
     noSkills: "No skills mapped.",
     starting: "Starting operator…",
     started: "Operator started.",

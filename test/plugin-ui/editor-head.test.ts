@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { editorStyle } from "../../src/host/plugin-ui/style.ts";
 import {
   FIRST_EDITOR_STATE,
+  type ProjectSettingsView,
   parseEditorState,
 } from "../../src/host/plugin-worker.contract/index.ts";
 
@@ -12,6 +13,8 @@ class Element {
   disabled = false;
   hidden = false;
   src = "";
+  value = "";
+  readonly style: Record<string, string> = {};
   readonly dataset: Record<string, string> = {};
   readonly children: (Element | string)[] = [];
   readonly attributes = new Map<string, string>();
@@ -44,6 +47,30 @@ class Element {
     const node = this.children[index];
     if (!(node instanceof Element)) throw new Error(`Missing child ${index}`);
     return node;
+  }
+
+  find(predicate: (element: Element) => boolean): Element {
+    const match = this.descendants().find(predicate);
+    if (match === undefined) throw new Error("Missing matching element");
+    return match;
+  }
+
+  descendants(): Element[] {
+    return this.children.flatMap((child) =>
+      child instanceof Element ? [child, ...child.descendants()] : [],
+    );
+  }
+
+  press(): void {
+    this.events.get("click")?.();
+  }
+
+  querySelectorAll(selector: string): Element[] {
+    if (selector !== "[data-operator]")
+      throw new Error(`Unexpected selector ${selector}`);
+    return this.descendants().filter((node) =>
+      Object.hasOwn(node.dataset, "operator"),
+    );
   }
 
   get text(): string {
@@ -224,6 +251,7 @@ describe("editor navigation", () => {
     ["map", 1280, { page: "work", view: "map" }],
     ["map", 320, { page: "work", view: "list" }],
     ["list", 320, { page: "work", view: "list" }],
+    ["settings", 320, { page: "settings", section: null }],
     ["pipelines", 320, { page: "settings", section: "pipelines" }],
   ] as const)(
     "opens a stored %s at %i px at its destination",
@@ -270,5 +298,254 @@ describe("editor navigation", () => {
     expect(location.child(0).disabled).toBe(true);
     head.turn("map");
     expect(path.text).toBe("Project›…›Epic›Feature");
+  });
+});
+
+const configuredSettings: ProjectSettingsView = {
+  initialized: true,
+  backend: "local",
+  size: "m",
+  risk: "medium",
+  stages: [
+    {
+      number: 1,
+      reached: true,
+      effectiveSkill: { name: "stage", source: "bundled", stage: 1 },
+    },
+    {
+      number: 4,
+      reached: false,
+      effectiveSkill: { name: "design", source: "map" },
+    },
+  ],
+  gates: [
+    {
+      kind: "verify",
+      label: "verify",
+      command: "npm run verify",
+      source: ".oxolotl/oxolotl.json",
+    },
+    {
+      kind: "merge",
+      pipeline: "default",
+      mode: "human",
+      source: ".oxolotl/pipelines/default.json",
+    },
+  ],
+  skills: { "stage-4": "design" },
+};
+
+describe("Settings accordion", () => {
+  it("shows effective summaries in order and opens at most one section", async () => {
+    const request = vi.fn(async (method: string) => {
+      if (method === "project.settings")
+        return { kind: "settings", settings: configuredSettings };
+      if (method === "operator.launch")
+        return { kind: "launched", terminal: "stage" };
+      throw new Error(`Unexpected request ${method}`);
+    });
+    vi.stubGlobal("orca", { locale: "en", plugin: { request } });
+    const { mountSettings } = await import(
+      "../../src/host/plugin-ui/settings/page.ts"
+    );
+    const root = new Element("div");
+    const selected = vi.fn();
+    const settings = mountSettings(
+      root as unknown as HTMLElement,
+      { project: "/project" },
+      null,
+      selected,
+    );
+
+    await settings.reload();
+    const headers = root
+      .descendants()
+      .filter((node) => node.className === "settings-header");
+    expect(
+      headers.map((node) => [node.child(1).text, node.child(2).text]),
+    ).toEqual([
+      ["Project", "Local · m · Medium"],
+      ["Stages", "1 of 2 reached"],
+      ["Gates", "1 verify command · Merge approval: Manual"],
+      ["Skills", "1 assignment"],
+      ["Pipelines", "1 pipeline"],
+    ]);
+    const expanded = () =>
+      headers.filter((node) => node.attributes.get("aria-expanded") === "true");
+    expect(expanded()).toEqual([]);
+    const stages = root.find((node) => node.className === "settings-stages");
+    root
+      .find(
+        (node) =>
+          node.attributes.get("aria-controls") === "settings-panel-stages",
+      )
+      .press();
+    expect(expanded()).toHaveLength(1);
+    expect(stages.text).toContain("Reached · stage 1");
+    expect(stages.text).toContain("Open · design");
+    const start = stages.descendants().filter((node) => node.tag === "button");
+    expect(start.map((node) => node.text)).toEqual(["Start stage"]);
+    start[0]?.press();
+    expect(request).toHaveBeenLastCalledWith(
+      "operator.launch",
+      { project: "/project", target: 4 },
+      { timeoutMs: 120_000 },
+    );
+
+    const gates = root.find(
+      (node) => node.attributes.get("aria-controls") === "settings-panel-gates",
+    );
+    gates.press();
+    expect(expanded()).toEqual([gates]);
+    expect(root.text).toContain("npm run verify");
+    expect(root.text).toContain(".oxolotl/pipelines/default.json");
+    gates.press();
+    expect(expanded()).toEqual([]);
+    expect(selected).toHaveBeenLastCalledWith(null);
+  });
+
+  it("keeps an in-progress pipeline edit through collapse and a settings read error", async () => {
+    let bad = false;
+    let badPipelines = false;
+    const project = { project: "/project" };
+    const request = vi.fn(async (method: string) => {
+      if (method === "project.settings")
+        return bad
+          ? { kind: "error", cause: "oxolotl.json: invalid JSON" }
+          : { kind: "settings", settings: configuredSettings };
+      if (method === "pipelines.setups" && badPipelines)
+        return { kind: "error", cause: "Cannot read pipeline setups" };
+      if (method === "pipelines.setups")
+        return {
+          kind: "pipelines",
+          defaultAgent: "codex",
+          agents: { kind: "agents", agents: [] },
+          pipelines: [
+            {
+              kind: "usable",
+              name: "default",
+              pipelineFile: ".oxolotl/pipelines/default.json",
+              coordinator: { agent: null, model: null, effort: null },
+              steps: [],
+            },
+          ],
+        };
+      throw new Error(`Unexpected request ${method}`);
+    });
+    vi.stubGlobal("orca", { locale: "en", plugin: { request } });
+    vi.stubGlobal("EDITOR_AXOLOTL_URL", "data:image/png;base64,logo");
+    vi.stubGlobal(
+      "Option",
+      class extends Element {
+        constructor(label: string, value: string) {
+          super("option");
+          this.textContent = label;
+          this.value = value;
+        }
+      },
+    );
+    const { mountSettings } = await import(
+      "../../src/host/plugin-ui/settings/page.ts"
+    );
+    const root = new Element("div");
+    const settings = mountSettings(
+      root as unknown as HTMLElement,
+      project,
+      "pipelines",
+      vi.fn(),
+    );
+    const model = () => root.find((node) => node.tag === "input");
+
+    expect(root.text).toContain("Reading project settings");
+    await settings.reload();
+    const pipeline = root.find(
+      (node) =>
+        node.attributes.get("aria-controls") === "settings-panel-pipelines",
+    );
+    expect(pipeline.attributes.get("aria-expanded")).toBe("true");
+    model().value = "pending-model";
+    model().events.get("input")?.();
+    pipeline.press();
+    expect(pipeline.attributes.get("aria-expanded")).toBe("false");
+    pipeline.press();
+    expect(model().value).toBe("pending-model");
+
+    bad = true;
+    await settings.reload();
+    expect(
+      root.find(
+        (node) => node.attributes.get("role") === "alert" && !node.hidden,
+      ).text,
+    ).toContain("oxolotl.json: invalid JSON");
+    bad = false;
+    root
+      .find((node) => node.tag === "button" && node.text === "Read again")
+      .press();
+    await vi.waitFor(() => {
+      expect(
+        root.find((node) => node.className === "settings-article").hidden,
+      ).toBe(false);
+      expect(model().value).toBe("pending-model");
+    });
+    badPipelines = true;
+    await settings.reload();
+    await vi.waitFor(() =>
+      expect(root.text).toContain("Cannot read pipeline setups"),
+    );
+    badPipelines = false;
+    root
+      .find((node) => node.tag === "button" && node.text === "Read again")
+      .press();
+    await vi.waitFor(() => expect(model().value).toBe("pending-model"));
+    root
+      .find((node) => node.tag === "button" && node.text === "Discard changes")
+      .press();
+    expect(model().value).toBe("");
+  });
+
+  it("shows the setup action and defaults for an uninitialized project", async () => {
+    const request = vi.fn(async (method: string) => {
+      if (method === "project.settings")
+        return {
+          kind: "settings",
+          settings: {
+            ...configuredSettings,
+            initialized: false,
+            size: null,
+            risk: null,
+          },
+        };
+      if (method === "operator.launch")
+        return { kind: "launched", terminal: "setup" };
+      throw new Error(`Unexpected request ${method}`);
+    });
+    vi.stubGlobal("orca", { locale: "de", plugin: { request } });
+    vi.stubGlobal("EDITOR_AXOLOTL_URL", "data:image/png;base64,logo");
+    const { mountSettings } = await import(
+      "../../src/host/plugin-ui/settings/page.ts"
+    );
+    const root = new Element("div");
+    await mountSettings(
+      root as unknown as HTMLElement,
+      { project: "/project" },
+      null,
+      vi.fn(),
+    ).reload();
+
+    const notice = root.find((node) => node.className === "settings-notice");
+    expect(notice.text).toContain(
+      "BackendLokalGrößeUnbestimmtRisikoUnbestimmt",
+    );
+    notice
+      .find(
+        (node) =>
+          node.tag === "button" && node.text === "Mit Operator einrichten",
+      )
+      .press();
+    expect(request).toHaveBeenLastCalledWith(
+      "operator.launch",
+      { project: "/project", target: "setup" },
+      { timeoutMs: 120_000 },
+    );
   });
 });
