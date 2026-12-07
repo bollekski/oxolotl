@@ -1,6 +1,7 @@
 ---
 type: feature
 refs: [docs/evolution.md]
+first_delivered: true
 ---
 # Evolution: a coach improves the user's own factory from its runs
 
