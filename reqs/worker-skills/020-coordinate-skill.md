@@ -21,10 +21,17 @@ Decided with the user on 2026-12-07 (formerly the proposals of stories 030 and 0
 Feature: `worker-skills`. Fits one session: three purposes of the coordinator, one branch in the advance outcome and one check against the coordinator agents.
 
 ## Acceptance criteria
-- [ ] With `skills.coordinate` mapped, the coordinator brief of a started run starts with that skill's invocation in the coordinator agent's syntax, followed by today's brief; without it the brief is unchanged
-- [ ] With `skills.deliver` mapped, the coordinator brief of a run in its own worktree under `merge: human` tells the coordinator to start that skill after the last item, naming branch, base and the run's item ids; without the mapping, without a worktree or under `merge: auto` the brief has no such instruction
-- [ ] The run's end report or the coordinator's last message names whether `deliver` ran and its outcome as the skill reports it
-- [ ] With `skills.merge` mapped and `merge: auto`, the last successful advance leaves the branch unmerged and its output tells the coordinator to start the merge skill with branch and base; without the mapping `merge: auto` merges as today
-- [ ] The refusal for uncommitted verdicts applies before the merge skill is named
-- [ ] `oxo check` checks `coordinate`, `deliver` and `merge` against the coordinator agents of the pipelines, as for step purposes
-- [ ] `npm run verify` passes
+- [x] With `skills.coordinate` mapped, the coordinator brief of a started run starts with that skill's invocation in the coordinator agent's syntax, followed by today's brief; without it the brief is unchanged
+  - evidence: test/logic/run-start.test.ts "the skills the coordinator starts" > starts the coordinator's brief with codex>lead / without mapping; src/logic/pipeline/coordinator-brief.ts coordinatorBriefOf (b8850cf)
+- [x] With `skills.deliver` mapped, the coordinator brief of a run in its own worktree under `merge: human` tells the coordinator to start that skill after the last item, naming branch, base and the run's item ids; without the mapping, without a worktree or under `merge: auto` the brief has no such instruction
+  - evidence: test/logic/run-start.test.ts "tells the coordinator to deliver after the last item": mapped worktree merge human, unmapped, without worktree, merge auto; src/logic/pipeline/start.ts coordinatorSkillsOf
+- [x] The run's end report or the coordinator's last message names whether `deliver` ran and its outcome as the skill reports it
+  - evidence: The deliver instruction tells the coordinator: "Your last message of the run names whether the deliver skill ran and its outcome as the skill reports it." (coordinator-brief.ts deliverInstructions; asserted in test/logic/run-start.test.ts deliver case)
+- [x] With `skills.merge` mapped and `merge: auto`, the last successful advance leaves the branch unmerged and its output tells the coordinator to start the merge skill with branch and base; without the mapping `merge: auto` merges as today
+  - evidence: test/logic/run-merge-gate.test.ts "leaves the branch unmerged under merge: auto and names the mapped merge skill with branch and base" and "applies merge: auto" (merges, mergeSkill null); test/cli/run-advance-lines.test.ts for the text output
+- [x] The refusal for uncommitted verdicts applies before the merge skill is named
+  - evidence: test/logic/run-merge-gate.test.ts "refuses to merge a verdict that exists only in the working tree" with skills {} and {merge: land}; auto-merge.ts checks uncommitted before naming the skill
+- [x] `oxo check` checks `coordinate`, `deliver` and `merge` against the coordinator agents of the pipelines, as for step purposes
+  - evidence: test/cli/check.test.ts "checks the coordinator's skills against the pipeline's coordinator agent" (claude/codex) and the not-invocable case with deliver; src/host/cli/init.ts agentsByStartedPurpose
+- [x] `npm run verify` passes
+  - evidence: npm run verify passed: 98 files, 1336 tests, typecheck and biome clean
