@@ -1,5 +1,6 @@
 ---
 type: feature
+blocked_by: [exchangeable-runner]
 ---
 # oxolotl's views on a terminal-only host
 
@@ -11,7 +12,6 @@ show well.
 ## Context
 - The views today are web panels of the plugin host; a terminal-only host offers terminal panes,
   no plugin storage, no status bar and no tool hook (findings of 2026-12-07).
-- Waits for the second runner: the feature that lets oxolotl run on herdr next to Orca. Add it to
-  `blocked_by` once it exists.
+- Waits for the second runner (feature `exchangeable-runner`).
 - The way to show the views is open on purpose: a terminal pane, a local web UI for both hosts, or
   CLI and skills only. Decide when the runner works.
