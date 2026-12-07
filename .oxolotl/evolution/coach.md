@@ -10,30 +10,22 @@ Your writes go into `.oxolotl/evolution/`. The live steps, the work store, the g
 verify step are the measure the factory is judged by; you read them. Only a promoted proposal
 writes elsewhere, after the user's answer or, at level 3, after its canary measured better.
 
-## Marked sessions
-
-The user marked these for close attention. They count in section 2 whatever their delivery. Read
-each item, its run report and, where the runner still holds it, its transcript. Report to the user
-what you found for each, as a proposal or as "no change", then remove its entry.
-
-- `evolution/090-step-writes`, build task of run_fdec36592533, session
-  `e4ad0677-6f74-4c70-a79d-d1af421859d1`, marked 2026-12-07. The item ended `wontfix` after the
-  user lost track of the concept in the builder's questions. Check:
-  - how the item was written: its own context already said the criteria could not be enforced,
-    and it still went to an unattended build;
-  - how the builder asked: it measured and designed before asking whether the limit was needed,
-    and offered options tied to one agent or to a branch.
-
 ## 1. Read the history
 
-Read every item with delivery `verified` since the last line of
-`.oxolotl/evolution/history.md`, or every such item when it has none. When `git log` ends
+Your range is every item whose run ended since the last line of
+`.oxolotl/evolution/history.md`, or every item whose run ended when it has none, whatever its
+delivery, `wontfix` included. A run ended for an item when its end report in
+`.oxolotl/runs/<id>.md` was committed, on any branch. When `git log` ends
 before the range starts, name the commit where it ends and read the older history wherever the
 repository still holds it, such as the reflog.
 
 Collect the corrections first; they rank above every verdict:
 
 - the `overruled` lines on criteria;
+- the user's messages in the tasks of every item, from `oxo messages <id> --json`: each message
+  corrects the task it stands in, also one typed after the task reported done. A task whose
+  messages are unavailable keeps its row with the reason and the count `User messages` of its
+  end report;
 - every bug in range traced to its origin: take the lines its fix changed, find with
   `git blame <fix commit>^` the commit that wrote them, and when that commit is the `built`
   commit of an item, that item is the origin; otherwise write "origin unknown". When the lines
@@ -43,8 +35,9 @@ Collect the corrections first; they rank above every verdict:
   `git log -p` of those paths. Agents commit under the user's name, so count every commit on
   those paths that is no commit of a run.
 
-Done when every overrule and every bug in range has a row, each bug with its origin or
-"origin unknown".
+Done when every overrule, every task of an item in range and every bug in range has a row: each
+task with its messages or the reason they are unavailable, each bug with its origin or "origin
+unknown".
 
 Then, for each item, collect with `oxo show <id> --json` and `git log -p` of its file:
 

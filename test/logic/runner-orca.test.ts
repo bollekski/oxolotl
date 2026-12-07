@@ -267,6 +267,135 @@ describe("Orca runner", () => {
     });
   });
 
+  it("reads the user's messages of a claude task up to the next dispatch in its session, after the task reported done too", async () => {
+    process.env.CLAUDE_CONFIG_DIR = dir;
+    process.env.FAKE_ORCA_WORKERS = JSON.stringify([
+      {
+        taskId: "task_1",
+        dispatchId: "ctx_1",
+        details: {
+          dispatch: {
+            hostScope: { kind: "local" },
+            dispatchedAt: "2026-12-07T08:00:00.000Z",
+            completedAt: "2026-12-07T08:10:00.000Z",
+          },
+          worker: {
+            startOptions: { launch: { effective: { agent: "claude" } } },
+          },
+        },
+      },
+    ]);
+    const folder = join(dir, "projects/-repo");
+    await mkdir(folder, { recursive: true });
+    const user = (minute: number, content: string) => ({
+      type: "user",
+      cwd: "/repo",
+      timestamp: `2026-12-07T08:${String(minute).padStart(2, "0")}:00.000Z`,
+      message: { role: "user", content },
+      origin: { kind: "human" },
+    });
+    const rows = [
+      user(
+        1,
+        "Your task ID is: task_1\n--dispatch-id ctx_1\n=== TASK ===\nBuild it.",
+      ),
+      user(
+        3,
+        "\nYou have 1 orchestration message. Run `orca orchestration check --terminal term_1`.",
+      ),
+      user(6, "why only there?"),
+      user(22, "mark this session\nfor the coach"),
+      user(
+        30,
+        "Your task ID is: task_2\n--dispatch-id ctx_2\n=== TASK ===\nVerify it.",
+      ),
+      user(31, "about the second task"),
+    ];
+    await writeFile(
+      join(folder, "session.jsonl"),
+      `${rows.map((row) => JSON.stringify(row)).join("\n")}\n`,
+    );
+
+    expect(await runner().userMessages("run_1", ["task_1"])).toEqual(
+      new Map([
+        [
+          "task_1",
+          [
+            { at: "2026-12-07T08:06:00.000Z", text: "why only there?" },
+            {
+              at: "2026-12-07T08:22:00.000Z",
+              text: "mark this session\nfor the coach",
+            },
+          ],
+        ],
+      ]),
+    );
+  });
+
+  it.each([
+    [
+      "the agent no longer holds its session",
+      [{ taskId: "task_1", dispatchId: "ctx_1" }],
+      "runner found no local session matching the dispatch",
+    ],
+    ["no worker took the task", [], "no worker took the task"],
+  ])("names the reason when %s", async (_case, workers, reason) => {
+    process.env.CLAUDE_CONFIG_DIR = dir;
+    process.env.FAKE_ORCA_WORKERS = JSON.stringify(
+      workers.map((worker) => ({
+        ...worker,
+        details: {
+          dispatch: {
+            hostScope: { kind: "local" },
+            dispatchedAt: "2026-12-07T08:00:00.000Z",
+          },
+          worker: {
+            startOptions: { launch: { effective: { agent: "claude" } } },
+          },
+        },
+      })),
+    );
+
+    expect(
+      (await runner().userMessages("run_1", ["task_1"])).get("task_1"),
+    ).toEqual({ unavailable: reason });
+  });
+
+  it("lists every run whose objective names the item, newest first, with the item's tasks", async () => {
+    process.env.FAKE_ORCA_RUNS = JSON.stringify([
+      {
+        id: "run_2",
+        objective: "release-1/010-a: again",
+        tasks: [
+          { id: "task_3", status: "ready", title: "release-1/010-a build" },
+        ],
+      },
+      {
+        id: "run_other",
+        objective: "release-1/020-b: B",
+        tasks: [],
+      },
+      {
+        id: "run_1",
+        objective: "release-1/020-b release-1/010-a: both",
+        tasks: [
+          { id: "task_1", status: "completed", title: "release-1/020-b build" },
+          { id: "task_2", status: "completed", title: "release-1/010-a build" },
+        ],
+      },
+    ]);
+
+    expect(
+      (await runner().runsOf("release-1/010-a")).map(({ runId, tasks }) => [
+        runId,
+        tasks.map(({ taskId }) => taskId),
+      ]),
+    ).toEqual([
+      ["run_2", ["task_3"]],
+      ["run_1", ["task_2"]],
+    ]);
+  });
+
   it.each([
     ["claude", "claude", ".claude/skills"],
     ["claude-agent-teams", "claude", ".claude/skills"],

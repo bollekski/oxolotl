@@ -86,6 +86,8 @@ export function recording(project: string): Recording {
       tasks,
       closed,
       taskExecutions: async () => new Map(),
+      runsOf: async () => [],
+      userMessages: async () => new Map(),
       ownHandleInShell: "$SELF",
       launchAgent: async (launch) => {
         calls.push("launchAgent");

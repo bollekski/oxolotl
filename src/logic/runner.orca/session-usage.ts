@@ -1,6 +1,7 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import type { Measured, UserMessage } from "../runner.contract/index.ts";
 import { claudeUsage } from "./usage-claude.ts";
 import { codexUsage } from "./usage-codex.ts";
 import {
@@ -9,8 +10,9 @@ import {
   record,
   type SessionUsage,
   timestamp,
+  unavailable,
 } from "./usage-record.ts";
-import { claudeUserMessages, codexUserMessages } from "./user-messages.ts";
+import { typedMessages } from "./user-messages.ts";
 
 export type DispatchSession = {
   taskId: string;
@@ -22,26 +24,67 @@ export type DispatchSession = {
 
 type SessionEntry = Record<string, unknown>;
 
+/** The worker's session of a dispatch and the index of the dispatch prompt in it. */
+type FoundSession = { entries: SessionEntry[]; start: number };
+
 /** Orca puts the task and dispatch identifiers in the user prompt of the actual worker. */
 export async function sessionUsage(
   agent: "claude" | "codex",
   dispatch: DispatchSession,
 ): Promise<SessionUsage> {
+  const session = await findSession(agent, dispatch);
+  if ("unavailable" in session) return missingUsage(session.unavailable);
+  const { entries, start } = session;
+  const userMessages = typedMessages(agent, entries.slice(start + 1)).filter(
+    ({ at }) => dispatch.end === undefined || Date.parse(at) <= dispatch.end,
+  ).length;
+  return agent === "claude"
+    ? { ...claudeUsage(entries, start, dispatch.end), userMessages }
+    : { ...codexUsage(entries, start, dispatch.end), userMessages };
+}
+
+/**
+ * The messages the user typed into the session of a dispatch, from its prompt up to the next
+ * dispatch prompt in the same session or the session's end: a message after the task reported done
+ * belongs to it too.
+ */
+export async function sessionMessages(
+  agent: "claude" | "codex",
+  dispatch: DispatchSession,
+): Promise<Measured<UserMessage[]>> {
+  const session = await findSession(agent, dispatch);
+  if ("unavailable" in session) return session;
+  const { entries, start } = session;
+  const next = entries.findIndex(
+    (entry, index) =>
+      index > start &&
+      dispatchPromptOf(agent, entry, dispatch.checkout) !== undefined,
+  );
+  return typedMessages(
+    agent,
+    entries.slice(start + 1, next === -1 ? undefined : next),
+  );
+}
+
+async function findSession(
+  agent: "claude" | "codex",
+  dispatch: DispatchSession,
+): Promise<FoundSession | { unavailable: string }> {
   try {
-    return await findUsage(agent, dispatch);
+    return await readSession(agent, dispatch);
   } catch (error) {
     const code =
       error instanceof Error && "code" in error ? String(error.code) : null;
     if (code === null) throw error;
-    return missingUsage(`could not read local session records (${code})`);
+    return unavailable(`could not read local session records (${code})`);
   }
 }
 
-async function findUsage(
+async function readSession(
   agent: "claude" | "codex",
   dispatch: DispatchSession,
-): Promise<SessionUsage> {
-  let found: SessionUsage | undefined;
+): Promise<FoundSession | { unavailable: string }> {
+  let found: FoundSession | undefined;
   for (const folder of sessionFolders(agent, dispatch)) {
     for (const name of await sessionNames(folder)) {
       const path = join(folder, name);
@@ -60,21 +103,12 @@ async function findUsage(
       );
       if (start === -1) continue;
       if (found !== undefined)
-        return missingUsage("more than one local session matches the dispatch");
-      found =
-        agent === "claude"
-          ? {
-              ...claudeUsage(entries, start, dispatch.end),
-              userMessages: claudeUserMessages(entries, start, dispatch.end),
-            }
-          : {
-              ...codexUsage(entries, start, dispatch.end),
-              userMessages: codexUserMessages(entries, start, dispatch.end),
-            };
+        return unavailable("more than one local session matches the dispatch");
+      found = { entries, start };
     }
   }
   return (
-    found ?? missingUsage("runner found no local session matching the dispatch")
+    found ?? unavailable("runner found no local session matching the dispatch")
   );
 }
 
@@ -164,22 +198,35 @@ function matchesDispatch(
     (dispatch.end !== undefined && time > dispatch.end)
   )
     return false;
-  const message = userMessage(agent, entry, dispatch.checkout);
-  if (message?.role !== "user") return false;
-  return messageText(message).some((text) => {
+  const preamble = dispatchPromptOf(agent, entry, dispatch.checkout);
+  if (preamble === undefined) return false;
+  return (
+    preamble.includes(`Your task ID is: ${dispatch.taskId}`) &&
+    preamble.some(
+      (line) =>
+        line.includes(`--dispatch-id ${dispatch.dispatchId} `) ||
+        line.endsWith(`--dispatch-id ${dispatch.dispatchId}`),
+    )
+  );
+}
+
+/** The lines before `=== TASK ===` when the entry is a dispatch prompt of Orca. */
+function dispatchPromptOf(
+  agent: "claude" | "codex",
+  entry: SessionEntry,
+  checkout: string,
+): string[] | undefined {
+  const message = userMessage(agent, entry, checkout);
+  if (message?.role !== "user") return undefined;
+  for (const text of messageText(message)) {
     const lines = text.split(/\r?\n/);
     const boundary = lines.indexOf("=== TASK ===");
-    if (boundary === -1) return false;
+    if (boundary === -1) continue;
     const preamble = lines.slice(0, boundary);
-    return (
-      preamble.includes(`Your task ID is: ${dispatch.taskId}`) &&
-      preamble.some(
-        (line) =>
-          line.includes(`--dispatch-id ${dispatch.dispatchId} `) ||
-          line.endsWith(`--dispatch-id ${dispatch.dispatchId}`),
-      )
-    );
-  });
+    if (preamble.some((line) => line.startsWith("Your task ID is: ")))
+      return preamble;
+  }
+  return undefined;
 }
 
 function userMessage(

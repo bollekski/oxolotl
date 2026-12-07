@@ -78,6 +78,13 @@ export type TaskExecution = {
   userMessages: Measured<number>;
 };
 
+/** A message the user typed into a task's session. */
+export type UserMessage = {
+  /** When the agent recorded it, ISO 8601 in UTC. */
+  at: string;
+  text: string;
+};
+
 /** An agent session to start in a workspace. */
 export type AgentLaunch = {
   /** The folder of the workspace, the agent's working directory. */
@@ -161,6 +168,8 @@ export interface Runner {
    * A handle the runner no longer knows counts as closed.
    */
   coordinatorClosed(handle: string): Promise<boolean>;
+  /** Every run whose objective lists the item's id, newest first, each with the item's tasks. */
+  runsOf(item: string): Promise<StoryRun[]>;
   /** Every task of the run. Throws UnknownRunError when the runner does not know the run. */
   tasksOf(runId: string): Promise<RunTask[]>;
   /** Latest execution of each requested task that the runner can identify, keyed by task ID. */
@@ -168,6 +177,16 @@ export interface Runner {
     runId: string,
     taskIds: string[],
   ): Promise<Map<string, TaskExecution>>;
+  /**
+   * The messages the user typed into the session of each requested task, keyed by task ID, read
+   * live and kept nowhere: from the task's start up to the next task in the same session or the
+   * session's end, without the runner's own text. A task whose session the runner cannot read,
+   * or that no worker took, is unavailable with the reason.
+   */
+  userMessages(
+    runId: string,
+    taskIds: string[],
+  ): Promise<Map<string, Measured<UserMessage[]>>>;
   /**
    * Adds the planned tasks to an existing run in the order of the plan, sent from the terminal of
    * the given handle; deps name keys of these tasks. Throws RunnerError when the runner refuses a

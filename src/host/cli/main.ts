@@ -100,6 +100,11 @@ import {
   renderVerifiedLine,
 } from "./mark.ts";
 import {
+  renderMessagesJson,
+  renderMessagesText,
+  tasksWithMessages,
+} from "./messages.ts";
+import {
   applyChanges,
   plannedChanges,
   renderMigrateJson,
@@ -408,6 +413,31 @@ const commands: Record<string, Command> = {
       const output = options.json
         ? renderEvolveJson(started)
         : renderEvolveLine(started, texts);
+      return { output, exitCode: 0 };
+    },
+  },
+  messages: {
+    summary:
+      "The messages the user typed into the session of every task of the item's runs, each with its time: from the task's start up to the next task in the same session or the session's end, read live from the runner and written nowhere. A task whose session the runner cannot read names the reason. Run it in an Orca terminal.",
+    synopsis: "<id> [--json]",
+    options: [],
+    positionals: 1,
+    run: async ({ open, texts, ids, options }) => {
+      const { dir, work } = await open();
+      const { id } = await work.show(onlyId(ids));
+      const runner = runnerFor(dir);
+      const runs = [];
+      for (const run of await runner.runsOf(id)) {
+        const taskIds = run.tasks.map(({ taskId }) => taskId);
+        runs.push({
+          run,
+          messages: await runner.userMessages(run.runId, taskIds),
+        });
+      }
+      const tasks = tasksWithMessages(runs);
+      const output = options.json
+        ? renderMessagesJson(id, tasks)
+        : renderMessagesText(id, tasks, texts);
       return { output, exitCode: 0 };
     },
   },

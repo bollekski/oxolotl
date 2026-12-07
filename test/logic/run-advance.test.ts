@@ -45,6 +45,8 @@ function runnerWith(run: StoryRun | null): Runner & { added: Added[] } {
   return {
     added,
     taskExecutions: async () => new Map(),
+    runsOf: async () => [],
+    userMessages: async () => new Map(),
     ownHandleInShell: "$SELF",
     launchAgent: async () => {
       throw new Error("These tests start no single session.");

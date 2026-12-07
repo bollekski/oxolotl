@@ -6,6 +6,7 @@ import {
   type CoordinatorStart,
   type CreatedRun,
   type CreatedTask,
+  type Measured,
   type PlannedTask,
   type Runner,
   RunnerError,
@@ -18,9 +19,10 @@ import {
   type StoryRun,
   type TaskExecution,
   UnknownRunError,
+  type UserMessage,
   type WorktreeAgentLaunch,
 } from "../runner.contract/index.ts";
-import { executionOf } from "./task-execution.ts";
+import { executionOf, messagesOf } from "./task-execution.ts";
 
 // Orca as the runner (ADR-0006). Calls and answers as measured in docs/orca-facts.md, "Run
 // worktrees" and "Coordinator runs".
@@ -45,10 +47,13 @@ export function createOrcaRunner(settings: OrcaRunnerSettings): Runner {
     installedAgents: () => installedAgents(orca),
     startCoordinator: (start) => startCoordinator(orca, start),
     runOf: (item) => runOf(orca, item),
+    runsOf: (item) => runsOf(orca, item),
     coordinatorClosed: (handle) => coordinatorClosed(orca, handle),
     tasksOf: (runId) => tasksOf(orca, runId),
     taskExecutions: (runId, taskIds) =>
       taskExecutions(orca, settings.repoDir, runId, taskIds),
+    userMessages: (runId, taskIds) =>
+      userMessages(orca, settings.repoDir, runId, taskIds),
     addTasks: (runId, from, tasks) => createTasks(orca, runId, from, tasks),
     // Orca sets it in every terminal it opens (docs/orca-facts.md, "Run worktrees").
     ownHandleInShell: '"$ORCA_TERMINAL_HANDLE"',
@@ -412,7 +417,21 @@ async function createTasks(
 /** Runs are listed newest first (docs/orca-facts.md, "Coordinator runs"). */
 async function runOf(orca: Orca, item: string): Promise<StoryRun | null> {
   const runId = await newestRunIdOf(orca, item);
-  if (runId === null) return null;
+  return runId === null ? null : storyRun(orca, runId, item);
+}
+
+async function runsOf(orca: Orca, item: string): Promise<StoryRun[]> {
+  const runs: StoryRun[] = [];
+  for (const runId of await runIdsOf(orca, item))
+    runs.push(await storyRun(orca, runId, item));
+  return runs;
+}
+
+async function storyRun(
+  orca: Orca,
+  runId: string,
+  item: string,
+): Promise<StoryRun> {
   const tasks = (await tasksOf(orca, runId)).filter((task) =>
     task.title.startsWith(`${item} `),
   );
@@ -452,6 +471,47 @@ async function taskExecutions(
   runId: string,
   taskIds: string[],
 ): Promise<Map<string, TaskExecution>> {
+  const executions = new Map<string, TaskExecution>();
+  for (const [taskId, dispatchId] of await dispatchesOf(orca, runId, taskIds)) {
+    const details = await workerDetails(orca, dispatchId);
+    executions.set(
+      taskId,
+      await executionOf(details, { taskId, dispatchId, checkout }),
+    );
+  }
+  return executions;
+}
+
+async function userMessages(
+  orca: Orca,
+  checkout: string,
+  runId: string,
+  taskIds: string[],
+): Promise<Map<string, Measured<UserMessage[]>>> {
+  const dispatches = await dispatchesOf(orca, runId, taskIds);
+  const messages = new Map<string, Measured<UserMessage[]>>();
+  for (const taskId of taskIds) {
+    const dispatchId = dispatches.get(taskId);
+    messages.set(
+      taskId,
+      dispatchId === undefined
+        ? { unavailable: "no worker took the task" }
+        : await messagesOf(await workerDetails(orca, dispatchId), {
+            taskId,
+            dispatchId,
+            checkout,
+          }),
+    );
+  }
+  return messages;
+}
+
+/** The dispatch of each requested task that has one, keyed by task ID. */
+async function dispatchesOf(
+  orca: Orca,
+  runId: string,
+  taskIds: string[],
+): Promise<Map<string, string>> {
   const command = "orchestration worker-list";
   const remaining = new Set(taskIds);
   const found = new Map<string, string>();
@@ -474,24 +534,35 @@ async function taskExecutions(
     if (next === undefined || next === null) break;
     cursor = stringAt(result, ["nextCursor"], command);
   }
-  const executions = new Map<string, TaskExecution>();
-  for (const [taskId, dispatchId] of found) {
-    const details = await orca([
-      "orchestration",
-      "worker-show",
-      "--dispatch",
-      dispatchId,
-      "--full",
-    ]);
-    executions.set(
-      taskId,
-      await executionOf(details, { taskId, dispatchId, checkout }),
-    );
-  }
-  return executions;
+  return found;
+}
+
+function workerDetails(orca: Orca, dispatchId: string): Promise<unknown> {
+  return orca([
+    "orchestration",
+    "worker-show",
+    "--dispatch",
+    dispatchId,
+    "--full",
+  ]);
 }
 
 async function newestRunIdOf(orca: Orca, item: string): Promise<string | null> {
+  for await (const runId of runIdsListing(orca, item)) return runId;
+  return null;
+}
+
+async function runIdsOf(orca: Orca, item: string): Promise<string[]> {
+  const runIds: string[] = [];
+  for await (const runId of runIdsListing(orca, item)) runIds.push(runId);
+  return runIds;
+}
+
+/** The ids of the runs whose objective lists the item, newest first, page by page. */
+async function* runIdsListing(
+  orca: Orca,
+  item: string,
+): AsyncGenerator<string> {
   const command = "orchestration run-list";
   let cursor: string | null = null;
   do {
@@ -506,12 +577,11 @@ async function newestRunIdOf(orca: Orca, item: string): Promise<string | null> {
     ]);
     for (const run of arrayAt(result, "runs", command)) {
       if (lists(stringAt(run, ["objective"], command), item)) {
-        return stringAt(run, ["id"], command);
+        yield stringAt(run, ["id"], command);
       }
     }
     cursor = nextCursorOf(result);
   } while (cursor !== null);
-  return null;
 }
 
 /** Whether the ids before the objective's colon include the item's. */

@@ -340,6 +340,48 @@ It exits 1 and names the reason and the next step on stderr, starting nothing, w
 the user's answer (a proposal whose canary runs does not wait), when `.oxolotl/evolution/coach.md` is missing, and when the runner refuses the
 start. Without `--json` it prints `coach session started: <terminal>`; that text is no contract.
 
+## messages
+
+`oxo messages <id> --json` prints the messages the user typed into the session of every task of
+the item's runs: every run of the runner whose objective lists the item, newest first, and in each
+the tasks whose title starts with the item's id. A task's messages run from its start up to the
+next task in the same session or the session's end, so a message typed after the task reported
+done belongs to it. The runner's own text, its dispatch prompt and mail notices, is left out. The
+command reads the agent's session live, as long as the agent keeps it, and writes no file.
+
+```json
+{
+  "schemaVersion": 1,
+  "item": "evolution/090-step-writes",
+  "tasks": [
+    {
+      "runId": "run_fdec36592533",
+      "taskId": "task_84aa5f4a9060",
+      "title": "evolution/090-step-writes claude-build",
+      "messages": [
+        { "at": "2026-12-07T09:22:54.440Z", "text": "mark this session for a review" }
+      ]
+    },
+    {
+      "runId": "run_fdec36592533",
+      "taskId": "task_b95c7ef4751f",
+      "title": "evolution/090-step-writes review",
+      "messages": { "unavailable": "no worker took the task" }
+    }
+  ]
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schemaVersion` | integer | Version of this output, currently 1. |
+| `item` | string | The id of the item. |
+| `tasks[].runId`, `taskId`, `title` | string | The run, the runner's task and its title. |
+| `tasks[].messages` | array or object | The user's messages, oldest first, each `at` (ISO 8601 in UTC, when the agent recorded it) and `text`; an empty array when the user typed nothing. `{"unavailable": "<reason>"}` when the runner cannot read the session, such as `runner found no local session matching the dispatch` after the agent removed it, or `no worker took the task`. |
+
+An unknown id exits 1. Without `--json` it prints per task `<run> <title> (<task>)`, then each
+message's time and its text indented, or the reason; that text is no contract.
+
 ## debts
 
 `oxo debts --path <file> --json` prints the debts an agent gets when it reads `<file>`:

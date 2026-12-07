@@ -396,6 +396,11 @@ one Orca notice and the user's five messages alike.
 - The adapter counts as the user's messages the rows after the dispatch prompt up to the
   completion of the dispatch that are such a message, without the notice and, for codex, without
   a text that is one tag block or the AGENTS.md instructions. It keeps the count only.
+- A worker's session goes on after `worker_done`: the claude session of `task_84aa5f4a9060`
+  recorded a message of the user at 2026-12-07 09:22 UTC, after Orca completed the dispatch, and
+  Orca writes the next dispatch into the same session when the terminal takes another task. For
+  `messages` the adapter reads the same rows from the dispatch prompt up to the next dispatch
+  prompt in that session or its end, with their text, and stores none of them.
 
 ## Run worktrees
 

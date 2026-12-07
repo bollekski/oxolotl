@@ -87,8 +87,9 @@ model and effort:
   host reports per agent, which show repeated work;
 - cost, tokens and duration per task with its step, agent, model and effort, from the end report
   of each run report (feature `run-report`), and their trend per step week by week;
-- the user's messages per task from the same end report: a task the user wrote into needed a
-  person, a correction; the count is in Git, the text stays in the agent's session;
+- the user's messages per task: a task the user wrote into needed a person, a correction; the
+  count is in Git in the same end report, the text in the agent's session (see "Corrections by
+  people");
 - the existing tests a build changed or removed, once run reports carry them
   (`evolution/015-changed-tests`).
 
@@ -112,6 +113,10 @@ they rank second. The coach reads corrections first:
   unknown, and the bug counts toward no step.
 - **Answers against the recommendation**: a question of a run (feature `run-questions`) that the
   user answered other than the factory recommended.
+- **Messages in factory tasks**: what the user typed into the session of a task of a run, also
+  after the task reported done, up to the next task in that session or its end. They live only
+  in the agent's session, as long as the agent keeps it; `oxo messages <item>` reads them live
+  through the runner and stores nothing. After that only their count in the end report stays.
 - **Reactive changes**: a step file or rule the user had changed by hand after a run, visible in
   the Git history of `.oxolotl/steps/` and the rules. This is level 1 below: the reactive half of
   evolution, a fix after one incident. The retrospective is the proactive half, a pattern across

@@ -1,6 +1,14 @@
 import { isAbsolute } from "node:path";
-import type { TaskExecution } from "../runner.contract/index.ts";
-import { type DispatchSession, sessionUsage } from "./session-usage.ts";
+import type {
+  Measured,
+  TaskExecution,
+  UserMessage,
+} from "../runner.contract/index.ts";
+import {
+  type DispatchSession,
+  sessionMessages,
+  sessionUsage,
+} from "./session-usage.ts";
 import {
   missingUsage,
   record,
@@ -100,4 +108,34 @@ async function usageOf(
   if (start === undefined)
     return missingUsage("runner did not report the dispatch start time");
   return sessionUsage(agent, { ...identity, start, end });
+}
+
+/** The user's messages in the session of the dispatch, from its prompt to the next one or the end. */
+export async function messagesOf(
+  details: unknown,
+  identity: DispatchIdentity,
+): Promise<Measured<UserMessage[]>> {
+  const dispatch = record(record(details)?.dispatch);
+  const settings = record(
+    record(record(record(details)?.worker)?.startOptions)?.launch,
+  );
+  const provider = record(record(record(details)?.projection)?.provider);
+  const agent = text(record(settings?.effective)?.agent) ?? text(provider?.id);
+  if (agent === undefined)
+    return unavailable("runner did not report the agent");
+  if (agent !== "claude" && agent !== "codex")
+    return unavailable(`agent ${agent} has no session adapter`);
+  if (record(dispatch?.hostScope)?.kind !== "local")
+    return unavailable(
+      "session is on another execution host or its host is unknown",
+    );
+  const start = timestamp(dispatch?.dispatchedAt);
+  if (start === undefined)
+    return unavailable("runner did not report the dispatch start time");
+  return sessionMessages(agent, {
+    ...identity,
+    checkout: workerCheckout(details) ?? identity.checkout,
+    start,
+    end: timestamp(dispatch?.completedAt),
+  });
 }

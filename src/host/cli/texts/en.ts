@@ -127,6 +127,12 @@ export type Texts = {
   /** `evolve` started a coach session. */
   coachStarted: (terminal: string) => string;
   noTodos: string;
+  /** `messages` found no run of the runner that lists the item. */
+  noRunsOf: (item: string) => string;
+  /** `messages`: the user typed nothing into the task's session. */
+  noUserMessages: string;
+  /** `messages`: the runner could not read the task's session. */
+  userMessagesUnavailable: (reason: string) => string;
   /** Marks a todo whose due day has come. */
   dueMarker: string;
   /** `add` or `todo add` wrote a new record. */
@@ -308,6 +314,9 @@ export const en: Texts = {
   },
   coachStarted: (terminal) => `coach session started: ${terminal}`,
   noTodos: "No todos.",
+  noRunsOf: (item) => `No run of the runner lists ${item}.`,
+  noUserMessages: "no messages of the user",
+  userMessagesUnavailable: (reason) => `messages not available: ${reason}`,
   dueMarker: "DUE",
   added: (id) => `added ${id}`,
   todoFinished: (id, done) => `done ${id}: ${done}`,

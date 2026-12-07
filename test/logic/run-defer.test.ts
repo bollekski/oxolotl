@@ -30,6 +30,8 @@ function runnerWith(run: StoryRun | null): Runner {
     throw new Error("defer changes nothing in the runner");
   };
   return {
+    runsOf: async () => [],
+    userMessages: async () => new Map(),
     taskExecutions: async (_runId, taskIds) =>
       new Map(
         taskIds.includes("task_030-unmet_fix-1")
