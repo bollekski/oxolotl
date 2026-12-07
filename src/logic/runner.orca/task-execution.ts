@@ -32,7 +32,7 @@ export async function executionOf(
   const launch = record(record(worker?.startOptions)?.launch);
   const settings = record(launch?.effective);
   const provider = record(record(record(details)?.projection)?.provider);
-  const agent = text(settings?.agent) ?? text(provider?.id);
+  const agent = agentOf(details);
   const model = text(settings?.model) ?? text(provider?.model);
   const effort = text(settings?.effort);
   if (agent !== "claude" && agent !== "codex") {
@@ -50,16 +50,7 @@ export async function executionOf(
   }
   const start = timestamp(dispatch?.dispatchedAt);
   const end = timestamp(dispatch?.completedAt);
-  const usage = await usageOf(
-    details,
-    {
-      ...identity,
-      checkout: workerCheckout(details) ?? identity.checkout,
-    },
-    agent,
-    start,
-    end,
-  );
+  const usage = await usageOf(details, identity, agent);
   return {
     ...usage,
     agent,
@@ -96,18 +87,11 @@ async function usageOf(
   details: unknown,
   identity: DispatchIdentity,
   agent: "claude" | "codex",
-  start: number | undefined,
-  end: number | undefined,
 ): Promise<SessionUsage> {
-  const dispatch = record(record(details)?.dispatch);
-  if (record(dispatch?.hostScope)?.kind !== "local") {
-    return missingUsage(
-      "session is on another execution host or its host is unknown",
-    );
-  }
-  if (start === undefined)
-    return missingUsage("runner did not report the dispatch start time");
-  return sessionUsage(agent, { ...identity, start, end });
+  const session = localSession(details, identity);
+  return "unavailable" in session
+    ? missingUsage(session.unavailable)
+    : sessionUsage(agent, session);
 }
 
 /** The user's messages in the session of the dispatch, from its prompt to the next one or the end. */
@@ -115,16 +99,29 @@ export async function messagesOf(
   details: unknown,
   identity: DispatchIdentity,
 ): Promise<Measured<UserMessage[]>> {
-  const dispatch = record(record(details)?.dispatch);
-  const settings = record(
-    record(record(record(details)?.worker)?.startOptions)?.launch,
-  );
-  const provider = record(record(record(details)?.projection)?.provider);
-  const agent = text(record(settings?.effective)?.agent) ?? text(provider?.id);
+  const agent = agentOf(details);
   if (agent === undefined)
     return unavailable("runner did not report the agent");
   if (agent !== "claude" && agent !== "codex")
     return unavailable(`agent ${agent} has no session adapter`);
+  const session = localSession(details, identity);
+  return "unavailable" in session ? session : sessionMessages(agent, session);
+}
+
+function agentOf(details: unknown): string | undefined {
+  const launch = record(
+    record(record(record(details)?.worker)?.startOptions)?.launch,
+  );
+  const provider = record(record(record(details)?.projection)?.provider);
+  return text(record(launch?.effective)?.agent) ?? text(provider?.id);
+}
+
+/** Where and when the dispatch's session ran, when it ran on this host and the runner reports its start. */
+function localSession(
+  details: unknown,
+  identity: DispatchIdentity,
+): DispatchSession | { unavailable: string } {
+  const dispatch = record(record(details)?.dispatch);
   if (record(dispatch?.hostScope)?.kind !== "local")
     return unavailable(
       "session is on another execution host or its host is unknown",
@@ -132,10 +129,10 @@ export async function messagesOf(
   const start = timestamp(dispatch?.dispatchedAt);
   if (start === undefined)
     return unavailable("runner did not report the dispatch start time");
-  return sessionMessages(agent, {
+  return {
     ...identity,
     checkout: workerCheckout(details) ?? identity.checkout,
     start,
     end: timestamp(dispatch?.completedAt),
-  });
+  };
 }
