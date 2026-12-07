@@ -12,7 +12,8 @@ the project's `oxo ui` and switches between oxolotl's views, which stories 100 t
 - Measured facts: story 010. Runner: `exchangeable-runner/080`. Facade over HTTP of `oxo ui`:
   story 080 and the feature spec's decisions of 2026-12-07.
 - herdr implementations of workspaces, session observation and navigation; status stays
-  missing. The mod's source lives in the repo next to the Host adapter; `oxo init` installs it
+  missing. The mod's source lives in `src/host/herdr-app/mod/`, next to the Host binding in
+  `src/host/herdr-app/` (`.claude/rules/ui-herdr-app.md`); `oxo init` installs it
   under the app's `mods/` folder.
 - Design: the HTML editor's navigation between views is authoritative for structure, states and
   texts; the look comes from the herdr app's theme and shipped mods (feature spec).
