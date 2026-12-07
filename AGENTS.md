@@ -20,6 +20,12 @@ binding (`docs/components.md`, the facts file of its adapter).
 `test/architecture/neutrality.test.ts` checks `src/` and `docs/domain-model.md`; add a vendor to
 `vendorBrands` in `test/architecture/brands.ts` before its first adapter.
 
+## Host listings
+
+Each host's listing (its catalog page and the manifest or README text the catalog shows)
+describes what oxolotl does on that host. Where a text names several hosts, such as the
+README, it lists them side by side as plain facts, without ranking or comparing them.
+
 ## Axolotl
 
 A change to the CLI, a skill, a view or how they work together keeps the axolotl principles of
@@ -35,7 +41,24 @@ a contract or model as part of it and reports its `vitest` import.
 
 After publication, write new work items under `reqs/` in English and keep existing items in German.
 
+## Skills
+
+Agents in this repo read copies of `skills/` in `.claude/skills/` and `.agents/skills/`. After
+changing a file under `skills/`, refresh the copies from the Git root with
+`ELECTRON_RUN_AS_NODE=1 /opt/Orca/orca-ide src/host/cli/main.ts init`; without flags it keeps
+every setting.
+
 ## Rules
 
 `.claude/rules/` holds the rules for particular files; each names the files it governs in
 `paths:`. Read every rule whose `paths:` match a file you read or change.
+
+<!-- oxo init -->
+## Project workflow
+
+- Read `north-star.md`, if present, before changing project direction or design.
+- Follow the rule packages under `docs/rules/`, if present.
+- Before editing files, read the repository rules that apply to them and `principles` in `.oxolotl/oxolotl.json`.
+- For work items and runs, use the `oxolotl` skill and `oxo`.
+- Before committing, run every command under `verify` in `.oxolotl/oxolotl.json` from the project root.
+<!-- /oxo init -->
