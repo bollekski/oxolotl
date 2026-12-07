@@ -2,7 +2,7 @@
 type: story
 blocked_by: [exchangeable-runner/040-facade-contract-orca]
 ---
-# oxolotl keeps the task graph of a runner without orchestration
+# oxolotl keeps the task graph of a runner that only supervises agents
 
 ## Goal
 For a runner that only starts agents, oxolotl itself answers the facade's task commands from a

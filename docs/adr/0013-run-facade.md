@@ -8,11 +8,13 @@ refs: [exchangeable-runner, exchangeable-runner/020-adrs]
 
 A run's coordinator stays an agent. It and the workers reach the run only through the run
 facade, the `oxo run` commands for the task graph: list ready tasks, start a worker, wait,
-finish a task, ask. Each runner sits behind `runner.contract`. A runner with an orchestration
-of its own gets the commands forwarded to it and keeps the task graph, as before. For a runner
-without one, oxolotl keeps the task graph itself, in one Logic component shared by every such
-runner, with its tasks and sessions in a run store; the adapter only starts terminals and agents,
-reads them and waits for them. Decided by the user on 2026-12-07.
+finish a task, ask. Each runner sits behind `runner.contract`. A runner that keeps a task
+graph of its own (runs, tasks with deps, a worker's report and question as messages) gets the
+commands forwarded to it and keeps the graph, as before. A runner that only supervises agents
+keeps none: it starts them, knows which agent started which, and reports when one ends a turn,
+blocks on a question or exits. For such a runner oxolotl keeps the task graph itself, in one Logic
+component shared by every such runner, with its tasks and sessions in a run store; the adapter
+maps starting and waiting onto the runner's supervision. Decided by the user on 2026-12-07.
 
 Measured details (story `exchangeable-runner/010`, `docs/herdr-facts.md`, `docs/orca-facts.md`):
 `oxo run wait` blocks on both runners, through `hc wait --children any` from the coordinator's
@@ -28,27 +30,28 @@ The CLI can tell the runner from the environment (`HC_TERMINAL_ID`, `ORCA_TERMIN
   runner, and answer a worker's question in its own UI; the judgment an agent brings to a stuck
   worker or an unclear finding is lost. ADR-0012 rejected the same shape for the plugin worker.
 - **B: each adapter coordinates.** Every runner adapter brings its own task graph and coordinator
-  protocol. A runner with an orchestration (Orca, the first adapter) needs nothing new, but every
-  runner without one (herdr, the second) rebuilds the graph, and rules such as "a task whose dep
+  protocol. A runner with a task graph of its own (Orca, the first adapter) needs nothing new, but
+  every runner that only supervises agents (herdr, the second) rebuilds the graph, and rules such as "a task whose dep
   failed stays pending" drift apart between adapters. Agents learn the runner's commands next to
   `oxo`'s.
 - **C: the coordinator stays an agent behind a facade** (chosen). Agents learn one command set,
   `oxo`, on every runner (axolotl principle of `north-star.md`). The task graph exists once for
-  every runner without orchestration, so one set of contract tests holds the same rules on each
-  runner. A runner with orchestration keeps doing what it does natively, so its users lose no run,
+  every runner that only supervises agents, so one set of contract tests holds the same rules on
+  each runner. A runner with a task graph of its own keeps doing what it does natively, so its users lose no run,
   measurement, badge or wake-up and nothing is migrated.
 
 ## Consequences
 
-- ADR-0006 no longer holds as written: a run goes through the runner's orchestration only where
-  the runner has one; otherwise oxolotl's shared task graph carries it. The coordinator stays an
+- ADR-0006 no longer holds as written: a run goes through the runner's task graph only where the
+  runner keeps one; otherwise oxolotl's shared task graph carries it. The coordinator stays an
   agent on every runner.
 - ADR-0012's decision stays: oxolotl decides only after a verify, through `oxo run advance`. Its
   mechanism changes: the coordinator no longer calls the runner's own commands, and on a runner
-  without orchestration the shared task graph, not the runner, starts tasks and wakes the
-  coordinator.
+  that only supervises agents the shared task graph, not the runner, answers which tasks are
+  ready and records their outcome, and `oxo run wait` turns the runner's news of a worker into
+  that outcome for the coordinator.
 - "Nothing is mirrored" (`docs/domain-model.md`) still holds: the shared task graph is the only
-  truth of a run on a runner without orchestration, not a copy.
+  truth of a run on a runner that only supervises agents, not a copy.
 - The agent catalog (skill folders, models, skill syntax, reading an agent's session files) and
   the observation of agent sessions sit behind contracts of their own; the runner adapter keeps
   no knowledge of the agents it starts (`docs/components.md`, "Target: exchangeable runner and

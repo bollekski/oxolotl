@@ -4,8 +4,8 @@ category: architecture
 
 # Orca's coordinator runs every run
 
-Superseded by ADR-0013: a run goes through Orca's coordinator only on a runner with an
-orchestration of its own; on a runner without one, oxolotl keeps the task graph itself, and the
+Superseded by ADR-0013: a run goes through Orca's coordinator only on a runner that keeps a
+task graph of its own; on a runner that only supervises agents, oxolotl keeps the task graph itself, and the
 coordinator and workers speak only to `oxo`.
 
 Every run of work goes through Orca's coordinator. oxolotl has no runner of its own: it

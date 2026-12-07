@@ -311,8 +311,10 @@ How a run reaches the agents that work it, and how the views reach the program t
 (ADR-0013, ADR-0014).
 
 - **Task graph**: the tasks of a run with their deps; a task is ready once every dep completed,
-  and a task whose dep failed stays pending. A runner with an orchestration of its own keeps it;
-  for a runner without one oxolotl keeps it in its run store, the only truth of that run.
+  and a task whose dep failed stays pending. A runner either keeps a task graph of its own, or only
+  supervises agents: it starts them, knows which agent started which, and reports when one ends
+  a turn, blocks on a question or exits. For such a runner oxolotl keeps the task graph in its run
+  store, the only truth of that run.
 - **Worker**: the agent session that works one task of a run. It gets the task's brief, finishes
   the task or asks the coordinator, and speaks only to `oxo`.
 - **Run facade**: the `oxo run` commands through which the coordinator and the workers work the

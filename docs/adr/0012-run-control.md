@@ -5,7 +5,7 @@ category: architecture
 # Orca carries the run, oxolotl decides only after a verify
 
 Superseded in part by ADR-0013: the mechanism, the coordinator calling Orca's commands and Orca
-starting tasks and waking it, holds only on a runner with an orchestration of its own; the
+starting tasks and waking it, holds only on a runner that keeps a task graph of its own; the
 coordinator reaches every runner through `oxo run` commands. The decision after verify stays.
 
 A run of a story is an Orca Run whose plan is a task graph: the pipeline's steps become tasks

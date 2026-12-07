@@ -21,8 +21,8 @@ changes.
   `.notes/herdr-integration-plan.md`, which rejected two runners side by side.
 - Execution model C with a facade: the coordinator stays an agent. It and the workers call only
   `oxo run` commands for the task graph (ready tasks, start a worker, wait, finish, ask). A runner
-  with its own orchestration (Orca) gets them forwarded to it; for a runner without one (herdr)
-  oxolotl keeps the task graph itself, in a Logic component shared by every such runner, not in
+  with a task graph of its own (Orca) gets them forwarded to it; for a runner that only supervises
+  agents (herdr: starts them, knows parent and children, waits for their news) oxolotl keeps the task graph itself, in a Logic component shared by every such runner, not in
   the adapter.
 - Scope "everything exchangeable": the runner, the agent catalog (skill folders, models, skill
   syntax, reading usage and user messages from an agent's session files) and the observation of
