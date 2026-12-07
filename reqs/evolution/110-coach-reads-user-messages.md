@@ -28,16 +28,16 @@ evolution/090; this item is its first case.
 
 ## Acceptance criteria
 - [x] `oxo` shows the user's messages of every task of an item's runs, each with time and text, within the window above and without Orca's text
-  - evidence: `oxo messages <id> [--json]` (src/host/cli/main.ts, src/logic/runner.orca/session-usage.ts sessionMessages): every run listing the item, per task each message with `at` and `text`, from the dispatch prompt to the next dispatch in the session or its end, Orca notices and prompts left out; test/logic/runner-orca.test.ts "reads the user's messages of a claude task up to the next dispatch…", test/cli/messages.test.ts; commit fb9a7f6
+  - evidence: `oxo messages <id> [--json]` (src/host/cli/main.ts, src/host/cli/messages.ts, runner.orca sessionMessages): every run listing the item, per task each message with `at` and `text` from the dispatch prompt to the next dispatch prompt in the session or its end, Orca notices and prompts left out; test/logic/runner-orca.test.ts "reads the user's messages of a claude task up to the next dispatch…", test/cli/messages.test.ts; reviewed on c8adaf4
 - [x] A message typed in the same session after the task reported done appears: for evolution/090 the message of 2026-12-07 09:22 UTC, while its session still exists
-  - evidence: Live on fb9a7f6: `oxo messages evolution/090-step-writes` lists for task_84aa5f4a9060 the message at 2026-12-07T09:22:54.440Z ("markiere diese session…"), typed after worker_done; the same case in test/logic/runner-orca.test.ts (message at 08:22 after completedAt 08:10)
+  - evidence: Live on c8adaf4: `oxo messages evolution/090-step-writes --json` lists for task_84aa5f4a9060 the message at 2026-12-07T09:22:54.440Z ("markiere" diese session…), typed after worker_done; covered by test/logic/runner-orca.test.ts (message at 08:22 after completedAt 08:10)
 - [x] A task whose session the agent no longer holds is named with the reason, not shown as a task without messages
-  - evidence: Unavailable tasks carry the reason: test/logic/runner-orca.test.ts "names the reason when the agent no longer holds its session" ("runner found no local session matching the dispatch") and "…no worker took the task"; text output "messages not available: <reason>"
+  - evidence: test/logic/runner-orca.test.ts "names the reason when %s": "runner found no local session matching the dispatch" and "no worker took the task" as {unavailable}; text output "messages not available: <reason>"; live: task_b95c7ef4751f of evolution/090 shows "no worker took the task"
 - [x] The command writes no file
-  - evidence: test/cli/messages.test.ts compares `git status --porcelain --untracked-files=all` of the project and the session folder listing before and after the call: unchanged; the command only reads (no write in messages.ts, sessionMessages)
+  - evidence: test/cli/messages.test.ts compares git status --porcelain --untracked-files=all and the session folder listing before and after the call; messages.ts and sessionMessages only read
 - [x] The coach's brief reads the user's messages of every item in its range as a correction, its range takes every delivery, and the section "Marked sessions" is gone
-  - evidence: .oxolotl/evolution/coach.md: section "Marked sessions" removed; section 1 range is every item whose run ended since the last history line "whatever its delivery, wontfix included"; corrections list reads `oxo messages <id> --json` of every item, its done line requires a row per task
+  - evidence: .oxolotl/evolution/coach.md: "Marked sessions" removed; section 1 range is every item whose run ended since the last history line, "whatever its delivery, wontfix included"; corrections read `oxo messages <id> --json` of every item, done line needs a row per task
 - [x] `docs/evolution.md`, "Corrections by people", names the user's messages in factory tasks, where they live and how long
-  - evidence: docs/evolution.md "Corrections by people": bullet "Messages in factory tasks" names what they are, that they live only in the agent's session as long as the agent keeps it, read live by `oxo messages`, only the count stays in the end report
+  - evidence: docs/evolution.md "Corrections by people", bullet "Messages in factory tasks": what they are, that they live only in the agent's session as long as it keeps it, read live by `oxo messages`, only the count stays in the end report
 - [x] `oxo check` and `npm run verify` pass
-  - evidence: `npm run verify` passed (97 files, 1302 tests) and `oxo check` reported "No findings." on fb9a7f6
+  - evidence: On c8adaf4: `npm run verify` passed (97 files, 1302 tests), `oxo check`: "No findings."
