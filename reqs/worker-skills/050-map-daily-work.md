@@ -3,6 +3,7 @@ type: story
 blocked_by: [worker-skills/010-step-purposes, worker-skills/020-coordinate-skill, operator/010-stage-and-setup-skills]
 disposition: ready-for-agent
 review: required
+built: 8695b547078e5a6121ec1cf2865a2a713c413903
 ---
 # Setup maps the skills of the daily work
 
