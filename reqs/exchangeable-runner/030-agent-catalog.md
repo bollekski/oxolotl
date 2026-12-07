@@ -21,8 +21,8 @@ syntax and usage readers as Orca, without copying them.
 
 ## Acceptance criteria
 - [x] No file under `src/logic/runner.orca/` names an agent's skill folder, model, skill syntax or session file layout; the catalog component holds them
-  - evidence: src/logic/runner.orca/ keeps only startedAgents and defaultAgent; skill folders, model offers, skill syntax and session file readers (usage-claude.ts, usage-codex.ts, user-messages.ts, session-files.ts) live in src/logic/agent-catalog.builtin/ behind src/logic/agent-catalog.contract/; rg for skill folders, models, CLAUDE_CONFIG_DIR, CODEX_HOME in runner.orca finds none
+  - evidence: The Orca runner keeps its supported agents and default; model IDs, skill paths, syntax and session layouts are defined in agent-catalog.builtin. The runner matches Orca dispatch prompts via agent-catalog.contract.
 - [x] `oxo init`, the pipeline editor's agent offers and the usage of a finished Orca run show the same as before; the existing tests of these paths pass unchanged in their assertions
-  - evidence: npm run verify passes at 81ab192 (1355 tests); test/cli/init.test.ts, test/plugin-worker/start.test.ts, runs.test.ts, operator.test.ts and the usage tests in test/logic/runner-orca.test.ts pass with unchanged assertions; the agentSkills and skillInvocation cases moved unchanged into test/logic/agent-catalog.test.ts
+  - evidence: npm run verify passed with 1,355 tests across 99 files. Assertions for oxo init, plugin-worker start and runs, and finished-run usage in runner-orca.test.ts are unchanged from 1a9c403; the skill assertions moved to agent-catalog.test.ts.
 - [x] The Runner contract no longer carries `agentSkills`, `agentChoices` or `skillInvocation`; callers take them from the catalog
-  - evidence: src/logic/runner.contract/index.ts no longer declares agentSkills, agentChoices or skillInvocation; cli/init.ts, plugin-worker agent-offers.ts and project-settings.ts, and pipeline brief.ts, start.ts, auto-merge.ts take them from AgentCatalog wired in cli/main.ts and plugin-worker/main.ts
+  - evidence: Runner has none of the three members. CLI init and project skills, plugin-worker offers and operator launch, and pipeline brief and merge rendering use AgentCatalog wired in the two composition roots.

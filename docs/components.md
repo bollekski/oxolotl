@@ -8,7 +8,8 @@ downwards, to CrossCutting, or sideways within a layer without forming a cycle (
     Host    cli · cli-invocation · composition · editor-marker · plugin-worker · plugin-ui · read hooks
      ↓
     Logic   pipeline ──→ work, runner        (side references, ADR-0008)
-            work · stages · runner.orca ──→ agent-catalog.builtin · agent-focus · migration.rqm
+            runner.orca ──→ agent-catalog.contract
+            work · stages · agent-catalog.builtin · agent-focus · migration.rqm
      ↓
     Data    work-store.markdown · work-store.github · document-store.markdown · project-settings.json
             run-reports.git · run-checkouts.git
