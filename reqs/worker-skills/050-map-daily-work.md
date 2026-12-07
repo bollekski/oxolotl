@@ -17,12 +17,12 @@ Feature: `worker-skills`. Fits one session: the mapping part of setup and the do
 
 ## Acceptance criteria
 - [x] Setup's mapping proposes `story`, `bug`, `fix`, `verify`, `review`, `coordinate`, `deliver` and `merge`, each with the steps or role that start it in this project's pipelines and their agents; a purpose no pipeline starts is shown as unused
-  - evidence: skills/setup/skill-mapping.md derives all eight proposal rows from pipeline steps, fix steps, coordinator agents and merge settings, marking unused rows.
+  - evidence: skills/setup/skill-mapping.md step 1 lists one row each for story, bug, fix, verify, review, coordinate, deliver and merge, derives them from steps, fix.step and the coordinator as purposesStartedBy and start.ts do, names the agents and marks rows no pipeline starts as unused.
 - [x] Setup offers the stage and shaping purposes only when the user asks, naming the bundled default
-  - evidence: skills/setup/skill-mapping.md includes stage and shaping choices on request and names the bundled stage and shape defaults.
+  - evidence: skills/setup/skill-mapping.md step 3 includes stage and shaping choices only on request and names the bundled `stage <n>` and `shape`.
 - [x] After a confirmed mapping, `oxo check` reports no missing skill for the confirmed entries; setup tells the user to resolve an error it reports before ending
-  - evidence: skills/setup/SKILL.md requires check findings to be resolved after confirmation, including on a mapping-only rerun. Project check returned an empty findings list.
+  - evidence: skills/setup/SKILL.md step 5 and the mapping-only rerun run `oxo check --json`, tell the user to resolve each error or missing or non-invocable skill and repeat until the confirmed entries pass; checkSettings in src/host/cli/main.ts reports run-skill-missing for every mapped run and coordinator purpose. `oxo check --json` on this project: no findings.
 - [x] `README.md`, `docs/terminal.md` and `docs/domain-model.md` describe the mapping as the choice of the daily-work skills
-  - evidence: README.md First run, docs/terminal.md and docs/domain-model.md ProjectContext explain daily-work skill choices.
+  - evidence: README.md First run step 2, docs/terminal.md setup paragraph and docs/domain-model.md ProjectContext describe `skills` as the choice of daily-work skills.
 - [x] `npm run verify` passes
-  - evidence: npm run verify passed: editor build, typecheck, lint and all 1337 tests in 98 files.
+  - evidence: npm run verify passed after the review commit: build, typecheck, biome lint, 1337 tests in 98 files.
