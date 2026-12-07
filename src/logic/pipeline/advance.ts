@@ -16,7 +16,7 @@ import type {
 import type { ItemContent } from "../work.contract/index.ts";
 import { mergeAfterVerification } from "./auto-merge.ts";
 import { briefOf, skillInvocationFor } from "./brief.ts";
-import { withCanary } from "./canary.ts";
+import { canaryTaskOf, withCanary } from "./canary.ts";
 import { saveEndReport } from "./end-report.ts";
 import { finalVerifyStep } from "./plan.ts";
 import { asRefusal } from "./refusal.ts";
@@ -188,6 +188,18 @@ export async function advanceRun(
     from,
     planned.map(({ task }) => task),
   );
+  const fixTask = canaryTaskOf(
+    {
+      step: fix.id,
+      item: story,
+      taskId: createdTaskId(created, `fix-${round}`),
+    },
+    canaries,
+  );
+  if (fixTask !== null)
+    await asRefusal(
+      dependencies.checkouts.recordCanaryTasks(run.runId, [fixTask]),
+    );
   return {
     story,
     outcome: "fix_round",

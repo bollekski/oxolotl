@@ -226,9 +226,13 @@ A canary (`docs/evolution.md`, "Measuring a candidate") runs while the proposal 
 carries `canary: <YYYY-MM-DD>` in a frontmatter of `key: value` lines between two `---` lines, with
 `share: <n>`, a whole number from 2. A run then gives the candidate's one change to one in n items
 of the step, picked by the item's id, and the live step to the rest; each item keeps its version in
-every fix round. The end report of each item that ran the step names the version in a line
-`- Canary of <step> since <date>: candidate` or `: live`. A candidate of a verify step never runs as
-canary. `run start` and `run advance` refuse while `check` reports a canary finding.
+every fix round. The run's record keeps, per task created while a canary ran on its step, the
+version it got. The end report of the item names per canary one of its tasks was created under a
+line `- Canary of <step> since <date>: candidate` or `: live` when every task of the step got that
+version, `: mixed` when they differ, a task created without the canary counting as live. While a
+canary runs on a step the item ran and the clone keeps no record of the run, the line ends
+`: unknown, this clone keeps no record of the run <run id>`. A candidate of a verify step never
+runs as canary. `run start` and `run advance` refuse while `check` reports a canary finding.
 
 ```json
 {

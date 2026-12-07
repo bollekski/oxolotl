@@ -171,12 +171,21 @@ describe("run records", () => {
     checkout: "/repo with space",
     coordinator: "term_1",
     branches: { run: "run/release-1/010-a", base: "main" },
+    canaryTasks: [
+      {
+        taskId: "task_1",
+        step: "build",
+        since: "2026-12-07",
+        version: "candidate" as const,
+      },
+    ],
   };
   const inCheckout = {
     runId: "run_2",
     checkout: "/repo",
     coordinator: "term_2",
     branches: null,
+    canaryTasks: [],
   };
 
   it("holds none at first", async () => {
@@ -194,6 +203,30 @@ describe("run records", () => {
     ]);
     expect(await checkouts(worktree).recordOf("run_2")).toEqual(inCheckout);
     expect(git("status", "--porcelain")).toBe("");
+  });
+
+  it("keep the canary tasks a fix round adds, after those of the start", async () => {
+    await checkouts().record(inWorktree);
+    const fix = {
+      taskId: "task_2",
+      step: "fix",
+      since: "2026-12-06",
+      version: "live" as const,
+    };
+    await checkouts().recordCanaryTasks("run_1", [fix]);
+    expect((await checkouts().recordOf("run_1"))?.canaryTasks).toEqual([
+      ...inWorktree.canaryTasks,
+      fix,
+    ]);
+  });
+
+  it("refuse canary tasks of a run this clone holds no record of", async () => {
+    await expect(
+      checkouts().recordCanaryTasks("run_9", [
+        { taskId: "task_1", step: "fix", since: "2026-12-06", version: "live" },
+      ]),
+    ).rejects.toThrow(/no record of the run run_9/);
+    expect(await checkouts().records()).toEqual([]);
   });
 
   it("refuses an incomplete record and says how to remove it", async () => {

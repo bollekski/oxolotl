@@ -91,6 +91,7 @@ export async function saveEndReport(
   const executions = await runner.taskExecutions(run.runId, taskIds);
   const findings = await reports.load(item.id);
   const canaries = await asRefusal(evolution.canaries());
+  const record = await asRefusal(checkouts.recordOf(run.runId));
   const changedTests = await changedTestsSection(
     checkouts,
     (await settings.context()).tests,
@@ -108,7 +109,7 @@ export async function saveEndReport(
         `- Run: ${run.runId}`,
         `- Ended by: ${reasons[reason]}`,
         `- Fix rounds: ${rounds} of ${fixRoundsOf(pipeline)}`,
-        ...canaryLines(item.id, pipeline, run, canaries),
+        ...canaryLines(item.id, pipeline, run, record, canaries),
         "",
         "### Criteria",
         "",

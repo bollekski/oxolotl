@@ -180,6 +180,9 @@ export function recording(project: string): Recording {
       record: async (run) => {
         saved.push(run);
       },
+      recordCanaryTasks: async () => {
+        throw new Error("start and merge add no tasks to a run");
+      },
       recordOf: async (runId) =>
         saved.find((run) => run.runId === runId) ?? null,
       records: async () => saved,

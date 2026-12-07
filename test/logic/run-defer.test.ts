@@ -4,6 +4,7 @@ import { cliName } from "../../src/cross-cutting/product.model/index.ts";
 import { createMarkdownDocumentStore } from "../../src/data/document-store.markdown/index.ts";
 import { createJsonProjectSettings } from "../../src/data/project-settings.json/index.ts";
 import type {
+  CanaryTask,
   FileChange,
   RunCheckouts,
 } from "../../src/data/run-checkouts.contract/index.ts";
@@ -98,6 +99,7 @@ function defer(
   reports = reportStore(),
   history?: TestHistory,
   canaries: Canary[] = [],
+  canaryTasks: CanaryTask[] | null = null,
 ) {
   const stored = createJsonProjectSettings({ projectDir });
   const settings =
@@ -110,14 +112,25 @@ function defer(
             tests: history.tests,
           }),
         };
-  const checkouts: RunCheckouts =
-    history === undefined
-      ? untouched.checkouts
+  const checkouts: RunCheckouts = {
+    ...untouched.checkouts,
+    recordOf: async (runId) =>
+      canaryTasks === null
+        ? null
+        : {
+            runId,
+            checkout: projectDir,
+            coordinator: "term_1",
+            branches: null,
+            canaryTasks,
+          },
+    ...(history === undefined
+      ? {}
       : {
-          ...untouched.checkouts,
-          fileChanges: async (from, to, globs) =>
+          fileChanges: async (from: string, to: string, globs: string[]) =>
             history.changes(from, to, globs),
-        };
+        }),
+  };
   return createRuns({
     ...untouched,
     checkouts,
@@ -195,21 +208,84 @@ describe("run defer", () => {
     );
   });
 
-  it("names per canary of a step the item ran whether the candidate or the live step ran", async () => {
+  const canary = (step: string, since: string): Canary => ({
+    step,
+    change: { model: "model-c" },
+    share: 2,
+    since,
+  });
+  const canaryTask = (
+    title: string,
+    since: string,
+    version: CanaryTask["version"],
+  ): CanaryTask => ({
+    taskId: `task_${title.replaceAll(" ", "_")}`,
+    step: title.split(" ")[1]?.replace(/-\d+$/, "") ?? "",
+    since,
+    version,
+  });
+
+  it.each([
+    {
+      case: "every task of the step got one version",
+      tasks: [
+        canaryTask("030-unmet build", "2026-12-07", "live"),
+        canaryTask("030-unmet fix-1", "2026-12-07", "candidate"),
+        canaryTask("030-unmet fix-2", "2026-12-07", "candidate"),
+      ],
+      lines:
+        "- Canary of build since 2026-12-07: live\n- Canary of fix since 2026-12-07: candidate\n",
+    },
+    {
+      case: "the canary started after the build and the first fix round",
+      tasks: [canaryTask("030-unmet fix-2", "2026-12-07", "candidate")],
+      lines: "- Canary of fix since 2026-12-07: mixed\n",
+    },
+    {
+      case: "the canary started after every task, though it runs now",
+      tasks: [],
+      lines: "",
+    },
+  ])(
+    "names the version each canary gave the item's tasks when they were created: $case",
+    async ({ tasks, lines }) => {
+      const reports = reportStore();
+      await defer(
+        runAtLimit,
+        "030-unmet",
+        reports,
+        undefined,
+        [canary("build", "2026-12-07"), canary("fix", "2026-12-07")],
+        tasks,
+      );
+      expect(reports.saved.get("030-unmet")).toContain(
+        `- Fix rounds: 2 of 2\n${lines}\n### Criteria`,
+      );
+    },
+  );
+
+  it("names the version of a canary that ended before the run did", async () => {
     const reports = reportStore();
-    const canary = (step: string, share: number): Canary => ({
-      step,
-      change: { model: "model-c" },
-      share,
-      since: "2026-12-07",
-    });
+    await defer(
+      runAtLimit,
+      "030-unmet",
+      reports,
+      undefined,
+      [],
+      [canaryTask("030-unmet build", "2026-12-06", "candidate")],
+    );
+    expect(reports.saved.get("030-unmet")).toContain(
+      "- Fix rounds: 2 of 2\n- Canary of build since 2026-12-06: candidate\n\n",
+    );
+  });
+
+  it("names the version unknown when this clone keeps no record of the run", async () => {
+    const reports = reportStore();
     await defer(runAtLimit, "030-unmet", reports, undefined, [
-      canary("build", 4),
-      canary("fix", 2),
-      canary("review", 2),
+      canary("fix", "2026-12-07"),
     ]);
     expect(reports.saved.get("030-unmet")).toContain(
-      "- Fix rounds: 2 of 2\n- Canary of build since 2026-12-07: live\n- Canary of fix since 2026-12-07: candidate\n\n### Criteria",
+      "- Fix rounds: 2 of 2\n- Canary of fix since 2026-12-07: unknown, this clone keeps no record of the run run_1\n\n",
     );
   });
 

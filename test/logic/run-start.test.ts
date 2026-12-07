@@ -619,6 +619,28 @@ describe("run start with a canary", () => {
       worktree: false,
     });
     expect(candidateBriefs(plan)).toEqual(["010-ready build"]);
+    expect(kept.checkouts.saved.map(({ canaryTasks }) => canaryTasks)).toEqual([
+      [
+        {
+          taskId: "task_1",
+          step: "build",
+          since: "2026-12-07",
+          version: "candidate",
+        },
+        {
+          taskId: "task_3",
+          step: "build",
+          since: "2026-12-07",
+          version: "live",
+        },
+        {
+          taskId: "task_5",
+          step: "build",
+          since: "2026-12-07",
+          version: "live",
+        },
+      ],
+    ]);
   });
 
   it("never runs the candidate of a verify step", async () => {
@@ -638,6 +660,7 @@ describe("run start with a canary", () => {
       worktree: false,
     });
     expect(candidateBriefs(plan)).toEqual([]);
+    expect(kept.checkouts.saved[0]?.canaryTasks).toEqual([]);
   });
 
   it("refuses to start while check reports the canary", async () => {
@@ -835,6 +858,7 @@ describe("run start", () => {
         checkout: project,
         coordinator: "term_1",
         branches: { run: "run/x", base: "main" },
+        canaryTasks: [],
       },
     ]);
   });

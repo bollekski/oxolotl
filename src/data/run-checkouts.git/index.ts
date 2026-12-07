@@ -6,7 +6,7 @@ import {
 } from "../run-checkouts.contract/index.ts";
 import { git, gitOr } from "./git.ts";
 import { mergeBranch } from "./merge.ts";
-import { readRecords, writeRecord } from "./records.ts";
+import { addCanaryTasks, readRecords, writeRecord } from "./records.ts";
 
 type GitRunCheckoutsSettings = {
   /** The project root: a checkout of a git repository. */
@@ -26,6 +26,14 @@ export function createGitRunCheckouts({
     lastCommitOf: (file) => lastCommitOf(projectDir, file),
     isAncestor: (commit, of) => isAncestor(projectDir, commit, of),
     record: (run) => writeRecord(projectDir, run),
+    recordCanaryTasks: async (runId, tasks) => {
+      if (!(await readRecords(projectDir)).some((run) => run.runId === runId)) {
+        throw new RunCheckoutError(
+          `This clone holds no record of the run ${runId}, so it cannot note which version of a canary its new tasks got. Advance the run in the clone that started it.`,
+        );
+      }
+      await addCanaryTasks(projectDir, runId, tasks);
+    },
     recordOf: async (runId) =>
       (await readRecords(projectDir)).find((run) => run.runId === runId) ??
       null,

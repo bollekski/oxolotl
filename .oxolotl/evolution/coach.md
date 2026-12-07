@@ -136,7 +136,9 @@ session. A proposal that waits for an answer still waits: write no new proposal 
 1. Collect the items of the period: every item whose end report in `.oxolotl/runs/<id>.md` holds
    the line `- Canary of <step> since <canary date>: candidate` or `: live`, with delivery
    `verified` or `changes` and a run that ended. Done when each such item stands in one of the two
-   groups.
+   groups. Leave out an item whose line ends `: mixed` (its tasks of the step got different
+   versions, as when the canary started during its run) or `: unknown`; count them in the
+   question of step 3.
 2. Measure both groups on the measures of the proposal, per item and as the mean of the group,
    from run reports and work store as in section 1.
 3. Decide:

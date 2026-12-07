@@ -6,6 +6,7 @@ import { cliName } from "../../src/cross-cutting/product.model/index.ts";
 import { createMarkdownDocumentStore } from "../../src/data/document-store.markdown/index.ts";
 import type { ProjectSettings } from "../../src/data/project-settings.contract/index.ts";
 import { createJsonProjectSettings } from "../../src/data/project-settings.json/index.ts";
+import type { CanaryTask } from "../../src/data/run-checkouts.contract/index.ts";
 import type { RunReports } from "../../src/data/run-reports.contract/index.ts";
 import { createMarkdownWorkStore } from "../../src/data/work-store.markdown/index.ts";
 import type { Canary } from "../../src/logic/evolution.contract/index.ts";
@@ -89,6 +90,7 @@ function advance(
   settings: ProjectSettings = createJsonProjectSettings({ projectDir }),
   cli = cliName,
   canaries: Canary[] = [],
+  canaryTasks: CanaryTask[][] = [],
 ) {
   const work = createWork(
     createMarkdownWorkStore({
@@ -109,6 +111,13 @@ function advance(
     runner,
     reports: noReports,
     evolution: { canaries: async () => canaries },
+    checkouts: {
+      ...untouched.checkouts,
+      recordCanaryTasks: async (runId, tasks) => {
+        if (runId !== "run_1") throw new Error(`no record of ${runId}`);
+        canaryTasks.push(tasks);
+      },
+    },
   }).advance(story, "default", "term_7");
 }
 
@@ -190,21 +199,32 @@ describe("run advance", () => {
     [2, "candidate", true],
     [4, "live", false],
   ])(
-    "gives the fix round the candidate of a canary of the fix step with share %i: %s",
-    async (share, _, candidate) => {
+    "gives the fix round the candidate of a canary of the fix step with share %i, and the run's record keeps %s",
+    async (share, version, candidate) => {
       const runner = runnerWith(startedRun());
-      await advance(runner, "030-unmet", undefined, undefined, [
-        {
-          step: "fix",
-          change: { brief: "Fix with the candidate's brief." },
-          share,
-          since: "2026-12-07",
-        },
-      ]);
+      const recorded: CanaryTask[][] = [];
+      await advance(
+        runner,
+        "030-unmet",
+        undefined,
+        undefined,
+        [
+          {
+            step: "fix",
+            change: { brief: "Fix with the candidate's brief." },
+            share,
+            since: "2026-12-07",
+          },
+        ],
+        recorded,
+      );
       const [fix] = runner.added[0]?.tasks ?? [];
       expect(fix?.brief.includes("Fix with the candidate's brief.")).toBe(
         candidate,
       );
+      expect(recorded).toEqual([
+        [{ taskId: "task_new_1", step: "fix", since: "2026-12-07", version }],
+      ]);
     },
   );
 

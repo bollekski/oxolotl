@@ -1,4 +1,5 @@
 import type { Checkout } from "../../data/run-checkouts.contract/index.ts";
+import type { Canary } from "../evolution.contract/index.ts";
 import {
   everyStep,
   type Pipeline,
@@ -10,7 +11,7 @@ import {
 } from "../pipeline.contract/index.ts";
 import type { CreatedTask } from "../runner.contract/index.ts";
 import type { ItemContent, ItemStatus, Work } from "../work.contract/index.ts";
-import { withCanary } from "./canary.ts";
+import { canaryTaskOf, withCanary } from "./canary.ts";
 import { requireCommitted } from "./committed.ts";
 import { coordinatorBriefOf } from "./coordinator-brief.ts";
 import { independentGroups } from "./groups.ts";
@@ -76,6 +77,7 @@ export async function startRuns(
         items: group,
         worktree,
         checkout,
+        canaries,
       }),
     );
   return started;
@@ -250,6 +252,8 @@ type Launch = {
   items: NonEmpty<{ content: ItemContent; steps: Step[] }>;
   worktree: boolean;
   checkout: Checkout;
+  /** The canaries running at the start, whose versions the run's record keeps per task. */
+  canaries: Canary[];
 };
 
 /** Whether a verify step reviews the item: it gets one. */
@@ -259,7 +263,7 @@ function isReviewed({ steps }: PlannedItem): boolean {
 
 async function launch(
   dependencies: RunsDependencies,
-  { pipeline, items: planned, worktree, checkout }: Launch,
+  { pipeline, items: planned, worktree, checkout, canaries }: Launch,
 ): Promise<StartedRun> {
   const { settings, runner, checkouts } = dependencies;
   const context = await settings.context();
@@ -309,6 +313,10 @@ async function launch(
       branches: worktree
         ? { run: created.worktree.branch, base: checkout.branch }
         : null,
+      canaryTasks: made.flatMap(
+        ({ step, item, taskId }) =>
+          canaryTaskOf({ step: step.id, item, taskId }, canaries) ?? [],
+      ),
     }),
   );
   return {

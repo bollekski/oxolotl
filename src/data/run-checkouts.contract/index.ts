@@ -14,6 +14,20 @@ export type RunRecord = {
   coordinator: string;
   /** The run's own branch and the branch it started from; null for a run without a worktree. */
   branches: { run: string; base: string } | null;
+  /** Each task created while a canary ran on its step, with the version it got then. */
+  canaryTasks: CanaryTask[];
+};
+
+/**
+ * A task created while a canary ran on its step (docs/evolution.md, "Measuring a candidate"):
+ * the version the task got when it was created, which the end report names.
+ */
+export type CanaryTask = {
+  taskId: string;
+  step: string;
+  /** The day the canary started, YYYY-MM-DD: it tells one canary of the step from a later one. */
+  since: string;
+  version: "candidate" | "live";
 };
 
 /**
@@ -74,6 +88,11 @@ export interface RunCheckouts {
    */
   isAncestor(commit: string, of: string): Promise<boolean>;
   record(run: RunRecord): Promise<void>;
+  /**
+   * Adds tasks of a fix round to the record of the run. Throws RunCheckoutError when this clone
+   * holds no record of the run.
+   */
+  recordCanaryTasks(runId: string, tasks: CanaryTask[]): Promise<void>;
   /** The record of the run; null when this clone holds none. */
   recordOf(runId: string): Promise<RunRecord | null>;
   /** The record of every run this clone remembers. */
