@@ -1216,7 +1216,7 @@ timeout; wait again. The coordinator runs it.
 completed to the run's coordinator; `oxo run fail` with the same arguments reports that the worker
 could not finish it, such as without access to the repository. Finished work is `complete` even
 when it found problems; `--result` lists them. The worker that holds the task runs it in its own
-session. Both exit 1 as well when no worker holds the task.
+session. Both exit 1 as well when the caller's session does not hold the task.
 
 ```json
 { "schemaVersion": 1, "runId": "run_8f2c", "taskId": "task_a1", "outcome": "completed" }

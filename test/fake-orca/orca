@@ -7,7 +7,7 @@
 // [{id, objective, tasks: [{id, status, title}]}]; run-list pages them by --limit and --cursor.
 // FAKE_ORCA_CLOSED holds the handles of closed terminals, comma separated.
 // FAKE_ORCA_AGENTS holds the ids "agent installed" answers, comma separated.
-// FAKE_ORCA_MAIL holds the messages "orchestration check" answers, as JSON
+// FAKE_ORCA_MAIL holds the messages "orchestration check" answers on its first call, as JSON
 // [{id, type, from, subject, body, payload}].
 import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
@@ -25,8 +25,9 @@ const option = (name) => {
   const index = args.indexOf(`--${name}`);
   return index === -1 ? undefined : args[index + 1];
 };
+const [failing, code] = (process.env.FAKE_ORCA_FAIL ?? "").split("=");
 const stdin =
-  option("spec-file") === "-" || option("body-file") === "-"
+  failing !== command && (option("spec-file") === "-" || option("body-file") === "-")
     ? readFileSync(0, "utf8")
     : null;
 
@@ -38,7 +39,6 @@ appendFileSync(
   `${JSON.stringify({ args, terminalHandle: process.env.ORCA_TERMINAL_HANDLE ?? null, stdin })}\n`,
 );
 
-const [failing, code] = (process.env.FAKE_ORCA_FAIL ?? "").split("=");
 if (failing === command) {
   process.stdout.write(
     JSON.stringify({ ok: false, error: { code, message: `fake ${command} refused` } }),
@@ -48,6 +48,9 @@ if (failing === command) {
 
 const taskNumber =
   earlier.filter((call) => call.args[1] === "task-create").length + 1;
+const unreadMail = earlier.some((call) => call.args[1] === "check")
+  ? []
+  : JSON.parse(process.env.FAKE_ORCA_MAIL ?? "[]");
 // With FAKE_ORCA_WORKSPACES set, "worktree create" makes a real git worktree below that folder,
 // on the branch and from the base the call names; without it, the path is only answered.
 const createWorktree = () => {
@@ -94,8 +97,8 @@ const results = {
     runCreated: false,
   }),
   "orchestration check": () => ({
-    messages: JSON.parse(process.env.FAKE_ORCA_MAIL ?? "[]"),
-    timedOut: (process.env.FAKE_ORCA_MAIL ?? "[]") === "[]",
+    messages: unreadMail,
+    timedOut: unreadMail.length === 0,
   }),
   "orchestration send": () => ({ message: { id: "msg_sent" } }),
   "orchestration ask": () => ({

@@ -26,7 +26,7 @@ beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), "oxolotl-orca-"));
   log = join(dir, "calls.jsonl");
   process.env.FAKE_ORCA_LOG = log;
-  // Inside an Orca terminal the variable is set; the runner must not pass it on.
+  // Inside an Orca terminal the variable is set, including when a call needs another sender.
   process.env.ORCA_TERMINAL_HANDLE = "term_outer";
 });
 
@@ -785,7 +785,7 @@ describe("Orca runner", () => {
     expect(verify?.args).toEqual(
       expect.arrayContaining(["--deps", '["task_1"]']),
     );
-    expect(fix?.terminalHandle).toBeNull();
+    expect(fix?.terminalHandle).toBe("term_coord");
   });
 
   it("throws Orca's error code and still closes the sender", async () => {
@@ -962,6 +962,17 @@ describe("task commands of a run", () => {
     expect(await runner().waitForWorkers("run_7", 1000)).toEqual([]);
   });
 
+  it("keeps waiting after a batch without worker news", async () => {
+    process.env.FAKE_ORCA_MAIL = JSON.stringify([
+      { id: "msg_5", type: "status", subject: "Halfway", payload: "opaque" },
+    ]);
+    expect(await runner().waitForWorkers("run_7", 540000)).toEqual([]);
+    expect((await calls()).map((call) => call.args[1])).toEqual([
+      "check",
+      "check",
+    ]);
+  });
+
   it.each([
     ["completed", "succeeded"],
     ["failed", "failed"],
@@ -1013,6 +1024,34 @@ describe("task commands of a run", () => {
       }),
     ).rejects.toMatchObject({ code: "task_not_dispatched" });
     expect((await calls()).map((call) => call.args[1])).toEqual(["task-list"]);
+  });
+
+  it("refuses to send a result for a task held by another worker", async () => {
+    process.env.ORCA_TERMINAL_HANDLE = "term_other_worker";
+    await expect(
+      runner().finishTask({
+        runId: "run_7",
+        taskId: "task_3",
+        outcome: "completed",
+        summary: "Done",
+        result: "Done.",
+      }),
+    ).rejects.toMatchObject({ code: "task_not_held_by_session" });
+    expect((await calls()).map((call) => call.args[1])).toEqual(["task-list"]);
+  });
+
+  it("keeps Orca's refusal code when it exits before reading the result", async () => {
+    process.env.ORCA_TERMINAL_HANDLE = "term_worker";
+    process.env.FAKE_ORCA_FAIL = "orchestration send=dispatch_inactive";
+    await expect(
+      runner().finishTask({
+        runId: "run_7",
+        taskId: "task_3",
+        outcome: "completed",
+        summary: "Done",
+        result: "x".repeat(2 * 1024 * 1024),
+      }),
+    ).rejects.toMatchObject({ code: "dispatch_inactive" });
   });
 
   it("asks the coordinator from the worker's terminal and answers the question's id", async () => {

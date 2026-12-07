@@ -64,7 +64,7 @@ export function createOrcaRunner(settings: OrcaRunnerSettings): Runner {
       userMessages(orca, agents, settings.repoDir, runId, taskIds),
     ownSession,
     addTasks: async (runId, tasks) =>
-      createTasks(orca, runId, ownSession(), tasks),
+      createTasks(own, runId, ownSession(), tasks),
     readyTasks: (runId) => readyTasks(orca, runId),
     startWorker: (start) => startWorker(own, agents, start),
     waitForWorkers: (runId, timeoutMs) => waitForWorkers(own, runId, timeoutMs),
@@ -448,25 +448,36 @@ async function waitForWorkers(
 ): Promise<WorkerEvent[]> {
   const command = "orchestration check";
   ownSession();
-  const result = await own([
-    "orchestration",
-    "check",
-    "--terminal",
-    `run:${runId}`,
-    "--wait",
-    "--types",
-    workerNews,
-    "--timeout-ms",
-    String(timeoutMs),
-  ]);
-  return arrayAt(result, "messages", command).flatMap((message) =>
-    workerEventOf(message, command),
-  );
+  const deadline = performance.now() + timeoutMs;
+  let remaining = timeoutMs;
+  while (remaining > 0) {
+    const result = await own([
+      "orchestration",
+      "check",
+      "--terminal",
+      `run:${runId}`,
+      "--wait",
+      "--types",
+      workerNews,
+      "--timeout-ms",
+      String(remaining),
+    ]);
+    const messages = arrayAt(result, "messages", command);
+    if (messages.length === 0) return [];
+    const events = messages.flatMap((message) =>
+      workerEventOf(message, command),
+    );
+    if (events.length > 0) return events;
+    remaining = Math.ceil(deadline - performance.now());
+  }
+  return [];
 }
 
 /** The news a message of the run's mailbox carries; none for other mail, such as a status. */
 function workerEventOf(message: unknown, command: string): WorkerEvent[] {
   const type = stringAt(message, ["type"], command);
+  if (type !== "worker_done" && type !== "question" && type !== "escalation")
+    return [];
   const payload = payloadOf(message, command);
   const taskId = valueAt(payload, ["taskId"]);
   const subject = stringAt(message, ["subject"], command);
@@ -507,8 +518,6 @@ function workerEventOf(message: unknown, command: string): WorkerEvent[] {
           reason: body,
         },
       ];
-    default:
-      return [];
   }
 }
 
@@ -541,7 +550,7 @@ async function finishTask(
   { runId, taskId, outcome, summary, result }: TaskFinish,
 ): Promise<void> {
   const from = ownSession();
-  const dispatchId = await dispatchOfHeldTask(orca, runId, taskId);
+  const dispatchId = await dispatchOfHeldTask(orca, runId, taskId, from);
   await own(
     [
       "orchestration",
@@ -569,6 +578,7 @@ async function dispatchOfHeldTask(
   orca: Orca,
   runId: string,
   taskId: string,
+  from: string,
 ): Promise<string> {
   const command = "orchestration task-list";
   const result = await orca(["orchestration", "task-list", "--run", runId]);
@@ -586,6 +596,12 @@ async function dispatchOfHeldTask(
     throw new RunnerError(
       "task_not_dispatched",
       `The task ${taskId} of the run ${runId} is ${status}, not held by a worker, so no worker can finish it.`,
+    );
+  }
+  if (stringAt(task, ["assignee"], command) !== from) {
+    throw new RunnerError(
+      "task_not_held_by_session",
+      `The task ${taskId} of the run ${runId} is held by another worker. Run this command in the session that holds the task.`,
     );
   }
   return stringAt(task, ["dispatchId"], command);
@@ -807,6 +823,7 @@ function taskIdOf(
 function orcaCli(cli: string, identity: "own-terminal" | "unattested"): Orca {
   return (args, stdin) =>
     new Promise((resolve, reject) => {
+      let stdinError: Error | undefined;
       const child = execFile(
         cli,
         [...args, "--json"],
@@ -819,12 +836,22 @@ function orcaCli(cli: string, identity: "own-terminal" | "unattested"): Orca {
         },
         (error, stdout, stderr) => {
           try {
-            resolve(resultOf(cli, args, error, stdout, stderr));
+            const result = resultOf(cli, args, error, stdout, stderr);
+            if (stdinError !== undefined) {
+              throw new OrcaCliError(
+                `Could not send input to orca ${commandOf(args)}: ${stdinError.message}. Check Orca's receipt before retrying.`,
+                { cause: stdinError },
+              );
+            }
+            resolve(result);
           } catch (failure) {
             reject(failure);
           }
         },
       );
+      child.stdin?.on("error", (error) => {
+        stdinError = error;
+      });
       child.stdin?.end(stdin);
     });
 }

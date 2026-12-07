@@ -163,13 +163,27 @@ describe("task commands of a run --json", () => {
 });
 
 describe("task commands of a run", () => {
-  it("exit 1 with Orca's code when Orca refuses", () => {
-    const result = oxo(["ask", "Why?"], {
-      FAKE_ORCA_FAIL: "orchestration ask=dispatch_inactive",
+  it.each([
+    ["task-list", ["ready", "run_1"]],
+    ["worker-start", ["dispatch", "run_1", "task_2"]],
+    ["check", ["wait", "run_1"]],
+    [
+      "send",
+      ["complete", "run_1", "task_3", "--summary", "Done", "--result", "r"],
+    ],
+    [
+      "send",
+      ["fail", "run_1", "task_3", "--summary", "Failed", "--result", "r"],
+    ],
+    ["ask", ["ask", "Why?"]],
+  ])("exits 1 with Orca's code when it refuses %s for %j", (command, args) => {
+    const result = oxo(args, {
+      ORCA_TERMINAL_HANDLE: "term_worker",
+      FAKE_ORCA_FAIL: `orchestration ${command}=dispatch_inactive`,
     });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(
-      "orca orchestration ask failed with dispatch_inactive",
+      `orca orchestration ${command} failed with dispatch_inactive`,
     );
   });
 

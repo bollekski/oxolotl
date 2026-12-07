@@ -22,10 +22,10 @@ forwards to Orca's orchestration.
 
 ## Acceptance criteria
 - [x] Each new `oxo run` command is in `oxo --help` and `docs/cli-json.md` with its JSON answer and exit codes
-  - evidence: oxo --help lists run ready, dispatch, wait, complete, fail and ask (test/cli/run-tasks.test.ts 'are listed in oxo --help'); docs/cli-json.md 'Task commands of a run' gives each JSON answer and the exit codes 0/1/2
-- [x] Against a fake Orca CLI, each command sends the orchestration call measured in `docs/orca-facts.md` and maps its answer; a refusal exits 1 with Orca's code in the message
-  - evidence: test/logic/runner-orca.test.ts 'task commands of a run' checks each call against test/fake-orca (task-list, worker-start, check --wait --types, send worker_done --body-file -, ask) and the mapped answers; refusals throw with Orca's code; test/cli/run-tasks.test.ts 'exit 1 with Orca's code when Orca refuses'. The calls and answers beyond story 010 are read in Orca 1.4.292 help and code, recorded in docs/orca-facts.md as not measured
+  - evidence: The built CLI lists ready, dispatch, wait, complete, fail and ask in oxo --help. docs/cli-json.md documents their schema version 1 responses and exit codes 0, 1 and 2.
+- [ ] Against a fake Orca CLI, each command sends the orchestration call measured in `docs/orca-facts.md` and maps its answer; a refusal exits 1 with Orca's code in the message
+  - unmet: The fake-Orca tests cover all six calls, response mappings and propagation of refusal codes. docs/orca-facts.md still marks the facade-specific receipts for worker-start, consuming check, ask and send with --body-file - as unmeasured on a real run.
 - [x] `oxo run advance` works without `--from` in an Orca terminal and exits 1 with a message naming the missing runner session outside one
-  - evidence: test/cli/run.test.ts: advance without --from in terminal term_9 adds the fix round from it; 'exits 1 naming the missing runner session outside an Orca terminal and adds no task'
+  - evidence: test/cli/run.test.ts covers fix round creation without --from using a fake Orca CLI and session. The built CLI run without ORCA_TERMINAL_HANDLE exited 1 and named the missing runner session.
 - [x] No contract under `src/logic/` names a terminal handle or a shell variable of a runner
-  - evidence: test/architecture/neutrality.test.ts 'no contract under src/logic/ names a terminal handle or a shell variable of a runner'; Runner.ownHandleInShell and the from parameters are gone
+  - evidence: The architecture gate scans all contracts under src/logic/ for terminal handles and runner shell variables. Direct search also found no such names or runner environment variables in the contracts.
