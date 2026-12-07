@@ -2,7 +2,7 @@
  "schema_version": 1,
  "diagram_type": "architecture",
  "meta": {
-  "title": "oxolotl: austauschbarer Runner (Zielbild exchangeable-runner)",
+  "title": "oxolotl: austauschbarer Runner und UI-Host (Zielbild)",
   "output": "exchangeable-runner.html",
   "quality_profile": "showcase",
   "locale": "de"
@@ -15,7 +15,7 @@
    "id": "user",
    "type": "external",
    "label": "Nutzer",
-   "sublabel": "startet Runs, sieht Map"
+   "sublabel": "sieht Map, startet Runs"
   },
   {
    "id": "agents",
@@ -24,16 +24,50 @@
    "sublabel": "Agents, rufen nur oxo"
   },
   {
-   "id": "orcaui",
+   "id": "orcahost",
    "type": "frontend",
-   "label": "Orca-Plugin",
-   "sublabel": "UI + Worker, nur Ansicht"
+   "label": "Orca-Editor + Worker",
+   "sublabel": "lädt Bundle"
+  },
+  {
+   "id": "browser",
+   "type": "frontend",
+   "label": "Browser",
+   "sublabel": "localhost / Tailnet",
+   "tag": "neu"
+  },
+  {
+   "id": "webui",
+   "type": "frontend",
+   "label": "oxolotl-Ansichten",
+   "sublabel": "ein Bundle"
+  },
+  {
+   "id": "server",
+   "type": "backend",
+   "label": "oxo ui",
+   "sublabel": "lokaler Server, Token",
+   "tag": "neu"
   },
   {
    "id": "cli",
    "type": "backend",
    "label": "oxo CLI",
    "sublabel": "inkl. Run-Fassade"
+  },
+  {
+   "id": "hooks",
+   "type": "backend",
+   "label": "Agent-Hooks",
+   "sublabel": "Tool-Aufrufe, Read",
+   "tag": "neu"
+  },
+  {
+   "id": "facade",
+   "type": "backend",
+   "label": "UI-Fassade",
+   "sublabel": "Handler, markenfrei",
+   "tag": "neu"
   },
   {
    "id": "logic",
@@ -58,7 +92,7 @@
    "id": "catalog",
    "type": "backend",
    "label": "Agent-Katalog",
-   "sublabel": "Skills, Modelle, Messung",
+   "sublabel": "Skills, Modelle, Hooks",
    "tag": "neu"
   },
   {
@@ -69,10 +103,24 @@
    "tag": "neu"
   },
   {
+   "id": "activity",
+   "type": "backend",
+   "label": "Agent-Aktivität",
+   "sublabel": "Fokus der Map",
+   "tag": "neu"
+  },
+  {
+   "id": "hostc",
+   "type": "backend",
+   "label": "Host-Contracts",
+   "sublabel": "Workspace, State, Nav*",
+   "tag": "neu"
+  },
+  {
    "id": "graph",
    "type": "backend",
    "label": "Task-Graph",
-   "sublabel": "für Runner ohne Orchestrierung",
+   "sublabel": "ohne Orchestrierung",
    "tag": "neu"
   },
   {
@@ -83,23 +131,30 @@
    "tag": "neu"
   },
   {
-   "id": "rorca",
-   "type": "backend",
-   "label": "runner.orca",
-   "sublabel": "leitet weiter"
+   "id": "uistate",
+   "type": "database",
+   "label": "UI-State-Dateien",
+   "sublabel": "ohne Host-Speicher",
+   "tag": "neu"
   },
   {
-   "id": "rherdr",
+   "id": "aorca",
    "type": "backend",
-   "label": "runner.herdr",
-   "sublabel": "Grundbausteine",
+   "label": "Orca-Adapter",
+   "sublabel": "Runner, Host"
+  },
+  {
+   "id": "aherdr",
+   "type": "backend",
+   "label": "herdr-Adapter",
+   "sublabel": "Runner, Host",
    "tag": "neu"
   },
   {
    "id": "orca",
    "type": "cloud",
    "label": "Orca",
-   "sublabel": "Orchestrierung, Host-API"
+   "sublabel": "Orchestrierung, API"
   },
   {
    "id": "herdr",
@@ -111,24 +166,39 @@
  "boundaries": [
   {
    "kind": "region",
+   "label": "Hosts",
+   "wraps": [
+    "orcahost",
+    "browser",
+    "webui",
+    "server",
+    "cli",
+    "hooks"
+   ]
+  },
+  {
+   "kind": "region",
    "label": "oxolotl-Kern, ohne Produktnamen",
    "wraps": [
-    "cli",
+    "facade",
     "logic",
     "workstore",
     "runner",
     "catalog",
     "observe",
+    "activity",
+    "hostc",
     "graph",
-    "runstore"
+    "runstore",
+    "uistate"
    ]
   },
   {
    "kind": "region",
-   "label": "Runner-Adapter",
+   "label": "Adapter",
    "wraps": [
-    "rorca",
-    "rherdr"
+    "aorca",
+    "aherdr"
    ]
   }
  ],
@@ -136,116 +206,187 @@
   {
    "id": "c1",
    "from": "user",
-   "to": "orcaui",
+   "to": "orcahost",
    "label": "bedient",
    "variant": "emphasis"
   },
   {
    "id": "c2",
    "from": "user",
-   "to": "cli",
-   "label": "oxo run start"
+   "to": "browser",
+   "label": "bedient"
   },
   {
    "id": "c3",
+   "from": "orcahost",
+   "to": "webui",
+   "label": "zeigt"
+  },
+  {
+   "id": "c4",
+   "from": "browser",
+   "to": "webui",
+   "label": "zeigt"
+  },
+  {
+   "id": "c5",
+   "from": "browser",
+   "to": "server",
+   "label": "HTTP/WS + Token"
+  },
+  {
+   "id": "c6",
+   "from": "orcahost",
+   "to": "facade",
+   "label": "Plugin-Request",
+   "variant": "emphasis"
+  },
+  {
+   "id": "c7",
+   "from": "server",
+   "to": "facade",
+   "label": "Request, Events"
+  },
+  {
+   "id": "c8",
    "from": "agents",
    "to": "cli",
    "label": "oxo run next/wait/done"
   },
   {
-   "id": "c4",
-   "from": "orcaui",
-   "to": "logic",
-   "label": "ruft"
+   "id": "c9",
+   "from": "agents",
+   "to": "hooks",
+   "label": "Tool-Aufruf"
   },
   {
-   "id": "c5",
+   "id": "c10",
+   "from": "hooks",
+   "to": "activity",
+   "label": "meldet"
+  },
+  {
+   "id": "c11",
    "from": "cli",
    "to": "logic",
    "label": "ruft",
    "variant": "emphasis"
   },
   {
-   "id": "c6",
+   "id": "c12",
+   "from": "facade",
+   "to": "logic",
+   "label": "ruft"
+  },
+  {
+   "id": "c13",
+   "from": "facade",
+   "to": "observe",
+   "label": "Map, Live"
+  },
+  {
+   "id": "c14",
+   "from": "facade",
+   "to": "activity",
+   "label": "Fokus"
+  },
+  {
+   "id": "c15",
+   "from": "facade",
+   "to": "hostc",
+   "label": "Workspace, State"
+  },
+  {
+   "id": "c16",
    "from": "logic",
    "to": "workstore",
    "label": "Items"
   },
   {
-   "id": "c7",
+   "id": "c17",
    "from": "logic",
    "to": "runner",
    "label": "Run, Tasks",
    "variant": "emphasis"
   },
   {
-   "id": "c8",
+   "id": "c18",
    "from": "logic",
    "to": "catalog",
    "label": "Skills"
   },
   {
-   "id": "c9",
-   "from": "orcaui",
-   "to": "observe",
-   "label": "Map, Live"
+   "id": "c19",
+   "from": "catalog",
+   "to": "hooks",
+   "label": "richtet ein",
+   "variant": "dashed"
   },
   {
-   "id": "c10",
+   "id": "c20",
    "from": "runner",
-   "to": "rorca",
+   "to": "aorca",
    "label": "mit Orchestrierung"
   },
   {
-   "id": "c11",
+   "id": "c21",
    "from": "runner",
    "to": "graph",
    "label": "ohne Orchestrierung"
   },
   {
-   "id": "c12",
+   "id": "c22",
    "from": "graph",
    "to": "runstore",
    "label": "speichert"
   },
   {
-   "id": "c13",
+   "id": "c23",
    "from": "graph",
-   "to": "rherdr",
+   "to": "aherdr",
    "label": "starten, warten"
   },
   {
-   "id": "c14",
-   "from": "rorca",
-   "to": "orca",
-   "label": "orchestration CLI"
+   "id": "c24",
+   "from": "hostc",
+   "to": "uistate",
+   "label": "Datei-Variante"
   },
   {
-   "id": "c15",
-   "from": "rherdr",
+   "id": "c25",
+   "from": "observe",
+   "to": "aorca",
+   "label": "Host-API"
+  },
+  {
+   "id": "c26",
+   "from": "observe",
+   "to": "aherdr",
+   "label": "Events, read"
+  },
+  {
+   "id": "c27",
+   "from": "hostc",
+   "to": "aorca",
+   "label": "Storage, Settings"
+  },
+  {
+   "id": "c28",
+   "from": "hostc",
+   "to": "aherdr",
+   "label": "Fokus"
+  },
+  {
+   "id": "c29",
+   "from": "aorca",
+   "to": "orca",
+   "label": "CLI / Host-API"
+  },
+  {
+   "id": "c30",
+   "from": "aherdr",
    "to": "herdr",
    "label": "CLI / Socket"
-  },
-  {
-   "id": "c16",
-   "from": "observe",
-   "to": "orca",
-   "label": "Host-API",
-   "variant": "dashed"
-  },
-  {
-   "id": "c17",
-   "from": "orca",
-   "to": "agents",
-   "label": "startet",
-   "variant": "dashed"
-  },
-  {
-   "id": "c18",
-   "from": "herdr",
-   "to": "agents",
-   "label": "startet",
-   "variant": "dashed"
   }
  ],
  "cards": [
@@ -253,27 +394,28 @@
    "dot": "emerald",
    "title": "Entscheidungen",
    "items": [
-    "Coordinator bleibt Agent; Agents sprechen nur oxo",
-    "Orca: Fassade leitet an Orcas Orchestrierung weiter",
-    "herdr: Task-Graph geteilt in Logic, nicht im Adapter"
+    "Agents sprechen nur oxo; Coordinator bleibt Agent",
+    "Ein Bundle für Orca-Editor und Browser",
+    "Agent-Aktivität aus eigenen Hooks, nicht aus Orca",
+    "Orca bzw. herdr starten die Agents"
    ]
   },
   {
    "dot": "cyan",
-   "title": "Neu im Feature",
+   "title": "Features",
    "items": [
-    "Agent-Katalog, Session-Beobachtung",
-    "Task-Graph + Run-Store, runner.herdr",
-    "gemeinsame Contract-Tests für alle Runner"
+    "exchangeable-runner: Runner, Katalog, Beobachtung",
+    "portable-views: Transport, UI-Fassade, Host-Contracts, oxo ui",
+    "* optional: fehlt die Fähigkeit, blendet die Ansicht aus"
    ]
   },
   {
    "dot": "rose",
-   "title": "Nicht im Feature",
+   "title": "Nicht im Bild",
    "items": [
-    "herdr-Ansichten (herdr-views)",
-    "Host-Contract für zweiten UI-Host",
-    "herdr-Session-Beobachtung kommt mit herdr-views"
+    "PWA",
+    "Hosts außerhalb des privaten Netzes",
+    "Orca-Statusleiste ohne herdr-Gegenstück"
    ]
   }
  ]

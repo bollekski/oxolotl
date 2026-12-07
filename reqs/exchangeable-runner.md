@@ -28,8 +28,9 @@ changes.
   syntax, reading usage and user messages from an agent's session files) and the observation of
   agent sessions (map, live view, status bar) sit behind contracts. The plugin host stays Orca's
   adapter but keeps no domain knowledge.
-- Out of scope: oxolotl's views on herdr (feature `herdr-views`), a host contract for storage,
-  settings, panels and status bar of a second UI host, remote hosts (`remote-hosts`).
+- Out of scope: oxolotl's views on a second UI host and the host contracts for workspaces, UI
+  state, settings, navigation and status (feature `portable-views`), remote hosts
+  (`remote-hosts`).
 
 ## Today
 - `src/logic/runner.contract/` already keeps Logic free of Orca; `test/architecture/brands.ts`
