@@ -178,6 +178,7 @@ describe("a run through oxo in the local work store", () => {
       story,
       outcome: "done",
       coach: { outcome: "not-due", trigger: "off" },
+      mergeSkill: null,
     });
     const status = JSON.parse(oxo(worktree, ["status", "--json"])) as {
       items: { id: string; delivery: string }[];

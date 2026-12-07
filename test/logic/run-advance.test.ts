@@ -144,6 +144,7 @@ describe("run advance", () => {
     expect(await advance(runner, "040-verified")).toEqual({
       story: "040-verified",
       outcome: "done",
+      mergeSkill: null,
       coach: null,
     });
     expect(runner.added).toEqual([]);

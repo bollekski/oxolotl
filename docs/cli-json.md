@@ -290,8 +290,8 @@ runs as canary. `run start` and `run advance` refuse while `check` reports a can
 | `unknown-dep` | error | A step of a pipeline names a step id in `deps` that the pipeline does not have; once per entry. |
 | `duplicate-step` | error | More than one step of a pipeline carries the same id; once per id. |
 | `project-settings-schema-version` | error | `schemaVersion` in `.oxolotl/oxolotl.json` is missing or differs from the supported version. The message names the migration step for older settings or asks for a compatible release for newer settings. |
-| `run-skill-missing` | warning | `skills` of `.oxolotl/oxolotl.json` maps a purpose to a skill that the agent of a step starting that purpose finds no `SKILL.md` of, searched as for `run-skill-not-invocable`; once per purpose and agent, purposes in the order of the purpose list. A step starts the purpose its file names, else the one of its kind: `story` and `bug` for build, `verify` for verify, `fix` for fix. An agent whose steps never start the purpose is not checked. A warning, since a fresh checkout may lack skills that init or the user installs into ignored folders. Not reported while `project-settings-schema-version` is. |
-| `run-skill-not-invocable` | warning | `skills` of `.oxolotl/oxolotl.json` maps `cut`, `story`, `bug`, `verify`, `review` or `fix`, the purposes whose skill an agent starts without a user, from its brief, to a skill whose `SKILL.md` sets `disable-model-invocation: true`; once per purpose, in that order. The `SKILL.md` is searched where a pipeline agent reads skills: a plain name in its project and user skill folders, `<plugin>:<skill>` in that plugin under its plugin roots. A skill found nowhere is no finding. Not reported while `project-settings-schema-version` is. |
+| `run-skill-missing` | warning | `skills` of `.oxolotl/oxolotl.json` maps a purpose to a skill that an agent starting that purpose finds no `SKILL.md` of, searched as for `run-skill-not-invocable`; once per purpose and agent, purposes in the order of the purpose list. A step's agent starts the purpose its file names, else the one of its kind: `story` and `bug` for build, `verify` for verify, `fix` for fix; a pipeline's coordinator agent starts `coordinate`, `deliver` and `merge`. An agent that never starts the purpose is not checked. A warning, since a fresh checkout may lack skills that init or the user installs into ignored folders. Not reported while `project-settings-schema-version` is. |
+| `run-skill-not-invocable` | warning | `skills` of `.oxolotl/oxolotl.json` maps `cut`, `story`, `bug`, `verify`, `review`, `fix`, `coordinate`, `deliver` or `merge`, the purposes whose skill an agent starts without a user, to a skill whose `SKILL.md` sets `disable-model-invocation: true`; once per purpose, in that order. The `SKILL.md` is searched where a pipeline agent reads skills: a plain name in its project and user skill folders, `<plugin>:<skill>` in that plugin under its plugin roots. A skill found nowhere is no finding. Not reported while `project-settings-schema-version` is. |
 | `invalid-setting` | error | `size` or `risk` of `.oxolotl/oxolotl.json` holds a value outside `skills/stage/size-scale.md`; once per key. |
 | `invalid-stages` | error | `stages` of `.oxolotl/oxolotl.json` is set and holds something other than an array of distinct stage numbers from 1 through 6. |
 | `outgrown-size` | warning | The work tree holds more epics or features than the guide values of `size`; once. The size stays as it is. |
@@ -917,7 +917,11 @@ of stories, bugs, todos and debts along a pipeline, `default` without `--pipelin
   Its brief names the items and their tasks with the agent, model and effort of each. The
   coordinator works items in order, advances after each verify task and asks the user what to
   do with an item when work cannot continue. The question uses the item title, the open
-  criteria and the available answers.
+  criteria and the available answers. With `skills.coordinate` mapped, the brief starts with
+  that skill's invocation in the coordinator agent's syntax. With `skills.deliver` mapped, a run
+  in its own worktree under `merge: human` tells the coordinator to start that skill after the
+  last item with the run's branch, the branch it started from and the run's item ids, and to name
+  in its last message whether the skill ran and its outcome as the skill reports it.
 
 Run it where the runner's CLI is on PATH (`docs/components.md`).
 
@@ -1052,7 +1056,9 @@ the run branch into the branch it started from once all tasks have completed and
 a passing verify verdict. The pipeline file of the checkout the run started from supplies the
 merge gate. With `merge: human` or a missing
 verify verdict, the merge requires `run merge`. An automatic merge conflict exits 1 and names
-the files.
+the files. With `skills.merge` mapped, that advance merges nothing after the same checks and the
+refusal of uncommitted verdicts: it names the merge skill in `mergeSkill`, which the coordinator
+starts with the run's branch and base.
 
 ```json
 {
@@ -1098,6 +1104,10 @@ the files.
 | `coach.trigger` | string | `not-due` only: `off`, `on-demand`, `after-run` or `threshold`. |
 | `coach.file` | string | `answer-pending` only: the waiting candidate or proposal, relative to the project root. |
 | `coach.reason` | string | `refused` only: the reason and the next step. |
+| `mergeSkill` | object or null | `done` only: the merge skill the coordinator starts instead of the automatic merge; null when this advance names none. |
+| `mergeSkill.invocation` | string | The skill's invocation in the syntax of the coordinator's agent. |
+| `mergeSkill.branch` | string | The run's branch. |
+| `mergeSkill.base` | string | The branch the run started from, which the skill merges into. |
 
 The command exits 2 with the usage without `--from`. It exits 1 and names the reason on stderr
 when the id has no verdict yet (its delivery is neither `verified` nor `unmet`), when the runner

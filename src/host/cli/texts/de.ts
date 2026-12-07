@@ -55,7 +55,7 @@ export const de: Texts = {
         ? `schemaVersion ist ${version}, doch diese Version unterstützt ${expected}. Aktualisiere ${productName} auf eine Version, die ${version} unterstützt.`
         : `${version === null ? "schemaVersion fehlt" : `schemaVersion ist ${version}`}. Setze "schemaVersion": ${expected} auf oberster Ebene, behalte die übrigen Einstellungen bei und führe ${cliName} check erneut aus.`,
     "run-skill-missing": ({ purpose, skill, agent }) =>
-      `skills ordnet ${purpose} den Skill „${skill}“ zu, aber der Agent ${agent} eines Steps, der ${purpose} startet, findet dafür keine SKILL.md in seinen Projekt-, Nutzer- oder Plugin-Skills, daher kann ein Lauf ihn nicht starten. Installiere den Skill für ${agent} oder ordne ${purpose} einen Skill zu, den jeder Agent dieser Steps hat.`,
+      `skills ordnet ${purpose} den Skill „${skill}“ zu, aber der Agent ${agent}, der ${purpose} in einem Lauf startet, findet dafür keine SKILL.md in seinen Projekt-, Nutzer- oder Plugin-Skills, daher kann ein Lauf ihn nicht starten. Installiere den Skill für ${agent} oder ordne ${purpose} einen Skill zu, den jeder Agent hat, der ihn startet.`,
     "run-skill-not-invocable": ({ purpose, skill, skillFile }) =>
       `skills ordnet ${purpose} den Skill „${skill}“ zu, aber ${skillFile} setzt disable-model-invocation: true, daher kann der Agent eines Laufs ihn aus seinem Brief nicht starten. Ordne ${purpose} einen Skill zu, den das Modell aufrufen darf, oder entferne diese Zeile aus dem Skill.`,
     "invalid-setting": ({ key, value, allowed }) =>
@@ -132,6 +132,8 @@ export const de: Texts = {
     `gestartet ${items.join(" ")}: ${runId} in ${folder}`,
   runCoordinator: (handle) => `  Coordinator ${handle}`,
   runDone: (story) => `fertig ${story}: geprüft`,
+  runMergeSkill: ({ invocation, branch, base }) =>
+    `${branch} bleibt ungemergt; starte den Merge-Skill: ${invocation} branch ${branch} base ${base}`,
   runFixRound: (story, round, limit) =>
     `Nachbesserung ${round} von ${limit} für ${story}`,
   runTasksOpen: (story) =>

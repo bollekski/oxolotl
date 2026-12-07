@@ -1,6 +1,7 @@
-import { cp, mkdir, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { SkillMap } from "../../src/data/project-settings.contract/index.ts";
 import type { RunRequest } from "../../src/logic/pipeline.contract/index.ts";
 import {
   recording,
@@ -90,6 +91,7 @@ describe("run merge gate", () => {
           merge === "auto"
             ? { outcome: "started", terminal: "term_coach" }
             : null,
+        mergeSkill: null,
       });
       expect(kept.checkouts.merges).toEqual(
         merge === "auto" ? [{ base: "main", branch: "run/x" }] : [],
@@ -132,16 +134,38 @@ describe("run merge gate", () => {
     expect(kept.checkouts.merges).toEqual([]);
   });
 
-  it("refuses to merge a verdict that exists only in the working tree", async () => {
+  it("leaves the branch unmerged under merge: auto and names the mapped merge skill with branch and base", async () => {
     await pipelineFile(project, "auto");
-    const { kept, run, advance } = await started([story], {}, [
-      `reqs/${story}.md`,
-    ]);
+    await mapSkills(project, { merge: "land" });
+    const { kept, run, advance } = await started([story]);
     await verified(story);
     complete(kept, run.runId, story);
-    await expect(advance(story)).rejects.toThrow("requires committed verdicts");
+    await expect(advance(story)).resolves.toEqual({
+      story,
+      outcome: "done",
+      coach: null,
+      mergeSkill: { invocation: "/land", branch: "run/x", base: "main" },
+    });
     expect(kept.checkouts.merges).toEqual([]);
+    expect(kept.evolution.folders).toEqual([]);
   });
+
+  it.each([{ skills: {} }, { skills: { merge: "land" } }])(
+    "refuses to merge a verdict that exists only in the working tree, skills $skills",
+    async ({ skills }) => {
+      await pipelineFile(project, "auto");
+      await mapSkills(project, skills);
+      const { kept, run, advance } = await started([story], {}, [
+        `reqs/${story}.md`,
+      ]);
+      await verified(story);
+      complete(kept, run.runId, story);
+      await expect(advance(story)).rejects.toThrow(
+        "requires committed verdicts",
+      );
+      expect(kept.checkouts.merges).toEqual([]);
+    },
+  );
 });
 
 async function started(
@@ -171,6 +195,12 @@ async function started(
     advance: (id: string) =>
       runs.advance(id, "default", run.coordinator.handle),
   };
+}
+
+async function mapSkills(folder: string, skills: SkillMap) {
+  const file = join(folder, ".oxolotl", "oxolotl.json");
+  const settings = JSON.parse(await readFile(file, "utf8"));
+  await writeFile(file, JSON.stringify({ ...settings, skills }));
 }
 
 async function verified(id: string) {

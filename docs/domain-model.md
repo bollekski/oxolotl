@@ -149,7 +149,10 @@ while the mapping names none. A step names the purpose whose skill it starts, su
 for a review step; a build or fix step still starts the item's own skill first. A step without a
 purpose keeps the choice by kind: a build step the item's skill or the mapping of its type
 (`story`, `bug`), a verify step `verify`, a fix step the item's own skill or `fix`. A code review is
-no step kind of its own: a verify step with the purpose `review` does it.
+no step kind of its own: a verify step with the purpose `review` does it. A run's coordinator
+starts `coordinate` with its brief; after the last item of a run in its own worktree that the user
+merges, `deliver` with the run's branch, base and items, such as to open a pull request; and, with
+an automatic merge, `merge` in place of the merge oxolotl would do itself.
 
 One machine-readable file per project with judgements and mechanisms only: never a copy of what
 the repository already states, because such a copy is wrong the day after.

@@ -1,8 +1,10 @@
-import type {
-  AgentSetup,
-  MergeGate,
-  RunPurpose,
-  StepKind,
+import {
+  type AgentSetup,
+  type CoordinatorPurpose,
+  coordinatorPurposes,
+  type MergeGate,
+  type RunPurpose,
+  type StepKind,
 } from "../../data/project-settings.contract/index.ts";
 import type { BranchMerge } from "../../data/run-checkouts.contract/index.ts";
 import type { SavedRunReport } from "../../data/run-reports.contract/index.ts";
@@ -10,7 +12,8 @@ import type { CoachStart } from "../evolution.contract/index.ts";
 
 // The pipeline a run follows (docs/components.md, "Project settings"; ADR-0012).
 
-export type { AgentSetup, MergeGate, RunPurpose, StepKind };
+export type { AgentSetup, CoordinatorPurpose, MergeGate, RunPurpose, StepKind };
+export { coordinatorPurposes };
 
 /** The pipeline a run follows unless it names another; init writes its file. */
 export const defaultPipelineName = "default";
@@ -233,6 +236,13 @@ export type MergedRun = {
   | Extract<BranchMerge, { outcome: "conflict" }>
 );
 
+/** The merge skill the coordinator starts on a run's branch, and the branch it merges into. */
+export type MergeSkillStart = {
+  invocation: string;
+  branch: string;
+  base: string;
+};
+
 /** What `advance` found after a verify, and the fix round it added if any. */
 export type AdvancedRun = { story: string } & (
   | {
@@ -240,6 +250,11 @@ export type AdvancedRun = { story: string } & (
       outcome: "done";
       /** What the automatic merge did about the coach; null when this advance merged nothing. */
       coach: CoachStart | null;
+      /**
+       * The merge skill the coordinator starts instead of an automatic merge, in its agent's syntax,
+       * with the run's branch and the branch it merges into; null when advance names none.
+       */
+      mergeSkill: MergeSkillStart | null;
     }
   | {
       /** The item is unmet; a fix task and its subsequent checks were added. */
@@ -349,7 +364,8 @@ export interface Runs {
    * after a verdict `changes` or with an open criterion, below the pipeline's limit of fix rounds,
    * adds a fix task followed by the required checks to the item's run, sent from the terminal of
    * the handle `from`. On the coordinator's last successful advance from the run branch it
-   * merges when the effective merge gate is automatic and every item's checks passed.
+   * merges when the effective merge gate is automatic and every item's checks passed; with a
+   * mapped merge skill it leaves the branch unmerged and names that skill instead.
    * Counts the rounds from the run's task titles; adds nothing while the latest
    * round's verify task has not completed. Throws PipelineError for an item without a verdict and
    * for one without a run.

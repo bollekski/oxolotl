@@ -5,6 +5,7 @@ import { cliName } from "../../src/cross-cutting/product.model/index.ts";
 import type {
   AgentSetup,
   ProjectSettings,
+  SkillMap,
   StepSettings,
 } from "../../src/data/project-settings.contract/index.ts";
 import { createJsonProjectSettings } from "../../src/data/project-settings.json/index.ts";
@@ -1200,4 +1201,112 @@ describe("run start with setups", () => {
     );
     expect(kept.calls).toEqual([]);
   });
+});
+
+describe("the skills the coordinator starts", () => {
+  async function configure(
+    skills: SkillMap,
+    merge: "auto" | "human" = "human",
+  ) {
+    const settingsFile = join(project, ".oxolotl", "oxolotl.json");
+    const settings = JSON.parse(await inProject(".oxolotl/oxolotl.json"));
+    await writeFile(settingsFile, JSON.stringify({ ...settings, skills }));
+    const pipelineFile = join(project, ".oxolotl", "pipelines", "default.json");
+    const pipeline = JSON.parse(
+      await inProject(".oxolotl/pipelines/default.json"),
+    );
+    await writeFile(
+      pipelineFile,
+      JSON.stringify({ ...pipeline, merge, coordinator: { agent: "codex" } }),
+    );
+    kept.runner.skillInvocation = (agent, skill) => `${agent}>${skill}`;
+  }
+
+  it.each([
+    {
+      skills: { coordinate: "lead" },
+      start: ["codex>lead", "", "Write everything in the language de."],
+    },
+    {
+      skills: {},
+      start: [
+        "Write everything in the language de.",
+        "",
+        "Coordinate run_1 in worktree <project>/worktree on branch run/x. Work through the items in order:",
+      ],
+    },
+  ])(
+    "starts the coordinator's brief with $start.0",
+    async ({ skills, start }) => {
+      await configure(skills);
+      const brief = await coordinatorBrief(["010-ready"]);
+      expect(brief.split("\n").slice(0, 3)).toEqual(
+        start.map((line) => line.replace("<project>", project)),
+      );
+    },
+  );
+
+  const deliverLines = [
+    "After the last item, before ending the run, start the deliver skill: `codex>ship branch run/x base main items 010-ready 050-bug`.",
+    "Your last message of the run names whether the deliver skill ran and its outcome as the skill reports it.",
+  ];
+
+  it.each([
+    {
+      case: "mapped, worktree, merge: human",
+      skills: { deliver: "ship" },
+      worktree: true,
+      merge: "human" as const,
+      lines: deliverLines,
+    },
+    {
+      case: "unmapped",
+      skills: {},
+      worktree: true,
+      merge: "human" as const,
+      lines: [],
+    },
+    {
+      case: "without worktree",
+      skills: { deliver: "ship" },
+      worktree: false,
+      merge: "human" as const,
+      lines: [],
+    },
+    {
+      case: "merge: auto",
+      skills: { deliver: "ship" },
+      worktree: true,
+      merge: "auto" as const,
+      lines: [],
+    },
+  ])(
+    "tells the coordinator to deliver after the last item: $case",
+    async ({ skills, worktree, merge, lines }) => {
+      await configure(skills, merge);
+      const brief = await coordinatorBrief(["010-ready", "050-bug"], {
+        worktree,
+      });
+      expect(
+        brief.split("\n").filter((line) => line.includes("deliver skill")),
+      ).toEqual(lines);
+    },
+  );
+
+  it.each([
+    {
+      skills: { merge: "land" },
+      text: "The last successful advance leaves the branch unmerged and names the merge skill with branch and base: start it as named and show its outcome to the user.",
+    },
+    {
+      skills: {},
+      text: "The last successful advance merges the branch. Show any merge error to the user.",
+    },
+  ])(
+    "tells the coordinator under merge: auto who merges: $text",
+    async ({ skills, text }) => {
+      await configure(skills, "auto");
+      expect(await coordinatorBrief(["010-ready"])).toContain(text);
+    },
+  );
 });

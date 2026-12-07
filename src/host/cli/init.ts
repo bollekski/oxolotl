@@ -1,6 +1,8 @@
 import { cliName } from "../../cross-cutting/product.model/index.ts";
 import { projectStages } from "../../cross-cutting/stage.model/index.ts";
 import {
+  type CoordinatorPurpose,
+  coordinatorPurposes,
   everyStep,
   type Pipeline,
   PipelineError,
@@ -69,28 +71,38 @@ export async function knownProjectAgents(
 }
 
 /**
- * Per purpose, the agents of the valid pipelines' steps that start its mapped skill, each once, as
- * knownProjectAgents finds them.
+ * Per purpose, the agents of the valid pipelines that start its mapped skill, each once, as
+ * knownProjectAgents finds them: a step's agent for the purposes the step starts, the coordinator's
+ * agent for the coordinator's purposes.
  */
 export async function agentsByStartedPurpose(
   pipelines: Pipelines,
   runner: Pick<Runner, "defaultAgent" | "agentSkills">,
-): Promise<Map<RunPurpose, AgentSkills[]>> {
-  const agents = new Map<RunPurpose, Map<string, AgentSkills>>();
+): Promise<Map<RunPurpose | CoordinatorPurpose, AgentSkills[]>> {
+  const agents = new Map<
+    RunPurpose | CoordinatorPurpose,
+    Map<string, AgentSkills>
+  >();
+  const startedBy = (
+    setup: { agent: string | null },
+    purposes: readonly (RunPurpose | CoordinatorPurpose)[],
+  ) => {
+    const agent = knownAgent(runner, setup.agent ?? runner.defaultAgent);
+    if (agent === null) return;
+    for (const purpose of purposes) {
+      const known = agents.get(purpose) ?? new Map<string, AgentSkills>();
+      known.set(agent.name, agent);
+      agents.set(purpose, known);
+    }
+  };
   for (const name of await pipelines.names()) {
     const pipeline = await validPipeline(pipelines, name);
     if (pipeline === null) continue;
     const fix =
       pipeline.fix === null ? [] : [{ ...pipeline.fix, kind: "fix" as const }];
-    for (const step of [...pipeline.steps, ...fix]) {
-      const agent = knownAgent(runner, step.agent ?? runner.defaultAgent);
-      if (agent === null) continue;
-      for (const purpose of purposesStartedBy(step)) {
-        const known = agents.get(purpose) ?? new Map<string, AgentSkills>();
-        known.set(agent.name, agent);
-        agents.set(purpose, known);
-      }
-    }
+    for (const step of [...pipeline.steps, ...fix])
+      startedBy(step, purposesStartedBy(step));
+    startedBy(pipeline.coordinator, coordinatorPurposes);
   }
   return new Map(
     [...agents].map(([purpose, known]) => [purpose, [...known.values()]]),

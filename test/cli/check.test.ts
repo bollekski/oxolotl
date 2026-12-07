@@ -307,7 +307,7 @@ describe("check of the skills a run starts", () => {
           id: ".oxolotl/oxolotl.json",
           location: ".oxolotl/oxolotl.json",
           message: expect.stringContaining(
-            'skills maps story to "absent", but the agent claude of a step that starts story finds no SKILL.md',
+            'skills maps story to "absent", but the agent claude, which starts story in a run, finds no SKILL.md',
           ),
         },
       ]);
@@ -327,7 +327,7 @@ describe("check of the skills a run starts", () => {
           id: ".oxolotl/oxolotl.json",
           location: ".oxolotl/oxolotl.json",
           message: expect.stringContaining(
-            'skills maps review to "rev", but the agent codex of a step that starts review finds no SKILL.md',
+            'skills maps review to "rev", but the agent codex, which starts review in a run, finds no SKILL.md',
           ),
         },
       ],
@@ -349,6 +349,54 @@ describe("check of the skills a run starts", () => {
         await writeFile(
           join(dir, ".oxolotl/steps/verify.md"),
           `---\nkind: verify\npurpose: review\nagent: ${agent}\n---\n\nReview {story}.\n`,
+        );
+        const result = spawnSync("node", [cli, "check", "--json"], {
+          cwd: dir,
+          encoding: "utf8",
+          env: { ...process.env, HOME: dir },
+        });
+
+        expect(result.status).toBe(0);
+        expect(JSON.parse(result.stdout).findings).toEqual(findings);
+      } finally {
+        await removeProject(dir);
+      }
+    },
+  );
+
+  it.each([
+    { agent: "claude", findings: [] },
+    {
+      agent: "codex",
+      findings: ["coordinate", "deliver", "merge"].map((purpose) => ({
+        severity: "warning",
+        rule: "run-skill-missing",
+        id: ".oxolotl/oxolotl.json",
+        location: ".oxolotl/oxolotl.json",
+        message: expect.stringContaining(
+          `skills maps ${purpose} to "lead", but the agent codex, which starts ${purpose} in a run, finds no SKILL.md`,
+        ),
+      })),
+    },
+  ])(
+    "checks the coordinator's skills against the pipeline's coordinator agent, here $agent",
+    async ({ agent, findings }) => {
+      const dir = await gitProject("basic");
+      try {
+        await skill(dir, "lead", "description: Lead.\n");
+        await writeContextFile(
+          dir,
+          settingsJson({
+            skills: { coordinate: "lead", deliver: "lead", merge: "lead" },
+          }),
+        );
+        const pipeline = join(dir, ".oxolotl/pipelines/default.json");
+        await writeFile(
+          pipeline,
+          JSON.stringify({
+            ...JSON.parse(await readFile(pipeline, "utf8")),
+            coordinator: { agent },
+          }),
         );
         const result = spawnSync("node", [cli, "check", "--json"], {
           cwd: dir,
@@ -399,6 +447,7 @@ describe("check of the skills a run starts", () => {
             story: "locked-build",
             verify: "open-verify",
             "raw-epic": "locked-epic",
+            deliver: "locked-build",
           },
         }),
       );
@@ -424,6 +473,15 @@ describe("check of the skills a run starts", () => {
           location: ".oxolotl/oxolotl.json",
           message: expect.stringContaining(
             'skills maps story to "locked-build"',
+          ),
+        },
+        {
+          severity: "warning",
+          rule: "run-skill-not-invocable",
+          id: ".oxolotl/oxolotl.json",
+          location: ".oxolotl/oxolotl.json",
+          message: expect.stringContaining(
+            'skills maps deliver to "locked-build"',
           ),
         },
       ]);

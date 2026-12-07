@@ -13,6 +13,9 @@ export const skillPurposes = [
   "verify",
   "review",
   "fix",
+  "coordinate",
+  "deliver",
+  "merge",
   "stage-1",
   "stage-2",
   "stage-3",
@@ -24,8 +27,8 @@ export const skillPurposes = [
 export type SkillPurpose = (typeof skillPurposes)[number];
 
 /**
- * The purposes whose skill an agent starts without a user, from its brief: the model itself calls
- * the skill, which a skill closed to model invocation refuses.
+ * The purposes whose skill a step's agent starts without a user, from its brief: the model itself
+ * calls the skill, which a skill closed to model invocation refuses.
  */
 export const runPurposes = [
   "cut",
@@ -36,6 +39,17 @@ export const runPurposes = [
   "fix",
 ] as const satisfies readonly SkillPurpose[];
 export type RunPurpose = (typeof runPurposes)[number];
+
+/**
+ * The purposes whose skill a run's coordinator starts without a user: `coordinate` from the start
+ * of its brief, `deliver` after the last item, `merge` from the last successful advance.
+ */
+export const coordinatorPurposes = [
+  "coordinate",
+  "deliver",
+  "merge",
+] as const satisfies readonly SkillPurpose[];
+export type CoordinatorPurpose = (typeof coordinatorPurposes)[number];
 export type SkillMap = Readonly<Partial<Record<SkillPurpose, string>>>;
 
 export interface ProjectStageSettings {

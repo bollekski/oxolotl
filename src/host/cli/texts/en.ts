@@ -8,7 +8,10 @@ import type {
   EvolutionFinding,
 } from "../../../logic/evolution.contract/index.ts";
 import type { Edit } from "../../../logic/migration.contract/index.ts";
-import type { PipelineFinding } from "../../../logic/pipeline.contract/index.ts";
+import type {
+  MergeSkillStart,
+  PipelineFinding,
+} from "../../../logic/pipeline.contract/index.ts";
 import type {
   Growth,
   ScaleFinding,
@@ -124,6 +127,8 @@ export type Texts = {
   runMergeConflict: (branch: string, base: string) => string;
   /** What a merge did about the coach, below the merge's line. */
   coachAfterMerge: (coach: CoachStart) => string;
+  /** `run advance` left the run's branch unmerged for the merge skill, below the done line. */
+  runMergeSkill: (start: MergeSkillStart) => string;
   /** `evolve` started a coach session. */
   coachStarted: (terminal: string) => string;
   noTodos: string;
@@ -205,7 +210,7 @@ export const en: Texts = {
         ? `schemaVersion is ${version}, but this release supports ${expected}. Upgrade ${productName} to a release that supports ${version}.`
         : `${version === null ? "schemaVersion is missing" : `schemaVersion is ${version}`}. Set "schemaVersion": ${expected} at the top level, keep the other settings, and run ${cliName} check again.`,
     "run-skill-missing": ({ purpose, skill, agent }) =>
-      `skills maps ${purpose} to "${skill}", but the agent ${agent} of a step that starts ${purpose} finds no SKILL.md for it in its project, user or plugin skills, so a run cannot start it. Install the skill for ${agent}, or map ${purpose} to a skill every agent of those steps has.`,
+      `skills maps ${purpose} to "${skill}", but the agent ${agent}, which starts ${purpose} in a run, finds no SKILL.md for it in its project, user or plugin skills, so a run cannot start it. Install the skill for ${agent}, or map ${purpose} to a skill every agent that starts it has.`,
     "run-skill-not-invocable": ({ purpose, skill, skillFile }) =>
       `skills maps ${purpose} to "${skill}", but ${skillFile} sets disable-model-invocation: true, so a run's agent cannot start it from its brief. Map ${purpose} to a skill the model may call, or remove that line from the skill.`,
     "invalid-setting": ({ key, value, allowed }) =>
@@ -282,6 +287,8 @@ export const en: Texts = {
     `started ${items.join(" ")}: ${runId} in ${folder}`,
   runCoordinator: (handle) => `  coordinator ${handle}`,
   runDone: (story) => `done ${story}: verified`,
+  runMergeSkill: ({ invocation, branch, base }) =>
+    `left ${branch} unmerged; start the merge skill: ${invocation} branch ${branch} base ${base}`,
   runFixRound: (story, round, limit) =>
     `fix round ${round} of ${limit} for ${story}`,
   runTasksOpen: (story) =>

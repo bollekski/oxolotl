@@ -184,7 +184,10 @@ package, and the step files with their plain `key: value` frontmatter, so the pl
   (`{"step": "<id>", "rounds": <n>}`, the number of fix rounds after `unmet`, which a verdict
   `changes` gives too; optional: without it the pipeline has no fix rounds, and `run advance`
   answers `limit_reached` at the first `unmet`) and `merge` (`"auto"` merges the run's branch
-  once every item is verified, `"human"` leaves it to the user; required). A run without
+  once every item is verified, or with `skills.merge` has the coordinator start that skill;
+  `"human"` leaves it to the user; required). The coordinator starts `skills.coordinate` at the
+  start of its brief and, in a run with its own worktree under `"human"`, `skills.deliver` after
+  the last item. A run without
   `--pipeline` follows `default`; a project without any pipeline file fails with "Run init". A
   pipeline file with the former key `roles` fails
   with the steps to migrate it, one with the former key `gates` names `merge` in its place.

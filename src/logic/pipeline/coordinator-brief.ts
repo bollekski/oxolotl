@@ -18,10 +18,33 @@ type CoordinatorBriefInput = {
   /** The command that calls the CLI, as the host gives it. */
   cli: string;
   language: string | null;
-  autoMerge: boolean;
+  /**
+   * Who merges the run's branch after its last successful advance without the user: advance
+   * itself, or the coordinator through the merge skill that advance names; null leaves it to the user.
+   */
+  autoMerge: "advance" | "skill" | null;
+  skills: CoordinatorSkills;
 };
 
+/** The skills the coordinator starts, each as its invocation in the coordinator agent's syntax. */
+export type CoordinatorSkills = {
+  /** Starts the brief; null leaves the brief as it is. */
+  coordinate: string | null;
+  /** Started after the last item with the run's branch, `base` and item ids; null starts none. */
+  deliver: { invocation: string; base: string } | null;
+};
+
+/**
+ * The coordinator's brief in the project's language; with a coordinate skill, its invocation is the
+ * first line, as in a step's brief, and the coordinator takes the rest as its arguments.
+ */
 export function coordinatorBriefOf(input: CoordinatorBriefInput): string {
+  const brief = runBriefOf(input);
+  const { coordinate } = input.skills;
+  return coordinate === null ? brief : `${coordinate}\n\n${brief}`;
+}
+
+function runBriefOf(input: CoordinatorBriefInput): string {
   const { place, items, tasks } = input;
   return inLanguage(
     [
@@ -33,6 +56,7 @@ export function coordinatorBriefOf(input: CoordinatorBriefInput): string {
         return `- ${id}: ${title}. Tasks: ${itemTasks.join("; ")}.`;
       }),
       ...coordinatorInstructions(input),
+      ...deliverInstructions(input),
     ].join("\n"),
     input.language,
   );
@@ -77,8 +101,30 @@ function coordinatorInstructions({
     work,
     ...completed,
     `After each verify task, run \`${advance}\`${idHint}.`,
-    `On \`tasks_open\`${pipeline.fix === null ? "" : " or `round_open`"}, wait for the remaining tasks, then advance again.${pipeline.fix === null ? "" : ` On \`fix_round\`, start the added tasks when ready: fix uses ${setupText(pipeline.fix)}, checks use their original step settings.`}${autoMerge ? " The last successful advance merges the branch. Show any merge error to the user." : ""}`,
+    `On \`tasks_open\`${pipeline.fix === null ? "" : " or `round_open`"}, wait for the remaining tasks, then advance again.${pipeline.fix === null ? "" : ` On \`fix_round\`, start the added tasks when ready: fix uses ${setupText(pipeline.fix)}, checks use their original step settings.`}${autoMerge === null ? "" : autoMergeText[autoMerge]}`,
     `${questionLine} ${pipeline.fix === null ? noFixDecision(id) : fixDecision(id)} ${stop} ${defer}`,
+  ];
+}
+
+const autoMergeText = {
+  advance:
+    " The last successful advance merges the branch. Show any merge error to the user.",
+  skill:
+    " The last successful advance leaves the branch unmerged and names the merge skill with branch and base: start it as named and show its outcome to the user.",
+} as const;
+
+/** After the last item, the deliver skill with the run's branch, base and items, and its report. */
+function deliverInstructions({
+  place,
+  items,
+  skills,
+}: CoordinatorBriefInput): string[] {
+  if (skills.deliver === null) return [];
+  const { invocation, base } = skills.deliver;
+  const ids = items.map(({ id }) => id).join(" ");
+  return [
+    `After the last item, before ending the run, start the deliver skill: \`${invocation} branch ${place.branch} base ${base} items ${ids}\`.`,
+    "Your last message of the run names whether the deliver skill ran and its outcome as the skill reports it.",
   ];
 }
 

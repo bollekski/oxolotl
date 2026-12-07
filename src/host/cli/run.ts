@@ -43,6 +43,9 @@ export function renderRunAdvanceLines(
         ...(advanced.coach === null
           ? []
           : [texts.coachAfterMerge(advanced.coach)]),
+        ...(advanced.mergeSkill === null
+          ? []
+          : [texts.runMergeSkill(advanced.mergeSkill)]),
       ]);
     case "fix_round":
       return lines([

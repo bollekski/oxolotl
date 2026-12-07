@@ -14,6 +14,7 @@ import {
 import { projectStages } from "../../cross-cutting/stage.model/index.ts";
 import { createMarkdownDocumentStore } from "../../data/document-store.markdown/index.ts";
 import {
+  coordinatorPurposes,
   runPurposes,
   type SkillMap,
   skillPurposes,
@@ -810,7 +811,7 @@ const commands: Record<string, Command> = {
   },
   "run advance": {
     summary:
-      "The decision after a verify task of a run: done for a verified item; for an unmet one, a fix task followed by the required checks until the pipeline's fix rounds (--pipeline, default \"default\") are used up. With merge: auto, the coordinator's last successful advance merges the run after all checks passed. --from is the handle of the calling terminal. Run it where the run works.",
+      "The decision after a verify task of a run: done for a verified item; for an unmet one, a fix task followed by the required checks until the pipeline's fix rounds (--pipeline, default \"default\") are used up. With merge: auto, the coordinator's last successful advance merges the run after all checks passed; with skills.merge mapped it leaves the branch unmerged and names that skill with branch and base. --from is the handle of the calling terminal. Run it where the run works.",
     synopsis: "<id> --from <handle> [--pipeline <name>] [--run <run>] [--json]",
     options: ["from", "pipeline", "run"],
     positionals: 1,
@@ -1185,7 +1186,8 @@ async function openProject(
           },
         ];
       const { skills } = await settings.context();
-      const mapped = runPurposes.flatMap((purpose) => {
+      const agentPurposes = [...runPurposes, ...coordinatorPurposes];
+      const mapped = agentPurposes.flatMap((purpose) => {
         const skill = skills[purpose];
         return skill === undefined ? [] : [{ purpose, skill }];
       });
@@ -1193,7 +1195,7 @@ async function openProject(
         knownProjectAgents(pipelines, runner),
         agentsByStartedPurpose(pipelines, runner),
       ]);
-      const started = runPurposes.flatMap((purpose) => {
+      const started = agentPurposes.flatMap((purpose) => {
         const skill = skills[purpose];
         const startedBy = starting.get(purpose);
         return skill === undefined || startedBy === undefined

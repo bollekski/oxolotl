@@ -1,3 +1,4 @@
+import type { SkillMap } from "../../data/project-settings.contract/index.ts";
 import type { Checkout } from "../../data/run-checkouts.contract/index.ts";
 import type { Canary } from "../evolution.contract/index.ts";
 import {
@@ -9,11 +10,14 @@ import {
   type StartedTask,
   type Step,
 } from "../pipeline.contract/index.ts";
-import type { CreatedTask } from "../runner.contract/index.ts";
+import type { CreatedTask, Runner } from "../runner.contract/index.ts";
 import type { ItemContent, ItemStatus, Work } from "../work.contract/index.ts";
 import { canaryTaskOf, withCanary } from "./canary.ts";
 import { requireCommitted } from "./committed.ts";
-import { coordinatorBriefOf } from "./coordinator-brief.ts";
+import {
+  type CoordinatorSkills,
+  coordinatorBriefOf,
+} from "./coordinator-brief.ts";
 import { independentGroups } from "./groups.ts";
 import {
   keptSteps,
@@ -261,6 +265,41 @@ function isReviewed({ steps }: PlannedItem): boolean {
   return steps.some((step) => step.kind === "verify");
 }
 
+/**
+ * Who merges a run in its own worktree whose every item is verified, without the user: advance, or
+ * the coordinator through the mapped merge skill; null when the user merges.
+ */
+function autoMergeOf(
+  run: { pipeline: Pipeline; worktree: boolean; reviewed: boolean },
+  skills: SkillMap,
+): "advance" | "skill" | null {
+  if (!run.worktree || run.pipeline.merge !== "auto" || !run.reviewed)
+    return null;
+  return skills.merge === undefined ? "advance" : "skill";
+}
+
+/**
+ * The mapped coordinate skill, and the deliver skill for a run in its own worktree that the user
+ * merges, in the syntax of the pipeline's coordinator agent.
+ */
+function coordinatorSkillsOf(
+  run: { pipeline: Pipeline; worktree: boolean; base: string },
+  skills: SkillMap,
+  runner: Pick<Runner, "skillInvocation">,
+): CoordinatorSkills {
+  const invoke = (skill: string) =>
+    runner.skillInvocation(run.pipeline.coordinator.agent, skill);
+  const { coordinate, deliver } = skills;
+  const delivers = run.worktree && run.pipeline.merge === "human";
+  return {
+    coordinate: coordinate === undefined ? null : invoke(coordinate),
+    deliver:
+      delivers && deliver !== undefined
+        ? { invocation: invoke(deliver), base: run.base }
+        : null,
+  };
+}
+
 async function launch(
   dependencies: RunsDependencies,
   { pipeline, items: planned, worktree, checkout, canaries }: Launch,
@@ -301,8 +340,15 @@ async function launch(
       ownHandle: runner.ownHandleInShell,
       cli: dependencies.cli,
       language: context.language,
-      autoMerge:
-        worktree && pipeline.merge === "auto" && planned.every(isReviewed),
+      autoMerge: autoMergeOf(
+        { pipeline, worktree, reviewed: planned.every(isReviewed) },
+        context.skills,
+      ),
+      skills: coordinatorSkillsOf(
+        { pipeline, worktree, base: checkout.branch },
+        context.skills,
+        runner,
+      ),
     }),
   });
   await asRefusal(

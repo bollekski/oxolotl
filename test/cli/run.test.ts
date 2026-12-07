@@ -121,6 +121,7 @@ describe("run advance --json", () => {
       story: "040-verified",
       outcome: "done",
       coach: null,
+      mergeSkill: null,
     });
     expect(readFileSync(log, "utf8")).not.toContain("task-create");
   });

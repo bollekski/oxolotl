@@ -11,9 +11,13 @@
    that will use it, and use the exact invocation name, including a namespace where needed.
 3. Propose one skill per purpose, starting with the existing mappings. Show which entries would
    change and which purposes lack a suitable skill. The purposes are `raw-epic`, `raw-feature`,
-   `cut`, `story`, `bug`, `verify`, `review`, `fix`, and `stage-1` through `stage-7` for the North Star,
-   sizing, factory, architecture, stack, principles and gates, and rule packages. For `cut`,
-   `story`, `bug`, `verify`, `review`, and `fix`, choose skills the model can invoke. A skill with
+   `cut`, `story`, `bug`, `verify`, `review`, `fix`, `coordinate`, `deliver`, `merge`, and `stage-1`
+   through `stage-7` for the North Star,
+   sizing, factory, architecture, stack, principles and gates, and rule packages. A run's
+   coordinator starts `coordinate` with its brief, `deliver` after the last item of a run in its
+   own worktree under `merge: human` (such as opening a pull request), and `merge` in place of the
+   automatic merge under `merge: auto`. For `cut`, `story`, `bug`, `verify`, `review`, `fix`,
+   `coordinate`, `deliver` and `merge`, choose skills the model can invoke. A skill with
    `disable-model-invocation: true` is suitable only for a user-started purpose. Without a
    mapping, the stage purposes run the bundled `stage` with their number, and `raw-epic` and
    `raw-feature` the bundled `shape`; propose another one only where an installed skill fits
