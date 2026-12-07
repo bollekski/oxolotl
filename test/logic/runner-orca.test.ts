@@ -901,8 +901,7 @@ describe("task commands of a run", () => {
       {
         id: "msg_3",
         type: "question",
-        from: "term_worker",
-        subject: "Question",
+        from: "dispatch:d_3",
         body: "Which base branch?",
         payload: { taskId: "task_3" },
       },
@@ -946,8 +945,10 @@ describe("task commands of a run", () => {
     expect(checked?.args).toEqual([
       "orchestration",
       "check",
+      "--run",
+      "run_7",
       "--terminal",
-      "run:run_7",
+      "term_coord",
       "--wait",
       "--types",
       "worker_done,question,escalation",

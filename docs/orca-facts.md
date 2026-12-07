@@ -262,8 +262,8 @@ Measured on Linux in a claude worker's terminal of a run, in the run's worktree;
 
 - A plain terminal can be the coordinator's identity: `run-create`, `task-create` and
   `task-update` need `--from <handle>` (without it: `no_active_sender_terminal`). Reading needs
-  none: `task-list --run <id> --json`, `orchestration check --terminal run:<run_id>` (`--peek`
-  keeps mail unread), `worker-show`, `worker-keep-open`, `worker-release` with `--dispatch`.
+  none: `task-list --run <id> --json`, `orchestration check --terminal run:<run_id> --peek`
+  (keeps mail unread), `worker-show`, `worker-keep-open`, `worker-release` with `--dispatch`.
   (1.4.261 and 1.4.268, 2026-11-17 and 2026-11-21)
 - `run-create --from <handle>` answers `{"ok":true,"result":{"runId":"run_…"}}` and binds the Run
   to that terminal; an agent there sees it without `--run`. (1.4.268, 2026-11-21)
@@ -308,28 +308,34 @@ Measured on Linux in a claude worker's terminal of a run, in the run's worktree;
   and answered `result.messages` with `type: "worker_done"`, `from` (the worker's handle),
   `subject`, `body`, `payload` (`taskId`, `dispatchId`, `outcome`). `--types` is the wake
   condition; the help names `question` and `escalation` among the types, and says `--wait` emits
-  `_keepalive` lines on stderr every 15 s. A wait on `ask` was not measured. (1.4.292, 2026-12-07)
+  `_keepalive` lines on stderr every 15 s. (1.4.292, 2026-12-07)
 - Without `--peek` a check marks the returned batch handled; a script that only watches must use
   `--peek` (`check --help`). (1.4.292, 2026-12-07)
 - A worker that ends its turn without `worker_done` now also puts an `escalation` "Worker stopped
   without reporting" with `taskId` and `dispatchId` into the Run's mailbox; its task stays
   `dispatched`. (1.4.292, 2026-12-07)
-- Read for the run facade (`orchestration <command> --help` and the app's code, 1.4.292,
-  2026-12-07; not measured, re-measure the answers with a real run):
-  - A consuming `check` (without `--peek`) returns the oldest unread batch and marks it handled,
-    so the next `check --wait` answers newer mail only; "consuming checks belong to the agent
-    itself". The batch is never filtered by `--types`, which is only the wake condition, so it
-    can hold a `status` too. Each message has `id`, `type`, `subject`, `body` and `payload`;
-    `id` is what `orchestration reply --id` takes. A wait that times out answers no messages and
-    `timedOut: true`.
-  - `worker-start --task <id> --run <id> --worktree current --agent <a> [--model <m>] [--effort
-    <e>] --from <handle>` answers `taskId` and `runId` among other fields of its receipt.
-    `--effort` requires `--model`.
-  - `ask --question <text> --from <handle>` from a worker sends the question to its coordinator
-    and returns at once with `messageId`; Orca wakes the worker with the answer as mail. With
-    `--wait` it blocks instead, at most `--timeout-ms` (default 600000, max 1800000).
-  - `send --type worker_done` completes the task only from the dispatched pane, else when the
-    sender handle equals the dispatch's assignee; `--body-file -` reads the body from stdin.
+- Measured for the run facade through its commands, a claude worker in the coordinator's
+  worktree (1.4.292, 2026-12-07):
+  - `worker-start --from <own handle> --run <id> --task <id> --worktree current --agent <a>
+    --model <m>` answers `result` with `dispatchId`, `taskId`, `runId`, `state`, `terminal` among
+    other fields.
+  - A consuming `check` (without `--peek`) on `--terminal run:<id>` is refused with
+    `stable_pane_required`; `check --run <id> --terminal <coordinator's handle> --wait --types
+    worker_done,question,escalation --timeout-ms <n>` blocks until mail arrives and answers
+    `result.messages`. A wait that times out answers `messages: []` and `timedOut: true`.
+  - A `question` message of that check has `id`, `type`, `from`, `body` (the question) and
+    `payload` (`taskId`, `dispatchId`, `options`), and no `subject`. A `worker_done` also has
+    `subject`, and its `payload` is an object with `outcome`.
+  - `ask --from <worker's handle> --question <text>` returns at once with `messageId` and
+    `pending: true`; `reply --id <that id> --run <id> --body <text>` from the coordinator wakes the
+    worker with the answer.
+  - `send --type worker_done --body-file -` takes a body of several lines from stdin and answers
+    `lifecycle: "completed"`; the task is `completed`.
+- Read, not measured (`orchestration <command> --help` and the app's code, 1.4.292, 2026-12-07):
+  - A check's batch is never filtered by `--types`, which is only the wake condition, so it can
+    hold a `status` too.
+  - `--effort` requires `--model`.
+  - With `--wait`, `ask` blocks, at most `--timeout-ms` (default 600000, max 1800000).
   - A process in an Orca terminal reaches Orca as that terminal; the facade's sending commands keep
     `ORCA_TERMINAL_HANDLE` for it and pass the same handle as `--from`.
 

@@ -439,23 +439,26 @@ function orcaAgentOf(agents: AgentCatalog, named: string): string {
 /** The message types that wake the coordinator's wait (docs/orca-facts.md, "Coordinator runs"). */
 const workerNews = "worker_done,question,escalation";
 
-// A consuming check takes the whole batch, so the next wait answers newer mail only; Orca
-// attests the call as the coordinator's terminal, whose agent the run's mail belongs to.
+// A consuming check takes the whole batch, so the next wait answers newer mail only. Orca takes
+// it from the coordinator's own terminal only and refuses `--terminal run:<id>`
+// (docs/orca-facts.md, "Coordinator runs").
 async function waitForWorkers(
   own: Orca,
   runId: string,
   timeoutMs: number,
 ): Promise<WorkerEvent[]> {
   const command = "orchestration check";
-  ownSession();
+  const coordinator = ownSession();
   const deadline = performance.now() + timeoutMs;
   let remaining = timeoutMs;
   while (remaining > 0) {
     const result = await own([
       "orchestration",
       "check",
+      "--run",
+      runId,
       "--terminal",
-      `run:${runId}`,
+      coordinator,
       "--wait",
       "--types",
       workerNews,
@@ -480,7 +483,6 @@ function workerEventOf(message: unknown, command: string): WorkerEvent[] {
     return [];
   const payload = payloadOf(message, command);
   const taskId = valueAt(payload, ["taskId"]);
-  const subject = stringAt(message, ["subject"], command);
   const body = textAt(message, "body");
   switch (type) {
     case "worker_done": {
@@ -495,7 +497,7 @@ function workerEventOf(message: unknown, command: string): WorkerEvent[] {
         {
           kind,
           taskId: stringAt(payload, ["taskId"], command),
-          summary: subject,
+          summary: stringAt(message, ["subject"], command),
           result: body,
         },
       ];
@@ -506,7 +508,7 @@ function workerEventOf(message: unknown, command: string): WorkerEvent[] {
           kind: "asking",
           taskId: typeof taskId === "string" ? taskId : null,
           questionId: stringAt(message, ["id"], command),
-          question: body === "" ? subject : body,
+          question: stringAt(message, ["body"], command),
         },
       ];
     case "escalation":
@@ -514,7 +516,7 @@ function workerEventOf(message: unknown, command: string): WorkerEvent[] {
         {
           kind: "blocked",
           taskId: typeof taskId === "string" ? taskId : null,
-          summary: subject,
+          summary: stringAt(message, ["subject"], command),
           reason: body,
         },
       ];

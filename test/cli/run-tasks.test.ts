@@ -99,7 +99,6 @@ describe("task commands of a run --json", () => {
           id: "msg_1",
           type: "question",
           from: "term_worker",
-          subject: "Question",
           body: "Which base?",
           payload: { taskId: "task_3" },
         },
