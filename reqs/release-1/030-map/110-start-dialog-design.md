@@ -3,6 +3,7 @@ type: story
 blocked_by: [release-1/030-map/060-run-start]
 disposition: ready-for-agent
 review: required
+built: 4aadcf2d8f40dc45fe0aa1d5f1f330e6b76c4a3f
 ---
 # Bring the Start dialog into line with the approved design
 
