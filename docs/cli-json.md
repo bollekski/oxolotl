@@ -293,7 +293,7 @@ runs as canary. `run start` and `run advance` refuse while `check` reports a can
 | `evolution-threshold-without-number` | error | `evolution` of `.oxolotl/oxolotl.json` is `"threshold"`, or `{"threshold": …}` without a whole number from 1; once. |
 | `canary-on-verify-step` | error | A proposal carries `canary` while its candidate is one of a verify step, which never runs as canary; once per proposal. |
 | `canary-without-candidate` | error | A proposal carries `canary` without a candidate `.oxolotl/evolution/steps/<name>.md` of its name; once per proposal. |
-| `invalid-canary` | error | A proposal carries `canary` that is no day `YYYY-MM-DD`, or no `share` that is a whole number from 2; once per key. |
+| `invalid-canary` | error | A proposal carries `canary` that is no day `YYYY-MM-DD`, no `share` that is a whole number from 2, no `items` that is a whole number from 1, or no non-empty `bound`; once per key. The field `key` names it: `canary`, `share`, `items` or `bound`. |
 | `invalid-history-line` | error | A non-blank line of `.oxolotl/evolution/history.md` is not `<YYYY-MM-DD> <proposal> promoted\|rejected <reason>`; once per line. |
 | `round-step-id` | error | A step that a pipeline lists under `steps` has the id `fix` or one ending in `-<number>`, like the tasks of a fix round that `run advance` counts; once per step. |
 

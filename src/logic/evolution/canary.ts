@@ -16,7 +16,8 @@ import type {
 
 // The canary of docs/evolution.md, "Measuring a candidate": the user's answer canary writes
 // `canary: <YYYY-MM-DD>` into the frontmatter of the proposal named after the step, which names
-// `share: <n>` (one in n items). A candidate of a verify step never runs as canary: its verdicts
+// `share: <n>` (one in n items), `items: <n>` (candidate items before the coach asks) and `bound`
+// (the regression that ends it), which the coach needs to judge it. A candidate of a verify step never runs as canary: its verdicts
 // would judge the items that measure it.
 
 /** Whether the user answered canary on the proposal: its frontmatter carries `canary`. */
@@ -61,11 +62,16 @@ export function canaryFindings({
   });
 }
 
-type InvalidValue = { key: "canary" | "share"; value: string | null };
+type InvalidValue = {
+  key: "canary" | "share" | "items" | "bound";
+  value: string | null;
+};
 
 function invalidValues({ frontmatter }: ProposalSettings): InvalidValue[] {
   const since = frontmatter.canary ?? null;
   const share = frontmatter.share ?? null;
+  const items = frontmatter.items ?? null;
+  const bound = frontmatter.bound ?? null;
   return [
     ...(since !== null && isDay(since)
       ? []
@@ -73,6 +79,12 @@ function invalidValues({ frontmatter }: ProposalSettings): InvalidValue[] {
     ...(share !== null && shareOf(share) !== null
       ? []
       : [{ key: "share" as const, value: share }]),
+    ...(items !== null && /^[1-9]\d*$/.test(items)
+      ? []
+      : [{ key: "items" as const, value: items }]),
+    ...(bound !== null && bound !== ""
+      ? []
+      : [{ key: "bound" as const, value: bound }]),
   ];
 }
 

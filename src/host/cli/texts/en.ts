@@ -223,7 +223,11 @@ export const en: Texts = {
     "invalid-canary": ({ key, value }) =>
       key === "canary"
         ? `canary is ${value ?? "empty"}. Write the day the canary started as YYYY-MM-DD.`
-        : `share is ${value ?? "missing"}. Write share: <n>, a whole number from 2: one in n items of the step runs the candidate.`,
+        : key === "share"
+          ? `share is ${value ?? "missing"}. Write share: <n>, a whole number from 2: one in n items of the step runs the candidate.`
+          : key === "items"
+            ? `items is ${value ?? "missing"}. Write items: <n>, a whole number from 1: the coach asks once n candidate items ran without a regression.`
+            : `bound is ${value || "missing"}. Write bound: <regression>, on the measures of the proposal: a regression beyond it ends the canary as rejected.`,
     "invalid-history-line": ({ line, text }) =>
       `line ${line} "${text}" is no answer. Write <date> <proposal> promoted|rejected <reason>, the date as YYYY-MM-DD.`,
     "unknown-evolution": ({ value }) =>

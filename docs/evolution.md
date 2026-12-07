@@ -185,18 +185,19 @@ Every measure comes from work the factory does anyway.
    still guards every item.
 
    The proposal names the share (`share: <n>`, one in n items), the number of candidate items
-   the canary runs and the bound of a regression. The user's answer canary writes
-   `canary: <date>` into the proposal; while that line stands, every run gives the candidate's one
-   change to the items of the step whose id picks them, in every fix round too, and the end report
-   of each item names which version ran. The run's record keeps the version each task got when
-   it was created, so an item whose run began before the answer or outlasted the canary is named
-   `mixed` or `live` as it ran, not by the canaries at its end. Every merge then starts the coach, which compares both
+   the canary runs (`items: <n>`) and the bound of a regression (`bound`); `oxo check` reports
+   a canary without them. The user's answer canary writes `canary: <date>` into the proposal;
+   while that line stands, every run gives the candidate's one change to the items of the step
+   whose id picks them, in every fix round too, and the end report of each item names which
+   version ran. The run's record keeps the version each task got when it was created, so an item
+   whose run began before the answer or outlasted the canary is named `mixed` or `live` as it
+   ran, not by the canaries at its end. Every merge then starts the coach, which compares both
    groups of the period on the measures of the proposal: beyond the bound it writes the history
    line `rejected` with the measures and removes candidate and proposal; once the share has run
    without a regression, it asks the user with the measures of both groups. The id decides, not
-   a counter, so no run needs to know another; over few items the share is met on average, not exactly. Several proposals can wait
-   at once; a canary belongs to one candidate. No shadow beside it: a shadow builds every real
-   item twice.
+   a counter, so no run needs to know another; over few items the share is met on average, not
+   exactly. Several proposals can wait at once; a canary belongs to one candidate. No shadow
+   beside it: a shadow builds every real item twice.
 
 Measures, all read from the run reports and the work store: gates green at the first verify, fix
 rounds until `verified`, findings at the first verify, cost in tokens and time. Every failure can

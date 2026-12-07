@@ -114,7 +114,7 @@ type EvolutionFindingSubject =
   | {
       rule: "invalid-canary";
       /** The frontmatter key of the proposal. */
-      key: "canary" | "share";
+      key: "canary" | "share" | "items" | "bound";
       /** The value as written; null without the key. */
       value: string | null;
     }

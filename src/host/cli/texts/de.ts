@@ -79,7 +79,11 @@ export const de: Texts = {
     "invalid-canary": ({ key, value }) =>
       key === "canary"
         ? `canary ist ${value ?? "leer"}. Schreibe den Tag, an dem der Canary begann, als YYYY-MM-DD.`
-        : `share ist ${value ?? "nicht gesetzt"}. Schreibe share: <n>, eine ganze Zahl ab 2: eines von n Items des Steps läuft mit dem Kandidaten.`,
+        : key === "share"
+          ? `share ist ${value ?? "nicht gesetzt"}. Schreibe share: <n>, eine ganze Zahl ab 2: eines von n Items des Steps läuft mit dem Kandidaten.`
+          : key === "items"
+            ? `items ist ${value ?? "nicht gesetzt"}. Schreibe items: <n>, eine ganze Zahl ab 1: der Coach fragt, sobald n Items mit dem Kandidaten ohne Regression liefen.`
+            : `bound ist ${value || "nicht gesetzt"}. Schreibe bound: <Regression>, auf den Maßen des Proposals: eine Regression darüber beendet den Canary als rejected.`,
     "invalid-history-line": ({ line, text }) =>
       `Zeile ${line} "${text}" ist keine Antwort. Schreibe <Datum> <Proposal> promoted|rejected <Grund>, das Datum als YYYY-MM-DD.`,
     "unknown-evolution": ({ value }) =>

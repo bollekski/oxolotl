@@ -600,7 +600,7 @@ describe("run start with a canary", () => {
     );
     await writeFile(
       join(project, `.oxolotl/evolution/proposals/${step}.md`),
-      `---\nshare: ${share}\nbound: fix rounds per item above 1\ncanary: 2026-12-07\n---\n\n# Proposal\n`,
+      `---\nshare: ${share}\nitems: 4\nbound: fix rounds per item above 1\ncanary: 2026-12-07\n---\n\n# Proposal\n`,
     );
   }
 

@@ -260,6 +260,7 @@ describe("a canary", () => {
   };
   const running = {
     share: "3",
+    items: "4",
     bound: "fix rounds above 1",
     canary: "2026-12-07",
   };
@@ -324,17 +325,28 @@ describe("a canary", () => {
 
   it.each<[Record<string, string>, { key: string; value: string | null }]>([
     [
-      { canary: "soon", share: "3" },
+      { ...running, canary: "soon" },
       { key: "canary", value: "soon" },
     ],
-    [{ canary: "2026-12-07" }, { key: "share", value: null }],
     [
-      { canary: "2026-12-07", share: "1" },
+      { ...running, share: "" },
+      { key: "share", value: "" },
+    ],
+    [
+      { ...running, share: "1" },
       { key: "share", value: "1" },
     ],
     [
-      { canary: "2026-12-07", share: "a third" },
+      { ...running, share: "a third" },
       { key: "share", value: "a third" },
+    ],
+    [
+      { ...running, items: "0" },
+      { key: "items", value: "0" },
+    ],
+    [
+      { ...running, bound: "" },
+      { key: "bound", value: "" },
     ],
   ])("reports %o, and no run takes it", async (frontmatter, invalid) => {
     const evolution = {
