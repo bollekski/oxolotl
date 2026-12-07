@@ -8,11 +8,10 @@ This is an early release with possible breaking changes, and feedback is welcome
 
 ≽(• ‿ •)≼
 
-oxolotl is a software factory inside [Orca](https://github.com/stablyai/orca). It carries a
-software project from raw material (conversations, notes, documents) to reviewed, shipped code:
-it clarifies the problem, sizes the project, records the decisions on architecture, stack and
-rules, breaks the work into epics, features and stories, and lets AI agents build, test and
-review them. The human decides what only a human can decide.
+oxolotl is a software factory. It carries a software project from raw material (conversations,
+notes, documents) to reviewed, shipped code: it clarifies the problem, sizes the project, records
+the decisions on architecture, stack and rules, breaks the work into epics, features and stories,
+and lets AI agents build, test and review them. The human decides what only a human can decide.
 
 The project is visible at a glance: a map of branches and leaves, with work at the leaves and
 agents shown where they work. Quality is proven, not trusted: every delivery is checked against
@@ -22,13 +21,20 @@ its acceptance criteria by someone other than its builder.
   <img src="docs/media/map.png" alt="The map of a project: epics as branches, bugs as leaves, the next work highlighted" width="800">
 </p>
 
+## Supported hosts
+
+oxolotl runs as a plugin in these hosts:
+
+- [Orca](https://github.com/stablyai/orca)
+
 ## Install
 
-You need [Orca](https://github.com/stablyai/orca). Install oxolotl from Orca's community plugin
-catalog and approve it when Orca asks: under Settings → Plugins → Add marketplace, add
-`https://github.com/stablyai/orca-community-plugins.git` with ref `main` once, then install
-oxolotl from it. That is the only step: the plugin brings its own command
-line, which runs on Orca's runtime, so you need neither Node.js nor npm.
+### Orca
+
+Install oxolotl from Orca's community plugin catalog and approve it when Orca asks: under
+Settings → Plugins → Add marketplace, add `https://github.com/stablyai/orca-community-plugins.git`
+with ref `main` once, then install oxolotl from it. That is the only step: the plugin brings its
+own command line, which runs on Orca's runtime, so you need neither Node.js nor npm.
 
 ### Optional: the command line in your own terminal
 

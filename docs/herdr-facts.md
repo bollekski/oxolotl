@@ -149,3 +149,29 @@ opened by `herdr-app do tab.new --space <id> --name oxo-map --mod oxo-spike --pr
   `on_window_mouse_move` / `on_window_mouse_up` for drags (`gpui-kit.d.ts`, `AGENTS.md` of the app). (hc 0.1.23, app 0.1.20, 2026-12-07)
 - `herdr-app shot` renders the window's frame even when it is covered or minimized (`herdr-app
   --skill`); it shows the shown tab, so the mod's tab had to be shown for the shot. (hc 0.1.23, app 0.1.20, 2026-12-07)
+
+## Publishing a mod
+
+Read in `defaults/AGENTS.md` of `herdrdev/herdr-app` and on herdr.dev on 2026-12-07, not
+measured.
+
+- A mod is shared as its folder (`main.js`, `mod.json`, optional `link.js`, `keys.json`) in a
+  public GitHub repository, one folder per mod, with a `RECIPE.md` and a screenshot
+  `preview.png`. The repository carries the topic `herdr-mod` (`herdr-layout` for a layout).
+  Then it "shows up at herdr.dev/layouts or herdr.dev/mods within the hour", at
+  `herdr.dev/mods/<owner>/<name>`.
+- There is no submission and no review: a mod page says "Mods aren't reviewed by Herdr." and
+  offers "Report this mod".
+- A `RECIPE.md` is a brief from which an agent with an empty folder builds the mod: `# Name`,
+  a paragraph and `![Name](preview.png)`, then "What you see", "How it behaves", "Built from"
+  and "Watch out".
+- There is no install command. The user tells their agent to read
+  `~/.config/herdr-app/AGENTS.md` and add `herdr.dev/mods/<owner>/<name>`; the agent reads
+  every file, names network access, programs run and files read outside the mod's folder, copies
+  the folder to `mods/` without the recipe and preview, renames it when the name is taken,
+  merges `keys.json` and runs `herdr-app check`. When the files do not work on the user's
+  version, it builds the mod from the recipe.
+- Not read: whether the gallery finds a mod folder nested deeper than the repository root, and
+  how it names a mod whose folder is called otherwise than the mod.
+- herdr's terminal program (TUI) lists plugins differently (topic `herdr-plugin`, manifest
+  `herdr-plugin.toml`); out of scope like the TUI itself.
