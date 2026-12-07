@@ -3,6 +3,7 @@ type: story
 disposition: ready-for-agent
 review: required
 built: 31b659e23ba590ac21794534e400fd3ff9530b6c
+verified: 7247e6bdac5c958e892b9103045619b20193283f review
 ---
 # A step starts the skill of the purpose it names
 
