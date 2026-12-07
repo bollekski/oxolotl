@@ -23,8 +23,9 @@ Concept: `docs/evolution.md`. Decided with the user on 2026-12-04:
   tests only when cases measure too weakly. Hidden tests come from the project's test globs.
 - The verifier key comes from agents planting one defect per build; no tool of the project is
   assumed.
-- Rights are checked by a candidate gate on the diff; the step field `writes` waits for level 3,
-  because the first runner cannot enforce globs (`docs/orca-facts.md`).
+- Rights are checked by a candidate gate on the diff; the step field `writes` was dropped on
+  2026-12-07 (`evolution/090-step-writes`, wontfix): the coach's brief draws the line for every
+  agent.
 
 Decided with the user on 2026-12-05, from the second source of the concept:
 

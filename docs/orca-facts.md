@@ -452,10 +452,14 @@ timestamp every 15 s for 9 minutes.
 
 Read on 2026-12-04 for the step field `writes` (`none` or globs a step may write): Orca 1.4.290
 (typings `resources/plugins/types/orca-host.d.ts`, CLI help), claude 2.1.337 and codex 0.174.0
-(their CLI help). Not measured with a running hook.
+(their CLI help). Measured again on 2026-12-07 with Orca 1.4.292 (typings, CLI help), claude
+2.1.337 (`claude -p` in a throwaway repository) and codex 0.174.0 (`codex exec`); the findings
+below hold for both dates unless a line names one. Not measured with a running hook.
 
 - `orca agent launch` and `orchestration worker-start` take no flag for rights, tools or a sandbox;
-  "how the worker runs follows the user's own setting for new agent tabs".
+  "how the worker runs follows the user's own setting for new agent tabs". (1.4.292 too) Only
+  `orca terminal create --command <text>` runs a command of the caller's own, an agent CLI with
+  its rights flags among them, outside Orca's agent launch.
 - The hook `agent.launch.before` runs for every launcher, orchestration included, before Orca starts
   an agent CLI in a terminal. It may change `command`, add `env` or `{deny}` the launch; it names
   `agent`, `workspaceId` and `terminalId`, not the task or the step. Restored sessions are not
@@ -475,6 +479,20 @@ Read on 2026-12-04 for the step field `writes` (`none` or globs a step may write
     `workspace-write` lets it write the whole worktree. `read-only` also blocks `git commit` and
     every gate that writes a file.
   - antigravity: only `--dangerously-skip-permissions` (Launching agents); no rights.
+- Measured on 2026-12-07:
+  - claude with `--permission-mode dontAsk --allowedTools Read "Edit(allowed/**)" "Bash(git log:*)"`
+    wrote `allowed/a.txt` and refused the Write tool on `other/b.txt` and the shell command
+    `echo x > other/c.txt` ("Permission to use … has been denied because Claude Code is running in
+    don't ask mode"). An `Edit(<glob>)` rule covers every file tool; claude warns that a
+    `Write(<glob>)` rule matches no file permission check.
+  - The same claude refused `git log --oneline > other/d.txt` and `git log --oneline && touch
+    other/e.txt`, but ran `git log --oneline --output=other/f.txt`, which wrote the file: an
+    allowed shell command still writes anywhere through its own flags.
+  - claude's sandbox (`--settings` with `sandbox.enabled`) stayed off on this machine: "dependencies
+    are missing: socat not installed"; commands ran without it.
+  - codex `exec -s read-only` refused `touch` in every folder ("Read-only file system");
+    `-s workspace-write` wrote in the working folder and outside it in `/tmp`, which it lists as
+    writable beside the workdir and `$TMPDIR`.
 - Consequence: `writes: none` holds for codex (read-only sandbox) and, short of the shell, for
   claude; `writes: <globs>` holds for no agent at glob precision. A verify step today records its
   verdict with `oxo` into the item and `.oxolotl/runs/<id>.md` and commits, and its gates write

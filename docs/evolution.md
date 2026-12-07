@@ -251,10 +251,13 @@ the gates and the verify brief are the measure it is judged by. A deterministic 
 checks this on the diff: each candidate of a step that exists, with one change, and its proposal
 beside it. A proposal of another lever changes nothing before the user's answer.
 
-Rights at run time, a step field `writes: none | <globs>` enforced by the runner, are deferred to
-level 3, which runs unattended. The first runner cannot enforce globs for any agent it starts
-(`docs/orca-facts.md`, "Rights of a started agent"); a verify step today also writes its verdict
-and commits, so it is not `writes: none`.
+The coach's brief draws this line, at level 3 too; no right at run time enforces it. A step field
+`writes` enforced by the runner was dropped on 2026-12-07 (`evolution/090-step-writes`, wontfix):
+the first runner passes no rights to the agents it starts, an agent's own rights hold globs only
+without a shell (`docs/orca-facts.md`, "Rights of a started agent"), and the coach needs the shell
+for Git and the CLI. A check on the diff would tie evolution to a branch or worktree. The coach
+works with any agent, so its limit stays the brief, the candidate gate and the history lines the
+user reads.
 
 ## Constraints
 
@@ -298,7 +301,7 @@ verify step (`.oxolotl/evolution/history.md`). What it showed is now in the brie
 
 - Canary: `evolution/060-canary`, built: canary, no shadow.
 - Level 3: `evolution/080-level-3`, built: `autonomy` and a series of rounds in `rounds.md`.
-- Step writes: `evolution/090-step-writes`, after level 3.
+- Step writes: `evolution/090-step-writes`, wontfix (decided 2026-12-07, see "Rights").
 - Replay set: not needed; it builds finished items again, a cost a changed brief cannot earn
   (decided 2026-12-06).
 - Verifier key: not needed for the same reason; it runs verify again on planted defects. A
