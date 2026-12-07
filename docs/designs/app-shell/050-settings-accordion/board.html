@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="de" data-theme="mo-dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>oxolotl · Settings board</title>
+  <link rel="stylesheet" href="../../orca-themes.css">
+  <link rel="stylesheet" href="settings.css">
+  <style>
+    body { max-width:1920px; margin:auto; padding:clamp(14px,2.4vw,36px); }
+    header { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
+    header small { font-size:1rem; }
+    form { display:flex; gap:10px; flex-wrap:wrap; margin:22px 0; }
+    form label { min-width:85px; }
+    .pair { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; margin-bottom:22px; }
+    figure { min-width:0; margin:0; }
+    figcaption { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:6px; }
+    figcaption a { font-size:.88rem; padding:4px 0; }
+    .pair-title { margin:18px 0 8px; color:var(--orca-muted-foreground); font-size:.9rem; font-weight:500; }
+    .frame { overflow:hidden; width:100%; max-width:var(--width); border:1px solid var(--orca-input); border-radius:8px; background:var(--orca-background); }
+    iframe { display:block; border:0; transform-origin:top left; }
+  </style>
+</head>
+<body>
+  <header><h1></h1><small>oxolotl</small></header>
+  <form></form><main></main>
+  <script src="texts.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const lang = params.get("lang") === "en" ? "en" : "de";
+    const t = draftTexts[lang];
+    document.documentElement.lang = lang;
+    document.querySelector("h1").textContent = t.title;
+    const themes = ["mo-dark","mo-light","orca-dark","orca-light"];
+    const widths = ["1280","900","320"];
+    const form = document.querySelector("form");
+    function control(key, label, options, initial) {
+      const field = document.createElement("label");
+      field.append(label);
+      const select = document.createElement("select");
+      select.name = key;
+      for (const [value,name] of Object.entries(options)) select.add(new Option(name,value));
+      select.value = Object.hasOwn(options,params.get(key)) ? params.get(key) : initial;
+      field.append(select); form.append(field);
+    }
+    const choices = values => Object.fromEntries(values.map(v => [v,v]));
+    control("state",t.labels.state,{...t.states, all:t.all},"content");
+    control("section",lang === "de" ? "Bereich" : "Section",{home:lang === "de" ? "Startansicht" : "Initial view", ...t.names},"home");
+    control("theme",t.labels.theme,{...choices(themes),all:t.all},"mo-dark");
+    control("lang",t.labels.lang,{de:"Deutsch",en:"English",all:t.all},lang);
+    control("width",t.labels.width,{...choices(widths),all:t.all},"900");
+    const chosen = key => form.elements[key].value;
+    const values = (key,options) => chosen(key) === "all" ? options : [chosen(key)];
+    const main = document.querySelector("main");
+    const resize = new ResizeObserver(entries => {
+      for (const {target,contentRect} of entries) {
+        const iframe = target.firstElementChild;
+        const scale = Math.min(1,contentRect.width / Number(iframe.width));
+        iframe.style.transform = "scale(" + scale + ")";
+        target.style.height = (Number(iframe.height)*scale + 2) + "px";
+      }
+    });
+    function frame(state, theme, language, width) {
+      const labels = draftTexts[language];
+      const url = new URLSearchParams({state,theme,lang:language});
+      if (chosen("section") !== "home") url.set("section",chosen("section"));
+      const link = "settings.html?" + url;
+      const title = labels.title;
+      return `<figure><figcaption><strong>${title}</strong><a href="${link}" target="_blank" rel="noopener">${labels.openView} ↗</a></figcaption><div class="frame" style="--width:${Number(width)+2}px"><iframe loading="lazy" src="${link}&amp;embed=1" width="${width}" height="${width === "320" ? 640 : 680}" title="${title} · ${labels.states[state]} · ${theme} · ${language} · ${width}"></iframe></div></figure>`;
+    }
+    function draw() {
+      resize.disconnect();
+      const pairs = [];
+      for (const state of values("state", Object.keys(t.states)))
+        for (const theme of values("theme",themes))
+          for (const language of values("lang",["de","en"]))
+            for (const width of values("width",widths))
+              pairs.push(`<h2 class="pair-title">${draftTexts[language].states[state]} · ${theme} · ${language.toUpperCase()} · ${width} px</h2><div class="pair">${frame(state,theme,language,width)}</div>`);
+      main.innerHTML = pairs.join("");
+      main.querySelectorAll(".frame").forEach(frame => resize.observe(frame));
+    }
+    form.onchange = () => {
+      const query = new URLSearchParams(new FormData(form));
+      if (chosen("lang") !== "all" && chosen("lang") !== lang) { location.search = query; return; }
+      history.replaceState(null,"","?" + query); draw();
+    };
+    draw();
+  </script>
+</body>
+</html>
