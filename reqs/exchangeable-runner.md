@@ -28,6 +28,9 @@ changes.
   syntax, reading usage and user messages from an agent's session files) and the observation of
   agent sessions (map, live view, status bar) sit behind contracts. The plugin host stays Orca's
   adapter but keeps no domain knowledge.
+- herdr means the herdr desktop app: the adapter binds herdr-core (`hc`), which runs the app's
+  terminals and agents. herdr's terminal program (TUI) is out of scope; it does not share agents
+  with the app (user, 2026-12-07, after reading the app's docs).
 - Out of scope: oxolotl's views on a second UI host and the host contracts for workspaces, UI
   state, settings, navigation and status (feature `portable-views`), remote hosts
   (`remote-hosts`).
@@ -43,11 +46,13 @@ changes.
 - The plugin worker reads agents and terminals straight from Orca's host API (`live.ts`,
   `sessions.ts`, `status-bar.ts`, `map-handlers.ts`, `workspace.ts`).
 
-## herdr (docs 0.9.5, read 2026-12-07, not yet measured)
-Has workspaces, panes, `worktree.create`, `agent.start`, `agent.prompt` with wait,
-`agent.read`, `agent.wait`, states `idle`/`working`/`blocked`/`done`/`unknown`,
-`events.subscribe`, `HERDR_PANE_ID` in every pane, detection of 20+ agents. Has no run, task
-graph, coordinator, plugin storage, status bar or tool hook.
+## herdr app (docs of v0.1.20 in `defaults/AGENTS.md` of `herdrdev/herdr-app`, read 2026-12-07, not yet measured)
+herdr-core (`hc`) starts a terminal (`hc run --keep --label herdr.space=<id> --label
+herdr.tab=<id> -- claude`; the labels put it into a space and tab of the app), reads its screen,
+sends it text and waits for an agent (`hc --help`). Agents report `working`, `blocked`,
+`idle`, `done` (OSC 7501). A terminal started by an agent records it as `parent`. Terminals
+keep running when the window closes; `hc machine ls` lists further machines. The app has spaces,
+tabs, panes and a "New worktree" action. Has no run, task graph, coordinator or tool hook.
 
 ## Constraints
 - Technology neutrality (`AGENTS.md`): contracts, Logic, requirements and docs name capabilities;
@@ -62,5 +67,5 @@ graph, coordinator, plugin storage, status bar or tool hook.
 ## Open (settled by story 010 or the builder)
 - How `oxo run wait` waits on each runner; whether Orca's wake-up by typed message stays.
 - Whether a protocol section in the spec beats Orca's worker preamble for codex and agy.
-- Proposal: the CLI picks the runner from the environment it runs in (`HERDR_ENV`, Orca's
-  terminal handle); a project setting may override.
+- Proposal: the CLI picks the runner from the environment it runs in (the herdr app's terminal
+  variable from story 010, Orca's terminal handle); a project setting may override.

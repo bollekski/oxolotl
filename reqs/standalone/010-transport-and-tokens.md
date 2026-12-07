@@ -9,7 +9,7 @@ transport contract and oxolotl's own CSS tokens, which the Orca binding fills.
 
 ## Context
 - Today every view reaches Orca through `src/host/plugin-ui/frame.ts` and 15 `--orca-*`
-  variables (feature spec "Today").
+  variables (feature `portable-views`, section "Today").
 - Structure change only, no visible change in Orca.
 - Design: deliberately without design (no visible change).
 

@@ -1,6 +1,5 @@
 ---
 type: story
-blocked_by: [portable-views/030-transport-and-tokens]
 ---
 # Workspaces, UI state and settings sit behind host contracts
 

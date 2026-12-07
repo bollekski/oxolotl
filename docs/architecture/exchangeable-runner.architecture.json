@@ -33,7 +33,14 @@
    "id": "browser",
    "type": "frontend",
    "label": "Browser",
-   "sublabel": "localhost / Tailnet",
+   "sublabel": "standalone, localhost / Tailnet",
+   "tag": "neu"
+  },
+  {
+   "id": "herdrmod",
+   "type": "frontend",
+   "label": "herdr-App-Mod",
+   "sublabel": "native Ansichten (gpui-kit)",
    "tag": "neu"
   },
   {
@@ -147,7 +154,7 @@
    "id": "aherdr",
    "type": "backend",
    "label": "herdr-Adapter",
-   "sublabel": "Runner, Host",
+   "sublabel": "Runner, Host, Mod",
    "tag": "neu"
   },
   {
@@ -160,7 +167,7 @@
    "id": "herdr",
    "type": "cloud",
    "label": "herdr",
-   "sublabel": "Panes, Agents, Worktrees"
+   "sublabel": "herdr-core (hc), App"
   }
  ],
  "boundaries": [
@@ -170,6 +177,7 @@
    "wraps": [
     "orcahost",
     "browser",
+    "herdrmod",
     "webui",
     "server",
     "cli",
@@ -214,6 +222,12 @@
    "id": "c2",
    "from": "user",
    "to": "browser",
+   "label": "bedient"
+  },
+  {
+   "id": "c31",
+   "from": "user",
+   "to": "herdrmod",
    "label": "bedient"
   },
   {
@@ -386,7 +400,13 @@
    "id": "c30",
    "from": "aherdr",
    "to": "herdr",
-   "label": "CLI / Socket"
+   "label": "hc"
+  },
+  {
+   "id": "c32",
+   "from": "herdrmod",
+   "to": "server",
+   "label": "HTTP + Token"
   }
  ],
  "cards": [
@@ -395,7 +415,7 @@
    "title": "Entscheidungen",
    "items": [
     "Agents sprechen nur oxo; Coordinator bleibt Agent",
-    "Ein Bundle für Orca-Editor und Browser",
+    "Ein Bundle für Orca-Editor und Browser; herdr-App nativ, gleiche Fassade",
     "Agent-Aktivität aus eigenen Hooks, nicht aus Orca",
     "Orca bzw. herdr starten die Agents"
    ]
@@ -405,7 +425,8 @@
    "title": "Features",
    "items": [
     "exchangeable-runner: Runner, Katalog, Beobachtung",
-    "portable-views: Transport, UI-Fassade, Host-Contracts, oxo ui",
+    "portable-views: UI-Fassade, Host-Contracts, herdr-App nativ, oxo ui",
+    "standalone: HTML-Ansichten im Browser",
     "* optional: fehlt die Fähigkeit, blendet die Ansicht aus"
    ]
   },
@@ -415,7 +436,8 @@
    "items": [
     "PWA",
     "Hosts außerhalb des privaten Netzes",
-    "Orca-Statusleiste ohne herdr-Gegenstück"
+    "Orca-Statusleiste ohne herdr-Gegenstück",
+    "herdr-TUI"
    ]
   }
  ]

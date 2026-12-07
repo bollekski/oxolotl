@@ -17,4 +17,4 @@ a worker finished, failed, asks or is blocked, without polling by hand.
 ## Acceptance criteria
 - [ ] With fake primitives, `oxo run wait` returns on a finished, failed, asking and blocked worker, each with its own kind in the JSON answer
 - [ ] A worker whose session ends without finishing its task marks the task failed with a reason naming the session
-- [ ] After lost events (fake `events_lost`) the wait rebuilds the state from a fresh read and loses no finished task
+- [ ] After lost events the wait rebuilds the state from a fresh read and loses no finished task
