@@ -84,6 +84,7 @@ import {
 import { renderEvolveJson, renderEvolveLine } from "./evolve.ts";
 import { type CommandHelp, renderCommandHelp, renderOverview } from "./help.ts";
 import {
+  agentsByStartedPurpose,
   knownProjectAgents,
   parseStages,
   projectAgents,
@@ -1188,9 +1189,19 @@ async function openProject(
         const skill = skills[purpose];
         return skill === undefined ? [] : [{ purpose, skill }];
       });
-      const agents = await knownProjectAgents(pipelines, runner);
+      const [agents, starting] = await Promise.all([
+        knownProjectAgents(pipelines, runner),
+        agentsByStartedPurpose(pipelines, runner),
+      ]);
+      const started = skillPurposes.flatMap((purpose) => {
+        const skill = skills[purpose];
+        const startedBy = starting.get(purpose);
+        return skill === undefined || startedBy === undefined
+          ? []
+          : [{ purpose, skill, agents: startedBy }];
+      });
       const [missing, locked] = await Promise.all([
-        missingSkills(dir, homedir(), mapped, agents),
+        missingSkills(dir, homedir(), started),
         lockedSkills(dir, homedir(), mapped, agents),
       ]);
       const where = { id: contextFile, file: contextFile };

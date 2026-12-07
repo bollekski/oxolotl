@@ -11,6 +11,7 @@ export const skillPurposes = [
   "story",
   "bug",
   "verify",
+  "review",
   "fix",
   "stage-1",
   "stage-2",
@@ -31,6 +32,7 @@ export const runPurposes = [
   "story",
   "bug",
   "verify",
+  "review",
   "fix",
 ] as const satisfies readonly SkillPurpose[];
 export type SkillMap = Readonly<Partial<Record<SkillPurpose, string>>>;
@@ -90,6 +92,11 @@ export type StepSettings = AgentSetup & {
   /** The file, relative to the project root, with `/` as separator. */
   file: string;
   kind: StepKind;
+  /**
+   * The purpose whose mapped skill the step starts; null keeps the choice by kind (docs/domain-model.md,
+   * ProjectContext).
+   */
+  purpose: SkillPurpose | null;
   /** The brief template, with placeholders for the item, its refs, principles and verify. */
   brief: string;
 };

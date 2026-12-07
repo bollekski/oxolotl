@@ -307,10 +307,79 @@ describe("check of the skills a run starts", () => {
           id: ".oxolotl/oxolotl.json",
           location: ".oxolotl/oxolotl.json",
           message: expect.stringContaining(
-            'skills maps story to "absent", but the pipeline agent claude finds no SKILL.md',
+            'skills maps story to "absent", but the agent claude of a step that starts story finds no SKILL.md',
           ),
         },
       ]);
+    } finally {
+      await removeProject(dir);
+    }
+  });
+
+  it.each([
+    { agent: "claude", findings: [] },
+    {
+      agent: "codex",
+      findings: [
+        {
+          severity: "warning",
+          rule: "run-skill-missing",
+          id: ".oxolotl/oxolotl.json",
+          location: ".oxolotl/oxolotl.json",
+          message: expect.stringContaining(
+            'skills maps review to "rev", but the agent codex of a step that starts review finds no SKILL.md',
+          ),
+        },
+      ],
+    },
+  ])(
+    "checks a mapped skill only for the agents of the steps that start its purpose, here $agent",
+    async ({ agent, findings }) => {
+      const dir = await gitProject("basic");
+      try {
+        await skill(dir, "rev", "description: Review.\n");
+        await writeContextFile(
+          dir,
+          settingsJson({ skills: { review: "rev" } }),
+        );
+        await writeFile(
+          join(dir, ".oxolotl/steps/build.md"),
+          "---\nkind: build\nagent: codex\n---\n\nBuild {story}.\n",
+        );
+        await writeFile(
+          join(dir, ".oxolotl/steps/verify.md"),
+          `---\nkind: verify\npurpose: review\nagent: ${agent}\n---\n\nReview {story}.\n`,
+        );
+        const result = spawnSync("node", [cli, "check", "--json"], {
+          cwd: dir,
+          encoding: "utf8",
+          env: { ...process.env, HOME: dir },
+        });
+
+        expect(result.status).toBe(0);
+        expect(JSON.parse(result.stdout).findings).toEqual(findings);
+      } finally {
+        await removeProject(dir);
+      }
+    },
+  );
+
+  it("fails on a step file with an unknown purpose, naming the file, the value and the known purposes", async () => {
+    const dir = await gitProject("basic");
+    try {
+      await writeFile(
+        join(dir, ".oxolotl/steps/verify.md"),
+        "---\nkind: verify\npurpose: audit\n---\n\nReview {story}.\n",
+      );
+      const result = spawnSync("node", [cli, "check"], {
+        cwd: dir,
+        encoding: "utf8",
+      });
+
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain(
+        '.oxolotl/steps/verify.md: purpose is "audit"; write one of raw-epic, raw-feature, cut, story, bug, verify, review, fix, stage-1, stage-2, stage-3, stage-4, stage-5, stage-6, stage-7',
+      );
     } finally {
       await removeProject(dir);
     }

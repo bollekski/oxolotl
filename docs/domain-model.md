@@ -145,9 +145,11 @@ consequences.
 `skills` maps purposes such as `story`, `bug` and `verify` to skill names. The operator proposes
 mappings from available skills and records the user's choices. The stage purposes run oxolotl's
 bundled `stage` with their number and the shaping of a raw epic or feature its bundled `shape`
-while the mapping names none. Steps of kind build and fix use
-the item's skill or its mapped skill; steps of kind verify use their own mapping. A code review is
-no step of its own: a verify step whose brief asks for it does it.
+while the mapping names none. A step names the purpose whose skill it starts, such as `review`
+for a review step; a build or fix step still starts the item's own skill first. A step without a
+purpose keeps the choice by kind: a build step the item's skill or the mapping of its type
+(`story`, `bug`), a verify step `verify`, a fix step the item's own skill or `fix`. A code review is
+no step kind of its own: a verify step with the purpose `review` does it.
 
 One machine-readable file per project with judgements and mechanisms only: never a copy of what
 the repository already states, because such a copy is wrong the day after.

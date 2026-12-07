@@ -26,6 +26,7 @@ const stepFile = (id: string, kind: StepSettings["kind"]): StepSettings => ({
   id,
   file: `.oxolotl/steps/${id}.md`,
   kind,
+  purpose: null,
   ...noSetup,
   brief: `${id} brief`,
 });
@@ -128,6 +129,7 @@ describe("saveSetups", () => {
       id: "build",
       file: ".oxolotl/steps/build.md",
       kind: "build",
+      purpose: null,
       ...noSetup,
       brief: "My own brief.",
     };
@@ -140,7 +142,13 @@ describe("saveSetups", () => {
       steps: { build: codex, verify: noSetup, fix: noSetup },
     });
     expect(stepsWritten).toEqual([
-      { id: "build", kind: "build", brief: "My own brief.", ...codex },
+      {
+        id: "build",
+        kind: "build",
+        purpose: null,
+        brief: "My own brief.",
+        ...codex,
+      },
     ]);
   });
 

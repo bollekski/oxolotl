@@ -169,12 +169,16 @@ package, and the step files with their plain `key: value` frontmatter, so the pl
   it points to `setup` or `stage`. Starting a bundled operator from the plugin refreshes
   the chosen agent's copies. Rerun init after an update to refresh every pipeline agent's copies.
 - `.oxolotl/steps/<id>.md` defines one step: a frontmatter between two `---` lines with `kind`
-  (`build`, `verify` or `fix`) and optional `agent`, `model` and `effort`, then the brief
+  (`build`, `verify` or `fix`) and optional `purpose`, `agent`, `model` and `effort`, then the brief
   template with the placeholders `{id}`, `{story}`, `{refs}`, `{principles}` and `{verify}`;
   `{story}` is the item of the task, whatever its type. oxolotl appends to every brief only the
   protocol: how to read the item and how the step of its kind records its result. What the step
   does and how carefully (asking the user, reviewing against the principles, resolving findings)
-  stands in the template alone.
+  stands in the template alone. `purpose` names the purpose of `skills` whose skill the brief
+  starts, such as `review`; a value outside the purposes fails with the file, the value and the
+  known purposes. A build or fix step starts the item's own `skill` first. Without `purpose` the
+  step keeps the choice by kind: a build step the item's skill or the mapping of its type, a verify
+  step `skills.verify`, a fix step `skills.fix`. The starter step `verify` names `purpose: verify`.
 - `.oxolotl/pipelines/<name>.json` composes one pipeline from steps: `coordinator` (`agent`,
   `model`, `effort`, all optional), `steps` (each `{"step": "<id>", "deps": [...]}`), `fix`
   (`{"step": "<id>", "rounds": <n>}`, the number of fix rounds after `unmet`, which a verdict

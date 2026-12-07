@@ -5,6 +5,8 @@ import {
   type Pipeline,
   PipelineError,
   type Pipelines,
+  purposesStartedBy,
+  type SkillPurpose,
 } from "../../logic/pipeline.contract/index.ts";
 import {
   type AgentSkills,
@@ -64,6 +66,35 @@ export async function knownProjectAgents(
     }
   }
   return [...agents.values()];
+}
+
+/**
+ * Per purpose, the agents of the valid pipelines' steps that start its mapped skill, each once, as
+ * knownProjectAgents finds them.
+ */
+export async function agentsByStartedPurpose(
+  pipelines: Pipelines,
+  runner: Pick<Runner, "defaultAgent" | "agentSkills">,
+): Promise<Map<SkillPurpose, AgentSkills[]>> {
+  const agents = new Map<SkillPurpose, Map<string, AgentSkills>>();
+  for (const name of await pipelines.names()) {
+    const pipeline = await validPipeline(pipelines, name);
+    if (pipeline === null) continue;
+    const fix =
+      pipeline.fix === null ? [] : [{ ...pipeline.fix, kind: "fix" as const }];
+    for (const step of [...pipeline.steps, ...fix]) {
+      const agent = knownAgent(runner, step.agent ?? runner.defaultAgent);
+      if (agent === null) continue;
+      for (const purpose of purposesStartedBy(step)) {
+        const known = agents.get(purpose) ?? new Map<string, AgentSkills>();
+        known.set(agent.name, agent);
+        agents.set(purpose, known);
+      }
+    }
+  }
+  return new Map(
+    [...agents].map(([purpose, known]) => [purpose, [...known.values()]]),
+  );
 }
 
 async function validPipeline(

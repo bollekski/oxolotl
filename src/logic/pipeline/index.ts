@@ -89,6 +89,7 @@ export function createPipelines(settings: ProjectSettings): Pipelines {
           await settings.writeStep({
             id: definition.id,
             kind: definition.kind,
+            purpose: definition.purpose,
             brief: definition.brief,
             ...setup,
           }),

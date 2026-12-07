@@ -182,7 +182,7 @@ describe("run advance", () => {
     ]);
   });
 
-  it("uses the story mapping for a fix and the verify mapping for its next check", async () => {
+  it("uses the fix mapping for a fix and the verify mapping for its next check", async () => {
     const runner = runnerWith(startedRun());
     const settings = createJsonProjectSettings({ projectDir });
     await advance(runner, "030-unmet", {
@@ -193,7 +193,7 @@ describe("run advance", () => {
       }),
     });
     const [fix, verify] = runner.added[0]?.tasks ?? [];
-    expect(fix?.brief).toMatch(/^\/repair\n\n/);
+    expect(fix?.brief).toMatch(/^\/other\n\n/);
     expect(verify?.brief).toMatch(/^\/check\n\n/);
   });
 

@@ -205,7 +205,7 @@ export const en: Texts = {
         ? `schemaVersion is ${version}, but this release supports ${expected}. Upgrade ${productName} to a release that supports ${version}.`
         : `${version === null ? "schemaVersion is missing" : `schemaVersion is ${version}`}. Set "schemaVersion": ${expected} at the top level, keep the other settings, and run ${cliName} check again.`,
     "run-skill-missing": ({ purpose, skill, agent }) =>
-      `skills maps ${purpose} to "${skill}", but the pipeline agent ${agent} finds no SKILL.md for it in its project, user or plugin skills, so a run cannot start it. Install the skill for ${agent}, or map ${purpose} to a skill every pipeline agent has.`,
+      `skills maps ${purpose} to "${skill}", but the agent ${agent} of a step that starts ${purpose} finds no SKILL.md for it in its project, user or plugin skills, so a run cannot start it. Install the skill for ${agent}, or map ${purpose} to a skill every agent of those steps has.`,
     "run-skill-not-invocable": ({ purpose, skill, skillFile }) =>
       `skills maps ${purpose} to "${skill}", but ${skillFile} sets disable-model-invocation: true, so a run's agent cannot start it from its brief. Map ${purpose} to a skill the model may call, or remove that line from the skill.`,
     "invalid-setting": ({ key, value, allowed }) =>

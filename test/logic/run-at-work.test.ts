@@ -12,6 +12,7 @@ const stepOf = (id: string) => ({
   id,
   file: `.oxolotl/steps/${id}.md`,
   ...noAgent,
+  purpose: null,
   brief: id,
 });
 

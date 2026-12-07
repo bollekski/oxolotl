@@ -99,12 +99,24 @@ describe("skill mappings", () => {
   });
 
   it("merges map entries and reports whether a stored fact overrides the mapping", async () => {
-    json(["init", "--map", "story=tdd", "--map", "verify=check"]);
+    json([
+      "init",
+      "--map",
+      "story=tdd",
+      "--map",
+      "verify=check",
+      "--map",
+      "review=code-review",
+    ]);
     json(["init", "--map", "story=build"]);
     expect(JSON.parse(await read(contextFile)).skills).toEqual({
       story: "build",
       verify: "check",
+      review: "code-review",
     });
+    expect(await read(".oxolotl/steps/verify.md")).toMatch(
+      /^---\nkind: verify\npurpose: verify\n---\n/,
+    );
 
     json(["add", "story", "010-one"], "First\n");
     json(["add", "story", "020-two", "--skill", "implement"], "Second\n");

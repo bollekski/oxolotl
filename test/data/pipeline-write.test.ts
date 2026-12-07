@@ -83,6 +83,7 @@ describe("writeStep", () => {
     const step = {
       id: "review",
       kind: "verify" as const,
+      purpose: "review" as const,
       agent: "claude",
       model: null,
       effort: "high",
@@ -92,6 +93,7 @@ describe("writeStep", () => {
     expect(file).toBe(".oxolotl/steps/review.md");
     const source = await readFile(join(projectDir, file), "utf8");
     expect(source).toContain("kind: verify");
+    expect(source).toContain("purpose: review");
     expect(source).toContain("agent: claude");
     expect(source).toContain("effort: high");
     expect(source).not.toContain("model:");
@@ -100,7 +102,12 @@ describe("writeStep", () => {
 
   it("replaces the file of the same id", async () => {
     const { settings } = await settingsInNewProject();
-    const step = { id: "build", kind: "build" as const, ...noSetup };
+    const step = {
+      id: "build",
+      kind: "build" as const,
+      purpose: null,
+      ...noSetup,
+    };
     await settings.writeStep({ ...step, brief: "one" });
     await settings.writeStep({ ...step, brief: "two" });
     expect(await settings.steps()).toMatchObject([
@@ -112,7 +119,12 @@ describe("writeStep", () => {
 describe("createStep and createPipeline", () => {
   it("write a new file and leave an existing one as it is", async () => {
     const { projectDir, settings } = await settingsInNewProject();
-    const step = { id: "build", kind: "build" as const, ...noSetup };
+    const step = {
+      id: "build",
+      kind: "build" as const,
+      purpose: null,
+      ...noSetup,
+    };
     expect(await settings.createStep({ ...step, brief: "mine" })).toBe(
       ".oxolotl/steps/build.md",
     );

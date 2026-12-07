@@ -1,5 +1,6 @@
 ---
 kind: verify
+purpose: review
 model: small
 ---
 

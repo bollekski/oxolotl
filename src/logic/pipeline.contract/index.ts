@@ -1,6 +1,7 @@
 import type {
   AgentSetup,
   MergeGate,
+  SkillPurpose,
   StepKind,
 } from "../../data/project-settings.contract/index.ts";
 import type { BranchMerge } from "../../data/run-checkouts.contract/index.ts";
@@ -9,7 +10,7 @@ import type { CoachStart } from "../evolution.contract/index.ts";
 
 // The pipeline a run follows (docs/components.md, "Project settings"; ADR-0012).
 
-export type { AgentSetup, MergeGate, StepKind };
+export type { AgentSetup, MergeGate, SkillPurpose, StepKind };
 
 /** The pipeline a run follows unless it names another; init writes its file. */
 export const defaultPipelineName = "default";
@@ -23,6 +24,8 @@ export type StepDefinition = AgentSetup & {
   /** The step file, relative to the project root. */
   file: string;
   kind: StepKind;
+  /** The purpose whose mapped skill the step starts; null for the choice by kind. */
+  purpose: SkillPurpose | null;
   brief: string;
 };
 
@@ -55,6 +58,24 @@ export function everyStep(pipeline: Pipeline): (Step | Fix)[] {
   return pipeline.fix === null
     ? pipeline.steps
     : [...pipeline.steps, pipeline.fix];
+}
+
+/**
+ * The purposes whose mapped skill the step starts: the purpose it names, else the one of its kind,
+ * which for a build step is the purpose of the item, story or bug.
+ */
+export function purposesStartedBy(
+  step: Pick<StepDefinition, "kind" | "purpose">,
+): SkillPurpose[] {
+  if (step.purpose !== null) return [step.purpose];
+  switch (step.kind) {
+    case "build":
+      return ["story", "bug"];
+    case "verify":
+      return ["verify"];
+    case "fix":
+      return ["fix"];
+  }
 }
 
 /** What a finding of each rule names. */

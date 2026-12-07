@@ -129,6 +129,7 @@ describe("steps", () => {
       id: "build",
       file: ".oxolotl/steps/build.md",
       kind: "build",
+      purpose: null,
       agent: "builder-agent",
       model: "large",
       effort: "high",
@@ -136,6 +137,7 @@ describe("steps", () => {
     });
     expect(steps.find((step) => step.id === "review")).toMatchObject({
       kind: "verify",
+      purpose: "review",
       agent: null,
       model: "small",
       effort: null,
@@ -162,6 +164,11 @@ describe("steps", () => {
       ["an unknown kind", "---\nkind: review\n---\nb", /kind is/],
       ["no kind", "---\nagent: a\n---\nb", /kind is/],
       ["an unknown key", "---\nkind: build\ncolor: red\n---\nb", /color/],
+      [
+        "an unknown purpose",
+        "---\nkind: verify\npurpose: audit\n---\nb",
+        /bad\.md: purpose is "audit"; write one of raw-epic, raw-feature, cut, story, bug, verify, review, fix, stage-1/,
+      ],
       ["an empty brief", "---\nkind: build\n---\n\n", /brief/],
     ])("rejects a step file with %s", async (_, source, key) => {
       await writeFile(join(project, ".oxolotl/steps/bad.md"), source);
@@ -237,8 +244,8 @@ describe("a project without files", () => {
     ],
     [settingsJson({ tests: ["test/**", 3] }), /tests is \["test\/\*\*",3\]/],
     [
-      settingsJson({ skills: { story: "tdd", review: "x" } }),
-      /unknown purposes review/,
+      settingsJson({ skills: { story: "tdd", audit: "x" } }),
+      /unknown purposes audit/,
     ],
     ...["verify", "principles", "skills"].map((key) => [
       settingsJson({ [key]: undefined }),
@@ -349,6 +356,7 @@ describe("evolution", () => {
             id: "verify",
             file: ".oxolotl/evolution/steps/verify.md",
             kind: "verify",
+            purpose: null,
             agent: null,
             model: "opus",
             effort: null,

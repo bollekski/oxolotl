@@ -3,9 +3,11 @@ import {
   stepExtension,
   stepsDir,
 } from "../../cross-cutting/product.model/index.ts";
-import type {
-  StepKind,
-  StepSettings,
+import {
+  type SkillPurpose,
+  type StepKind,
+  type StepSettings,
+  skillPurposes,
 } from "../project-settings.contract/index.ts";
 import { invalid, readListed, shown, writeSettingsFile } from "./file.ts";
 import { agentSetupOf, namesIn } from "./pipeline.ts";
@@ -16,7 +18,7 @@ import { setupOf } from "./pipeline-write.ts";
 // plugin runs without node_modules.
 
 const stepKinds: readonly StepKind[] = ["build", "verify", "fix"];
-const keys = ["kind", "agent", "model", "effort"] as const;
+const keys = ["kind", "purpose", "agent", "model", "effort"] as const;
 type Key = (typeof keys)[number];
 
 export function readSteps(projectDir: string): Promise<StepSettings[]> {
@@ -45,6 +47,7 @@ async function readStep(
     id,
     file,
     kind: kindOf(values.kind, path),
+    purpose: purposeOf(values.purpose, path),
     ...agentSetupOf({ path, values }, ""),
     brief,
   };
@@ -59,7 +62,7 @@ function parseStep(
   if (lines[0] !== "---" || end === -1) {
     throw invalid(
       path,
-      "the file starts with no frontmatter; begin it with ---, a line kind: build, verify or fix, optional lines agent, model and effort, then --- and the brief",
+      "the file starts with no frontmatter; begin it with ---, a line kind: build, verify or fix, optional lines purpose, agent, model and effort, then --- and the brief",
     );
   }
   const values: Partial<Record<Key, string>> = {};
@@ -99,6 +102,22 @@ function kindOf(kind: string | undefined, path: string): StepKind {
   return known;
 }
 
+/** The purpose the file names; null without the line. */
+function purposeOf(
+  purpose: string | undefined,
+  path: string,
+): SkillPurpose | null {
+  if (purpose === undefined) return null;
+  const known = skillPurposes.find((candidate) => candidate === purpose);
+  if (known === undefined) {
+    throw invalid(
+      path,
+      `purpose is ${shown(purpose)}; write one of ${skillPurposes.join(", ")}, or remove the line to start the skill of the step's kind`,
+    );
+  }
+  return known;
+}
+
 type NewStep = Omit<StepSettings, "file">;
 
 /** Writes the step in the shape readStep reads; a field left to the runner stays out. */
@@ -122,11 +141,12 @@ export async function createStep(
 
 function stepFileOf(
   projectDir: string,
-  { id, kind, agent, model, effort, brief }: NewStep,
+  { id, kind, purpose, agent, model, effort, brief }: NewStep,
 ) {
   const file = `${stepsDir}${id}${stepExtension}`;
   const frontmatter = [
     `kind: ${kind}`,
+    ...(purpose === null ? [] : [`purpose: ${purpose}`]),
     ...Object.entries(setupOf({ agent, model, effort })).map(
       ([key, value]) => `${key}: ${value}`,
     ),

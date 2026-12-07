@@ -39,6 +39,7 @@ function stepFile(
     id,
     file: `.oxolotl/steps/${id}.md`,
     kind,
+    purpose: null,
     ...noSetup,
     brief: `${id} {id}`,
     ...facts,

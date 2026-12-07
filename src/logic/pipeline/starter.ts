@@ -25,18 +25,21 @@ export const starterSteps: Omit<StepSettings, "file">[] = [
   {
     id: "build",
     kind: "build",
+    purpose: null,
     ...noAgent,
     brief: `Build the item until every gate passes. ${clarify} ${unfinished}\n\n${context}`,
   },
   {
     id: "verify",
     kind: "verify",
+    purpose: "verify",
     ...noAgent,
     brief: `Check that the build does what the item asks for: every acceptance criterion of a story or bug, the text of a todo or debt. Review the code of the build against the principles and the rules of the project. Run every gate.\n\n${context}`,
   },
   {
     id: "fix",
     kind: "fix",
+    purpose: null,
     ...noAgent,
     brief: `Fix every unmet criterion and every finding of the item until every gate passes. ${clarify} ${unfinished}\n\n${context}`,
   },

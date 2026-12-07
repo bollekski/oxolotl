@@ -22,6 +22,7 @@ const live: StepSettings = {
   id: "verify",
   file: ".oxolotl/steps/verify.md",
   kind: "verify",
+  purpose: null,
   agent: "claude",
   model: "opus",
   effort: "medium",

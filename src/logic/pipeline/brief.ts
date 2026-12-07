@@ -1,5 +1,8 @@
 import { runReportOf } from "../../cross-cutting/product.model/index.ts";
-import type { ProjectContext } from "../../data/project-settings.contract/index.ts";
+import type {
+  ProjectContext,
+  SkillMap,
+} from "../../data/project-settings.contract/index.ts";
 import type { Step, StepKind } from "../pipeline.contract/index.ts";
 import type { Runner } from "../runner.contract/index.ts";
 import type { ItemContent } from "../work.contract/index.ts";
@@ -9,7 +12,7 @@ const placeholder = /\{(id|story|refs|principles|verify)\}/g;
 type Placeholder = "id" | "story" | "refs" | "principles" | "verify";
 
 /** What a brief needs of its step; a fix task takes the fix step. */
-export type BriefStep = Pick<Step, "id" | "brief"> & {
+export type BriefStep = Pick<Step, "id" | "brief" | "purpose"> & {
   kind: StepKind;
 };
 
@@ -33,8 +36,7 @@ export function briefOf(
     placeholder,
     (_, name: Placeholder) => values[name],
   );
-  const skill =
-    step.kind === "verify" ? context.skills?.verify : item.effectiveSkill?.name;
+  const skill = skillOf(step, item, context.skills);
   const brief = inLanguage(
     `${filled}\n\n${finishOf(step, item, cli, context)}`,
     context.language,
@@ -42,6 +44,32 @@ export function briefOf(
   return skill === undefined || invokeSkill === undefined
     ? brief
     : `${invokeSkill(skill)}\n\n${brief}`;
+}
+
+/**
+ * The skill the step starts: a build or fix step the item's own skill first; then the mapped skill
+ * of the step's purpose; without a purpose the choice by kind, the item's effective skill for a
+ * build, `skills.verify` for a verify and `skills.fix` for a fix step.
+ */
+function skillOf(
+  step: BriefStep,
+  item: ItemContent,
+  skills: SkillMap | undefined,
+): string | undefined {
+  const own =
+    item.effectiveSkill?.source === "item"
+      ? item.effectiveSkill.name
+      : undefined;
+  if (step.kind !== "verify" && own !== undefined) return own;
+  if (step.purpose !== null) return skills?.[step.purpose];
+  switch (step.kind) {
+    case "build":
+      return item.effectiveSkill?.name;
+    case "verify":
+      return skills?.verify;
+    case "fix":
+      return skills?.fix;
+  }
 }
 
 /** How the agent of the step calls a skill. */

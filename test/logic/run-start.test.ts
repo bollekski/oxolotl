@@ -96,13 +96,13 @@ it("quotes issue ids in worker commands and skips the work-store commit for an i
     references: [],
   };
   const build = briefOf(
-    { kind: "build", id: "build", brief: "{id}" },
+    { kind: "build", id: "build", purpose: null, brief: "{id}" },
     item,
     context,
     cliName,
   );
   const verify = briefOf(
-    { kind: "verify", id: "verify", brief: "{id}" },
+    { kind: "verify", id: "verify", purpose: null, brief: "{id}" },
     item,
     context,
     cliName,
@@ -145,13 +145,13 @@ it.each([
       references: [],
     };
     const verify = briefOf(
-      { kind: "verify", id: "verify", brief: "{id}" },
+      { kind: "verify", id: "verify", purpose: null, brief: "{id}" },
       item,
       context,
       cliName,
     );
     const build = briefOf(
-      { kind: "build", id: "build", brief: "{id}" },
+      { kind: "build", id: "build", purpose: null, brief: "{id}" },
       item,
       context,
       cliName,
@@ -182,7 +182,7 @@ it("starts a brief with the skill's invocation as its first line, before the pro
     references: [],
   };
   const brief = briefOf(
-    { kind: "verify", id: "verify", brief: "{id}" },
+    { kind: "verify", id: "verify", purpose: null, brief: "{id}" },
     item,
     context,
     cliName,
@@ -192,6 +192,124 @@ it("starts a brief with the skill's invocation as its first line, before the pro
     /^\/plugin:check\n\nWrite everything in the language de\.\n\n#42\n/,
   );
 });
+
+// The skill a step starts (docs/domain-model.md, ProjectContext): the purpose a step names, else
+// the choice by kind; a build or fix step starts the item's own skill first.
+it.each([
+  {
+    step: "verify with purpose review",
+    kind: "verify",
+    purpose: "review",
+    own: "tdd",
+    first: "/code-review",
+  },
+  {
+    step: "build with purpose review",
+    kind: "build",
+    purpose: "review",
+    own: null,
+    first: "/code-review",
+  },
+  {
+    step: "build with purpose review",
+    kind: "build",
+    purpose: "review",
+    own: "tdd",
+    first: "/tdd",
+  },
+  {
+    step: "fix with purpose review",
+    kind: "fix",
+    purpose: "review",
+    own: "tdd",
+    first: "/tdd",
+  },
+  {
+    step: "build without purpose",
+    kind: "build",
+    purpose: null,
+    own: null,
+    first: "/story-skill",
+  },
+  {
+    step: "verify without purpose",
+    kind: "verify",
+    purpose: null,
+    own: "tdd",
+    first: "/verify-skill",
+  },
+  {
+    step: "fix without purpose",
+    kind: "fix",
+    purpose: null,
+    own: "tdd",
+    first: "/tdd",
+  },
+  {
+    step: "fix without purpose",
+    kind: "fix",
+    purpose: null,
+    own: null,
+    first: "/fix-skill",
+  },
+] as const)(
+  "starts the brief of a $step with $first when the item's own skill is $own",
+  ({ kind, purpose, own, first }) => {
+    const brief = briefOf(
+      { kind, id: kind, purpose, brief: "{id}" },
+      skillItem(own),
+      skillContext({
+        story: "story-skill",
+        verify: "verify-skill",
+        fix: "fix-skill",
+        review: "code-review",
+      }),
+      cliName,
+      (skill) => `/${skill}`,
+    );
+    expect(brief.split("\n")[0]).toBe(first);
+  },
+);
+
+it("starts the brief of a fix step without purpose with no skill when neither the item nor skills.fix names one", () => {
+  const brief = briefOf(
+    { kind: "fix", id: "fix", purpose: null, brief: "{id}" },
+    skillItem(null),
+    skillContext({ story: "story-skill", verify: "verify-skill" }),
+    cliName,
+    (skill) => `/${skill}`,
+  );
+  expect(brief.split("\n")[0]).toBe("042-work");
+});
+
+function skillItem(own: string | null): ItemContent {
+  return {
+    id: "042-work",
+    type: "story",
+    title: "Work",
+    location: "reqs/042-work.md",
+    delivery: "open",
+    criteria: [],
+    body: "",
+    built: null,
+    references: [],
+    effectiveSkill:
+      own === null
+        ? { name: "story-skill", source: "map" }
+        : { name: own, source: "item" },
+  };
+}
+
+function skillContext(skills: Record<string, string>) {
+  return {
+    work: "reqs",
+    language: null,
+    verify: [],
+    principles: [],
+    skills,
+    tests: null,
+  };
+}
 
 type TestStep = { id: string; kind: "build" | "verify"; deps: string[] };
 
@@ -208,6 +326,7 @@ function pipelineWith(
     id,
     kind,
     file: `.oxolotl/steps/${id}.md`,
+    purpose: null,
     brief: id === "fix" ? "f" : id,
     ...noAgent,
   }));
