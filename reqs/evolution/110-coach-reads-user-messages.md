@@ -3,6 +3,7 @@ type: story
 blocked_by: [evolution/100-user-messages-count]
 refs: [docs/evolution.md]
 review: required
+built: d045d6557928bf24d0823bfdd1c01fbd2fa0e7c1
 ---
 # The coach reads the user's messages of every task in its range
 
