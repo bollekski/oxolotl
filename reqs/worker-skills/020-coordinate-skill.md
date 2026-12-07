@@ -3,6 +3,7 @@ type: story
 blocked_by: [worker-skills/010-step-purposes]
 disposition: ready-for-agent
 review: required
+built: 94738ab2c2e77e12572ae889e943911c7375c04b
 ---
 # The coordinator starts the skills mapped to coordinate, deliver and merge
 
