@@ -1,6 +1,7 @@
 ---
 type: story
 blocked_by: [evolution/050-candidate-measures]
+review: required
 ---
 # A share of real items runs with the candidate, and a regression ends it as rejected
 

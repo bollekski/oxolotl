@@ -1,6 +1,7 @@
 ---
 type: story
 blocked_by: [evolution/060-canary]
+review: required
 ---
 # The coach promotes candidates of agent, model or effort without the user on a hard measure
 

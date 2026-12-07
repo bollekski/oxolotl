@@ -1,6 +1,7 @@
 ---
 type: story
 blocked_by: [evolution/080-level-3]
+review: required
 ---
 # A step declares what it may write, and the runner enforces it
 
