@@ -1,9 +1,7 @@
 ---
 type: story
 blocked_by: [exchangeable-runner/010-spike-facts, exchangeable-runner/030-agent-catalog]
-review: required
-built: 7a9b0ec8c46962b4ef49b6223a3a2264cd738c3a
-changes: 154e3e7fea5ef81dce2b3beb0be94dc04179f50a review-codex
+built: 540457d784ed7128da2a86552cfc78830725b9fa
 ---
 # oxo run commands for the task graph, forwarded to Orca
 
@@ -24,8 +22,8 @@ forwards to Orca's orchestration.
 ## Acceptance criteria
 - [x] Each new `oxo run` command is in `oxo --help` and `docs/cli-json.md` with its JSON answer and exit codes
   - evidence: The built CLI lists ready, dispatch, wait, complete, fail and ask in oxo --help. docs/cli-json.md documents their schema version 1 responses and exit codes 0, 1 and 2.
-- [ ] Against a fake Orca CLI, each command sends the orchestration call measured in `docs/orca-facts.md` and maps its answer; a refusal exits 1 with Orca's code in the message
-  - unmet: The fake-Orca tests cover all six calls, response mappings and propagation of refusal codes. docs/orca-facts.md still marks the facade-specific receipts for worker-start, consuming check, ask and send with --body-file - as unmeasured on a real run.
+- [x] Against a fake Orca CLI, each command sends the orchestration call measured in `docs/orca-facts.md` and maps its answer; a refusal exits 1 with Orca's code in the message
+  - evidence: test/logic/runner-orca.test.ts and test/cli/run-tasks.test.ts cover the calls against the fake Orca CLI. Measured in run_f6fa266b08c6 on Orca 1.4.292 (docs/orca-facts.md, Coordinator runs); the two faults found in run wait are fixed in 540457d, and ready, dispatch, wait, ask and complete then worked end to end.
 - [x] `oxo run advance` works without `--from` in an Orca terminal and exits 1 with a message naming the missing runner session outside one
   - evidence: test/cli/run.test.ts covers fix round creation without --from using a fake Orca CLI and session. The built CLI run without ORCA_TERMINAL_HANDLE exited 1 and named the missing runner session.
 - [x] No contract under `src/logic/` names a terminal handle or a shell variable of a runner
