@@ -127,10 +127,26 @@ describe("Orca runner", () => {
         },
       },
     });
+    const said = (time: string, text: string) => ({
+      type: "response_item",
+      timestamp: `2026-12-04T12:00:${time}Z`,
+      payload: {
+        role: "user",
+        type: "message",
+        content: [{ type: "input_text", text }],
+      },
+    });
     const entries = [
       snapshot("2026-12-04T11:59:58.000Z", 50, 5, 10, 0),
       prompt,
+      said("01.100", "<skill>\n<name>caveman</name>\n</skill>"),
+      said(
+        "02.000",
+        "You have 1 orchestration message. Run `orca orchestration check --terminal term_1`.",
+      ),
+      said("03.000", "keep the tests"),
       snapshot("2026-12-04T12:00:06.000Z", 200, 30, 70, 5),
+      said("08.000", "thanks"),
     ];
     for (const [file, source] of [
       ["rollout-worker.jsonl", "cli"],
@@ -156,10 +172,99 @@ describe("Orca runner", () => {
             cacheTokens: 65,
             cost: { unavailable: "agent did not report costs" },
             durationMs: 7500,
+            userMessages: 1,
           },
         ],
       ]),
     );
+  });
+
+  it("counts the messages the user typed into a claude worker, without Orca's text", async () => {
+    process.env.CLAUDE_CONFIG_DIR = dir;
+    process.env.FAKE_ORCA_WORKERS = JSON.stringify([
+      {
+        taskId: "task_1",
+        dispatchId: "ctx_1",
+        details: {
+          dispatch: {
+            hostScope: { kind: "local" },
+            dispatchedAt: "2026-12-07T08:00:00.000Z",
+            completedAt: "2026-12-07T08:10:00.000Z",
+          },
+          worker: {
+            startOptions: { launch: { effective: { agent: "claude" } } },
+          },
+        },
+      },
+    ]);
+    const folder = join(dir, "projects/-repo");
+    await mkdir(folder, { recursive: true });
+    const user = (
+      minute: number,
+      content: unknown,
+      extra: Record<string, unknown> = { origin: { kind: "human" } },
+    ) => ({
+      type: "user",
+      cwd: "/repo",
+      timestamp: `2026-12-07T08:${String(minute).padStart(2, "0")}:00.000Z`,
+      message: { role: "user", content },
+      ...extra,
+    });
+    const rows = [
+      user(
+        1,
+        "Your task ID is: task_1\n--dispatch-id ctx_1\n=== TASK ===\nBuild it.",
+      ),
+      user(2, "Base directory for this skill: /skills/x", { isMeta: true }),
+      user(
+        3,
+        "\nYou have 1 orchestration message. Run `orca orchestration check --terminal term_1`.",
+      ),
+      user(4, [{ type: "tool_result", content: "ok" }], {}),
+      user(5, "<task-notification>done</task-notification>", {
+        origin: { kind: "task-notification" },
+      }),
+      user(6, "why only there?"),
+      user(7, [{ type: "text", text: "ok, go on" }]),
+      user(11, "thanks"),
+    ];
+    await writeFile(
+      join(folder, "session.jsonl"),
+      `${rows.map((row) => JSON.stringify(row)).join("\n")}\n`,
+    );
+
+    const execution = (await runner().taskExecutions("run_1", ["task_1"])).get(
+      "task_1",
+    );
+
+    expect(execution?.userMessages).toBe(2);
+    expect(JSON.stringify(execution)).not.toContain("why only there?");
+  });
+
+  it("reports the user's messages as not available when it cannot read the session", async () => {
+    process.env.FAKE_ORCA_WORKERS = JSON.stringify([
+      {
+        taskId: "task_1",
+        dispatchId: "ctx_1",
+        details: {
+          dispatch: {
+            hostScope: { kind: "ssh" },
+            dispatchedAt: "2026-12-07T08:00:00.000Z",
+          },
+          worker: {
+            startOptions: { launch: { effective: { agent: "claude" } } },
+          },
+        },
+      },
+    ]);
+
+    expect(
+      (await runner().taskExecutions("run_1", ["task_1"])).get("task_1")
+        ?.userMessages,
+    ).toEqual({
+      unavailable:
+        "session is on another execution host or its host is unknown",
+    });
   });
 
   it.each([

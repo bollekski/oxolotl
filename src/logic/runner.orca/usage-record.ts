@@ -10,6 +10,9 @@ export type SessionUsage = Usage & {
   effort?: string | undefined;
 };
 
+/** What an agent's session records of tokens and cost; the user's messages are counted apart. */
+export type TokenUsage = Omit<SessionUsage, "userMessages">;
+
 export function unavailable(unavailable: string): { unavailable: string } {
   return { unavailable };
 }
@@ -21,6 +24,7 @@ export function missingUsage(reason: string): SessionUsage {
     outputTokens: missing,
     cacheTokens: missing,
     cost: missing,
+    userMessages: missing,
   };
 }
 

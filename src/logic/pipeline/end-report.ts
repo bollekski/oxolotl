@@ -187,6 +187,7 @@ function taskLine(
     `Cache: ${show(execution?.cacheTokens, tokens)}`,
     `Cost: ${show(execution?.cost, ({ amount, currency }) => `${amount} ${currency}`)}`,
     `Duration: ${show(execution?.durationMs, (value) => `${value} ms`)}`,
+    `User messages: ${show(execution?.userMessages, String)}`,
   ].join(" | ");
 }
 
@@ -207,5 +208,5 @@ function show<Value>(
 }
 
 function unavailable(reason: string): string {
-  return `nicht verfügbar (${reason})`;
+  return `not available (${reason})`;
 }

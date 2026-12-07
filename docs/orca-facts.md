@@ -370,6 +370,33 @@ The CLI returned `done` when regenerating
 | build | codex | 108161 tokens | 21264 tokens | 5782016 tokens | unavailable | 674190 ms |
 | review | claude | 28 tokens | 11577 tokens | 984968 tokens | 1.0946076 USD | 271999 ms |
 
+## Text in a worker's terminal
+
+Read on 2026-12-07 in the local session records of workers with Orca 1.4.292 installed, claude
+2.1.326 to 2.1.337 and codex 0.169.0 to 0.174.0; the Orca version of each older session is not
+recorded. The claude session of `task_84aa5f4a9060` (claude 2.1.337) recorded the dispatch prompt,
+one Orca notice and the user's five messages alike.
+
+- Orca writes two texts into a worker's terminal: the dispatch prompt, whose preamble holds
+  `Your task ID is: <task>` and `--dispatch-id <dispatch>` before `=== TASK ===`, and on new
+  mail the notice ``You have <n> orchestration message. Run `orca orchestration check --terminal
+  <handle>`.`` (`--run <run>` for a coordinator). claude records the notice with a leading line
+  break. The agents record both as a message of the user.
+- claude: a row `type: "user"` with `origin.kind: "human"` and `promptSource` `typed` (`queued`
+  when it arrived during a turn), for the dispatch prompt, the notice and the user's messages
+  alike. Injected text carries `isMeta: true` and no `origin` (skill bodies, system reminders);
+  other origins are `peer`, `task-notification` and `auto-continuation`. Tool results are
+  `user` rows with `tool_result` content. `[Request interrupted by user]` and the user's shell
+  input `<bash-input>` carry no `origin`.
+- codex: a `response_item` whose `payload` is a `message` with role `user` and
+  `input_text` content, for the dispatch prompt, the notice, the user's messages, and the context
+  codex injects: `# AGENTS.md instructions for <checkout>`, `<environment_context>` and
+  `<skill>` blocks. No measured version wrote an `event_msg` of type `user_message`. A message
+  typed during a turn has no `task_started` before it.
+- The adapter counts as the user's messages the rows after the dispatch prompt up to the
+  completion of the dispatch that are such a message, without the notice and, for codex, without
+  a text that is one tag block or the AGENTS.md instructions. It keeps the count only.
+
 ## Run worktrees
 
 - `orca worktree create --repo path:<repo> --name <name> --branch <branch> --no-parent --setup skip

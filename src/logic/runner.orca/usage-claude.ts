@@ -2,7 +2,7 @@ import {
   measure,
   number,
   record,
-  type SessionUsage,
+  type TokenUsage,
   text,
   timestamp,
   type Usage,
@@ -16,7 +16,7 @@ export function claudeUsage(
   entries: Entry[],
   start: number,
   end: number | undefined,
-): SessionUsage {
+): TokenUsage {
   const task = entries.slice(start);
   const boundary =
     end === undefined ? -1 : task.findIndex((entry) => turnSpans(entry, end));

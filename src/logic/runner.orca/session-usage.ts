@@ -10,6 +10,7 @@ import {
   type SessionUsage,
   timestamp,
 } from "./usage-record.ts";
+import { claudeUserMessages, codexUserMessages } from "./user-messages.ts";
 
 export type DispatchSession = {
   taskId: string;
@@ -62,8 +63,14 @@ async function findUsage(
         return missingUsage("more than one local session matches the dispatch");
       found =
         agent === "claude"
-          ? claudeUsage(entries, start, dispatch.end)
-          : codexUsage(entries, start, dispatch.end);
+          ? {
+              ...claudeUsage(entries, start, dispatch.end),
+              userMessages: claudeUserMessages(entries, start, dispatch.end),
+            }
+          : {
+              ...codexUsage(entries, start, dispatch.end),
+              userMessages: codexUserMessages(entries, start, dispatch.end),
+            };
     }
   }
   return (

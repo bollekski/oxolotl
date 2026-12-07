@@ -71,6 +71,11 @@ export type TaskExecution = {
   cacheTokens: Measured<number>;
   cost: Measured<{ amount: number; currency: string }>;
   durationMs: Measured<number>;
+  /**
+   * Messages the user typed into the task's session during the task, without the dispatch prompt
+   * and the runner's own notices. Only the count leaves the runner, never the text.
+   */
+  userMessages: Measured<number>;
 };
 
 /** An agent session to start in a workspace. */

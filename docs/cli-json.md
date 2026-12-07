@@ -1075,8 +1075,10 @@ parent of `built` to `built`, among the files matching `tests` of `.oxolotl/oxol
 line per file that exists at the parent, `- <file>: changed|removed, <n> lines removed, <m> added`,
 or `binary` in place of the counts; `(none)` without such a file, `(no build recorded)` without
 `built`, and a sentence that the test globs are not set without `tests`. Executed tasks list
-their step, role, agent, model, effort, tokens, cost and duration. Missing measurements carry
-the reason. The pipeline defaults to `default`. A later call replaces the end report, and an
+their step, role, agent, model, effort, tokens, cost, duration and `User messages: <n>`, the
+number of messages the user typed into the task's session, without the dispatch prompt and the
+runner's notices; the report holds the count, never the text. Missing measurements read
+`not available (<reason>)`. The pipeline defaults to `default`. A later call replaces the end report, and an
 unchanged report adds no commit. The coordinator ends the run after recording the deferral.
 
 ```json

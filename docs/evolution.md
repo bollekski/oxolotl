@@ -87,6 +87,8 @@ model and effort:
   host reports per agent, which show repeated work;
 - cost, tokens and duration per task with its step, agent, model and effort, from the end report
   of each run report (feature `run-report`), and their trend per step week by week;
+- the user's messages per task from the same end report: a task the user wrote into needed a
+  person, a correction; the count is in Git, the text stays in the agent's session;
 - the existing tests a build changed or removed, once run reports carry them
   (`evolution/015-changed-tests`).
 

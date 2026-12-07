@@ -45,6 +45,7 @@ function runnerWith(run: StoryRun | null): Runner {
                   cacheTokens: 0,
                   cost: { unavailable: "agent did not report costs" },
                   durationMs: 480,
+                  userMessages: 2,
                 } satisfies TaskExecution,
               ],
             ]
@@ -195,7 +196,7 @@ describe("run defer", () => {
       "- [x] Met criterion\n- [ ] Open criterion\n  - unmet: the open criterion still fails",
     );
     expect(report).toContain(
-      "- task_030-unmet_fix-1 030-unmet fix-1 (completed) | Step: fix-1 | Role: fix | Agent: agent-a | Model: model-b | Effort: medium | Input: 10 tokens | Output: 4 tokens | Cache: 0 tokens | Cost: nicht verfügbar (agent did not report costs) | Duration: 480 ms\n",
+      "- task_030-unmet_fix-1 030-unmet fix-1 (completed) | Step: fix-1 | Role: fix | Agent: agent-a | Model: model-b | Effort: medium | Input: 10 tokens | Output: 4 tokens | Cache: 0 tokens | Cost: not available (agent did not report costs) | Duration: 480 ms | User messages: 2\n",
     );
     expect(report).toContain(
       "- task_030-unmet_verify-1 030-unmet verify-1 (completed) | Step: verify-1 | Role: verify",
