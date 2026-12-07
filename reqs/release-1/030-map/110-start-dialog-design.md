@@ -18,6 +18,8 @@ Design: `docs/designs/release-1/030-map/060-run-start/`, `Start-dialog.html`, `b
 
 The Start dialog already launches sessions and runs. Keep the existing launch and prerequisites contracts, remembered choices, and the actions for Direct change and Stage. The draft's example controls for choosing pipeline agents and editing the coordinator illustrate the layout. Pipeline roles display their configured agent, and the editable fields follow the current per-run overrides. Single sessions use the existing agent, model and effort controls.
 
+Addendum (2026-12-07, user decision): the agent selects of the draft are no longer illustration. The coordinator and every step, the fix step included, pick their agent per run beside model and effort, and the run keeps that choice for its fix rounds and its merge.
+
 ## Acceptance criteria
 - [x] The work item's Start entry opens a dialog with its ID and title. Session and Pipeline use the compact mode selector in the draft. Direct change still starts the operator, and Stage still opens Settings at Stages.
   - evidence: Headless Chromium exercised the item heading, radio mode selection, Direct change operator launch, and the navigation callback. editor.ts opens Settings at Stages.

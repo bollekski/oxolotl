@@ -269,7 +269,8 @@ current branch; one such run works in a checkout at a time.
   every item gets at least one step, and a dep on a step left out gives way to that step's own
   deps. An item that gets a verify step is reviewed: the run writes `review: required` into it in
   its checkout, and fix rounds follow an unmet verdict. An item without a build step must be
-  `built`. A start may set a step's model and effort for this run only.
+  `built`. A start may set the agent, model and effort of the coordinator and of each step for
+  this run only; the run's record keeps them, so its fix rounds and its merge follow them too.
 - **Cap.** A start may cap the number of items: the run takes the first ones in the order chosen
   and leaves the others untouched.
 - **Finish.** The builder of a story or bug sets `built`. The builder of a todo also sets
