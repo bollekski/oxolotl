@@ -1,6 +1,7 @@
 ---
 type: story
 refs: [docs/evolution.md]
+review: required
 ---
 # The end report counts the user's messages per task
 
