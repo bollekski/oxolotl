@@ -1,6 +1,7 @@
 ---
 type: story
 review: required
+built: f306d07b1649f9517eca376ac258a658ad8f463b
 ---
 # One bundled stage skill, the skill mapping inside setup
 
