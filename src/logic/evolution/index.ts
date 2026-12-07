@@ -10,6 +10,7 @@ import type {
   EvolutionSettings,
   ProjectEvolutionSettings,
   ProjectSettings,
+  ProposalSettings,
   StepSettings,
 } from "../../data/project-settings.contract/index.ts";
 import {
@@ -17,6 +18,7 @@ import {
   type RunCheckouts,
 } from "../../data/run-checkouts.contract/index.ts";
 import {
+  type Canary,
   type CoachStart,
   type Evolution,
   EvolutionError,
@@ -26,6 +28,7 @@ import {
 } from "../evolution.contract/index.ts";
 import { type Runner, RunnerError } from "../runner.contract/index.ts";
 import { type Work, WorkError } from "../work.contract/index.ts";
+import { canaryFindings, canaryOf, hasCanary } from "./canary.ts";
 
 // docs/evolution.md, "Candidate and history": at most one candidate per step, a copy of an
 // existing step with exactly one change, a sentence of the brief or one field of the frontmatter,
@@ -59,6 +62,13 @@ export function createEvolution(
         ...findingsOf(steps, evolution),
       ];
     },
+    canaries: async () => {
+      const [steps, evolution] = await Promise.all([
+        settings.steps(),
+        settings.evolution(),
+      ]);
+      return canariesOf(steps, evolution);
+    },
     startCoach: () => startCoach(dependencies),
     afterMerge: () => afterMerge(dependencies),
   };
@@ -89,9 +99,13 @@ async function afterMerge(
   const { settings, runner, workspace } = dependencies;
   try {
     const trigger = await triggerOf(settings);
-    if (!(await dueAfterMerge(dependencies, trigger)))
-      return { outcome: "not-due", trigger: trigger.kind };
     const evolution = await settings.evolution();
+    const canaryRuns = evolution.proposals.some(hasCanary);
+    if (
+      trigger.kind === "off" ||
+      !(canaryRuns || (await dueAfterMerge(dependencies, trigger)))
+    )
+      return { outcome: "not-due", trigger: trigger.kind };
     const waiting = pendingAnswerOf(evolution);
     if (waiting !== null) return { outcome: "answer-pending", file: waiting };
     const { terminal } = await launchCoach(
@@ -170,12 +184,49 @@ async function launchCoach(
   return { terminal: handle };
 }
 
-/** The first candidate or proposal that waits for the user's answer; null when none waits. */
+/**
+ * The first candidate or proposal that waits for the user's answer; null when none waits. A proposal
+ * whose canary runs, and its candidate, wait for the canary's measures instead.
+ */
 function pendingAnswerOf({
   candidates,
   proposals,
 }: EvolutionSettings): string | null {
-  return candidates[0]?.file ?? proposals[0] ?? null;
+  const measured = proposals.filter(hasCanary).map(({ name }) => name);
+  const candidate = candidates.find(({ id }) => !measured.includes(id));
+  const proposal = proposals.find((waiting) => !hasCanary(waiting));
+  return candidate?.file ?? proposal?.file ?? null;
+}
+
+/** The canaries that run; throws EvolutionError for one the gate refuses. */
+function canariesOf(
+  steps: StepSettings[],
+  evolution: EvolutionSettings,
+): Canary[] {
+  return evolution.proposals.filter(hasCanary).flatMap((proposal) => {
+    const candidate = evolution.candidates.find(
+      ({ id }) => id === proposal.name,
+    );
+    const live = steps.find(({ id }) => id === proposal.name);
+    if (candidate?.kind === "verify") return [];
+    const findings = [
+      ...(candidate === undefined || live === undefined
+        ? []
+        : candidateFindings(candidate, steps)),
+      ...canaryFindings({ ...evolution, proposals: [proposal] }),
+    ];
+    if (candidate === undefined || live === undefined || findings.length > 0)
+      throw new EvolutionError(
+        `The canary of ${proposal.file} cannot run: ${findings.map(({ rule }) => rule).join(", ") || "candidate-unknown-step"}. Run check, fix what it reports, or remove the line canary from the proposal to end the canary.`,
+      );
+    const canary = canaryOf(
+      proposal,
+      candidate,
+      live,
+      changedParts(live, candidate),
+    );
+    return canary === null ? [] : [canary];
+  });
 }
 
 const simpleTriggers = ["off", "on-demand", "after-run"] as const;
@@ -232,6 +283,7 @@ function findingsOf(
   return [
     ...candidates.flatMap((candidate) => candidateFindings(candidate, steps)),
     ...candidates.flatMap((candidate) => missingProposal(candidate, proposals)),
+    ...canaryFindings({ candidates, proposals, history, coachBrief: null }),
     ...history.lines.flatMap((text, index) =>
       historyLineFindings(history.file, index + 1, text),
     ),
@@ -293,10 +345,10 @@ function changedParts(live: StepSettings, candidate: StepSettings): StepPart[] {
 
 function missingProposal(
   candidate: StepSettings,
-  proposals: string[],
+  proposals: ProposalSettings[],
 ): EvolutionFinding[] {
   const proposal = `${proposalsDir}${candidate.id}${proposalExtension}`;
-  if (proposals.includes(proposal)) return [];
+  if (proposals.some(({ file }) => file === proposal)) return [];
   return [
     {
       severity: "error",

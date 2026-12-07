@@ -39,6 +39,46 @@ export type CoachStart =
 /** The parts of a step a candidate can change. */
 export type StepPart = "kind" | "agent" | "model" | "effort" | "brief";
 
+/** The part a candidate changes, with the candidate's value; the kind never changes. */
+export type CandidateChange =
+  | { agent: string | null }
+  | { model: string | null }
+  | { effort: string | null }
+  | { brief: string };
+
+/**
+ * A canary that runs (docs/evolution.md, "Measuring a candidate"): the user answered canary on the
+ * proposal named after the step, so one in `share` items of the step runs with the candidate and
+ * the rest with the live step, in the same period.
+ */
+export type Canary = {
+  /** The step of the candidate; never a verify step. */
+  step: string;
+  change: CandidateChange;
+  /** One in `share` items runs the candidate; a whole number from 2. */
+  share: number;
+  /** The day the canary started, YYYY-MM-DD. */
+  since: string;
+};
+
+/**
+ * Whether the item runs the candidate of the canary. The item's id decides, so every round of an
+ * item and every later run of it get the same version, and the end report can name it.
+ */
+export function runsCandidate(canary: Canary, item: string): boolean {
+  return fnv1a(item) % canary.share === 0;
+}
+
+/** The 32-bit FNV-1a hash of the text's UTF-16 code units: stable across processes. */
+function fnv1a(text: string): number {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < text.length; index++) {
+    hash ^= text.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash;
+}
+
 type EvolutionFindingSubject =
   | {
       rule: "candidate-unknown-step";
@@ -58,6 +98,25 @@ type EvolutionFindingSubject =
       rule: "candidate-without-proposal";
       /** The step of the candidate; the finding's file is the proposal named after it. */
       step: string;
+    }
+  | {
+      rule: "canary-on-verify-step";
+      /** The verify step of the candidate; the finding's file is its proposal. */
+      step: string;
+    }
+  | {
+      rule: "canary-without-candidate";
+      /** The name of the proposal, which no candidate of a step shares. */
+      proposal: string;
+      /** The candidate step file the canary would run, which is missing. */
+      candidateFile: string;
+    }
+  | {
+      rule: "invalid-canary";
+      /** The frontmatter key of the proposal. */
+      key: "canary" | "share";
+      /** The value as written; null without the key. */
+      value: string | null;
     }
   | {
       rule: "unknown-evolution";
@@ -87,19 +146,27 @@ export type EvolutionFinding = {
 export interface Evolution {
   /**
    * Every finding of the setting `evolution` and of the evolution folder: the setting, then per
-   * candidate its step, kind and changes, then per candidate its proposal, then each invalid
-   * history line.
+   * candidate its step, kind and changes, then per candidate its proposal, then per proposal its
+   * canary, then each invalid history line.
    */
   check(): Promise<EvolutionFinding[]>;
   /**
+   * The canaries that run, ordered by step: each proposal whose frontmatter carries `canary`, but
+   * none of a verify step, which never runs as canary. Throws EvolutionError for a canary that check
+   * reports otherwise, so no run starts with a candidate the gate refuses.
+   */
+  canaries(): Promise<Canary[]>;
+  /**
    * Starts a coach session for the user in the project's folder. Throws EvolutionError with the
    * setting `off` or an invalid one, while a candidate or proposal waits for the user's answer,
-   * and without the coach's brief; a RunnerError of the start passes on.
+   * and without the coach's brief; a RunnerError of the start passes on. A proposal whose canary
+   * runs waits for its measures, not for an answer.
    */
   startCoach(): Promise<{ terminal: string }>;
   /**
    * After the merge of a run: starts a coach session in the project's folder when the setting
-   * asks for one, never while a candidate or proposal waits for the user's answer. Never throws for
+   * asks for one, or while a canary runs and the setting is not `off`, so the coach compares its
+   * items; never while a candidate or proposal waits for the user's answer. Never throws for
    * an invalid setting, a missing brief or a refusing runner: the merge stands, the outcome says why.
    */
   afterMerge(): Promise<CoachStart>;

@@ -21,6 +21,8 @@ export type RunsDependencies = {
   /** The pipelines as configured in a checkout, including the one a worktree started from. */
   pipelinesAt: (folder: string) => Promise<Pick<Pipelines, "pipeline">>;
   runner: Runner;
+  /** Evolution of the project, whose canaries give a share of the items a candidate step. */
+  evolution: Pick<Evolution, "canaries">;
   /** Evolution of the project in a checkout, such as the one a merged run started from. */
   evolutionAt: (folder: string) => Promise<Pick<Evolution, "afterMerge">>;
   reports: RunReports;

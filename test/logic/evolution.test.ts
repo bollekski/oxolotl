@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type {
   EvolutionSettings,
+  ProposalSettings,
   StepSettings,
 } from "../../src/data/project-settings.contract/index.ts";
 import { createEvolution } from "../../src/logic/evolution/index.ts";
-import { EvolutionError } from "../../src/logic/evolution.contract/index.ts";
+import {
+  EvolutionError,
+  runsCandidate,
+} from "../../src/logic/evolution.contract/index.ts";
 import {
   type AgentLaunch,
   RunnerError,
@@ -45,6 +49,15 @@ type Project = {
 };
 
 const brief = "# Coach\n\nFind one pattern.";
+
+const proposal = (
+  name: string,
+  frontmatter: Record<string, string> = {},
+): ProposalSettings => ({
+  file: `.oxolotl/evolution/proposals/${name}.md`,
+  name,
+  frontmatter,
+});
 
 function evolutionOf(project: Project) {
   const launches: AgentLaunch[] = [];
@@ -94,7 +107,7 @@ function evolutionOf(project: Project) {
 function check(evolution: Partial<EvolutionSettings>) {
   return evolutionOf({
     evolution: {
-      proposals: [".oxolotl/evolution/proposals/verify.md"],
+      proposals: [proposal("verify")],
       ...evolution,
     },
   }).evolution.check();
@@ -135,10 +148,7 @@ describe("evolution check", () => {
             effort: "high",
           },
         ],
-        proposals: [
-          ".oxolotl/evolution/proposals/build.md",
-          ".oxolotl/evolution/proposals/verify.md",
-        ],
+        proposals: [proposal("build"), proposal("verify")],
       },
     }).evolution.check();
     expect(findings).toEqual([]);
@@ -148,7 +158,7 @@ describe("evolution check", () => {
     expect(
       await check({
         candidates: [candidate({ id: "review" })],
-        proposals: [".oxolotl/evolution/proposals/review.md"],
+        proposals: [proposal("review")],
       }),
     ).toEqual([
       {
@@ -195,7 +205,7 @@ describe("evolution check", () => {
     expect(
       await check({
         candidates: [candidate({ model: "sonnet" })],
-        proposals: [".oxolotl/evolution/proposals/rules.md"],
+        proposals: [proposal("rules")],
       }),
     ).toEqual([
       {
@@ -206,9 +216,7 @@ describe("evolution check", () => {
         step: "verify",
       },
     ]);
-    expect(
-      await check({ proposals: [".oxolotl/evolution/proposals/rules.md"] }),
-    ).toEqual([]);
+    expect(await check({ proposals: [proposal("rules")] })).toEqual([]);
   });
 
   it.each([
@@ -235,6 +243,166 @@ describe("evolution check", () => {
         text,
       },
     ]);
+  });
+});
+
+describe("a canary", () => {
+  const build: StepSettings = {
+    ...live,
+    id: "build",
+    file: ".oxolotl/steps/build.md",
+    kind: "build",
+  };
+  const buildCandidate: StepSettings = {
+    ...build,
+    file: ".oxolotl/evolution/steps/build.md",
+    model: "sonnet",
+  };
+  const running = {
+    share: "3",
+    bound: "fix rounds above 1",
+    canary: "2026-12-07",
+  };
+
+  const canariesOf = (evolution: Partial<EvolutionSettings>) =>
+    evolutionOf({ steps: [live, build], evolution }).evolution.canaries();
+
+  it("runs the candidate's one change with the share of its proposal", async () => {
+    expect(
+      await canariesOf({
+        candidates: [buildCandidate],
+        proposals: [proposal("build", running)],
+      }),
+    ).toEqual([
+      {
+        step: "build",
+        change: { model: "sonnet" },
+        share: 3,
+        since: "2026-12-07",
+      },
+    ]);
+  });
+
+  it("does not run before the user answered canary", async () => {
+    expect(
+      await canariesOf({
+        candidates: [buildCandidate],
+        proposals: [proposal("build", { share: "3" })],
+      }),
+    ).toEqual([]);
+  });
+
+  it("never runs on a verify step, and check reports it", async () => {
+    const evolution = {
+      candidates: [candidate({ model: "sonnet" })],
+      proposals: [proposal("verify", running)],
+    };
+    expect(await canariesOf(evolution)).toEqual([]);
+    expect(await check(evolution)).toEqual([
+      {
+        severity: "error",
+        id: ".oxolotl/evolution/proposals/verify.md",
+        file: ".oxolotl/evolution/proposals/verify.md",
+        rule: "canary-on-verify-step",
+        step: "verify",
+      },
+    ]);
+  });
+
+  it("is reported on a proposal without a candidate", async () => {
+    expect(await check({ proposals: [proposal("rules", running)] })).toEqual([
+      {
+        severity: "error",
+        id: ".oxolotl/evolution/proposals/rules.md",
+        file: ".oxolotl/evolution/proposals/rules.md",
+        rule: "canary-without-candidate",
+        proposal: "rules",
+        candidateFile: ".oxolotl/evolution/steps/rules.md",
+      },
+    ]);
+  });
+
+  it.each<[Record<string, string>, { key: string; value: string | null }]>([
+    [
+      { canary: "soon", share: "3" },
+      { key: "canary", value: "soon" },
+    ],
+    [{ canary: "2026-12-07" }, { key: "share", value: null }],
+    [
+      { canary: "2026-12-07", share: "1" },
+      { key: "share", value: "1" },
+    ],
+    [
+      { canary: "2026-12-07", share: "a third" },
+      { key: "share", value: "a third" },
+    ],
+  ])("reports %o, and no run takes it", async (frontmatter, invalid) => {
+    const evolution = {
+      candidates: [buildCandidate],
+      proposals: [proposal("build", frontmatter)],
+    };
+    expect(
+      await evolutionOf({ steps: [live, build], evolution }).evolution.check(),
+    ).toEqual([
+      expect.objectContaining({ rule: "invalid-canary", ...invalid }),
+    ]);
+    await expect(canariesOf(evolution)).rejects.toThrow(EvolutionError);
+  });
+
+  it("gives the candidate to the same items on every call", () => {
+    const canary = {
+      step: "build",
+      change: { model: "sonnet" },
+      share: 2,
+      since: "2026-12-07",
+    };
+    expect(
+      ["010-ready", "todos/later", "debt/shortcut", "030-unmet"].map((item) =>
+        runsCandidate(canary, item),
+      ),
+    ).toEqual([true, false, false, true]);
+  });
+
+  it("waits for its measures, not an answer: the user starts the coach, and a merge starts it with on-demand", async () => {
+    const project = (setting: string): Project => ({
+      setting,
+      steps: [live, build],
+      evolution: {
+        candidates: [buildCandidate],
+        proposals: [proposal("build", running)],
+      },
+    });
+    expect(
+      await evolutionOf(project("on-demand")).evolution.startCoach(),
+    ).toEqual({
+      terminal: "term_coach",
+    });
+    expect(
+      await evolutionOf(project("on-demand")).evolution.afterMerge(),
+    ).toEqual({
+      outcome: "started",
+      terminal: "term_coach",
+    });
+    expect(await evolutionOf(project("off")).evolution.afterMerge()).toEqual({
+      outcome: "not-due",
+      trigger: "off",
+    });
+  });
+
+  it("lets another proposal still wait for its answer", async () => {
+    const { evolution, launches } = evolutionOf({
+      setting: "after-run",
+      steps: [live, build],
+      evolution: {
+        candidates: [buildCandidate],
+        proposals: [proposal("build", running), proposal("rules")],
+      },
+    });
+    expect(await evolution.afterMerge()).toEqual({
+      outcome: "answer-pending",
+      file: ".oxolotl/evolution/proposals/rules.md",
+    });
+    expect(launches).toEqual([]);
   });
 });
 
@@ -299,7 +467,7 @@ describe("a coach session the user starts", () => {
         setting: "on-demand",
         evolution: {
           candidates: [candidate({ model: "sonnet" })],
-          proposals: [".oxolotl/evolution/proposals/verify.md"],
+          proposals: [proposal("verify")],
         },
       },
       /\.oxolotl\/evolution\/steps\/verify\.md waits for your answer/,
@@ -308,7 +476,7 @@ describe("a coach session the user starts", () => {
       "a proposal without candidate waits",
       {
         setting: "on-demand",
-        evolution: { proposals: [".oxolotl/evolution/proposals/rules.md"] },
+        evolution: { proposals: [proposal("rules")] },
       },
       /\.oxolotl\/evolution\/proposals\/rules\.md waits for your answer/,
     ],
@@ -386,7 +554,7 @@ describe("a coach session after a merge", () => {
       setting: "after-run",
       evolution: {
         candidates: [candidate({ model: "sonnet" })],
-        proposals: [".oxolotl/evolution/proposals/verify.md"],
+        proposals: [proposal("verify")],
       },
     });
     expect(await evolution.afterMerge()).toEqual({

@@ -303,6 +303,20 @@ describe("evolution", () => {
     });
   });
 
+  it("refuses a proposal whose frontmatter holds a line without a key", async () => {
+    const project = await mkdtemp(join(tmpdir(), "oxolotl-settings-"));
+    try {
+      const folder = join(project, ".oxolotl/evolution/proposals");
+      await mkdir(folder, { recursive: true });
+      await writeFile(join(folder, "build.md"), "---\none in three\n---\n");
+      await expect(settingsOf(project).evolution()).rejects.toThrow(
+        /proposals\/build\.md: the frontmatter line "one in three" is no line <key>: <value>/,
+      );
+    } finally {
+      await rm(project, { recursive: true, force: true });
+    }
+  });
+
   it("reads candidates as step files, the proposals and the history lines", async () => {
     const project = await mkdtemp(join(tmpdir(), "oxolotl-settings-"));
     try {
@@ -313,7 +327,10 @@ describe("evolution", () => {
         join(folder, "steps/verify.md"),
         "---\nkind: verify\nmodel: opus\n---\n\nCheck the build.\n",
       );
-      await writeFile(join(folder, "proposals/verify.md"), "# Proposal\n");
+      await writeFile(
+        join(folder, "proposals/verify.md"),
+        "---\nshare: 3\ncanary: 2026-12-07\n---\n\n# Proposal\n",
+      );
       await writeFile(join(folder, "proposals/rules.md"), "# Proposal\n");
       await writeFile(join(folder, "proposals/notes.txt"), "no proposal\n");
       await writeFile(join(folder, "coach.md"), "# Coach\n");
@@ -334,8 +351,16 @@ describe("evolution", () => {
           },
         ],
         proposals: [
-          ".oxolotl/evolution/proposals/rules.md",
-          ".oxolotl/evolution/proposals/verify.md",
+          {
+            file: ".oxolotl/evolution/proposals/rules.md",
+            name: "rules",
+            frontmatter: {},
+          },
+          {
+            file: ".oxolotl/evolution/proposals/verify.md",
+            name: "verify",
+            frontmatter: { share: "3", canary: "2026-12-07" },
+          },
         ],
         history: {
           file: ".oxolotl/evolution/history.md",

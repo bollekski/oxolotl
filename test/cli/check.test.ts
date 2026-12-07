@@ -204,6 +204,43 @@ describe("check --json with an evolution folder", () => {
   });
 });
 
+describe("check --json with a canary", () => {
+  it("reports a canary of a verify step", async () => {
+    const dir = await gitProject("basic");
+    try {
+      const live = await readFile(
+        join(dir, ".oxolotl/steps/verify.md"),
+        "utf8",
+      );
+      const steps = join(dir, ".oxolotl/evolution/steps");
+      await mkdir(steps, { recursive: true });
+      await writeFile(
+        join(steps, "verify.md"),
+        live.replace("kind: verify\n", "kind: verify\nmodel: sonnet\n"),
+      );
+      await mkdir(join(dir, ".oxolotl/evolution/proposals"));
+      await writeFile(
+        join(dir, ".oxolotl/evolution/proposals/verify.md"),
+        "---\nshare: 3\ncanary: 2026-12-07\n---\n\n# Proposal\n",
+      );
+      const result = checkIn(dir, "--json");
+      expect(result.exitCode).toBe(1);
+      expect(JSON.parse(result.stdout).findings).toEqual([
+        {
+          severity: "error",
+          rule: "canary-on-verify-step",
+          id: ".oxolotl/evolution/proposals/verify.md",
+          location: ".oxolotl/evolution/proposals/verify.md",
+          message:
+            'runs a canary of the verify step "verify", which never runs as canary: its verdicts would judge the items that measure it. Remove the line canary; the user decides the candidate on the evidence of the proposal.',
+        },
+      ]);
+    } finally {
+      await removeProject(dir);
+    }
+  });
+});
+
 describe("check", () => {
   it("prints one line per finding with severity, file and cause", async () => {
     await expect(check("broken").stdout).toMatchFileSnapshot(

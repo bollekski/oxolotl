@@ -97,14 +97,54 @@ Each proposal holds:
   first verify, fix rounds, findings, tokens and time, with the value today and the bound of a
   regression.
 
+A proposal of a step file other than a verify step also names its canary in a frontmatter, which
+`oxo check` reads:
+
+```markdown
+---
+share: 3
+items: 4
+bound: fix rounds per item above 1.5, or gates green at the first verify below 50 %
+---
+```
+
+`share: <n>` gives one in n items of the step the candidate, a whole number from 2; the item's id
+picks them. `items` is how many candidate items the canary runs before you ask again; `bound` is
+the regression on the measures of the proposal that ends it. A candidate of a verify step gets no
+canary: its verdicts would judge the items that measure it, so the user decides it on the evidence.
+
 Commit candidates and proposals, so the evidence stays in Git after step 4 removes them.
 
 ## 4. Hand over
 
 Show the user each proposal with its pattern, change, measures and path, and ask one question per
-proposal with your recommendation and three options: promote, reject, or a text that says what to
-do instead. On a text, revise that proposal, keep it one change, and ask again. On promote, copy
+proposal with your recommendation and the options promote, reject, canary (a proposal with a
+`share` only), or a text that says what to do instead. On canary, add `canary: <YYYY-MM-DD>`, the
+day of the answer, to the proposal's frontmatter, run `oxo check`, commit, and end the session:
+from then on runs give the candidate to its share, and every merge starts you to judge it
+(section 5). On a text, revise that proposal, keep it one change, and ask again. On promote, copy
 a candidate over its live step; apply another lever's change, or add the story or bug for code
 with `oxo add`. On promote or reject, append one line per proposal to
 `.oxolotl/evolution/history.md`: `<date> <name> promoted|rejected <one-line reason>`, remove the
 proposal and its candidate, and commit.
+
+## 5. Judge a canary
+
+When a proposal carries `canary`, its canary runs; judge it before any other work of the
+session. A proposal that waits for an answer still waits: write no new proposal beside it.
+
+1. Collect the items of the period: every item whose end report in `.oxolotl/runs/<id>.md` holds
+   the line `- Canary of <step> since <canary date>: candidate` or `: live`, with delivery
+   `verified` or `changes` and a run that ended. Done when each such item stands in one of the two
+   groups.
+2. Measure both groups on the measures of the proposal, per item and as the mean of the group,
+   from run reports and work store as in section 1.
+3. Decide:
+   - The candidate group is worse than the live group beyond the `bound`: the canary ends
+     `rejected`. Append `<date> <name> rejected canary: <measures of both groups>` to
+     `.oxolotl/evolution/history.md`, remove proposal and candidate, run `oxo check` and commit.
+     Tell the user in one line.
+   - Fewer candidate items than `items` ran: end the session; the canary runs on.
+   - `items` candidate items ran without a regression: ask the user the question of section 4 once,
+     with the measures of both groups beside the proposal's evidence: promote, reject, or a text.
+     Remove the line `canary` only with the answer.

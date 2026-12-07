@@ -216,6 +216,14 @@ export const en: Texts = {
       `equals the live step "${step}". Make one change, or remove the candidate.`,
     "candidate-without-proposal": ({ step }) =>
       `is missing beside the candidate for the step "${step}". Write the pattern with its evidence, the change and the measure that would show it, or remove the candidate.`,
+    "canary-on-verify-step": ({ step }) =>
+      `runs a canary of the verify step "${step}", which never runs as canary: its verdicts would judge the items that measure it. Remove the line canary; the user decides the candidate on the evidence of the proposal.`,
+    "canary-without-candidate": ({ candidateFile }) =>
+      `runs a canary without a candidate: ${candidateFile} is missing. A canary runs the candidate of a step; remove the line canary, or write the candidate.`,
+    "invalid-canary": ({ key, value }) =>
+      key === "canary"
+        ? `canary is ${value ?? "empty"}. Write the day the canary started as YYYY-MM-DD.`
+        : `share is ${value ?? "missing"}. Write share: <n>, a whole number from 2: one in n items of the step runs the candidate.`,
     "invalid-history-line": ({ line, text }) =>
       `line ${line} "${text}" is no answer. Write <date> <proposal> promoted|rejected <reason>, the date as YYYY-MM-DD.`,
     "unknown-evolution": ({ value }) =>

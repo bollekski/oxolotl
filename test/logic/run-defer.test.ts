@@ -9,6 +9,7 @@ import type {
 } from "../../src/data/run-checkouts.contract/index.ts";
 import type { RunReports } from "../../src/data/run-reports.contract/index.ts";
 import { createMarkdownWorkStore } from "../../src/data/work-store.markdown/index.ts";
+import type { Canary } from "../../src/logic/evolution.contract/index.ts";
 import { createPipelines, createRuns } from "../../src/logic/pipeline/index.ts";
 import type {
   Runner,
@@ -96,6 +97,7 @@ function defer(
   story: string,
   reports = reportStore(),
   history?: TestHistory,
+  canaries: Canary[] = [],
 ) {
   const stored = createJsonProjectSettings({ projectDir });
   const settings =
@@ -133,6 +135,7 @@ function defer(
     settings,
     runner: runnerWith(run),
     reports,
+    evolution: { canaries: async () => canaries },
   }).defer(story, "default");
 }
 
@@ -189,6 +192,24 @@ describe("run defer", () => {
     );
     expect(report).toContain(
       "- task_030-unmet_verify-2 030-unmet verify-2 (completed) | Step: verify-2 | Role: verify",
+    );
+  });
+
+  it("names per canary of a step the item ran whether the candidate or the live step ran", async () => {
+    const reports = reportStore();
+    const canary = (step: string, share: number): Canary => ({
+      step,
+      change: { model: "model-c" },
+      share,
+      since: "2026-12-07",
+    });
+    await defer(runAtLimit, "030-unmet", reports, undefined, [
+      canary("build", 4),
+      canary("fix", 2),
+      canary("review", 2),
+    ]);
+    expect(reports.saved.get("030-unmet")).toContain(
+      "- Fix rounds: 2 of 2\n- Canary of build since 2026-12-07: live\n- Canary of fix since 2026-12-07: candidate\n\n### Criteria",
     );
   });
 

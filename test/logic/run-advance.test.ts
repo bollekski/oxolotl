@@ -8,6 +8,7 @@ import type { ProjectSettings } from "../../src/data/project-settings.contract/i
 import { createJsonProjectSettings } from "../../src/data/project-settings.json/index.ts";
 import type { RunReports } from "../../src/data/run-reports.contract/index.ts";
 import { createMarkdownWorkStore } from "../../src/data/work-store.markdown/index.ts";
+import type { Canary } from "../../src/logic/evolution.contract/index.ts";
 import { createPipelines, createRuns } from "../../src/logic/pipeline/index.ts";
 import { PipelineError } from "../../src/logic/pipeline.contract/index.ts";
 import type {
@@ -87,6 +88,7 @@ function advance(
   story: string,
   settings: ProjectSettings = createJsonProjectSettings({ projectDir }),
   cli = cliName,
+  canaries: Canary[] = [],
 ) {
   const work = createWork(
     createMarkdownWorkStore({
@@ -106,6 +108,7 @@ function advance(
     settings,
     runner,
     reports: noReports,
+    evolution: { canaries: async () => canaries },
   }).advance(story, "default", "term_7");
 }
 
@@ -182,6 +185,28 @@ describe("run advance", () => {
     expect(fix?.brief).toMatch(/^\/repair\n\n/);
     expect(verify?.brief).toMatch(/^\/check\n\n/);
   });
+
+  it.each([
+    [2, "candidate", true],
+    [4, "live", false],
+  ])(
+    "gives the fix round the candidate of a canary of the fix step with share %i: %s",
+    async (share, _, candidate) => {
+      const runner = runnerWith(startedRun());
+      await advance(runner, "030-unmet", undefined, undefined, [
+        {
+          step: "fix",
+          change: { brief: "Fix with the candidate's brief." },
+          share,
+          since: "2026-12-07",
+        },
+      ]);
+      const [fix] = runner.added[0]?.tasks ?? [];
+      expect(fix?.brief.includes("Fix with the candidate's brief.")).toBe(
+        candidate,
+      );
+    },
+  );
 
   it("calls the CLI in the fix and verify briefs with the command the host gives", async () => {
     const runner = runnerWith(startedRun());

@@ -10,6 +10,7 @@ import type {
   RunRecord,
 } from "../../src/data/run-checkouts.contract/index.ts";
 import { createMarkdownWorkStore } from "../../src/data/work-store.markdown/index.ts";
+import { createEvolution } from "../../src/logic/evolution/index.ts";
 import type { CoachStart } from "../../src/logic/evolution.contract/index.ts";
 import {
   createPipelines,
@@ -260,6 +261,13 @@ export function runsOf(
     pipelinesAt: async (folder) =>
       folder === project ? createPipelines(settings) : pipelinesAt(folder),
     runner,
+    evolution: createEvolution({
+      settings: createJsonProjectSettings({ projectDir: project }),
+      runner,
+      workspace: project,
+      work: workAt(project, checkouts),
+      checkouts,
+    }),
     evolutionAt: async (folder) => ({
       afterMerge: async () => {
         evolution.folders.push(folder);

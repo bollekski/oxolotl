@@ -82,7 +82,7 @@ export function workOf(
 type RunsWiring = {
   projectDir: string;
   work: Work;
-  settings: ProjectSettings;
+  settings: ProjectSettings & ProjectEvolutionSettings;
   runner: Runner;
   /** How a run's briefs call the CLI. */
   cli: string;
@@ -116,6 +116,12 @@ export function createProjectRuns(wiring: RunsWiring): Runs {
     pipelinesAt: async (folder) =>
       createPipelines(createJsonProjectSettings({ projectDir: folder })),
     runner: wiring.runner,
+    evolution: projectEvolution({
+      projectDir,
+      settings,
+      work: wiring.work,
+      runner: wiring.runner,
+    }),
     evolutionAt: async (folder) =>
       projectEvolution({
         projectDir: folder,

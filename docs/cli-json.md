@@ -216,9 +216,19 @@ session starts (`docs/evolution.md`, "Trigger and autonomy"): `"off"`, the readi
 key; `"on-demand"`, where `evolve` starts one; `"after-run"`, where every merge of a run starts
 one; or `{"threshold": <items>}` with a whole number from 1, where a merge starts one once that
 many items reached delivery `verified` after the last commit that changed
-`.oxolotl/evolution/history.md` (every verified item without one). No merge starts a session while
-a candidate under `.oxolotl/evolution/steps/` or a proposal under `.oxolotl/evolution/proposals/`
-waits for the user's answer. `check` reports any other value as a finding.
+`.oxolotl/evolution/history.md` (every verified item without one). While a canary runs, every
+merge starts one unless the setting is `"off"`, so the coach compares the canary's items. No merge
+starts a session while a candidate under `.oxolotl/evolution/steps/` or a proposal under
+`.oxolotl/evolution/proposals/` waits for the user's answer; a proposal whose canary runs, and its
+candidate, wait for measures, not for an answer. `check` reports any other value as a finding.
+
+A canary (`docs/evolution.md`, "Measuring a candidate") runs while the proposal named after a step
+carries `canary: <YYYY-MM-DD>` in a frontmatter of `key: value` lines between two `---` lines, with
+`share: <n>`, a whole number from 2. A run then gives the candidate's one change to one in n items
+of the step, picked by the item's id, and the live step to the rest; each item keeps its version in
+every fix round. The end report of each item that ran the step names the version in a line
+`- Canary of <step> since <date>: candidate` or `: live`. A candidate of a verify step never runs as
+canary. `run start` and `run advance` refuse while `check` reports a canary finding.
 
 ```json
 {
@@ -277,6 +287,9 @@ waits for the user's answer. `check` reports any other value as a finding.
 | `candidate-without-proposal` | error | A candidate `.oxolotl/evolution/steps/<step>.md` has no proposal `.oxolotl/evolution/proposals/<step>.md`; once per candidate, `id` and `location` the missing proposal. |
 | `unknown-evolution` | error | `evolution` of `.oxolotl/oxolotl.json` is none of `"off"`, `"on-demand"`, `"after-run"` and `{"threshold": <items>}`; once. |
 | `evolution-threshold-without-number` | error | `evolution` of `.oxolotl/oxolotl.json` is `"threshold"`, or `{"threshold": …}` without a whole number from 1; once. |
+| `canary-on-verify-step` | error | A proposal carries `canary` while its candidate is one of a verify step, which never runs as canary; once per proposal. |
+| `canary-without-candidate` | error | A proposal carries `canary` without a candidate `.oxolotl/evolution/steps/<name>.md` of its name; once per proposal. |
+| `invalid-canary` | error | A proposal carries `canary` that is no day `YYYY-MM-DD`, or no `share` that is a whole number from 2; once per key. |
 | `invalid-history-line` | error | A non-blank line of `.oxolotl/evolution/history.md` is not `<YYYY-MM-DD> <proposal> promoted\|rejected <reason>`; once per line. |
 | `round-step-id` | error | A step that a pipeline lists under `steps` has the id `fix` or one ending in `-<number>`, like the tasks of a fix round that `run advance` counts; once per step. |
 
@@ -306,7 +319,7 @@ with the brief `.oxolotl/evolution/coach.md` as its first prompt.
 
 It exits 1 and names the reason and the next step on stderr, starting nothing, when the setting
 `evolution` is `off` or missing or invalid (see `check`), while a candidate or proposal waits for
-the user's answer, when `.oxolotl/evolution/coach.md` is missing, and when the runner refuses the
+the user's answer (a proposal whose canary runs does not wait), when `.oxolotl/evolution/coach.md` is missing, and when the runner refuses the
 start. Without `--json` it prints `coach session started: <terminal>`; that text is no contract.
 
 ## debts

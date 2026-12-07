@@ -16,8 +16,10 @@ import type {
 import type { ItemContent } from "../work.contract/index.ts";
 import { mergeAfterVerification } from "./auto-merge.ts";
 import { briefOf, skillInvocationFor } from "./brief.ts";
+import { withCanary } from "./canary.ts";
 import { saveEndReport } from "./end-report.ts";
 import { finalVerifyStep } from "./plan.ts";
+import { asRefusal } from "./refusal.ts";
 import {
   fixRoundsOf,
   latestRoundOf,
@@ -171,8 +173,9 @@ export async function advanceRun(
       `pipeline: ${story} is below the limit of a pipeline without fix rounds; a bug in src/logic/pipeline/advance.ts, report it`,
     );
   const context = await dependencies.settings.context();
+  const canaries = await asRefusal(dependencies.evolution.canaries());
   const planned = fixRound({
-    fix,
+    fix: withCanary(fix, story, canaries),
     verify,
     item,
     context,

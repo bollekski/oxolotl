@@ -29,6 +29,7 @@ export const untouched = {
     lastCommitOf: refuse("read the history"),
     isAncestor: refuse("read the history"),
   } satisfies RunCheckouts,
+  evolution: { canaries: async () => [] },
   evolutionAt: async () => ({ afterMerge: refuse("start a coach session") }),
   workAt: refuse("open another checkout"),
   pipelinesAt,

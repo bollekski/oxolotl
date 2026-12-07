@@ -163,12 +163,25 @@ export interface ProjectSettings {
   createStep(step: Omit<StepSettings, "file">): Promise<string | null>;
 }
 
+/** A proposal of the coach, as its file states it. */
+export type ProposalSettings = {
+  /** The file, relative to the project root. */
+  file: string;
+  /** The file name without its extension; the step's id for the proposal behind a candidate. */
+  name: string;
+  /**
+   * The lines of the frontmatter as written, unchecked: `key: value` between two `---` lines at the
+   * top; empty without a frontmatter. Whether the values are valid decides the evolution logic.
+   */
+  frontmatter: Record<string, string>;
+};
+
 /** What the coach of evolution left in its folder, as the files state it. */
 export type EvolutionSettings = {
   /** The candidate step files, ordered by id; each `file` lies in the candidate folder. */
   candidates: StepSettings[];
-  /** The proposal files, relative to the project root, ordered by name. */
-  proposals: string[];
+  /** The proposals, ordered by name. */
+  proposals: ProposalSettings[];
   /** The history file, relative to the project root, and its lines; no lines without the file. */
   history: { file: string; lines: string[] };
   /** The text of the coach's brief; null without the file. */

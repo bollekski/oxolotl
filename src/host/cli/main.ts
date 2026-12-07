@@ -398,7 +398,7 @@ const commands: Record<string, Command> = {
     },
   },
   evolve: {
-    summary: `Starts a coach session in the project's folder with the brief ${coachBriefFile}, through the runner's default agent. Refused while the setting evolution is off, and while a candidate or proposal waits for the user's answer. Run it in an Orca terminal.`,
+    summary: `Starts a coach session in the project's folder with the brief ${coachBriefFile}, through the runner's default agent. Refused while the setting evolution is off, and while a candidate or proposal waits for the user's answer; a proposal whose canary runs waits for measures, not for an answer. Run it in an Orca terminal.`,
     synopsis: "[--json]",
     options: [],
     positionals: 0,

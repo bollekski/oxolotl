@@ -72,6 +72,14 @@ export const de: Texts = {
       `gleicht dem aktiven Step "${step}". Ändere eine Sache, oder entferne den Kandidaten.`,
     "candidate-without-proposal": ({ step }) =>
       `fehlt neben dem Kandidaten für den Step "${step}". Schreibe das Muster mit seinen Belegen, die Änderung und das Maß, das sie zeigen würde, oder entferne den Kandidaten.`,
+    "canary-on-verify-step": ({ step }) =>
+      `lässt einen Canary des Verify-Steps "${step}" laufen, der nie als Canary läuft: seine Urteile würden die Items richten, die ihn messen. Entferne die Zeile canary; der Nutzer entscheidet den Kandidaten auf den Belegen des Proposals.`,
+    "canary-without-candidate": ({ candidateFile }) =>
+      `lässt einen Canary ohne Kandidaten laufen: ${candidateFile} fehlt. Ein Canary lässt den Kandidaten eines Steps laufen; entferne die Zeile canary, oder schreibe den Kandidaten.`,
+    "invalid-canary": ({ key, value }) =>
+      key === "canary"
+        ? `canary ist ${value ?? "leer"}. Schreibe den Tag, an dem der Canary begann, als YYYY-MM-DD.`
+        : `share ist ${value ?? "nicht gesetzt"}. Schreibe share: <n>, eine ganze Zahl ab 2: eines von n Items des Steps läuft mit dem Kandidaten.`,
     "invalid-history-line": ({ line, text }) =>
       `Zeile ${line} "${text}" ist keine Antwort. Schreibe <Datum> <Proposal> promoted|rejected <Grund>, das Datum als YYYY-MM-DD.`,
     "unknown-evolution": ({ value }) =>

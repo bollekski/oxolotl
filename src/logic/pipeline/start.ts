@@ -10,6 +10,7 @@ import {
 } from "../pipeline.contract/index.ts";
 import type { CreatedTask } from "../runner.contract/index.ts";
 import type { ItemContent, ItemStatus, Work } from "../work.contract/index.ts";
+import { withCanary } from "./canary.ts";
 import { requireCommitted } from "./committed.ts";
 import { coordinatorBriefOf } from "./coordinator-brief.ts";
 import { independentGroups } from "./groups.ts";
@@ -48,9 +49,12 @@ export async function startRuns(
     steps: stepsFor(steps, id, request.only),
   }));
   const accepted = await acceptedItems(dependencies.work, planned);
+  const canaries = await asRefusal(dependencies.evolution.canaries());
   const items = mapItems(accepted, (content) => ({
     content,
-    steps: stepsFor(steps, content.id, request.only),
+    steps: stepsFor(steps, content.id, request.only).map((step) =>
+      withCanary(step, content.id, canaries),
+    ),
   }));
   const { worktree, parallel } = request;
   const checkout = await startableCheckout(

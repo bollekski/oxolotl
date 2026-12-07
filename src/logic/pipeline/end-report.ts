@@ -12,7 +12,9 @@ import type {
   TaskExecution,
 } from "../runner.contract/index.ts";
 import type { Criterion, ItemContent } from "../work.contract/index.ts";
+import { canaryLines } from "./canary.ts";
 import { changedTestsSection } from "./changed-tests.ts";
+import { asRefusal } from "./refusal.ts";
 import { fixRoundsOf, latestRoundOf, requireRun } from "./run-progress.ts";
 import type { RunsDependencies } from "./runs.ts";
 import { stepNamed } from "./task-step.ts";
@@ -78,7 +80,7 @@ function requireCompletedWithoutVerify(
 }
 
 export async function saveEndReport(
-  { runner, reports, settings, checkouts }: RunsDependencies,
+  { runner, reports, settings, checkouts, evolution }: RunsDependencies,
   item: ItemContent,
   pipeline: Pipeline,
   run: StoryRun,
@@ -88,6 +90,7 @@ export async function saveEndReport(
   const taskIds = run.tasks.map(({ taskId }) => taskId);
   const executions = await runner.taskExecutions(run.runId, taskIds);
   const findings = await reports.load(item.id);
+  const canaries = await asRefusal(evolution.canaries());
   const changedTests = await changedTestsSection(
     checkouts,
     (await settings.context()).tests,
@@ -105,6 +108,7 @@ export async function saveEndReport(
         `- Run: ${run.runId}`,
         `- Ended by: ${reasons[reason]}`,
         `- Fix rounds: ${rounds} of ${fixRoundsOf(pipeline)}`,
+        ...canaryLines(item.id, pipeline, run, canaries),
         "",
         "### Criteria",
         "",

@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cliName } from "../../src/cross-cutting/product.model/index.ts";
@@ -578,6 +578,74 @@ describe("run start's plan", () => {
         request(["010-ready"], { pipeline: "custom" }),
       ),
     ).rejects.toThrow(/the steps a, b wait for each other in a cycle/);
+  });
+});
+
+describe("run start with a canary", () => {
+  const buildBrief = async () =>
+    (await readFile(join(project, ".oxolotl/steps/build.md"), "utf8")).trim();
+
+  async function writeCanary(step: string, live: string, share: number) {
+    const candidate = live.replace(
+      "Build the item until every gate passes.",
+      "Build the item until every gate passes. Run the gates before the first commit.",
+    );
+    await mkdir(join(project, ".oxolotl/evolution/steps"), { recursive: true });
+    await mkdir(join(project, ".oxolotl/evolution/proposals"), {
+      recursive: true,
+    });
+    await writeFile(
+      join(project, `.oxolotl/evolution/steps/${step}.md`),
+      candidate,
+    );
+    await writeFile(
+      join(project, `.oxolotl/evolution/proposals/${step}.md`),
+      `---\nshare: ${share}\nbound: fix rounds per item above 1\ncanary: 2026-12-07\n---\n\n# Proposal\n`,
+    );
+  }
+
+  const candidateBriefs = (plan: {
+    tasks: { title: string; brief: string }[];
+  }) =>
+    plan.tasks
+      .filter(({ brief }) =>
+        brief.includes("Run the gates before the first commit."),
+      )
+      .map(({ title }) => title);
+
+  it("gives the candidate to one in share items of its step and the live step to the rest", async () => {
+    await writeCanary("build", await buildBrief(), 2);
+    const plan = await planOf(["010-ready", "todos/later", "debt/shortcut"], {
+      worktree: false,
+    });
+    expect(candidateBriefs(plan)).toEqual(["010-ready build"]);
+  });
+
+  it("never runs the candidate of a verify step", async () => {
+    const live = await readFile(
+      join(project, ".oxolotl/steps/verify.md"),
+      "utf8",
+    );
+    await writeCanary(
+      "verify",
+      live.replace(
+        "---\n\n",
+        "---\n\nBuild the item until every gate passes.\n\n",
+      ),
+      2,
+    );
+    const plan = await planOf(["010-ready", "todos/later"], {
+      worktree: false,
+    });
+    expect(candidateBriefs(plan)).toEqual([]);
+  });
+
+  it("refuses to start while check reports the canary", async () => {
+    await writeCanary("build", await buildBrief(), 1);
+    await expect(runs().start(request(["010-ready"]))).rejects.toThrow(
+      /\.oxolotl\/evolution\/proposals\/build\.md cannot run: invalid-canary/,
+    );
+    expect(kept.runner.plans).toEqual([]);
   });
 });
 
