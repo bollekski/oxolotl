@@ -1,6 +1,7 @@
 ---
 type: story
 disposition: ready-for-agent
+review: required
 ---
 # A step starts the skill of the purpose it names
 
