@@ -3,6 +3,7 @@ type: story
 blocked_by: [evolution/060-canary]
 review: required
 built: b65e7a8c031f3e192aead1da3e1c5ea1b3d70cdd
+verified: 94cbce102584b6e69b394c0869d22e84e3ba1a96 review
 ---
 # The coach promotes candidates of agent, model or effort without the user on a hard measure
 
