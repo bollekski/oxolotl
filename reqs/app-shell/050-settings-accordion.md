@@ -3,6 +3,7 @@ type: story
 blocked_by: [app-shell/010-head-and-pages]
 review: required
 built: 30fcad9ce5054800582ee9c9313513a42b51063e
+verified: f006fbf2ef709283230c1f6bd535c9821fe07d2b review
 ---
 # Settings show project details in an accordion
 
