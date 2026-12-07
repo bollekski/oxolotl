@@ -1,4 +1,5 @@
 import { RunnerError } from "../../logic/runner.contract/index.ts";
+import type { StageSkill } from "../../logic/stages.contract/index.ts";
 import {
   type OperatorLaunch,
   type OperatorRequest,
@@ -64,11 +65,11 @@ async function launchOperator(
     const { path } = await workspaceOf(orca.host, request);
     const { target } = request;
     if (typeof target !== "number")
-      return await launchSkill(orca, store, path, target);
+      return await launchSkill(orca, store, path, { skill: target });
     const skill = await openStageSkill(store, path, target);
     return skill === undefined
       ? { kind: "stage-unavailable", stage: target }
-      : await launchSkill(orca, store, path, skill);
+      : await launchSkill(orca, store, path, stageSkillCall(skill));
   } catch (error) {
     if (error instanceof WorkspaceNotFoundError)
       return { kind: "no-workspace", problem: error.problem };
@@ -78,14 +79,23 @@ async function launchOperator(
   }
 }
 
+/** A skill to start and the argument it starts with. */
+type SkillCall = { skill: string; argument?: string };
+
 async function openStageSkill(
   store: SettingsStore,
   path: string,
   number: number,
-): Promise<string | undefined> {
+): Promise<StageSkill | undefined> {
   const { stages } = await store.read(path);
   return stages.find((stage) => stage.number === number && !stage.reached)
-    ?.effectiveSkill.name;
+    ?.effectiveSkill;
+}
+
+function stageSkillCall(skill: StageSkill): SkillCall {
+  return skill.source === "bundled"
+    ? { skill: skill.name, argument: String(skill.stage) }
+    : { skill: skill.name };
 }
 
 /**
@@ -102,13 +112,15 @@ async function launchSkill(
   orca: OrcaWorker,
   store: SettingsStore,
   workspace: string,
-  skill: string,
+  { skill, argument }: SkillCall,
 ): Promise<OperatorLaunch> {
   const runner = store.runnerOf(workspace);
   const chosen = await operatorPick(orca.settings, runner.defaultAgent);
   if (chosen.kind === "setting") return chosen;
   const { pick } = chosen;
-  const invocation = runner.skillInvocation(pick.agent, skill);
+  const invocation = [runner.skillInvocation(pick.agent, skill), argument]
+    .filter((part) => part !== undefined)
+    .join(" ");
   const prompt = `${invocation} When the skill calls oxo, use ${store.cli()} with the same arguments.`;
   if (!startsAsCommand(prompt))
     return { kind: "type-yourself", command: prompt };

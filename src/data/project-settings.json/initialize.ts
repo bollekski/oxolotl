@@ -2,6 +2,10 @@ import { mkdir, open, rename, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { contextFile } from "../../cross-cutting/product.model/index.ts";
 import {
+  formerStageSkills,
+  projectStages,
+} from "../../cross-cutting/stage.model/index.ts";
+import {
   type InitializationSettings,
   ProjectSettingsError,
 } from "../project-settings.contract/index.ts";
@@ -75,6 +79,8 @@ function updatedSettings(
         : mappingOf(current.skills, path, "skills").values;
     updated.skills = { ...currentSkills, ...skills };
   }
+  if (isPlainMapping(updated.skills))
+    updated.skills = withoutFormerStageSkills(updated.skills);
   // init leaves a file it did not write as it is; the commands that read it name a missing key.
   if (updated.skills !== undefined) skillsOf({ path, values: updated });
   return updated;
@@ -94,8 +100,39 @@ async function readInitializationSettings(
     shouldWrite:
       source === null ||
       Object.hasOwn(current, "skillset") ||
+      (isPlainMapping(current.skills) &&
+        mapsFormerStageSkill(current.skills)) ||
       !leavesSettingsAsIs(settings),
   };
+}
+
+function isPlainMapping(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+// A stage mapped to its former bundled skill would start a skill init no longer installs; without
+// the mapping the stage runs the bundled `stage`.
+function isFormerStageSkill(purpose: string, skill: unknown): boolean {
+  return projectStages.some(
+    (number) =>
+      purpose === `stage-${number}` && skill === formerStageSkills[number],
+  );
+}
+
+function mapsFormerStageSkill(skills: Record<string, unknown>): boolean {
+  return Object.entries(skills).some(([purpose, skill]) =>
+    isFormerStageSkill(purpose, skill),
+  );
+}
+
+function withoutFormerStageSkills(
+  skills: Record<string, unknown>,
+): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(skills).filter(
+      ([purpose, skill]) => !isFormerStageSkill(purpose, skill),
+    ),
+  );
 }
 
 function localWorkFolder(path: string, values: Record<string, unknown>) {

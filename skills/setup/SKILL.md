@@ -1,13 +1,16 @@
 ---
 name: setup
-description: Set up the project tracker and map available skills with the operator.
+description: Set up the project tracker and stages, or revise the skill mapping, with the operator.
 disable-model-invocation: true
 ---
 
 # Set up the project
 
 Work from the Git root. A rerun changes only what the user changes: `oxo init` keeps every
-setting and mapping it is not told to change, and refreshes oxolotl's bundled skills.
+setting and mapping it is not told to change, and refreshes oxolotl's bundled skills. When the
+user asks only to revise the skill mapping, a rerun revises only the mapping: run step 4, then
+`oxo init --json` with one `--map` per approved change and no other flag, run `oxo check`, and
+report the changed mappings; skip the other steps.
 
 1. Read `.oxolotl/oxolotl.json` if present. Recommend the existing tracker, local files for work
    kept in Git, or GitHub if the project already uses GitHub Issues. Explain the recommendation
@@ -19,9 +22,8 @@ setting and mapping it is not told to change, and refreshes oxolotl's bundled sk
    `.oxolotl/steps/*.md` and of the coordinators in `.oxolotl/pipelines/*.json`; one without an
    explicit agent and the built-in steps use the runner's default agent, the agent running this
    setup if you cannot tell. If a CLI is missing, name the installation step and wait.
-4. Use [map-skills](../map-skills/SKILL.md) to discover skills and agree on the mapping with the
-   user, and have it return the confirmed `--map` arguments without writing. A declined
-   proposal leaves the mapping as it is.
+4. Discover skills and agree on the mapping with the user as [skill mapping](skill-mapping.md)
+   describes. Done when the user approved or declined the proposal.
 5. Run `oxo init --json` once with the tracker and stage flags that apply and one `--map` per
    approved change. If the GitHub remote or login check fails, relay the diagnostic and rerun
    after the user resolves it. Then run `oxo check` and resolve each `run-skill-missing`

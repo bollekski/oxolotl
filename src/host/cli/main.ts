@@ -63,6 +63,7 @@ import {
   installProjectSkills,
   lockedSkills,
   missingSkills,
+  removeRetiredSkills,
 } from "../project-skills/index.ts";
 import { parseAddRequest, renderAddJson, renderAddLine } from "./add.ts";
 import {
@@ -305,12 +306,13 @@ const commands: Record<string, Command> = {
       const runner = runnerFor(dir);
       const agents = await projectAgents(pipelines, runner);
       const installedSkills = await installProjectSkills(dir, agents);
+      const removedSkills = await removeRetiredSkills(dir, agents);
       const diagnostics = await writeProjectInstructions(dir, runner);
       await save();
       await ensureEditorMarker(dir);
       const output = options.json
-        ? `${JSON.stringify({ schemaVersion: 1, file: contextFile, installedSkills })}\n`
-        : `Project initialized in ${dir}.\n${installedSkills.map((path) => `Installed ${path}.\n`).join("")}`;
+        ? `${JSON.stringify({ schemaVersion: 1, file: contextFile, installedSkills, removedSkills })}\n`
+        : `Project initialized in ${dir}.\n${installedSkills.map((path) => `Installed ${path}.\n`).join("")}${removedSkills.map((path) => `Removed ${path}.\n`).join("")}`;
       return {
         output,
         exitCode: 0,

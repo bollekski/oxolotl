@@ -29,11 +29,15 @@ Decided as compatible on 2026-11-25, with every version kept: `items[].delivery`
 `oxo init --json` prints the project settings file relative to the Git root.
 Repeat `--map <purpose>=<skill>` to update individual skill mappings. The operator proposes
 these mappings from available skills and passes the approved changes to init.
+`installedSkills` lists each installed skill file and `removedSkills` each removed copy of a
+former bundled skill, both relative to the Git root.
 
 ```json
 {
   "schemaVersion": 1,
-  "file": ".oxolotl/oxolotl.json"
+  "file": ".oxolotl/oxolotl.json",
+  "installedSkills": [".claude/skills/stage/SKILL.md"],
+  "removedSkills": [".claude/skills/stage-sizing"]
 }
 ```
 
@@ -61,8 +65,8 @@ current folder.
     "features": { "count": 4, "limit": 3 }
   },
   "stages": [
-    { "number": 1, "reached": true, "effectiveSkill": { "name": "stage-north-star", "source": "map" } },
-    { "number": 2, "reached": false, "effectiveSkill": { "name": "stage-sizing", "source": "map" } }
+    { "number": 1, "reached": true, "effectiveSkill": { "name": "north-star-brief", "source": "map" } },
+    { "number": 2, "reached": false, "effectiveSkill": { "name": "stage", "source": "bundled", "stage": 2 } }
   ],
   "items": [
     {
@@ -103,13 +107,13 @@ current folder.
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `schemaVersion` | integer | Version of this output, currently 4. Version 3 also carried `gates`, the review and merge gates derived from the risk. Version 2 used `stages` for the size proposal. Version 1 also carried `items[].file`, the file of the item. |
-| `size` | string or null | `size` of `.oxolotl/oxolotl.json`: `xs`, `s`, `m`, `l`, `xl` or `xxl` (`skills/stage-sizing/size-scale.md`); null without it. |
+| `size` | string or null | `size` of `.oxolotl/oxolotl.json`: `xs`, `s`, `m`, `l`, `xl` or `xxl` (`skills/stage/size-scale.md`); null without it. |
 | `risk` | string or null | `risk` of `.oxolotl/oxolotl.json`: `low`, `medium` or `high`; null until the project assessed it. |
 | `proposedStages` | array of integers or null | The stages size and risk propose, ascending, such as `[1, 2, 3, 5]`; a `medium` or `high` risk adds stage 6 to `xs` and `s`. Null without `size`. |
 | `stages` | array | The selected stages in project settings order. Empty without a selection. |
 | `stages[].number` | integer | Stage number from 1 through 6. |
 | `stages[].reached` | boolean | Whether all records required for the stage exist. |
-| `stages[].effectiveSkill` | object | The skill's `name` and `source`: `map` when the project's mapping `skills.stage-<n>` names it, else `bundled` for the stage's bundled skill. |
+| `stages[].effectiveSkill` | object | The skill's `name` and `source`: `map` when the project's mapping `skills.stage-<n>` names it, else `bundled` for the bundled skill `stage`, which adds `stage`, the stage number it starts with. |
 | `factory` | string or null | The factory decision the size proposes: `yes`, `no` or `user-decides`; null without `size`. |
 | `growth` | object or null | The work tree against the guide values of the size, once it holds more epics or features than they allow; null without `size` or within them. `check` warns of the same growth. |
 | `growth.size` | string | The size whose guide values the tree exceeds. |
@@ -159,7 +163,7 @@ oxolotl ships for the purpose when neither applies (`shape` for a raw epic or fe
 ```json
 {
   "schemaVersion": 2,
-  "stage": { "number": 2, "reached": false, "effectiveSkill": { "name": "stage-sizing", "source": "map" } },
+  "stage": { "number": 2, "reached": false, "effectiveSkill": { "name": "stage", "source": "bundled", "stage": 2 } },
   "items": [
     {
       "id": "release-1-notes",
@@ -288,7 +292,7 @@ runs as canary. `run start` and `run advance` refuse while `check` reports a can
 | `project-settings-schema-version` | error | `schemaVersion` in `.oxolotl/oxolotl.json` is missing or differs from the supported version. The message names the migration step for older settings or asks for a compatible release for newer settings. |
 | `run-skill-missing` | warning | `skills` of `.oxolotl/oxolotl.json` maps `cut`, `story`, `bug`, `verify` or `fix` to a skill a pipeline agent finds no `SKILL.md` of, searched as for `run-skill-not-invocable`; once per purpose and agent, purposes in that order. A warning, since a fresh checkout may lack skills that init or the user installs into ignored folders. Not reported while `project-settings-schema-version` is. |
 | `run-skill-not-invocable` | warning | `skills` of `.oxolotl/oxolotl.json` maps `cut`, `story`, `bug`, `verify` or `fix`, the purposes whose skill an agent starts without a user, from its brief, to a skill whose `SKILL.md` sets `disable-model-invocation: true`; once per purpose, in that order. The `SKILL.md` is searched where a pipeline agent reads skills: a plain name in its project and user skill folders, `<plugin>:<skill>` in that plugin under its plugin roots. A skill found nowhere is no finding. Not reported while `project-settings-schema-version` is. |
-| `invalid-setting` | error | `size` or `risk` of `.oxolotl/oxolotl.json` holds a value outside `skills/stage-sizing/size-scale.md`; once per key. |
+| `invalid-setting` | error | `size` or `risk` of `.oxolotl/oxolotl.json` holds a value outside `skills/stage/size-scale.md`; once per key. |
 | `invalid-stages` | error | `stages` of `.oxolotl/oxolotl.json` is set and holds something other than an array of distinct stage numbers from 1 through 6. |
 | `outgrown-size` | warning | The work tree holds more epics or features than the guide values of `size`; once. The size stays as it is. |
 | `dep-cycle` | error | Steps of a pipeline wait for each other in a cycle through `deps`, or for a step in one; once per pipeline, naming those steps. |

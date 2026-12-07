@@ -21,9 +21,11 @@ oxo status
 ```
 
 The default setup creates a local work store under `reqs/`, leaves stages optional, and installs
-the bundled skills for the pipeline's agents. The built-in pipeline uses Claude Code. Run
-`/setup` in an agent session to choose the tracker and confirm proposed skill mappings, or
-set individual mappings with `oxo init --map <purpose>=<skill>`.
+the bundled skills `create-pipeline`, `override`, `oxolotl`, `setup`, `shape` and `stage` for
+the pipeline's agents. The built-in pipeline uses Claude Code. Run `/setup` in an agent session
+to choose the tracker and confirm proposed skill mappings; ask it only for the mapping to revise
+just that. Or set individual mappings with `oxo init --map <purpose>=<skill>`. A stage runs as
+`/stage <n>` until a mapping replaces it.
 
 ## Work with an agent
 

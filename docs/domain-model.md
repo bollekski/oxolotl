@@ -143,8 +143,9 @@ consequences.
 ## ProjectContext
 
 `skills` maps purposes such as `story`, `bug` and `verify` to skill names. The operator proposes
-mappings from available skills and records the user's choices. The stage purposes and the
-shaping of a raw epic or feature run oxolotl's bundled skills while the mapping names none. Steps of kind build and fix use
+mappings from available skills and records the user's choices. The stage purposes run oxolotl's
+bundled `stage` with their number and the shaping of a raw epic or feature its bundled `shape`
+while the mapping names none. Steps of kind build and fix use
 the item's skill or its mapped skill; steps of kind verify use their own mapping. A code review is
 no step of its own: a verify step whose brief asks for it does it.
 
@@ -186,15 +187,15 @@ Stage progress is derived. A stage is reached when all its records exist.
 through them. An empty list starts the project at the work tree. Its items
 point to project records through `refs`.
 
-A stage runs its bundled stage skill, such as `stage-sizing` for stage 2; the mapping
-`skills.stage-<n>` replaces it.
+A stage runs the bundled skill `stage` with its number, such as `stage 2` for the sizing; the
+mapping `skills.stage-<n>` replaces it.
 The stage skill writes its records with the user's consent in an interactive session.
 
 ## Size and risk
 
 Two separate axes, each unset until set by hand or through the sizing in stage 2.
 
-- **Size** (`xs` to `xxl`) is a judgement against anchors in `skills/stage-sizing/size-scale.md`. It
+- **Size** (`xs` to `xxl`) is a judgement against anchors in `skills/stage/size-scale.md`. It
   proposes stages and the factory decision and never decides them; a `medium` or `high` risk
   adds principles and gates (stage 6) to the proposal for `xs` and `s`. `check` warns when the work tree
   outgrows the guide values of the size.

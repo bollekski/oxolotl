@@ -27,7 +27,7 @@ downwards, to CrossCutting, or sideways within a layer without forming a cycle (
 | read hooks | Host | One thin script per agent that asks the CLI for the debts of a file read | Claude Code only |
 | `work` | Logic | Derived dimensions (delivery, maturity, progress, blocked, disposition), `check`, frontier, and the changes of the work store: new todos, done, move and delete with the references they keep sound | yes |
 | `pipeline` | Logic | Plans runs of stories, bugs, todos and debts as task graphs, one run per group of independent items on a parallel start and one item after another within a run, starts a verify-only run, renders each step's brief and starts a single agent session on an item, advances a run after a verify (ADR-0012), defers an item with an end report and merges its branch (`docs/domain-model.md`, "Runs") | yes |
-| `scale` | Logic | Size and risk of the project (`skills/stage-sizing/size-scale.md`): checks `size` and `risk`, proposes stages from size and risk (the single source of that mapping) and the factory decision, and warns of growth beyond the guide values | yes |
+| `scale` | Logic | Size and risk of the project (`skills/stage/size-scale.md`): checks `size` and `risk`, proposes stages from size and risk (the single source of that mapping) and the factory decision, and warns of growth beyond the guide values | yes |
 | `stages` | Logic | Checks the selected stages and derives progress and effective skills from project settings and document and decision records | yes |
 | `evolution` | Logic | The settings `evolution` and `autonomy` and the start of a coach session they ask for, with the autonomy level in its prompt, by the user or after a merge, never while a candidate or proposal waits (`docs/evolution.md`, "Trigger and autonomy"); the candidate gate (`docs/evolution.md`, "Rights"): each candidate of a step that exists, with exactly one change and the proposal named after its step, and a well-formed history and rounds file of a level-3 series; the canaries that run, which give a share of a step's items the candidate (`docs/evolution.md`, "Measuring a candidate") | yes |
 | `agent-focus` | Logic | Which work item each agent session of the host works on: per turn, from the agent starting to work until it waits again, the first item a tool call names by its whole id, as `oxo show <id>` or a write command does; kept in memory | yes |
@@ -143,11 +143,14 @@ package, and the step files with their plain `key: value` frontmatter, so the pl
   starter pipeline `default` with the steps `build`, `verify` and `fix`, each only where no file
   exists. Without flags it keeps existing supported settings. Fresh projects use a
   local work store under `reqs/` and start with empty stages, gates, principles and skill
-  mappings; stages and shaping run the bundled skills until a mapping replaces them. The
-  operator discovers available skills and proposes mappings. It passes the
+  mappings; until a mapping replaces them, every stage runs the bundled skill `stage` with its
+  number and shaping runs the bundled `shape`. The operator discovers available skills and
+  proposes mappings in `setup`, which a rerun limits to the mapping when the user asks only for
+  that. It passes the
   approved changes to init with one `--map <purpose>=<skill>` per entry. Init removes the
-  former skillset selection from existing project settings and preserves their skill mappings
-  unless explicitly updated. Setup with `--tracker github` checks the GitHub remote `origin`
+  former skillset selection from existing project settings and a mapping `stage-<n>` that names
+  the stage's former bundled skill (such as `stage-sizing` for stage 2), and preserves every
+  other skill mapping unless explicitly updated. Setup with `--tracker github` checks the GitHub remote `origin`
   and a token from `GITHUB_TOKEN` or `gh auth token` before saving `"work": {"tracker": "github"}`.
 - `oxo init` maintains a marked block in `AGENTS.md` with pointers to project guidance, the
   operator skill and the configured gates. It appends `@AGENTS.md` to the project instructions
@@ -155,7 +158,11 @@ package, and the step files with their plain `key: value` frontmatter, so the pl
   pointer. If the runner cannot list installed agents, init reports that on stderr and skips the
   pointers. It copies the package's `skills/` files into
   each distinct pipeline agent skills folder and lists every destination in its output
-  (`installedSkills` with `--json`). Starting a bundled operator from the plugin refreshes
+  (`installedSkills` with `--json`). It removes the copies of the former bundled skills
+  `stage-*` and `map-skills` from those folders and lists them (`removedSkills` with `--json`);
+  a skill of the same name whose `SKILL.md` matches no released version is the user's and stays.
+  The bundled skills are `create-pipeline`, `override`, `oxolotl`, `setup` (with the skill
+  mapping), `shape` and `stage`. Starting a bundled operator from the plugin refreshes
   the chosen agent's copies. Rerun init after an update to refresh every pipeline agent's copies.
 - `.oxolotl/steps/<id>.md` defines one step: a frontmatter between two `---` lines with `kind`
   (`build`, `verify` or `fix`) and optional `agent`, `model` and `effort`, then the brief

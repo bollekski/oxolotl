@@ -31,7 +31,7 @@ function usage(): string {
 const known = { name, cliName, commands: commandsOf(usage(), cliName) };
 
 describe("guided project skills", () => {
-  it("installs all three skills with valid oxo commands", async () => {
+  it("installs the operator skills with valid oxo commands", async () => {
     const project = await gitProject();
     try {
       await stubAgentDiscovery(project);
@@ -41,7 +41,7 @@ describe("guided project skills", () => {
         env: { ...process.env, PATH: projectBinPath(project) },
       });
       expect(result.status, result.stderr).toBe(0);
-      for (const name of ["setup", "map-skills", "override"]) {
+      for (const name of ["setup", "override", "stage"]) {
         const path = join(project, ".claude/skills", name, "SKILL.md");
         const installed = await readFile(path, "utf8");
         expect(installed).toMatch(new RegExp(`^---\\nname: ${name}\\n`));

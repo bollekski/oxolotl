@@ -5,6 +5,7 @@ import type { AgentSkills } from "../../logic/runner.contract/index.ts";
 
 export { lockedSkills } from "./locked.ts";
 export { missingSkills } from "./missing.ts";
+export { removeRetiredSkills } from "./retired.ts";
 
 const bundledSkills = fileURLToPath(
   new URL("../../../skills/", import.meta.url),

@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { cp, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
@@ -20,18 +20,11 @@ const judgements = { verify: {}, principles: [] };
 
 const installedSkills = [
   "create-pipeline",
-  "map-skills",
   "override",
   "oxolotl",
   "setup",
   "shape",
-  "stage-architecture",
-  "stage-factory",
-  "stage-north-star",
-  "stage-principles",
-  "stage-rules",
-  "stage-sizing",
-  "stage-stack",
+  "stage",
 ];
 
 let project: string;
@@ -186,13 +179,10 @@ describe("init", () => {
       ).toBe(await readFile(source, "utf8"));
     }
     expect(
-      await readFile(
-        join(skillsFolder, "stage-sizing", "size-scale.md"),
-        "utf8",
-      ),
+      await readFile(join(skillsFolder, "stage", "size-scale.md"), "utf8"),
     ).toBe(
       await readFile(
-        new URL("../../skills/stage-sizing/size-scale.md", import.meta.url),
+        new URL("../../skills/stage/size-scale.md", import.meta.url),
         "utf8",
       ),
     );
@@ -233,7 +223,7 @@ describe("init", () => {
       "Installed .agents/skills/shape/agents/openai.yaml.",
     );
     expect(installed).toContain(
-      "Installed .agents/skills/stage-sizing/size-scale.md.",
+      "Installed .agents/skills/stage/size-scale.md.",
     );
     expect(new Set(installed).size).toBe(installed.length);
     expect(await readFile(pipelineFile, "utf8")).toBe(pipelineBefore);
@@ -272,6 +262,77 @@ describe("init", () => {
       ...original,
       stages: [1, 2, 3, 4, 5, 6, 7],
     });
+  });
+
+  it("removes former bundled skills and their stage mappings and keeps the user's own", async () => {
+    await writePipeline(
+      project,
+      {
+        build: { kind: "build", agent: "claude", brief: "Build" },
+        verify: { kind: "verify", agent: "codex", brief: "Verify" },
+      },
+      {
+        steps: [{ step: "build" }, { step: "verify", deps: ["build"] }],
+        merge: "human",
+      },
+    );
+    const formerSkills = new URL("../fixtures/former-skills/", import.meta.url);
+    await cp(
+      new URL("stage-sizing/", formerSkills),
+      join(project, ".claude/skills/stage-sizing"),
+      { recursive: true },
+    );
+    await cp(
+      new URL("map-skills/", formerSkills),
+      join(project, ".agents/skills/map-skills"),
+      { recursive: true },
+    );
+    const ownSkill = join(project, ".claude/skills/stage-rules");
+    await mkdir(ownSkill, { recursive: true });
+    await writeFile(join(ownSkill, "SKILL.md"), "My own rules\n");
+    const original = { work: "reqs", stages: [2, 3, 7] };
+    await writeContextFile(
+      project,
+      JSON.stringify({
+        ...original,
+        skills: {
+          "stage-2": "stage-sizing",
+          "stage-3": "stage-sizing",
+          "stage-7": "my-rules",
+          story: "tdd",
+        },
+      }),
+    );
+
+    const initialized = run(["init"]);
+    expect(initialized.status, initialized.stderr).toBe(0);
+    expect(
+      initialized.stdout
+        .split("\n")
+        .filter((line) => line.startsWith("Removed ")),
+    ).toEqual([
+      "Removed .claude/skills/stage-sizing.",
+      "Removed .agents/skills/map-skills.",
+    ]);
+    expect(await readdir(join(project, ".claude/skills"))).toEqual(
+      [...installedSkills, "stage-rules"].sort(),
+    );
+    expect(await readdir(join(project, ".agents/skills"))).toEqual(
+      installedSkills,
+    );
+    expect(await readFile(join(ownSkill, "SKILL.md"), "utf8")).toBe(
+      "My own rules\n",
+    );
+    expect(await config()).toEqual({
+      ...original,
+      skills: {
+        "stage-3": "stage-sizing",
+        "stage-7": "my-rules",
+        story: "tdd",
+      },
+    });
+    const repeated = run(["init", "--json"]);
+    expect(JSON.parse(repeated.stdout)).toMatchObject({ removedSkills: [] });
   });
 
   it("records the GitHub tracker and updates only stages without rechecking login", async () => {

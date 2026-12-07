@@ -9,13 +9,6 @@
   "skills": {
     "raw-epic": "shape",
     "raw-feature": "shape",
-    "cut": "shape",
-    "stage-1": "stage-north-star",
-    "stage-2": "stage-sizing",
-    "stage-3": "stage-factory",
-    "stage-4": "stage-architecture",
-    "stage-5": "stage-stack",
-    "stage-6": "stage-principles",
-    "stage-7": "stage-rules"
+    "cut": "shape"
   }
 }

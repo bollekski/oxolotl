@@ -34,6 +34,11 @@ function worker(settings: Record<string, string>, cli = "bundled-oxo") {
           reached: false,
           effectiveSkill: { name: "personal-sizing", source: "map" },
         },
+        {
+          number: 3,
+          reached: false,
+          effectiveSkill: { name: "stage", source: "bundled", stage: 3 },
+        },
       ],
     }),
     unreadable: (error): error is Error => error instanceof Error,
@@ -45,13 +50,18 @@ function worker(settings: Record<string, string>, cli = "bundled-oxo") {
 
 describe("operator.launch", () => {
   it.each([
-    { target: "create-pipeline", skill: "create-pipeline" },
-    { target: "setup", skill: "setup" },
-    { target: "override", skill: "override" },
-    { target: 2, skill: "personal-sizing" },
+    {
+      target: "create-pipeline",
+      skill: "create-pipeline",
+      line: "/create-pipeline",
+    },
+    { target: "setup", skill: "setup", line: "/setup" },
+    { target: "override", skill: "override", line: "/override" },
+    { target: 2, skill: "personal-sizing", line: "/personal-sizing" },
+    { target: 3, skill: "stage", line: "/stage 3" },
   ])(
     "starts the operator for $target with its plugin settings and skill",
-    async ({ target, skill }) => {
+    async ({ target, skill, line }) => {
       const { host, runner, invocation } = worker({
         agent: "claude",
         operatorAgent: "codex",
@@ -72,7 +82,7 @@ describe("operator.launch", () => {
           agent: "codex",
           model: "operator-model",
           effort: "high",
-          prompt: `/${skill} When the skill calls oxo, use bundled-oxo with the same arguments.`,
+          prompt: `${line} When the skill calls oxo, use bundled-oxo with the same arguments.`,
         },
       ]);
     },

@@ -6,16 +6,6 @@ import { contextFile } from "../../src/cross-cutting/product.model/index.ts";
 import { settingsJson, writeContextFile } from "../settings-file.ts";
 import { cli, gitProject, removeProject } from "./project.ts";
 
-const stageSkills = {
-  "stage-1": "stage-north-star",
-  "stage-2": "stage-sizing",
-  "stage-3": "stage-factory",
-  "stage-4": "stage-architecture",
-  "stage-5": "stage-stack",
-  "stage-6": "stage-principles",
-  "stage-7": "stage-rules",
-};
-
 let dir: string;
 beforeEach(async () => {
   dir = await gitProject("stages");
@@ -42,7 +32,7 @@ function readJson(command: string) {
 }
 
 async function settings(value: object) {
-  await writeContextFile(dir, settingsJson({ skills: stageSkills, ...value }));
+  await writeContextFile(dir, settingsJson(value));
 }
 
 it.each([
@@ -79,33 +69,29 @@ it("reports the reached North Star stage and two open stages", () => {
   });
 });
 
-it("names the first open stage and selects its configured skill when mapped", async () => {
-  expect(readJson("next").stage).toMatchObject({
-    number: 2,
-    effectiveSkill: { name: "stage-sizing", source: "map" },
-  });
-  await settings({
-    stages: [1, 2, 4],
-    skills: { ...stageSkills, "stage-2": "project-sizing" },
-  });
+it("runs the bundled stage skill with the stage number and a mapped skill instead", async () => {
+  await settings({ stages: [1, 3], skills: { "stage-1": "stage-brief" } });
+  expect(readJson("check").findings).toEqual([]);
+  const bundled = {
+    number: 3,
+    reached: false,
+    effectiveSkill: { name: "stage", source: "bundled", stage: 3 },
+  };
+  expect(readJson("next").stage).toEqual(bundled);
+  expect(readJson("status").stages).toContainEqual(bundled);
+
+  await settings({ stages: [1, 3], skills: { "stage-3": "project-factory" } });
+  const mapped = {
+    number: 3,
+    reached: false,
+    effectiveSkill: { name: "project-factory", source: "map" },
+  };
   expect(readJson("next")).toMatchObject({
-    stage: {
-      number: 2,
-      effectiveSkill: { name: "project-sizing", source: "map" },
-    },
+    stage: mapped,
     items: [{ id: "first" }],
   });
-  expect(run("next").stdout).toContain("Stufe 2: project-sizing");
-});
-
-it("runs the bundled skill of a selected stage the mapping leaves out", async () => {
-  await settings({ stages: [1, 2], skills: { "stage-1": "stage-brief" } });
-  expect(readJson("check").findings).toEqual([]);
-  expect(readJson("next").stage).toEqual({
-    number: 2,
-    reached: false,
-    effectiveSkill: { name: "stage-sizing", source: "bundled" },
-  });
+  expect(readJson("status").stages).toContainEqual(mapped);
+  expect(run("next").stdout).toContain("Stufe 3: project-factory");
 });
 
 it("leaves unconfigured stages out of the workflow even when size proposes them", async () => {

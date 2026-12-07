@@ -1,7 +1,7 @@
 import {
+  bundledStageSkill,
   projectStages,
   type StageNumber,
-  stageSkills,
 } from "../../cross-cutting/stage.model/index.ts";
 import type { DocumentCatalog } from "../../data/document-store.contract/index.ts";
 import type {
@@ -10,6 +10,7 @@ import type {
 } from "../../data/project-settings.contract/index.ts";
 import {
   type StageFinding,
+  type StageSkill,
   type StageStatus,
   type Stages,
   StagesError,
@@ -93,12 +94,9 @@ function isStageNumber(value: unknown): value is StageNumber {
   return projectStages.some((number) => number === value);
 }
 
-function skillOf(
-  number: StageNumber,
-  skills: SkillMap,
-): StageStatus["effectiveSkill"] {
+function skillOf(number: StageNumber, skills: SkillMap): StageSkill {
   const mapped = skills[`stage-${number}`];
   return mapped === undefined
-    ? { name: stageSkills[number], source: "bundled" }
+    ? { name: bundledStageSkill, source: "bundled", stage: number }
     : { name: mapped, source: "map" };
 }

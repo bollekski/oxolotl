@@ -4,7 +4,8 @@ import { hasBundledSkill } from "../../src/host/project-skills/index.ts";
 // The plugin refreshes the bundled skills before it starts one of them as operator.
 it.each([
   ["setup", true],
-  ["stage-sizing", true],
+  ["stage", true],
+  ["stage-sizing", false],
   ["shape", true],
   ["tdd", false],
   ["plugin:shape", false],
