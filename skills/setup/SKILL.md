@@ -43,9 +43,9 @@ setting and mapping it is not told to change, and refreshes oxolotl's bundled sk
    proposal; the default) or `3` (the coach promotes a candidate of agent, model or effort that
    measures better on its canary without asking, at most 10 rounds, then shows one summary). On a
    rerun, propose the existing `evolution` and `autonomy`. Wait for the answer, write it as
-   `evolution` and, for level 3, `"autonomy": 3` into `.oxolotl/oxolotl.json`, keeping every
-   other key, and run `oxo check`. Done when `check` reports no finding on `evolution` or
-   `autonomy`.
+   `evolution` and, for level 3, `"autonomy": 3` into `.oxolotl/oxolotl.json`; for level 2 or
+   `off`, remove `autonomy`. Keep every other key and run `oxo check`. Done when `check` reports
+   no finding on `evolution` or `autonomy`.
 8. Report the saved tracker and stages, any diagnostic, the skill files and the `AGENTS.md`
    block that init reports, the mapping from purpose to skill as `skills` in
    `.oxolotl/oxolotl.json` holds it, one line per purpose, the test globs, `evolution` and the autonomy level. Then continue with
