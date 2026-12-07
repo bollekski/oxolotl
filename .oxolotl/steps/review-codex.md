@@ -1,0 +1,21 @@
+---
+kind: verify
+purpose: review
+agent: codex
+model: gpt-6.2-sol
+effort: medium
+---
+
+Check the build of the item, review its code, run every gate, then fix the findings and finish the item.
+
+Item:
+{story}
+
+References:
+{refs}
+
+Principles:
+{principles}
+
+Gates:
+{verify}

@@ -1,0 +1,19 @@
+{
+  "coordinator": {
+    "agent": "codex",
+    "model": "gpt-6.2-sol",
+    "effort": "low"
+  },
+  "steps": [
+    {
+      "step": "build"
+    },
+    {
+      "step": "review-codex",
+      "deps": [
+        "build"
+      ]
+    }
+  ],
+  "merge": "human"
+}

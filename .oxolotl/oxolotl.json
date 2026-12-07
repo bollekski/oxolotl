@@ -9,6 +9,10 @@
   "skills": {
     "raw-epic": "shape",
     "raw-feature": "shape",
-    "cut": "shape"
+    "cut": "shape",
+    "story": "oxolotl",
+    "bug": "oxolotl",
+    "verify": "oxolotl",
+    "fix": "oxolotl"
   }
 }
