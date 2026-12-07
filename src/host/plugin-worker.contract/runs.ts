@@ -4,6 +4,7 @@
 import type {
   PipelineFinding,
   RunRequest,
+  SetupOverride,
   StepKind,
 } from "../../logic/pipeline.contract/index.ts";
 import type { RunTask } from "../../logic/runner.contract/index.ts";
@@ -205,17 +206,25 @@ const isIdsByStep = (value: unknown): value is Record<string, string[]> =>
 const isTextOrNull = (value: unknown): value is string | null =>
   value === null || (typeof value === "string" && value.trim() !== "");
 
+const isSetup = (value: unknown): value is SetupOverride =>
+  typeof value === "object" &&
+  value !== null &&
+  isTextOrNull((value as Record<string, unknown>).agent) &&
+  isTextOrNull((value as Record<string, unknown>).model) &&
+  isTextOrNull((value as Record<string, unknown>).effort);
+
 const isSetupsByStep = (value: unknown): value is RunRequest["setups"] =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
-  Object.values(value).every(
-    (setup: unknown) =>
-      typeof setup === "object" &&
-      setup !== null &&
-      isTextOrNull((setup as Record<string, unknown>).model) &&
-      isTextOrNull((setup as Record<string, unknown>).effort),
-  );
+  Object.values(value).every(isSetup);
+
+/** Only the fields of a setup, whatever else its input carried. */
+const setupOf = ({ agent, model, effort }: SetupOverride): SetupOverride => ({
+  agent,
+  model,
+  effort,
+});
 
 /** The fields of a request's input; throws like parseProjectRequest for a missing project. */
 function fieldsOf(input: unknown): ProjectRequest & Record<string, unknown> {
@@ -247,8 +256,17 @@ export function parseRunMergeRequest(input: unknown): RunInProject {
 
 /** Parses the input of `runs.start`; throws with the input it got for anything else. */
 export function parseRunsStartRequest(input: unknown): RunsStartRequest {
-  const { project, items, pipeline, worktree, parallel, max, only, setups } =
-    fieldsOf(input);
+  const {
+    project,
+    items,
+    pipeline,
+    worktree,
+    parallel,
+    max,
+    only,
+    setups,
+    coordinator,
+  } = fieldsOf(input);
   if (
     !isIds(items) ||
     !isId(pipeline) ||
@@ -256,16 +274,14 @@ export function parseRunsStartRequest(input: unknown): RunsStartRequest {
     typeof parallel !== "boolean" ||
     (max !== null && typeof max !== "number") ||
     !isIdsByStep(only) ||
-    !isSetupsByStep(setups)
+    !isSetupsByStep(setups) ||
+    (coordinator !== null && !isSetup(coordinator))
   )
     throw new Error(
-      `runs.start needs {"project", "items": [<id>], "pipeline": <name>, "worktree": <boolean>, "parallel": <boolean>, "max": <number> | null, "only": {<step>: [<id>]}, "setups": {<step>: {"model", "effort"}, each a text or null}}, got ${JSON.stringify(input)}. Send the selection of the dialog.`,
+      `runs.start needs {"project", "items": [<id>], "pipeline": <name>, "worktree": <boolean>, "parallel": <boolean>, "max": <number> | null, "only": {<step>: [<id>]}, "setups": {<step>: {"agent", "model", "effort"}}, "coordinator": {"agent", "model", "effort"} | null, each setup value a text or null}, got ${JSON.stringify(input)}. Send the selection of the dialog.`,
     );
   const kept = Object.fromEntries(
-    Object.entries(setups).map(([step, { model, effort }]) => [
-      step,
-      { model, effort },
-    ]),
+    Object.entries(setups).map(([step, setup]) => [step, setupOf(setup)]),
   );
   return {
     project,
@@ -276,6 +292,7 @@ export function parseRunsStartRequest(input: unknown): RunsStartRequest {
     max,
     only,
     setups: kept,
+    coordinator: coordinator === null ? null : setupOf(coordinator),
   };
 }
 

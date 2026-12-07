@@ -3,13 +3,13 @@
 // session with agent, model, effort, template and prompt. What they show comes from model.ts.
 import type {
   AgentPick,
-  PipelineLine,
   StartMode,
 } from "../../plugin-worker.contract/index.ts";
 import { button, el, keyed, loadingNote } from "../element.ts";
 import { texts } from "../frame.ts";
 import { agentLogo } from "../map/agent-logo.ts";
 import { setupFields } from "../setup-fields.ts";
+import type { AgentRow } from "../step-setups.ts";
 import { fieldValue } from "../step-setups.ts";
 import type {
   CheckView,
@@ -26,7 +26,9 @@ export type PartsActions = {
   /** A step turned on or off for the run. */
   step(id: string, on: boolean): void;
   expand(id: string, expanded: boolean): void;
-  /** Model and effort of a step typed for the run. */
+  /** The agent of a step or the coordinator picked for the run. */
+  role(id: string, agent: string): void;
+  /** Model and effort of a step or the coordinator typed for the run. */
   setup(id: string, setup: TypedSetup): void;
   worktree(on: boolean): void;
   agent(agent: string): void;
@@ -121,7 +123,7 @@ function pipelineParts(
   select.addEventListener("change", () => act.pipeline(select.value));
   return [
     el("label", "sd-field", s.pipelineTitle, keyed(select, "pipeline")),
-    stepsOf(pipeline.chosen, pipeline.steps, act, expanded),
+    stepsOf(pipeline, act, expanded),
   ];
 }
 
@@ -130,35 +132,49 @@ function summaryOf({ agent, model, effort }: AgentPick): string {
 }
 
 function stepsOf(
-  { usable }: PipelineLine,
-  rows: StepRow[],
+  { coordinator, steps, agents }: Extract<PipelineView, { kind: "ok" }>,
   act: PartsActions,
   expanded: ReadonlySet<string>,
 ): HTMLElement {
   const s = texts.start;
-  if (usable === null) return el("p", "a-hint", s.unusable);
-  const coordinator = el(
-    "li",
-    "sd-step sd-coordinator",
-    el("span", "sd-step-name", s.coordinator),
-    el("span", "sd-summary", summaryOf(usable.coordinator)),
-  );
-  const steps = el(
+  if (coordinator === null) return el("p", "a-hint", s.unusable);
+  const list = el(
     "ol",
     "sd-steps",
-    coordinator,
-    ...rows.map((row) => stepLine(row, act, expanded.has(row.id))),
+    el(
+      "li",
+      "sd-step",
+      roleDetails(coordinator, s.coordinator, agents, act, expanded),
+    ),
+    ...steps.map((row) => stepLine(row, agents, act, expanded)),
   );
-  steps.setAttribute("aria-label", s.stepsLabel);
-  return steps;
+  list.setAttribute("aria-label", s.stepsLabel);
+  return list;
 }
 
 function stepLine(
   row: StepRow,
+  agents: string[],
   act: PartsActions,
-  expanded: boolean,
+  expanded: ReadonlySet<string>,
 ): HTMLElement {
-  const s = texts.start;
+  const name = row.on === null ? texts.start.fixStep(row.id) : row.id;
+  return el(
+    "li",
+    row.on === null ? "sd-step" : "sd-step sd-step-ordinary",
+    roleDetails(row, name, agents, act, expanded),
+    ...(row.on === null ? [] : [stepSwitch(row.id, row.on, act)]),
+  );
+}
+
+/** The coordinator or a step: collapsed, its summary; expanded, its agent, model and effort. */
+function roleDetails(
+  row: AgentRow,
+  name: string,
+  agents: string[],
+  act: PartsActions,
+  expanded: ReadonlySet<string>,
+): HTMLElement {
   const summary = el("span", "sd-summary");
   const showSummary = ({ model, effort }: TypedSetup) => {
     summary.textContent = summaryOf({
@@ -170,30 +186,55 @@ function stepLine(
   showSummary(row);
   const details = el("details", "sd-step-details");
   const heading = keyed(
-    el(
-      "summary",
-      "sd-step-summary",
-      el("span", "sd-step-name", row.on === null ? s.fixStep(row.id) : row.id),
-      summary,
-    ),
+    el("summary", "sd-step-summary", el("span", "sd-step-name", name), summary),
     `expand:${row.id}`,
   );
   const update = (setup: TypedSetup) => {
     showSummary(setup);
     act.setup(row.id, setup);
   };
-  details.open = expanded;
-  details.append(heading, setupFields(row, update, update));
+  details.open = expanded.has(row.id);
+  details.append(
+    heading,
+    setupFields(row, update, update, agentField(row, agents, act)),
+  );
   heading.addEventListener("click", (event) => {
     event.preventDefault();
     details.open = !details.open;
     act.expand(row.id, details.open);
   });
+  return details;
+}
+
+/** The installed agents, and the row's own one when it is not installed, so the select can show it. */
+function agentField(
+  row: AgentRow,
+  agents: string[],
+  act: PartsActions,
+): HTMLElement {
+  const select = document.createElement("select");
+  select.className = "a-select";
+  for (const agent of agents)
+    select.append(new Option(texts.agentName(agent), agent));
+  if (!agents.includes(row.agent))
+    select.append(
+      new Option(
+        texts.pipelines.notInstalled(texts.agentName(row.agent)),
+        row.agent,
+      ),
+    );
+  select.value = row.agent;
+  select.addEventListener("change", () => act.role(row.id, select.value));
   return el(
-    "li",
-    row.on === null ? "sd-step" : "sd-step sd-step-ordinary",
-    details,
-    ...(row.on === null ? [] : [stepSwitch(row.id, row.on, act)]),
+    "label",
+    "sd-field",
+    el("span", "", texts.start.agentLabel),
+    el(
+      "span",
+      "sd-agent",
+      agentLogo(row.agent),
+      keyed(select, `agent:${row.id}`),
+    ),
   );
 }
 

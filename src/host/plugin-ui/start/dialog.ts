@@ -21,6 +21,7 @@ import {
   EMPTY_DRAFT,
   pickAgent,
   pickPipeline,
+  pickRoleAgent,
   pickStep,
   pickTemplate,
   type StartCall,
@@ -302,6 +303,7 @@ const actions = (d: Open): PartsActions => ({
     if (expanded) d.expanded.add(id);
     else d.expanded.delete(id);
   },
+  role: (id, agent) => change(d, pickRoleAgent(d.draft, id, agent)),
   setup: (id, setup) => {
     d.draft = typeSetup(d.draft, id, setup);
     updateStartAction(d);

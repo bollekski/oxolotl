@@ -37,8 +37,7 @@ export const START_CSS = `
 .sd-step-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;min-height:24px}
 .sd-fields.sd-step-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
 .sd-dialog .sd-step{display:block;position:relative;padding:0}
-.sd-dialog .sd-coordinator,.sd-step-summary{display:grid;grid-template-columns:8px minmax(0,1fr) minmax(0,auto);align-items:center;gap:2px 8px;min-height:32px;box-sizing:border-box;padding:4px 9px}
-.sd-coordinator .sd-step-name{grid-column:2}
+.sd-step-summary{display:grid;grid-template-columns:8px minmax(0,1fr) minmax(0,auto);align-items:center;gap:2px 8px;min-height:32px;box-sizing:border-box;padding:4px 9px}
 .sd-step-summary{list-style:none;cursor:pointer}
 .sd-step-summary::-webkit-details-marker{display:none}
 .sd-step-summary::before{content:"";width:6px;height:6px;border:solid var(--orca-muted-foreground);border-width:0 1px 1px 0;transform:rotate(-45deg)}
@@ -50,6 +49,7 @@ export const START_CSS = `
 .sd-step-switch input{width:14px;height:14px;margin:0;accent-color:var(--orca-primary)}
 .sd-step-switch:focus-within{outline:2px solid var(--orca-ring);outline-offset:-2px;border-radius:4px}
 .sd-step-details .sd-step-fields{padding:8px 10px 10px}
+.sd-fields.sd-agent-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
 .sd-why{font-size:calc(12rem / 13);color:var(--orca-destructive);overflow-wrap:anywhere}
 .sd-toast{position:fixed;right:16px;bottom:16px;max-width:min(440px,calc(100vw - 32px));z-index:60;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 10px 10px 14px;border-radius:10px;border:1px solid var(--orca-border);background:var(--orca-card);color:var(--orca-foreground);font-size:1rem;line-height:1.45}
 .sd-toast-text{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
@@ -58,7 +58,7 @@ export const START_CSS = `
 .sd-body,.sd-dialog .a-dlg-head,.sd-dialog .a-dlg-foot{padding-left:12px;padding-right:12px}
 .sd-fields{grid-template-columns:minmax(0,1fr)}
 .sd-step-details .sd-step-fields{grid-template-columns:minmax(0,1fr)}
-.sd-dialog .sd-coordinator,.sd-step-summary{grid-template-columns:8px minmax(0,1fr)}
+.sd-step-summary{grid-template-columns:8px minmax(0,1fr)}
 .sd-summary{grid-column:2}
 }
 `;

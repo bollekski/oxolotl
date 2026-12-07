@@ -208,6 +208,7 @@ describe("startRequest", () => {
       max: null,
       only: {},
       setups: {},
+      coordinator: null,
     });
   });
 
@@ -243,7 +244,7 @@ describe("startRequest", () => {
   });
 
   it("passes the setups on", () => {
-    const setups = { verify: { model: "opus", effort: null } };
+    const setups = { verify: { agent: "claude", model: "opus", effort: null } };
     expect(startRequest(chosen(["f/010"]), steps, setups)).toMatchObject({
       setups,
     });

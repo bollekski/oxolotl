@@ -4,7 +4,7 @@
 // test/plugin-ui/start-model.test.ts checks it.
 import type { RunRequest } from "../../../logic/pipeline.contract/index.ts";
 import type {
-  AgentOffers,
+  AgentOffer,
   PipelineLine,
   RunsCheck,
   SessionLaunchRequest,
@@ -16,6 +16,9 @@ import type {
 } from "../../plugin-worker.contract/index.ts";
 import { findingText, obstacleText } from "../runs/compose-model.ts";
 import {
+  type AgentRow,
+  agentRow,
+  changedSetup,
   changedSetups,
   effortWithoutModel,
   fieldValue,
@@ -33,16 +36,20 @@ export type StartTarget = { id: string; title: string; built: boolean };
 
 export type { TypedSetup };
 
+/** The row id of the pipeline's coordinator among its steps; no step file is named so. */
+export const COORDINATOR = "@coordinator";
+
 /**
  * What the user changed in the open dialog. A null field follows the remembered choice, else the
- * default; a null `prompt` follows the template. `steps` and `setups` hold, per step of the
- * chosen pipeline, whether the run takes it and its model and effort; a step they do not name
- * follows the default.
+ * default; a null `prompt` follows the template. `steps` holds, per step of the chosen pipeline,
+ * whether the run takes it; `roles` and `setups` hold, per step and for `COORDINATOR`, the
+ * agent picked and the model and effort typed. A step they do not name follows the default.
  */
 export type StartDraft = {
   mode: StartMode | null;
   pipeline: string | null;
   steps: Record<string, boolean>;
+  roles: Record<string, string>;
   setups: Record<string, TypedSetup>;
   worktree: boolean | null;
   agent: string | null;
@@ -56,6 +63,7 @@ export const EMPTY_DRAFT: StartDraft = {
   mode: null,
   pipeline: null,
   steps: {},
+  roles: {},
   setups: {},
   worktree: null,
   agent: null,
@@ -70,9 +78,22 @@ export function pickAgent(draft: StartDraft, agent: string): StartDraft {
   return { ...draft, agent, model: null, effort: null };
 }
 
-/** Another pipeline: the steps and setups belonged to the old one. */
+/** Another pipeline: the steps, agents and setups belonged to the old one. */
 export function pickPipeline(draft: StartDraft, pipeline: string): StartDraft {
-  return { ...draft, pipeline, steps: {}, setups: {} };
+  return { ...draft, pipeline, steps: {}, roles: {}, setups: {} };
+}
+
+/**
+ * Another agent for a step or `COORDINATOR` in this run: what was typed belonged to the old one, so
+ * model and effort follow the new one's.
+ */
+export function pickRoleAgent(
+  draft: StartDraft,
+  role: string,
+  agent: string,
+): StartDraft {
+  const { [role]: _typed, ...setups } = draft.setups;
+  return { ...draft, roles: { ...draft.roles, [role]: agent }, setups };
 }
 
 /** A step turned on or off for the run. */
@@ -84,7 +105,7 @@ export function pickStep(
   return { ...draft, steps: { ...draft.steps, [step]: on } };
 }
 
-/** Model and effort of a step typed for the run. */
+/** Model and effort of a step or `COORDINATOR` typed for the run. */
 export function typeSetup(
   draft: StartDraft,
   step: string,
@@ -127,6 +148,10 @@ export type PipelineView =
       kind: "ok";
       names: string[];
       chosen: PipelineLine;
+      /** The installed agents, which the coordinator and each step can run as. */
+      agents: string[];
+      /** Null for a pipeline that cannot be used. */
+      coordinator: AgentRow | null;
       /** Empty for a pipeline that cannot be used. */
       steps: StepRow[];
     };
@@ -258,28 +283,38 @@ function pipelineView(
     answer.pipelines.find((pipeline) => pipeline.name === name);
   const chosen = named(wanted) ?? named("default") ?? answer.pipelines[0];
   if (chosen === undefined) return { kind: "empty" };
+  const offers = answer.agents.kind === "agents" ? answer.agents.agents : [];
   return {
     kind: "ok",
     names: answer.pipelines.map((pipeline) => pipeline.name),
     chosen,
-    steps: stepRows(chosen, answer.agents, target, draft),
+    agents: offers.map((offer) => offer.agent),
+    coordinator:
+      chosen.usable === null
+        ? null
+        : agentRow(
+            { id: COORDINATOR, ...chosen.usable.coordinator },
+            offers,
+            draft.setups[COORDINATOR],
+            draft.roles[COORDINATOR],
+          ),
+    steps: stepRows(chosen, offers, target, draft),
   };
 }
 
 /**
  * The steps of the pipeline, then its fix step. A built entry starts without the build steps, any
- * other with every step; what the user typed stands over the step's own model and effort.
+ * other with every step; what the user picked and typed stands over the step's own setup.
  */
 function stepRows(
   { usable }: PipelineLine,
-  agents: AgentOffers,
+  offers: AgentOffer[],
   target: StartTarget,
   draft: StartDraft,
 ): StepRow[] {
   if (usable === null) return [];
-  const offers = agents.kind === "agents" ? agents.agents : [];
   const row = (step: StepLine, on: boolean | null): StepRow => ({
-    ...setupRow(step, offers, draft.setups[step.id]),
+    ...setupRow(step, offers, draft.setups[step.id], draft.roles[step.id]),
     on,
   });
   return [
@@ -485,8 +520,12 @@ function pipelineLock(
   const { steps } = pipeline;
   if (steps.length > 0 && !steps.some((step) => step.on === true))
     return t.lockNoStep;
-  const loose = effortWithoutModel(steps.filter((step) => step.on !== false));
-  if (loose !== null) return t.lockStepEffort(loose);
+  const loose = effortWithoutModel([
+    ...(pipeline.coordinator === null ? [] : [pipeline.coordinator]),
+    ...steps.filter((step) => step.on !== false),
+  ]);
+  if (loose !== null)
+    return t.lockStepEffort(loose === COORDINATOR ? t.coordinator : loose);
   switch (checks.kind) {
     case "none":
     case "checking":
@@ -558,18 +597,27 @@ function callOf(
           .filter((step) => step.on === false)
           .map((step) => [step.id, []]),
       ),
-      setups:
-        pipeline.chosen.usable === null
-          ? {}
-          : changedSetups(
-              [
-                ...pipeline.chosen.usable.steps,
-                ...(pipeline.chosen.usable.fix === null
-                  ? []
-                  : [pipeline.chosen.usable.fix]),
-              ],
-              pipeline.steps.filter((step) => step.on !== false),
-            ),
+      ...setupsOf(pipeline),
     },
+  };
+}
+
+/** The setups of the steps the run takes and of its coordinator that differ from the pipeline's. */
+function setupsOf({
+  chosen: { usable },
+  coordinator,
+  steps,
+}: Extract<PipelineView, { kind: "ok" }>): Pick<
+  RunRequest,
+  "setups" | "coordinator"
+> {
+  if (usable === null || coordinator === null)
+    return { setups: {}, coordinator: null };
+  return {
+    setups: changedSetups(
+      [...usable.steps, ...(usable.fix === null ? [] : [usable.fix])],
+      steps.filter((step) => step.on !== false),
+    ),
+    coordinator: changedSetup(usable.coordinator, coordinator),
   };
 }

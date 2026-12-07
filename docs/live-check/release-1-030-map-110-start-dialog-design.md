@@ -28,6 +28,15 @@ The fixture's default coordinator uses Claude.
    Expand the disabled verify step and enter an effort with an empty model.
    Start remains available. Turn verify back on and check that Start now asks
    for a model or an empty effort. Clear the effort.
+1a. **Agent per role.** Expand the coordinator. It shows an agent select
+   followed by model and effort, like every step. Pick another installed agent
+   for the coordinator and check that model and effort fall back to the agent's
+   defaults and the collapsed summary names the new agent. Do the same for
+   build; its model suggestions follow the new agent. Enter an effort without a
+   model for the coordinator and check that Start asks for a model for the
+   coordinator. Clear it, switch the pipeline and back, and check that the
+   picked agents are reset to the pipeline's own. Start the run with a changed
+   coordinator agent and check that the coordinator's tab runs that agent.
 2. **Session.** Choose **Session**. Select the verify template and check that it
    fills the editable prompt before the agent, model and effort controls. Edit the
    prompt and toggle **Create worktree**. Switch to Pipeline and back and check

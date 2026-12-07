@@ -1,5 +1,5 @@
-// Model and effort of a pipeline's steps for one run, without DOM: what the user typed over each
-// step's own, the offers of its agent, and what the start sends. The dialogs "Start" and
+// Agent, model and effort of a pipeline's steps and coordinator for one run, without DOM: what the
+// user picked or typed over each one's own, the offers of its agent, and what the start sends. The dialogs "Start" and
 // "Compose run" share it; test/plugin-ui/start-model.test.ts and compose-model.test.ts check it.
 import type {
   SetupOverride,
@@ -14,12 +14,11 @@ import type {
 export type { TypedSetup };
 
 /**
- * A step with the model and effort it runs with in this run. `models` and `efforts` are what the
- * runner offers for the step's agent; null efforts: the agent takes none.
+ * The coordinator or a step with the agent, model and effort it runs with in this run. `models`
+ * and `efforts` are what the runner offers for its agent; null efforts: the agent takes none.
  */
-export type SetupRow = {
+export type AgentRow = {
   id: string;
-  kind: StepKind;
   agent: string;
   model: string;
   effort: string;
@@ -27,22 +26,41 @@ export type SetupRow = {
   efforts: string[] | null;
 };
 
+/** A step of the pipeline as an `AgentRow`. */
+export type SetupRow = AgentRow & { kind: StepKind };
+
+/**
+ * The row of `own`, the coordinator or a step: the agent the user picked stands over its own, and
+ * what the user typed over its own model and effort.
+ */
+export function agentRow(
+  own: StepWorker,
+  offers: AgentOffer[],
+  typed: TypedSetup | undefined,
+  picked: string | undefined,
+): AgentRow {
+  const agent = picked ?? own.agent;
+  const offer = offers.find((candidate) => candidate.agent === agent);
+  // Its own model and effort belong to its own agent; another one starts from its defaults.
+  const kept = agent === own.agent ? own : { model: null, effort: null };
+  return {
+    id: own.id,
+    agent,
+    model: typed?.model ?? kept.model ?? "",
+    effort: typed?.effort ?? kept.effort ?? "",
+    models: offer?.models ?? [],
+    efforts: offer === undefined ? [] : offer.efforts,
+  };
+}
+
 /** The row of `step`: what the user typed stands over the step's own model and effort. */
 export function setupRow(
   step: StepWorker & { kind: StepKind },
   offers: AgentOffer[],
   typed: TypedSetup | undefined,
+  picked?: string,
 ): SetupRow {
-  const offer = offers.find((candidate) => candidate.agent === step.agent);
-  return {
-    id: step.id,
-    kind: step.kind,
-    agent: step.agent,
-    model: typed?.model ?? step.model ?? "",
-    effort: typed?.effort ?? step.effort ?? "",
-    models: offer?.models ?? [],
-    efforts: offer === undefined ? [] : offer.efforts,
-  };
+  return { ...agentRow(step, offers, typed, picked), kind: step.kind };
 }
 
 /** The text of a field as a setup holds it: null for an empty field. */
@@ -52,7 +70,7 @@ export function fieldValue(typed: string): string | null {
 }
 
 /** The id of the first row with an effort but no model, which the runner refuses; null when none. */
-export function effortWithoutModel(rows: SetupRow[]): string | null {
+export function effortWithoutModel(rows: AgentRow[]): string | null {
   return (
     rows.find(
       (row) =>
@@ -61,10 +79,10 @@ export function effortWithoutModel(rows: SetupRow[]): string | null {
   );
 }
 
-/** The model and effort of each row that differ from its step's own, by step id. */
+/** The agent, model and effort of each row that differ from its step's own, by step id. */
 export function changedSetups(
   own: StepWorker[],
-  rows: SetupRow[],
+  rows: AgentRow[],
 ): Record<string, SetupOverride> {
   return Object.fromEntries(
     rows.flatMap((row) => {
@@ -73,13 +91,25 @@ export function changedSetups(
         throw new Error(
           `step-setups: row ${row.id} has no step among ${own.map((s) => s.id).join(", ")}; a bug in the dialog, report it`,
         );
-      const setup = {
-        model: fieldValue(row.model),
-        effort: fieldValue(row.effort),
-      };
-      return step.model === setup.model && step.effort === setup.effort
-        ? []
-        : [[row.id, setup]];
+      const setup = changedSetup(step, row);
+      return setup === null ? [] : [[row.id, setup]];
     }),
   );
+}
+
+/** The agent, model and effort of `row` when any of them differs from `own`; null when none does. */
+export function changedSetup(
+  own: Omit<StepWorker, "id">,
+  row: AgentRow,
+): SetupOverride | null {
+  const setup = {
+    agent: row.agent,
+    model: fieldValue(row.model),
+    effort: fieldValue(row.effort),
+  };
+  return own.agent === setup.agent &&
+    own.model === setup.model &&
+    own.effort === setup.effort
+    ? null
+    : setup;
 }

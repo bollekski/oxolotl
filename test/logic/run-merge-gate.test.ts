@@ -20,6 +20,7 @@ const request: RunRequest = {
   max: null,
   only: {},
   setups: {},
+  coordinator: null,
 };
 
 let project: string;

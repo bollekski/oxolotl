@@ -98,6 +98,7 @@ const over = (project: string | null, story: string) => ({
   max: null,
   only: {},
   setups: {},
+  coordinator: null,
 });
 
 const workspace: Workspace = {

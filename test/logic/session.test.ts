@@ -49,6 +49,7 @@ describe("step prompts", () => {
       max: null,
       only: {},
       setups: {},
+      coordinator: null,
     });
     expect(build?.prompt).toBe(rec.runner.plans[0]?.tasks[0]?.brief);
   });

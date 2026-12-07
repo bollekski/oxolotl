@@ -88,6 +88,7 @@ const start = {
   max: null,
   only: {},
   setups: {},
+  coordinator: null,
 };
 
 async function started(ask: ReturnType<typeof worker>["ask"], over = {}) {

@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   type ChecksAnswer,
+  COORDINATOR,
   EMPTY_DRAFT,
   pickAgent,
   pickPipeline,
+  pickRoleAgent,
   pickStep,
   pickTemplate,
   type StartInput,
@@ -161,6 +163,7 @@ describe("a run over the entry", () => {
         max: null,
         only: {},
         setups: {},
+        coordinator: null,
       },
     });
   });
@@ -331,11 +334,49 @@ describe("the steps of a run", () => {
     expect(view({ draft }).start).toMatchObject({
       request: {
         setups: {
-          verify: { model: "m-1", effort: "high" },
-          fix: { model: "opus", effort: null },
+          verify: { agent: "claude", model: "m-1", effort: "high" },
+          fix: { agent: "claude", model: "opus", effort: null },
         },
+        coordinator: null,
       },
     });
+  });
+
+  it("sends another agent for a step without the model and effort of its own one", () => {
+    const draft = pickRoleAgent(
+      typeSetup(EMPTY_DRAFT, "verify", { model: "m-1", effort: "high" }),
+      "verify",
+      "codex",
+    );
+    expect(view({ draft }).start).toMatchObject({
+      request: {
+        setups: { verify: { agent: "codex", model: null, effort: null } },
+      },
+    });
+  });
+
+  it("sends the coordinator's agent, model and effort picked for the run", () => {
+    const draft = typeSetup(
+      pickRoleAgent(EMPTY_DRAFT, COORDINATOR, "codex"),
+      COORDINATOR,
+      { model: "m-1", effort: "high" },
+    );
+    expect(view({ draft }).start).toMatchObject({
+      request: {
+        setups: {},
+        coordinator: { agent: "codex", model: "m-1", effort: "high" },
+      },
+    });
+  });
+
+  it("locks the start while the coordinator has an effort without a model", () => {
+    const draft = typeSetup(EMPTY_DRAFT, COORDINATOR, {
+      model: "",
+      effort: "high",
+    });
+    expect(view({ draft }).lock).toBe(
+      "Coordinator: effort needs a model. Enter one or clear the effort.",
+    );
   });
 
   it("sends no setup for a typed value equal to the step's own", () => {

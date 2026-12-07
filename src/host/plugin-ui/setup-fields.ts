@@ -4,7 +4,7 @@
 
 import { button, el } from "./element.ts";
 import { texts } from "./frame.ts";
-import type { SetupRow, TypedSetup } from "./step-setups.ts";
+import type { AgentRow, TypedSetup } from "./step-setups.ts";
 
 let comboCount = 0;
 
@@ -231,11 +231,15 @@ class Suggestions {
   }
 }
 
-/** Model and effort of a step for one run; `commit` gets both after a change of either. */
+/**
+ * Model and effort of a step for one run, after `agentField` when the run can pick the agent;
+ * `commit` gets both after a change of either.
+ */
 export function setupFields(
-  row: SetupRow,
+  row: AgentRow,
   commit: (setup: TypedSetup) => void,
   typed?: (setup: TypedSetup) => void,
+  agentField?: HTMLElement,
 ): HTMLElement {
   const s = texts.start;
   let current = { model: row.model, effort: row.effort };
@@ -247,7 +251,10 @@ export function setupFields(
     };
   return el(
     "div",
-    "sd-fields sd-step-fields",
+    agentField === undefined
+      ? "sd-fields sd-step-fields"
+      : "sd-fields sd-step-fields sd-agent-fields",
+    ...(agentField === undefined ? [] : [agentField]),
     combo({
       label: s.modelLabel,
       value: row.model,

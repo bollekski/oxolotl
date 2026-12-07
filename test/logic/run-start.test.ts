@@ -53,6 +53,7 @@ const request = (
   max: null,
   only: {},
   setups: {},
+  coordinator: null,
   ...over,
 });
 
@@ -1152,8 +1153,8 @@ describe("run start with setups", () => {
   it("names the setup of a step and of the fix step in the coordinator's brief, only for the steps the run sets", async () => {
     const brief = await coordinatorBrief(["010-ready"], {
       setups: {
-        verify: { model: "model-v", effort: "high" },
-        fix: { model: "model-f", effort: null },
+        verify: { agent: null, model: "model-v", effort: "high" },
+        fix: { agent: null, model: "model-f", effort: null },
       },
     });
     expect(brief).toContain("task_1 build (the runner's default agent)");
@@ -1163,7 +1164,7 @@ describe("run start with setups", () => {
     expect(brief).toContain("fix uses model model-f");
   });
 
-  it("keeps the agent of a step whose model and effort the setup overrides", async () => {
+  it("runs a step with the agent, model and effort its setup names", async () => {
     const settings = pipelineWith([step("build", [])]);
     const withAgent: ProjectSettings = {
       ...settings,
@@ -1173,11 +1174,11 @@ describe("run start with setups", () => {
     await runs(withAgent).start(
       request(["010-ready"], {
         pipeline: "custom",
-        setups: { build: { model: "model-b", effort: "low" } },
+        setups: { build: { agent: "claude", model: "model-b", effort: "low" } },
       }),
     );
     expect(kept.runner.coordinators[0]?.brief).toContain(
-      "build (agent codex, model model-b, effort low)",
+      "build (agent claude, model model-b, effort low)",
     );
   });
 
@@ -1190,10 +1191,23 @@ describe("run start with setups", () => {
     );
   });
 
+  it("starts the coordinator with the setup the run names in place of the pipeline's", async () => {
+    await runs().start(
+      request(["010-ready"], {
+        coordinator: { agent: "codex", model: "model-c", effort: "high" },
+      }),
+    );
+    expect(kept.runner.coordinators[0]).toMatchObject({
+      agent: "codex",
+      model: "model-c",
+      effort: "high",
+    });
+  });
+
   it("refuses a setup for a step the pipeline lacks and changes nothing", async () => {
     const started = runs().start(
       request(["010-ready"], {
-        setups: { polish: { model: "model-p", effort: null } },
+        setups: { polish: { agent: null, model: "model-p", effort: null } },
       }),
     );
     await expect(started).rejects.toThrow(

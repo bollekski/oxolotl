@@ -40,7 +40,7 @@ export async function startRuns(
 ): Promise<StartedRun[]> {
   const pipeline = withSetups(
     await dependencies.pipelines.pipeline(request.pipeline),
-    request.setups,
+    request,
   );
   const steps = stepsInDepOrder(pipeline);
   if (request.parallel && !request.worktree) {
@@ -100,16 +100,16 @@ async function startableCheckout(
   return checkout;
 }
 
-/** The pipeline with the model and effort of each step the run sets in place of the step's own. */
+/** The pipeline with the coordinator and the setup of each step the run sets in place of its own. */
 function withSetups(
   pipeline: Pipeline,
-  setups: RunRequest["setups"],
+  { setups, coordinator }: Pick<RunRequest, "setups" | "coordinator">,
 ): Pipeline {
   const known = everyStep(pipeline).map((step) => step.id);
   const unknown = Object.keys(setups).filter((id) => !known.includes(id));
   if (unknown.length > 0) {
     throw new PipelineError(
-      `The pipeline "${pipeline.name}" has no step ${unknown.join(", ")}, so the run cannot set its model and effort. Name one of ${known.join(", ")}.`,
+      `The pipeline "${pipeline.name}" has no step ${unknown.join(", ")}, so the run cannot set its agent, model and effort. Name one of ${known.join(", ")}.`,
     );
   }
   const tuned = <T extends { id: string }>(step: T): T => {
@@ -118,6 +118,7 @@ function withSetups(
   };
   return {
     ...pipeline,
+    coordinator: coordinator ?? pipeline.coordinator,
     steps: pipeline.steps.map(tuned),
     fix: pipeline.fix === null ? null : tuned(pipeline.fix),
   };

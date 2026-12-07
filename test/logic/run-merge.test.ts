@@ -31,6 +31,7 @@ async function startedRun(worktree = true): Promise<RunTask[]> {
     max: null,
     only: {},
     setups: {},
+    coordinator: null,
   });
   return kept.runner.tasks.get("run_1") ?? [];
 }

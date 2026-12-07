@@ -166,8 +166,11 @@ export type PipelineSetups = {
   steps: Record<string, AgentSetup>;
 };
 
-/** Model and effort of a step for one run, in place of the step's own; null leaves it to the agent. */
-export type SetupOverride = { model: string | null; effort: string | null };
+/**
+ * Agent, model and effort of a step or the coordinator for one run, in place of its own; a null
+ * agent runs the runner's default agent, a null model or effort leaves it to the agent.
+ */
+export type SetupOverride = AgentSetup;
 
 /** What `start` is asked to run. */
 export type RunRequest = {
@@ -189,10 +192,12 @@ export type RunRequest = {
    */
   only: Record<string, string[]>;
   /**
-   * Per step, the fix step included, the model and effort its tasks run with in this run instead
-   * of the step's own; a step it does not name keeps its own.
+   * Per step, the fix step included, the agent, model and effort its tasks run with in this run
+   * instead of the step's own; a step it does not name keeps its own.
    */
   setups: Record<string, SetupOverride>;
+  /** Who coordinates this run instead of the pipeline's coordinator; null keeps the pipeline's. */
+  coordinator: SetupOverride | null;
 };
 
 /** A task of a run as it was created. */

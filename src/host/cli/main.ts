@@ -786,6 +786,7 @@ const commands: Record<string, Command> = {
         max: null,
         only: onlySteps(pipeline, options.step, ids),
         setups: stepSetups(pipeline, options.model, options.effort),
+        coordinator: null,
       });
       const output = options.json
         ? renderRunStartJson(started)
@@ -968,7 +969,7 @@ function onlySteps(
   );
 }
 
-/** The model and effort per step that --model and --effort set; the rest keeps the step's own. */
+/** The model and effort per step that --model and --effort set; the agent and the rest keep the step's own. */
 function stepSetups(
   pipeline: Pipeline,
   models: string[] | undefined,
@@ -991,6 +992,7 @@ function stepSetups(
       const step = own(id);
       // An unknown step reaches the run's start, which names the steps of the pipeline.
       const base = setups[id] ?? {
+        agent: step?.agent ?? null,
         model: step?.model ?? null,
         effort: step?.effort ?? null,
       };

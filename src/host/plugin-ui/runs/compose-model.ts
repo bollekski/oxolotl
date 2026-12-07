@@ -248,6 +248,7 @@ export function startRequest(
     items: compose.ids,
     pipeline: compose.pipeline,
     worktree: compose.worktree,
+    coordinator: null,
     parallel: compose.worktree && compose.parallel,
     max,
     only,
