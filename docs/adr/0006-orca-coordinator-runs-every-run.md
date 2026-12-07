@@ -4,6 +4,10 @@ category: architecture
 
 # Orca's coordinator runs every run
 
+Superseded by ADR-0013: a run goes through Orca's coordinator only on a runner with an
+orchestration of its own; on a runner without one, oxolotl keeps the task graph itself, and the
+coordinator and workers speak only to `oxo`.
+
 Every run of work goes through Orca's coordinator. oxolotl has no runner of its own: it
 starts runs, names roles and reads their state by run id; the execution itself lives in Orca
 (see "Nothing is mirrored" in `docs/domain-model.md`).

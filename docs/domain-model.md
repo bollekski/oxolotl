@@ -305,6 +305,28 @@ that one is refused while the item's file differs from the last commit. The prom
 plugin setting or from the brief of a pipeline step. The plugin worker keeps the single sessions
 it started in the host's plugin storage.
 
+## Runners and UI hosts
+
+How a run reaches the agents that work it, and how the views reach the program that shows them
+(ADR-0013, ADR-0014).
+
+- **Task graph**: the tasks of a run with their deps; a task is ready once every dep completed,
+  and a task whose dep failed stays pending. A runner with an orchestration of its own keeps it;
+  for a runner without one oxolotl keeps it in its run store, the only truth of that run.
+- **Worker**: the agent session that works one task of a run. It gets the task's brief, finishes
+  the task or asks the coordinator, and speaks only to `oxo`.
+- **Run facade**: the `oxo run` commands through which the coordinator and the workers work the
+  task graph: list ready tasks, start a worker, wait, finish, ask. They behave the same on every
+  runner; agents learn no command of the runner.
+- **UI host**: the program that shows oxolotl's views and runs the UI facade, the one set of
+  request handlers behind every view: in its own editor as HTML, or as native views of its own
+  where it cannot show HTML. The views reach it through a transport (the host's plugin channel,
+  or HTTP on loopback with a token).
+- **Host capability**: what a UI host offers the facade through a contract: workspaces, session
+  observation, agent activity, UI state and settings, and the optional navigation (focus a
+  terminal, open the editor) and status (status bar). A host reports its optional capabilities,
+  and a view hides what a missing one would show.
+
 ## Language
 
 - Code, docs of oxolotl, keys, enum values and line prefixes are English.

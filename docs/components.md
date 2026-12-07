@@ -254,3 +254,24 @@ per a forum report). Each hook lives in `src/host/read-hooks/<agent>.ts`, runs
 `oxo debts --path <file> --json` of the same install and words the context for its agent.
 Claude Code's hook runs on `PostToolUse` with matcher `Read` and returns
 `hookSpecificOutput.additionalContext`; a failing CLI leaves the read without context, exit 0.
+
+## Target: exchangeable runner and portable views
+
+The components the features `exchangeable-runner` and `portable-views` add or change (ADR-0013,
+ADR-0014); none is built yet, and the builder's story may refine a name. Picture:
+[exchangeable-runner.svg](architecture/exchangeable-runner.svg).
+
+| Component | Layer | Purpose |
+| --- | --- | --- |
+| `runner.contract` (run facade) | Logic | Behind the `oxo run` commands the coordinator and the workers call: ready tasks, start a worker, wait, finish, ask. A runner with an orchestration of its own takes them as they are; one without gets them through `task-graph` |
+| `task-graph` | Logic | The task graph of a run on a runner without orchestration: ready tasks, deps, failure that keeps dependents pending, waking the coordinator; shared by every such runner, so the contract tests hold the same rules on each |
+| `run-store` | Data | The tasks and sessions of `task-graph`'s runs, per run |
+| `agent-catalog.contract` | Logic | What oxolotl knows of the agents it starts: skill folders, models, skill syntax, reading usage and user messages from an agent's session files, and setting up oxolotl's own hooks in each agent (read hook, agent activity); the knowledge of claude, codex and agy moves here out of `runner.orca` |
+| `session-observation.contract` | Logic | The agents and terminals of a host and their states, for the map, the live view and the status bar |
+| `runner.orca` | Logic | Orca as runner with its own orchestration: forwards the run facade to Orca's runs, tasks and coordinator wake-ups; implements session observation through Orca's host API |
+| `runner.herdr` | Logic | The herdr desktop app as runner without orchestration, through herdr-core (`hc`): starts terminals and agents in a space and tab, reads their screen, sends text, waits for an agent; implements session observation through its events and `hc` reads. `herdr` joins `vendorBrands` before it |
+| `ui-facade` | Host | The request handlers of today's `plugin-worker` without a product name; runs in Orca's plugin worker and in `oxo ui` alike and reaches the host only through the host contracts |
+| transport | Host | How views send requests and receive events: Orca's plugin channel (`plugin.request`, `panels.post`) and HTTP on loopback with a token, served by `oxo ui` |
+| host contracts | Host | `workspaces`, `ui-state`, `settings` and the optional `navigation` and `status`; each reports whether the host has it. Orca implementations: workspaces from Orca's workspace API, UI state in `orca.storage`, settings from the plugin settings, navigation through `terminal.focus` and `editor.open`, status through `statusBar.update`. A file implementation keeps UI state per project folder and settings in one file in the user's folders for a host without storage |
+| `agent-activity` | Logic | Which tool an agent called, reported by oxolotl's own hooks; replaces Orca's tool hook `agent.tool.after` as the source of `agent-focus` |
+| herdr app mod | Host | Native counterparts of every view in the herdr app, over `oxo ui` |
