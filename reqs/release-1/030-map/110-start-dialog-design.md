@@ -4,6 +4,7 @@ blocked_by: [release-1/030-map/060-run-start]
 disposition: ready-for-agent
 review: required
 built: 4aadcf2d8f40dc45fe0aa1d5f1f330e6b76c4a3f
+verified: ec907a9e5c7b193ce05330966863f9fa155cc1b5 review-codex
 ---
 # Bring the Start dialog into line with the approved design
 
