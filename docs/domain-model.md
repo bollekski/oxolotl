@@ -145,9 +145,8 @@ consequences.
 `skills` records the user's choice of skills for daily work. Setup shows which pipeline steps
 or coordinators and agents start each of `story`, `bug`, `fix`, `verify`, `review`,
 `coordinate`, `deliver` and `merge`, and marks unused purposes. It includes stage and shaping
-choices on request. The stage purposes run oxolotl's
-bundled `stage` with their number and the shaping of a raw epic or feature its bundled `shape`
-while the mapping names none. A step names the purpose whose skill it starts, such as `review`
+choices on request. The stage purposes run oxolotl's bundled `stage` with their number and the
+shaping of a raw epic or feature its bundled `shape` while the mapping names none. A step names the purpose whose skill it starts, such as `review`
 for a review step; a build or fix step still starts the item's own skill first. A step without a
 purpose keeps the choice by kind: a build step the item's skill or the mapping of its type
 (`story`, `bug`), a verify step `verify`, a fix step the item's own skill or `fix`. A code review is
