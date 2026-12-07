@@ -15,7 +15,7 @@ type AutoMerge = Pick<
 const noMerge: AutoMerge = { coach: null, mergeSkill: null };
 
 /**
- * Attempts a merge only when called by the coordinator from the run's own branch; resolves what the
+ * Attempts a merge only when called by the coordinator, the session `coordinator`, from the run's own branch; resolves what the
  * merge did about the coach. With a mapped merge skill it merges nothing and names the skill, in
  * the syntax of the run's coordinator agent, after the same refusals;
  * like the merge gate, the mapping comes from the checkout the run started from.
@@ -24,11 +24,11 @@ export async function mergeAfterVerification(
   dependencies: RunsDependencies,
   story: string,
   pipeline: Pipeline,
-  from: string,
+  coordinator: string,
 ): Promise<AutoMerge> {
   const { checkouts, runner, work } = dependencies;
   const records = await asRefusal(checkouts.records());
-  const run = records.find((record) => record.coordinator === from);
+  const run = records.find((record) => record.coordinator === coordinator);
   if (run === undefined || run.branches === null) return noMerge;
   const current = await asRefusal(checkouts.current());
   const { base, run: branch } = run.branches;

@@ -40,8 +40,8 @@ export function createRuns(dependencies: RunsDependencies): Runs {
   return {
     start: (request) => startRuns(dependencies, request),
     merge: (runId) => mergeRun(dependencies, runId),
-    advance: (item, pipeline, from, runId) =>
-      advanceRun(dependencies, item, pipeline, from, runId),
+    advance: (item, pipeline, runId) =>
+      advanceRun(dependencies, item, pipeline, runId),
     defer: (item, pipeline, runId) =>
       deferRun(dependencies, item, pipeline, runId),
     finish: (item, pipeline, runId, reason) =>

@@ -13,8 +13,6 @@ type CoordinatorBriefInput = {
   items: { id: string; title: string; reviewed: boolean }[];
   /** The run's tasks with the runner's ids, in the order of the plan. */
   tasks: (PlannedStep & { taskId: string })[];
-  /** How the coordinator writes its own handle in a shell command (Runner.ownHandleInShell). */
-  ownHandle: string;
   /** The command that calls the CLI, as the host gives it. */
   cli: string;
   language: string | null;
@@ -69,7 +67,6 @@ function coordinatorInstructions({
   pipeline,
   runId,
   items,
-  ownHandle,
   cli,
   autoMerge,
 }: CoordinatorBriefInput): string[] {
@@ -95,7 +92,7 @@ function coordinatorInstructions({
       ]
     : [];
   if (!reviewed) return [work, ...completed, `${questionLine} ${defer}`];
-  const advance = `${cli} run advance ${argument} ${options} --from ${ownHandle} --json ${scope}`;
+  const advance = `${cli} run advance ${argument} ${options} --json ${scope}`;
   const stop = `When the user chooses to stop or has recorded their evidence or verdict at a decision point, run \`${finish} stopped ${options}\`${idHint}, then end the run.`;
   return [
     work,

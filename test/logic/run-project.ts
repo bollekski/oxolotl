@@ -26,9 +26,17 @@ import type {
   RunTask,
   WorktreeAgentLaunch,
 } from "../../src/logic/runner.contract/index.ts";
-import { UnknownRunError } from "../../src/logic/runner.contract/index.ts";
+import {
+  RunnerError,
+  UnknownRunError,
+} from "../../src/logic/runner.contract/index.ts";
 import { createWork } from "../../src/logic/work/index.ts";
-import { pipelinesAt, settingsAt, slashSkills } from "./run-stubs.ts";
+import {
+  noTaskCommands,
+  pipelinesAt,
+  settingsAt,
+  slashSkills,
+} from "./run-stubs.ts";
 
 // A copy of test/fixtures/run with more items, a runner and run checkouts that keep what the runs
 // ask of them. Runs write into the copy: the run's worktree is the copy's folder `worktree`.
@@ -92,7 +100,14 @@ export function recording(project: string): Recording {
       taskExecutions: async () => new Map(),
       runsOf: async () => [],
       userMessages: async () => new Map(),
-      ownHandleInShell: "$SELF",
+      // The process runs as the coordinator started last, as advance does in its terminal.
+      ownSession: () => {
+        const latest = coordinators.length;
+        if (latest === 0)
+          throw new RunnerError("no_runner_session", "no coordinator started");
+        return `term_${latest}`;
+      },
+      ...noTaskCommands,
       launchAgent: async (launch) => {
         calls.push("launchAgent");
         sessions.push(launch);

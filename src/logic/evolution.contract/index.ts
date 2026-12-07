@@ -27,7 +27,7 @@ export const maxRounds = 10;
 export type CoachStart =
   | {
       outcome: "started";
-      /** The runner's handle of the session's terminal. */
+      /** The runner's id of the session. */
       terminal: string;
     }
   | {

@@ -41,6 +41,7 @@ import {
   type RunRequest,
   type Runs,
 } from "../../logic/pipeline.contract/index.ts";
+import type { TaskOutcome } from "../../logic/runner.contract/index.ts";
 import { createOrcaRunner } from "../../logic/runner.orca/index.ts";
 import { createScale } from "../../logic/scale/index.ts";
 import type { Scale } from "../../logic/scale.contract/index.ts";
@@ -119,13 +120,20 @@ import { projectRootOf } from "./root.ts";
 import {
   renderRunAdvanceJson,
   renderRunAdvanceLines,
+  renderRunAskJson,
   renderRunDeferJson,
   renderRunDeferLines,
+  renderRunDispatchJson,
   renderRunFinishLines,
   renderRunMergeJson,
   renderRunMergeLines,
+  renderRunReadyJson,
+  renderRunReadyLines,
+  renderRunReportJson,
   renderRunStartJson,
   renderRunStartLines,
+  renderRunWaitJson,
+  renderRunWaitLines,
 } from "./run.ts";
 import {
   parseCriterionNumber,
@@ -192,7 +200,10 @@ const optionSpecs = {
   "dry-run": { type: "boolean" },
   pipeline: { type: "string" },
   run: { type: "string" },
-  from: { type: "string" },
+  agent: { type: "string" },
+  timeout: { type: "string" },
+  summary: { type: "string" },
+  result: { type: "string" },
   step: { type: "string", multiple: true },
   model: { type: "string", multiple: true },
   effort: { type: "string", multiple: true },
@@ -259,6 +270,9 @@ function parseSkillMap(entries: string[]): SkillMap | null {
   }
   return Object.fromEntries(mapping);
 }
+
+/** How long `run wait` waits without --timeout: below the ten minutes an agent's shell call gets. */
+const defaultWaitSeconds = 540;
 
 const commands: Record<string, Command> = {
   init: {
@@ -817,23 +831,105 @@ const commands: Record<string, Command> = {
   },
   "run advance": {
     summary:
-      "The decision after a verify task of a run: done for a verified item; for an unmet one, a fix task followed by the required checks until the pipeline's fix rounds (--pipeline, default \"default\") are used up. With merge: auto, the coordinator's last successful advance merges the run after all checks passed; with skills.merge mapped it leaves the branch unmerged and names that skill with branch and base. --from is the handle of the calling terminal. Run it where the run works.",
-    synopsis: "<id> --from <handle> [--pipeline <name>] [--run <run>] [--json]",
-    options: ["from", "pipeline", "run"],
+      "The decision after a verify task of a run: done for a verified item; for an unmet one, a fix task followed by the required checks until the pipeline's fix rounds (--pipeline, default \"default\") are used up. With merge: auto, the coordinator's last successful advance merges the run after all checks passed; with skills.merge mapped it leaves the branch unmerged and names that skill with branch and base. The coordinator runs it in its own session, where the run works.",
+    synopsis: "<id> [--pipeline <name>] [--run <run>] [--json]",
+    options: ["pipeline", "run"],
     positionals: 1,
     run: async ({ open, texts, ids, options }) => {
       const id = onlyId(ids);
-      const from = requiredOption(options.from, "from");
       const { runs } = await open();
       const advanced = await runs.advance(
         id,
         options.pipeline ?? defaultPipelineName,
-        from,
         options.run,
       );
       const output = options.json
         ? renderRunAdvanceJson(advanced)
         : renderRunAdvanceLines(advanced, texts);
+      return { output, exitCode: 0 };
+    },
+  },
+  "run ready": {
+    summary:
+      "The run's tasks that wait for nothing and that no worker holds yet, for the coordinator to start.",
+    synopsis: "<run> [--json]",
+    options: [],
+    positionals: 1,
+    run: async ({ texts, ids, options }) => {
+      const runId = onlyId(ids);
+      const tasks = await ownRunner().readyTasks(runId);
+      const output = options.json
+        ? renderRunReadyJson(runId, tasks)
+        : renderRunReadyLines(runId, tasks, texts);
+      return { output, exitCode: 0 };
+    },
+  },
+  "run dispatch": {
+    summary:
+      "Starts a worker on a ready task where the run works, with the agent, model and effort the coordinator's brief lists for it; without --agent the runner's default agent. The coordinator runs it in its own session.",
+    synopsis:
+      "<run> <task> [--agent <agent>] [--model <model>] [--effort <effort>] [--json]",
+    options: ["agent", "model", "effort"],
+    positionals: 2,
+    run: async ({ texts, ids, options }) => {
+      const [runId, taskId] = ids as [string, string];
+      await ownRunner().startWorker({
+        runId,
+        taskId,
+        agent: options.agent ?? null,
+        model: singleOption(options.model, "model"),
+        effort: singleOption(options.effort, "effort"),
+      });
+      const output = options.json
+        ? renderRunDispatchJson(runId, taskId)
+        : `${texts.runWorkerStarted(taskId)}\n`;
+      return { output, exitCode: 0 };
+    },
+  },
+  "run wait": {
+    summary: `Waits until a worker of the run finishes, fails, asks or is blocked, at most --timeout seconds (default ${defaultWaitSeconds}), and answers that news and any that came with it; each piece of news is answered once. The coordinator runs it in its own session.`,
+    synopsis: "<run> [--timeout <seconds>] [--json]",
+    options: ["timeout"],
+    positionals: 1,
+    run: async ({ texts, ids, options }) => {
+      const runId = onlyId(ids);
+      const events = await ownRunner().waitForWorkers(
+        runId,
+        waitSecondsOf(options.timeout) * 1000,
+      );
+      const output = options.json
+        ? renderRunWaitJson(runId, events)
+        : renderRunWaitLines(runId, events, texts);
+      return { output, exitCode: 0 };
+    },
+  },
+  "run complete": {
+    summary:
+      "Reports the task as completed to the run's coordinator: --summary in one line, --result with what the worker did, found and left open, problems it found included. The worker runs it in its own session.",
+    synopsis: "<run> <task> --summary <line> --result <text> [--json]",
+    options: ["summary", "result"],
+    positionals: 2,
+    run: (invocation) => reportTask(invocation, "completed"),
+  },
+  "run fail": {
+    summary:
+      "Reports that the worker could not finish the task, such as without access to the repository: --summary in one line, --result with why. The worker runs it in its own session.",
+    synopsis: "<run> <task> --summary <line> --result <text> [--json]",
+    options: ["summary", "result"],
+    positionals: 2,
+    run: (invocation) => reportTask(invocation, "failed"),
+  },
+  "run ask": {
+    summary:
+      "Puts a question to the coordinator of the worker's run and returns at once; the worker ends its turn, and the answer arrives as a message. The worker runs it in its own session.",
+    synopsis: "<question> [--json]",
+    options: [],
+    positionals: 1,
+    run: async ({ texts, ids, options }) => {
+      const asked = await ownRunner().askCoordinator(onlyId(ids));
+      const output = options.json
+        ? renderRunAskJson(asked)
+        : `${texts.runAsked(asked.questionId)}\n`;
       return { output, exitCode: 0 };
     },
   },
@@ -1009,6 +1105,46 @@ function stepSetups(
   return setups;
 }
 
+function waitSecondsOf(timeout: string | undefined): number {
+  if (timeout === undefined) return defaultWaitSeconds;
+  const seconds = Number(timeout);
+  if (!Number.isInteger(seconds) || seconds < 1)
+    throw new UsageError(
+      `--timeout ${timeout}: give whole seconds, such as 300`,
+    );
+  return seconds;
+}
+
+/** An option the table declares repeatable, given at most once here. */
+function singleOption(
+  values: string[] | undefined,
+  name: string,
+): string | null {
+  if (values === undefined) return null;
+  const [value, ...more] = values;
+  if (value === undefined || more.length > 0)
+    throw new UsageError(`give --${name} once`);
+  return value;
+}
+
+async function reportTask(
+  { texts, ids, options }: Invocation,
+  outcome: TaskOutcome,
+): Promise<Outcome> {
+  const [runId, taskId] = ids as [string, string];
+  await ownRunner().finishTask({
+    runId,
+    taskId,
+    outcome,
+    summary: requiredOption(options.summary, "summary"),
+    result: requiredOption(options.result, "result"),
+  });
+  const output = options.json
+    ? renderRunReportJson(runId, taskId, outcome)
+    : `${texts.runTaskReported(taskId, outcome)}\n`;
+  return { output, exitCode: 0 };
+}
+
 function requiredOption(value: string | undefined, name: string): string {
   if (value === undefined) throw new UsageError(`missing --${name}`);
   return value;
@@ -1159,6 +1295,11 @@ const agentCatalog = createBuiltinAgentCatalog();
 function runnerFor(dir: string) {
   // In an Orca terminal the shim `orca` is on PATH (docs/orca-facts.md, "Plugin worker").
   return createOrcaRunner({ cli: "orca", repoDir: dir, agents: agentCatalog });
+}
+
+/** The runner of the project around the working directory, for the task commands of a run. */
+function ownRunner() {
+  return runnerFor(projectRootOf(process.cwd()));
 }
 
 async function openProject(

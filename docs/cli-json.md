@@ -1031,7 +1031,7 @@ contract.
 
 ## run advance
 
-`oxo run advance <id> --from <handle> [--pipeline <name>] [--run <run>] --json` is the one decision after a
+`oxo run advance <id> [--pipeline <name>] [--run <run>] --json` is the one decision after a
 verify task of a run (ADR-0012). It reads the delivery of the story, bug, todo or debt in the
 working directory, which is where the run works. While a task of the item's run has not completed,
 such as a verify step after the one that called, it decides nothing and answers `tasks_open` with
@@ -1042,7 +1042,8 @@ newest run of the id through the runner, counts
 its fix rounds from the task titles `<id> fix-<n>`, and below the limit of the pipeline (`default`
 without `--pipeline`) adds a fix task `<id> fix-<n>` with the pipeline's fix brief and, after it, a
 verify task `<id> <step>-<n>` with the brief of the pipeline's last verify step, both sent from the
-terminal `--from`. While the verify task of the latest round has not completed it adds nothing and
+coordinator's own runner session, which the runner reads from the environment the command runs in.
+While the verify task of the latest round has not completed it adds nothing and
 answers `round_open`, so a second call after the same verify adds no round. At the limit it adds
 nothing and answers `limit_reached`. Below it, after a fix round that changed no file beside the
 item's record and `.oxolotl/runs/<id>.md`, it adds nothing and answers `no_progress`: another round
@@ -1109,13 +1110,139 @@ merge skill in `mergeSkill`, which the coordinator starts with the run's branch 
 | `mergeSkill.branch` | string | The run's branch. |
 | `mergeSkill.base` | string | The branch the run started from, which the skill merges into. |
 
-The command exits 2 with the usage without `--from`. It exits 1 and names the reason on stderr
-when the id has no verdict yet (its delivery is neither `verified` nor `unmet`), when the runner
+It exits 1 and names the reason on stderr when it runs in no runner session (on Orca: outside an
+Orca terminal, without `ORCA_TERMINAL_HANDLE`), when the id has no verdict yet (its delivery is neither `verified` nor `unmet`), when the runner
 holds no run of it, when a task of the item's run failed, when the pipeline is unknown or
 invalid or has no verify step, when the item is unmet after a fix round but records no build, when
 git does not hold a build's commit, and when the runner refuses a call, naming the runner's error
 code. Without `--json` it prints one line for the outcome, then the tasks or the open criteria;
 that text is no contract.
+
+## Task commands of a run
+
+Coordinator and workers work a run's task graph through these commands alone; each forwards to
+the runner. Run each in the agent's own runner session: the runner reads the session from the
+environment the command runs in (on Orca, `ORCA_TERMINAL_HANDLE` of the Orca terminal) and
+sends from it. `run ready` is the exception: it only reads.
+
+Every command exits 0 on success, 2 with the usage for a missing or wrong argument, and 1 with the
+reason on stderr when it runs in no runner session or when the runner refuses a call; a refusal
+names the runner's error code, such as `orca orchestration ask failed with dispatch_inactive`.
+Without `--json` each prints a line for people; that text is no contract.
+
+### run ready
+
+`oxo run ready <run> --json` lists the run's tasks that wait for nothing and that no worker holds
+yet, in the runner's order. It exits 1 as well for a run the runner does not know.
+
+```json
+{
+  "schemaVersion": 1,
+  "runId": "run_8f2c",
+  "tasks": [{ "taskId": "task_b2", "title": "release-1/010-alpha/010-open verify" }]
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schemaVersion` | integer | Version of this output, currently 1. |
+| `runId` | string | The run asked about. |
+| `tasks` | array | The ready tasks; empty when none is ready. |
+| `tasks[].taskId` | string | The task as the runner names it. |
+| `tasks[].title` | string | The task's title: the item's id, a space, the step's id. |
+
+### run dispatch
+
+`oxo run dispatch <run> <task> [--agent <agent>] [--model <model>] [--effort <effort>] --json`
+starts a worker on a ready task where the run works, with the agent, model and effort the
+coordinator's brief lists for the task; without `--agent` the runner's default agent, without
+`--model` and `--effort` the agent's own. The worker gets the task's brief. The coordinator runs it.
+
+```json
+{ "schemaVersion": 1, "runId": "run_8f2c", "taskId": "task_b2" }
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schemaVersion` | integer | Version of this output, currently 1. |
+| `runId` | string | The run. |
+| `taskId` | string | The task the worker started on. |
+
+### run wait
+
+`oxo run wait <run> [--timeout <seconds>] --json` waits until a worker of the run finishes, fails,
+asks or is blocked, at most `--timeout` seconds (540 without it, below the ten minutes an agent's
+shell call gets), and answers that news and any that arrived with it. Each piece of news is answered
+once: the next wait answers newer news only. An empty `events` means nothing arrived before the
+timeout; wait again. The coordinator runs it.
+
+```json
+{
+  "schemaVersion": 1,
+  "runId": "run_8f2c",
+  "events": [
+    {
+      "kind": "finished",
+      "taskId": "task_a1",
+      "summary": "Built the open view",
+      "result": "Built and committed; all gates pass."
+    },
+    {
+      "kind": "asking",
+      "taskId": "task_b2",
+      "questionId": "msg_31",
+      "question": "Which base branch does the story mean?"
+    }
+  ]
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schemaVersion` | integer | Version of this output, currently 1. |
+| `runId` | string | The run waited on. |
+| `events` | array | The news in the order it arrived; empty after the timeout. |
+| `events[].kind` | string | `finished`: the worker finished its task, problems it found included. `failed`: the worker could not finish it. `asking`: the worker asks the coordinator. `blocked`: the worker stopped and needs the coordinator, such as after ending its turn without a report. |
+| `events[].taskId` | string or null | The task. Always set for `finished` and `failed`; null for `asking` and `blocked` when the runner names no task. |
+| `events[].summary` | string | `finished`, `failed` and `blocked`: the one-line summary. |
+| `events[].result` | string | `finished` and `failed`: what the worker did, found and left open. |
+| `events[].questionId` | string | `asking` only: the question as the runner names it. |
+| `events[].question` | string | `asking` only: the question. |
+| `events[].reason` | string | `blocked` only: why the worker stopped, as the runner says it. |
+
+### run complete and run fail
+
+`oxo run complete <run> <task> --summary <line> --result <text> --json` reports the task as
+completed to the run's coordinator; `oxo run fail` with the same arguments reports that the worker
+could not finish it, such as without access to the repository. Finished work is `complete` even
+when it found problems; `--result` lists them. The worker that holds the task runs it in its own
+session. Both exit 1 as well when no worker holds the task.
+
+```json
+{ "schemaVersion": 1, "runId": "run_8f2c", "taskId": "task_a1", "outcome": "completed" }
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schemaVersion` | integer | Version of this output, currently 1. |
+| `runId` | string | The run. |
+| `taskId` | string | The task reported. |
+| `outcome` | string | `completed` or `failed`. |
+
+### run ask
+
+`oxo run ask <question> --json` puts a question to the coordinator of the worker's run and
+returns at once; the worker ends its turn, and the answer arrives as a message in its session. A
+worker runs it.
+
+```json
+{ "schemaVersion": 1, "questionId": "msg_31" }
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schemaVersion` | integer | Version of this output, currently 1. |
+| `questionId` | string | The question as the runner names it; `run wait` of the coordinator names it as well. |
 
 ## run defer
 

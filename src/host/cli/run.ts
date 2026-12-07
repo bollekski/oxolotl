@@ -4,15 +4,73 @@ import type {
   MergedRun,
   StartedRun,
 } from "../../logic/pipeline.contract/index.ts";
+import type {
+  AskedQuestion,
+  ReadyTask,
+  TaskOutcome,
+  WorkerEvent,
+} from "../../logic/runner.contract/index.ts";
 import type { Texts } from "./texts/index.ts";
 
-// Output of `run start`, `run advance`, `run defer` and `run merge`. The JSON is
+// Output of `run start`, `run advance`, `run defer`, `run merge` and the task commands of a run. The JSON is
 // the versioned contract of docs/cli-json.md (ADR-0009).
 
 const runStartSchemaVersion = 2;
 const runAdvanceSchemaVersion = 1;
 const runDeferSchemaVersion = 1;
 const runMergeSchemaVersion = 1;
+const runTaskSchemaVersion = 1;
+
+export function renderRunReadyJson(runId: string, tasks: ReadyTask[]): string {
+  return json({ schemaVersion: runTaskSchemaVersion, runId, tasks });
+}
+
+export function renderRunReadyLines(
+  runId: string,
+  tasks: ReadyTask[],
+  texts: Texts,
+): string {
+  return tasks.length === 0
+    ? lines([texts.runReadyNone(runId)])
+    : lines(tasks.map((task) => `${task.taskId} ${task.title}`));
+}
+
+export function renderRunDispatchJson(runId: string, taskId: string): string {
+  return json({ schemaVersion: runTaskSchemaVersion, runId, taskId });
+}
+
+export function renderRunWaitJson(
+  runId: string,
+  events: WorkerEvent[],
+): string {
+  return json({ schemaVersion: runTaskSchemaVersion, runId, events });
+}
+
+export function renderRunWaitLines(
+  runId: string,
+  events: WorkerEvent[],
+  texts: Texts,
+): string {
+  return events.length === 0
+    ? lines([texts.runWaitTimedOut(runId)])
+    : lines(events.map((event) => texts.runWorkerEvent(event)));
+}
+
+export function renderRunReportJson(
+  runId: string,
+  taskId: string,
+  outcome: TaskOutcome,
+): string {
+  return json({ schemaVersion: runTaskSchemaVersion, runId, taskId, outcome });
+}
+
+export function renderRunAskJson(asked: AskedQuestion): string {
+  return json({ schemaVersion: runTaskSchemaVersion, ...asked });
+}
+
+function json(answer: object): string {
+  return `${JSON.stringify(answer, null, 2)}\n`;
+}
 
 export function renderRunStartJson(runs: StartedRun[]): string {
   return `${JSON.stringify({ schemaVersion: runStartSchemaVersion, runs }, null, 2)}\n`;

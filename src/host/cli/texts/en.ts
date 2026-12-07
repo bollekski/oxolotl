@@ -13,6 +13,10 @@ import type {
   PipelineFinding,
 } from "../../../logic/pipeline.contract/index.ts";
 import type {
+  TaskOutcome,
+  WorkerEvent,
+} from "../../../logic/runner.contract/index.ts";
+import type {
   Growth,
   ScaleFinding,
   ScaleStatus,
@@ -121,6 +125,18 @@ export type Texts = {
   /** `run defer` committed the end report. */
   runDeferred: (story: string, file: string, commit: string) => string;
   runFinished: (story: string, file: string, commit: string) => string;
+  /** `run ready` found no ready task. */
+  runReadyNone: (runId: string) => string;
+  /** `run dispatch` started a worker on the task. */
+  runWorkerStarted: (taskId: string) => string;
+  /** `run wait` heard nothing before its timeout. */
+  runWaitTimedOut: (runId: string) => string;
+  /** `run wait`: one line per piece of news. */
+  runWorkerEvent: (event: WorkerEvent) => string;
+  /** `run complete` or `run fail` reported the task. */
+  runTaskReported: (taskId: string, outcome: TaskOutcome) => string;
+  /** `run ask` put the question to the coordinator. */
+  runAsked: (questionId: string) => string;
   /** `run merge` merged the run's branch. */
   runMerged: (branch: string, base: string, commit: string) => string;
   /** `run merge` found a conflict, then one line per file. */
@@ -303,6 +319,25 @@ export const en: Texts = {
     `deferred ${story}: end report ${file} in ${commit}`,
   runFinished: (story, file, commit) =>
     `finished ${story}: end report ${file} in ${commit}`,
+  runReadyNone: (runId) => `no task of ${runId} is ready`,
+  runWorkerStarted: (taskId) => `started a worker on ${taskId}`,
+  runWaitTimedOut: (runId) =>
+    `no news of the workers of ${runId} yet; run wait again`,
+  runWorkerEvent: (event) => {
+    switch (event.kind) {
+      case "finished":
+        return `finished ${event.taskId}: ${event.summary}`;
+      case "failed":
+        return `failed ${event.taskId}: ${event.summary}`;
+      case "asking":
+        return `question ${event.questionId}${event.taskId === null ? "" : ` on ${event.taskId}`}: ${event.question}`;
+      case "blocked":
+        return `blocked${event.taskId === null ? "" : ` ${event.taskId}`}: ${event.summary}`;
+    }
+  },
+  runTaskReported: (taskId, outcome) => `reported ${taskId} as ${outcome}`,
+  runAsked: (questionId) =>
+    `asked the coordinator (question ${questionId}); end your turn, the answer arrives as a message`,
   runMerged: (branch, base, commit) =>
     `merged ${branch} into ${base}: ${commit}`,
   runMergeConflict: (branch, base) =>

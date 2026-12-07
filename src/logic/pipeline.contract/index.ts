@@ -222,7 +222,7 @@ export type StartedRun = {
   worktree: { path: string; branch: string };
   /** One task per item and step, item by item, each dep first. */
   tasks: StartedTask[];
-  /** The coordinator that works the run's tasks, by the runner's handle of its terminal. */
+  /** The coordinator that works the run's tasks, by the runner's id of its session. */
   coordinator: { handle: string };
 };
 
@@ -322,7 +322,7 @@ export type RunFinishReason = "tasks_completed" | "stopped";
 /** A run whose workers `atWork` looks for, for one of its items: the item, the runner's run id and the run's pipeline. */
 export type KnownRun = { story: string; runId: string; pipeline: string };
 
-/** A task a worker holds now, as the runner names it: its title and the worker's terminal handle. */
+/** A task a worker holds now, as the runner names it: its title and the runner's id of the worker's session. */
 export type HeldTask = { title: string; worker: string };
 
 /** A task of a story's run that a worker holds now, with its step and that step's agent. */
@@ -333,7 +333,7 @@ export type TaskAtWork = {
   step: string;
   /** The step's agent, or the runner's default agent when the step names none. */
   agent: string;
-  /** The runner's handle of the terminal the worker runs in. */
+  /** The runner's id of the worker's session. */
   worker: string;
 };
 
@@ -367,20 +367,15 @@ export interface Runs {
   /**
    * The one decision after a verify (ADR-0012): reads the item's delivery and, when it is unmet,
    * after a verdict `changes` or with an open criterion, below the pipeline's limit of fix rounds,
-   * adds a fix task followed by the required checks to the item's run, sent from the terminal of
-   * the handle `from`. On the coordinator's last successful advance from the run branch it
+   * adds a fix task followed by the required checks to the item's run, sent from the agent session
+   * that calls it, the run's coordinator. On the coordinator's last successful advance from the run branch it
    * merges when the effective merge gate is automatic and every item's checks passed; with a
    * mapped merge skill it leaves the branch unmerged and names that skill instead.
    * Counts the rounds from the run's task titles; adds nothing while the latest
    * round's verify task has not completed. Throws PipelineError for an item without a verdict and
    * for one without a run.
    */
-  advance(
-    item: string,
-    pipeline: string,
-    from: string,
-    runId?: string,
-  ): Promise<AdvancedRun>;
+  advance(item: string, pipeline: string, runId?: string): Promise<AdvancedRun>;
   /**
    * Defers an item at any point in its run and records the end report in the current checkout.
    */
@@ -420,7 +415,7 @@ export type SessionRequest = {
   place: { kind: "worktree" } | { kind: "folder"; path: string };
 };
 
-/** A single session as it started: the runner's handle of its terminal and where it works. */
+/** A single session as it started: the runner's id of the session and where it works. */
 export type StartedSession = { terminal: string; folder: string };
 
 export interface Sessions {

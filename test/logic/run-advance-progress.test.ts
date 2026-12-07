@@ -17,7 +17,7 @@ import type {
   StoryRun,
 } from "../../src/logic/runner.contract/index.ts";
 import { createWork } from "../../src/logic/work/index.ts";
-import { untouched } from "./run-stubs.ts";
+import { noTaskCommands, untouched } from "./run-stubs.ts";
 
 // A fix round that changed no file beside the item's record and its run report leads to no
 // further fix round: run advance hands the open criteria to the user. The project is a git
@@ -111,7 +111,8 @@ function runner(): Runner & { addedTasks: number } {
     taskExecutions: async () => new Map(),
     runsOf: async () => [],
     userMessages: async () => new Map(),
-    ownHandleInShell: "$SELF",
+    ownSession: () => "term_7",
+    ...noTaskCommands,
     launchAgent: refuse,
     launchAgentInWorktree: refuse,
     installedAgents: refuse,
@@ -121,11 +122,7 @@ function runner(): Runner & { addedTasks: number } {
     create: refuse,
     startCoordinator: refuse,
     runOf: async () => afterRound,
-    addTasks: async (
-      _runId: string,
-      _from: string,
-      tasks: { key: string }[],
-    ) => {
+    addTasks: async (_runId: string, tasks: { key: string }[]) => {
       fake.addedTasks += tasks.length;
       return tasks.map((planned, index) => ({
         key: planned.key,
@@ -188,9 +185,7 @@ describe("run advance after a fix round", () => {
         "# Findings\n\n- Only a live run proves it.\n",
     });
     const fake = runner();
-    expect(
-      await runsIn(project, fake).advance(story, "default", "term_7"),
-    ).toEqual({
+    expect(await runsIn(project, fake).advance(story, "default")).toEqual({
       story,
       outcome: "no_progress",
       round: 1,
@@ -204,9 +199,9 @@ describe("run advance after a fix round", () => {
     const fixed = await commit(project, { "code.txt": "second\n" });
     await commit(project, { [record]: unmetStory(fixed) });
     const fake = runner();
-    expect(
-      await runsIn(project, fake).advance(story, "default", "term_7"),
-    ).toMatchObject({ outcome: "fix_round", round: 2 });
+    expect(await runsIn(project, fake).advance(story, "default")).toMatchObject(
+      { outcome: "fix_round", round: 2 },
+    );
   });
 
   it("adds the next fix round when the item carried no build before the round", async () => {
@@ -216,7 +211,7 @@ describe("run advance after a fix round", () => {
     const built = await commit(project, { "code.txt": "second\n" });
     await commit(project, { [record]: unmetStory(built) });
     expect(
-      await runsIn(project, runner()).advance(story, "default", "term_7"),
+      await runsIn(project, runner()).advance(story, "default"),
     ).toMatchObject({ outcome: "fix_round", round: 2 });
   });
 
@@ -225,11 +220,7 @@ describe("run advance after a fix round", () => {
     const head = await git(project, "rev-parse", "HEAD");
     await commit(project, { [record]: unmetStory(head) });
     expect(
-      await runsIn(project, runner(), withoutHistory).advance(
-        story,
-        "default",
-        "term_7",
-      ),
+      await runsIn(project, runner(), withoutHistory).advance(story, "default"),
     ).toMatchObject({ outcome: "fix_round", round: 2 });
   });
 
@@ -239,7 +230,7 @@ describe("run advance after a fix round", () => {
       [record]: unmetStory(built).replace(`built: ${built}\n`, ""),
     });
     await expect(
-      runsIn(project, runner()).advance(story, "default", "term_7"),
+      runsIn(project, runner()).advance(story, "default"),
     ).rejects.toThrow(/records no build/);
   });
 
@@ -248,7 +239,7 @@ describe("run advance after a fix round", () => {
     const missing = "0".repeat(40);
     await commit(project, { [record]: unmetStory(missing) });
     await expect(
-      runsIn(project, runner()).advance(story, "default", "term_7"),
+      runsIn(project, runner()).advance(story, "default"),
     ).rejects.toThrow(/holds no commit 0{40}/);
   });
 

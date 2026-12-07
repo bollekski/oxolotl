@@ -148,6 +148,26 @@ export const de: Texts = {
     `vertagt ${story}: Endbericht ${file} in ${commit}`,
   runFinished: (story, file, commit) =>
     `abgeschlossen ${story}: Endbericht ${file} in ${commit}`,
+  runReadyNone: (runId) => `keine Aufgabe von ${runId} ist bereit`,
+  runWorkerStarted: (taskId) => `Worker für ${taskId} gestartet`,
+  runWaitTimedOut: (runId) =>
+    `noch keine Nachricht der Worker von ${runId}; run wait erneut aufrufen`,
+  runWorkerEvent: (event) => {
+    switch (event.kind) {
+      case "finished":
+        return `fertig ${event.taskId}: ${event.summary}`;
+      case "failed":
+        return `gescheitert ${event.taskId}: ${event.summary}`;
+      case "asking":
+        return `Frage ${event.questionId}${event.taskId === null ? "" : ` zu ${event.taskId}`}: ${event.question}`;
+      case "blocked":
+        return `blockiert${event.taskId === null ? "" : ` ${event.taskId}`}: ${event.summary}`;
+    }
+  },
+  runTaskReported: (taskId, outcome) =>
+    `${taskId} als ${outcome === "completed" ? "erledigt" : "gescheitert"} gemeldet`,
+  runAsked: (questionId) =>
+    `Frage an den Koordinator gestellt (${questionId}); Zug beenden, die Antwort kommt als Nachricht`,
   runMerged: (branch, base, commit) =>
     `${branch} in ${base} gemergt: ${commit}`,
   runMergeConflict: (branch, base) =>

@@ -2,11 +2,13 @@ import { execFile } from "node:child_process";
 import type { AgentCatalog } from "../agent-catalog.contract/index.ts";
 import {
   type AgentLaunch,
+  type AskedQuestion,
   type CoordinatorStart,
   type CreatedRun,
   type CreatedTask,
   type Measured,
   type PlannedTask,
+  type ReadyTask,
   type Runner,
   RunnerError,
   type RunPlan,
@@ -17,8 +19,11 @@ import {
   type StartedWorktreeAgent,
   type StoryRun,
   type TaskExecution,
+  type TaskFinish,
   UnknownRunError,
   type UserMessage,
+  type WorkerEvent,
+  type WorkerStart,
   type WorktreeAgentLaunch,
 } from "../runner.contract/index.ts";
 import { executionOf, messagesOf } from "./task-execution.ts";
@@ -39,7 +44,8 @@ type OrcaRunnerSettings = {
 type Orca = (args: string[], stdin?: string) => Promise<unknown>;
 
 export function createOrcaRunner(settings: OrcaRunnerSettings): Runner {
-  const orca = orcaCli(settings.cli);
+  const orca = orcaCli(settings.cli, "unattested");
+  const own = orcaCli(settings.cli, "own-terminal");
   const { agents } = settings;
   return {
     create: (plan) => createRun(orca, settings.repoDir, plan),
@@ -56,9 +62,14 @@ export function createOrcaRunner(settings: OrcaRunnerSettings): Runner {
       taskExecutions(orca, agents, settings.repoDir, runId, taskIds),
     userMessages: (runId, taskIds) =>
       userMessages(orca, agents, settings.repoDir, runId, taskIds),
-    addTasks: (runId, from, tasks) => createTasks(orca, runId, from, tasks),
-    // Orca sets it in every terminal it opens (docs/orca-facts.md, "Run worktrees").
-    ownHandleInShell: '"$ORCA_TERMINAL_HANDLE"',
+    ownSession,
+    addTasks: async (runId, tasks) =>
+      createTasks(orca, runId, ownSession(), tasks),
+    readyTasks: (runId) => readyTasks(orca, runId),
+    startWorker: (start) => startWorker(own, agents, start),
+    waitForWorkers: (runId, timeoutMs) => waitForWorkers(own, runId, timeoutMs),
+    finishTask: (finish) => finishTask(orca, own, finish),
+    askCoordinator: (question) => askCoordinator(own, question),
     defaultAgent,
   };
 }
@@ -75,10 +86,7 @@ async function launchAgent(
   agents: AgentCatalog,
   launch: AgentLaunch,
 ): Promise<StartedAgent> {
-  const named = launch.agent ?? defaultAgent;
-  const agent = startedAgents.includes(named)
-    ? agents.agentSkills(named).name
-    : named;
+  const agent = orcaAgentOf(agents, launch.agent ?? defaultAgent);
   const result = await orca([
     "agent",
     "launch",
@@ -365,6 +373,243 @@ async function coordinatorClosed(orca: Orca, handle: string): Promise<boolean> {
   return !booleanAt(result, ["terminal", "connected"], command);
 }
 
+/**
+ * Orca sets the handle of its terminal in every process it starts there (docs/orca-facts.md,
+ * "Plugin CLI in an agent's terminal").
+ */
+function ownSession(): string {
+  const handle = process.env.ORCA_TERMINAL_HANDLE;
+  if (handle === undefined || handle === "") {
+    throw new RunnerError(
+      "no_runner_session",
+      "This command runs in no runner session: ORCA_TERMINAL_HANDLE is not set, so Orca cannot tell which agent session sends it. Run it in the Orca terminal of the run's coordinator or worker.",
+    );
+  }
+  return handle;
+}
+
+async function readyTasks(orca: Orca, runId: string): Promise<ReadyTask[]> {
+  const command = "orchestration task-list";
+  const result = await orca(["orchestration", "task-list", "--run", runId]);
+  return arrayAt(result, "tasks", command)
+    .filter((task) => stringAt(task, ["status"], command) === "ready")
+    .map((task) => ({
+      taskId: stringAt(task, ["id"], command),
+      title: stringAt(task, ["title"], command),
+    }));
+}
+
+// `--worktree current` is the coordinator's worktree, where the run works (docs/orca-facts.md,
+// "Run worktrees"); Orca hands the worker the task's spec.
+async function startWorker(
+  own: Orca,
+  agents: AgentCatalog,
+  { runId, taskId, agent, model, effort }: WorkerStart,
+): Promise<void> {
+  const command = "orchestration worker-start";
+  const result = await own([
+    "orchestration",
+    "worker-start",
+    "--from",
+    ownSession(),
+    "--run",
+    runId,
+    "--task",
+    taskId,
+    "--worktree",
+    "current",
+    "--agent",
+    orcaAgentOf(agents, agent ?? defaultAgent),
+    ...optional("--model", model),
+    ...optional("--effort", effort),
+  ]);
+  const started = stringAt(result, ["taskId"], command);
+  if (started !== taskId) {
+    throw new Error(
+      `orca ${command} for ${taskId} answered the task ${started}. Its answer changed; measure it again for docs/orca-facts.md.`,
+    );
+  }
+}
+
+/** Orca's id of an agent the catalog names; any other name goes to Orca as it is. */
+function orcaAgentOf(agents: AgentCatalog, named: string): string {
+  return startedAgents.includes(named) ? agents.agentSkills(named).name : named;
+}
+
+/** The message types that wake the coordinator's wait (docs/orca-facts.md, "Coordinator runs"). */
+const workerNews = "worker_done,question,escalation";
+
+// A consuming check takes the whole batch, so the next wait answers newer mail only; Orca
+// attests the call as the coordinator's terminal, whose agent the run's mail belongs to.
+async function waitForWorkers(
+  own: Orca,
+  runId: string,
+  timeoutMs: number,
+): Promise<WorkerEvent[]> {
+  const command = "orchestration check";
+  ownSession();
+  const result = await own([
+    "orchestration",
+    "check",
+    "--terminal",
+    `run:${runId}`,
+    "--wait",
+    "--types",
+    workerNews,
+    "--timeout-ms",
+    String(timeoutMs),
+  ]);
+  return arrayAt(result, "messages", command).flatMap((message) =>
+    workerEventOf(message, command),
+  );
+}
+
+/** The news a message of the run's mailbox carries; none for other mail, such as a status. */
+function workerEventOf(message: unknown, command: string): WorkerEvent[] {
+  const type = stringAt(message, ["type"], command);
+  const payload = payloadOf(message, command);
+  const taskId = valueAt(payload, ["taskId"]);
+  const subject = stringAt(message, ["subject"], command);
+  const body = textAt(message, "body");
+  switch (type) {
+    case "worker_done": {
+      const outcome = stringAt(payload, ["outcome"], command);
+      const kind = outcome === "succeeded" ? "finished" : "failed";
+      if (outcome !== "succeeded" && outcome !== "failed") {
+        throw new Error(
+          `orca ${command} answered a worker_done with the outcome "${outcome}". Its answer changed; measure it again for docs/orca-facts.md.`,
+        );
+      }
+      return [
+        {
+          kind,
+          taskId: stringAt(payload, ["taskId"], command),
+          summary: subject,
+          result: body,
+        },
+      ];
+    }
+    case "question":
+      return [
+        {
+          kind: "asking",
+          taskId: typeof taskId === "string" ? taskId : null,
+          questionId: stringAt(message, ["id"], command),
+          question: body === "" ? subject : body,
+        },
+      ];
+    case "escalation":
+      return [
+        {
+          kind: "blocked",
+          taskId: typeof taskId === "string" ? taskId : null,
+          summary: subject,
+          reason: body,
+        },
+      ];
+    default:
+      return [];
+  }
+}
+
+/** The payload of a message, which Orca may give as an object or as a JSON string. */
+function payloadOf(message: unknown, command: string): unknown {
+  const payload = valueAt(message, ["payload"]);
+  if (typeof payload !== "string") return payload ?? {};
+  try {
+    return JSON.parse(payload);
+  } catch (error) {
+    throw new Error(
+      `orca ${command} answered a payload that is no JSON: ${payload}. Its answer changed; measure it again for docs/orca-facts.md.`,
+      { cause: error },
+    );
+  }
+}
+
+/** A text field of a message that Orca leaves out when it is empty. */
+function textAt(message: unknown, key: string): string {
+  const value = valueAt(message, [key]);
+  return typeof value === "string" ? value : "";
+}
+
+// A worker_done completes the task only from the worker's own terminal, the task's assignee
+// (`orchestration send --help`), and names the task's dispatch, which task-list gives while a
+// worker holds it (docs/orca-facts.md, "Run worktrees").
+async function finishTask(
+  orca: Orca,
+  own: Orca,
+  { runId, taskId, outcome, summary, result }: TaskFinish,
+): Promise<void> {
+  const from = ownSession();
+  const dispatchId = await dispatchOfHeldTask(orca, runId, taskId);
+  await own(
+    [
+      "orchestration",
+      "send",
+      "--from",
+      from,
+      "--type",
+      "worker_done",
+      "--subject",
+      summary,
+      "--body-file",
+      "-",
+      "--task-id",
+      taskId,
+      "--dispatch-id",
+      dispatchId,
+      "--outcome",
+      outcome === "completed" ? "succeeded" : "failed",
+    ],
+    result,
+  );
+}
+
+async function dispatchOfHeldTask(
+  orca: Orca,
+  runId: string,
+  taskId: string,
+): Promise<string> {
+  const command = "orchestration task-list";
+  const result = await orca(["orchestration", "task-list", "--run", runId]);
+  const task = arrayAt(result, "tasks", command).find(
+    (candidate) => stringAt(candidate, ["id"], command) === taskId,
+  );
+  if (task === undefined) {
+    throw new RunnerError(
+      "task_not_found",
+      `The run ${runId} holds no task ${taskId}. Check the task id the worker's brief names.`,
+    );
+  }
+  const status = stringAt(task, ["status"], command);
+  if (status !== "dispatched") {
+    throw new RunnerError(
+      "task_not_dispatched",
+      `The task ${taskId} of the run ${runId} is ${status}, not held by a worker, so no worker can finish it.`,
+    );
+  }
+  return stringAt(task, ["dispatchId"], command);
+}
+
+// From a worker, ask returns at once; Orca wakes the worker with the answer as mail
+// (`orchestration ask --help`).
+async function askCoordinator(
+  own: Orca,
+  question: string,
+): Promise<AskedQuestion> {
+  const result = await own([
+    "orchestration",
+    "ask",
+    "--from",
+    ownSession(),
+    "--question",
+    question,
+  ]);
+  return {
+    questionId: stringAt(result, ["messageId"], "orchestration ask"),
+  };
+}
+
 async function tasksOf(orca: Orca, runId: string): Promise<RunTask[]> {
   const command = "orchestration task-list";
   const result = await orca(["orchestration", "task-list", "--run", runId]);
@@ -555,14 +800,21 @@ function taskIdOf(
   return dep.taskId;
 }
 
-function orcaCli(cli: string): Orca {
+/**
+ * Orca's CLI, either attested as the terminal this process runs in, or unattested, so that a
+ * `--from` may name another terminal.
+ */
+function orcaCli(cli: string, identity: "own-terminal" | "unattested"): Orca {
   return (args, stdin) =>
     new Promise((resolve, reject) => {
       const child = execFile(
         cli,
         [...args, "--json"],
         {
-          env: withoutTerminalHandle(process.env),
+          env:
+            identity === "own-terminal"
+              ? process.env
+              : withoutTerminalHandle(process.env),
           maxBuffer: 16 * 1024 * 1024,
         },
         (error, stdout, stderr) => {

@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { findBrandsInDocument, findBrandViolations } from "./brands.ts";
@@ -31,6 +32,21 @@ describe("technology neutrality (AGENTS.md)", () => {
     ]);
   });
 
+  it("no contract under src/logic/ names a terminal handle or a shell variable of a runner", () => {
+    expect(
+      runnerSessionDetailsIn(join(import.meta.dirname, "../../src/logic")),
+    ).toEqual([]);
+  });
+
+  it.each([
+    ["  readonly ownHandleInShell: string;"],
+    ['  /** Written as "$ORCA_TERMINAL_HANDLE" in the brief. */'],
+    ["  /** The runner's handle of the terminal the worker runs in. */"],
+    ["  /** Sent from the terminal handle `from`. */"],
+  ])("finds the runner session detail in %s", (line) => {
+    expect(sessionDetailsOf(line)).not.toEqual([]);
+  });
+
   it("names the line of a document that names a vendor", () => {
     expect(findBrandsInDocument(join(fixtures, "domain-model.md"))).toEqual([
       expect.stringMatching(
@@ -39,3 +55,28 @@ describe("technology neutrality (AGENTS.md)", () => {
     ]);
   });
 });
+
+/**
+ * How a runner addresses an agent session (its terminal, the variable that holds it in a shell) is
+ * the adapter's business; a contract names the session only (story exchangeable-runner/040).
+ */
+const runnerSessionDetail =
+  /\$\{?[A-Z][A-Z0-9_]*\}?|ownHandleInShell|[Tt]erminal handle|handle of (?:the |its |a )?[\w' ]*terminal/g;
+
+function sessionDetailsOf(text: string): string[] {
+  return [...text.matchAll(runnerSessionDetail)].map(([found]) => found);
+}
+
+function runnerSessionDetailsIn(logic: string): string[] {
+  return readdirSync(logic)
+    .filter((folder) => folder.endsWith(".contract"))
+    .flatMap((folder) =>
+      readdirSync(join(logic, folder), { recursive: true, encoding: "utf8" })
+        .filter((file) => file.endsWith(".ts"))
+        .flatMap((file) =>
+          sessionDetailsOf(readFileSync(join(logic, folder, file), "utf8")).map(
+            (found) => `src/logic/${folder}/${file}: names "${found}"`,
+          ),
+        ),
+    );
+}

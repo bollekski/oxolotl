@@ -48,13 +48,60 @@ export type CreatedRun = {
   tasks: CreatedTask[];
 };
 
+/** A task of a run that waits for no other task and that no worker holds yet. */
+export type ReadyTask = { taskId: string; title: string };
+
+/** A worker to start for a ready task, from the agent session that runs the call. */
+export type WorkerStart = {
+  runId: string;
+  taskId: string;
+  /** The runner's name of the agent; null for the runner's default. */
+  agent: string | null;
+  /** null leaves it to the agent; an effort needs a model. */
+  model: string | null;
+  effort: string | null;
+};
+
+/** How a worker left its task: done with its work, or unable to finish it. */
+export type TaskOutcome = "completed" | "failed";
+
+/** A worker's report on its task, sent from the worker's own agent session. */
+export type TaskFinish = {
+  runId: string;
+  taskId: string;
+  outcome: TaskOutcome;
+  /** One line for the coordinator. */
+  summary: string;
+  /** What the worker did, found and left open. */
+  result: string;
+};
+
+/** News of a run's workers for its coordinator. */
+export type WorkerEvent =
+  /** A worker finished its task; its result may still list problems it found. */
+  | { kind: "finished"; taskId: string; summary: string; result: string }
+  /** A worker could not finish its task. */
+  | { kind: "failed"; taskId: string; summary: string; result: string }
+  /** A worker asks the coordinator; the question waits for an answer. */
+  | {
+      kind: "asking";
+      taskId: string | null;
+      questionId: string;
+      question: string;
+    }
+  /** A worker stopped and needs the coordinator to act, such as ending its turn without a report. */
+  | { kind: "blocked"; taskId: string | null; summary: string; reason: string };
+
+/** A question to the coordinator as the runner took it. */
+export type AskedQuestion = { questionId: string };
+
 /** A task of an existing run, as the runner lists it. */
 export type RunTask = {
   taskId: string;
   title: string;
   /** open until its worker finished it (completed) or gave up on it (failed). */
   state: RunTaskState;
-  /** The runner's handle of the terminal whose worker holds the task now; null while none does. */
+  /** The runner's id of the agent session whose worker holds the task now; null while none does. */
   worker: string | null;
 };
 
@@ -98,7 +145,7 @@ export type AgentLaunch = {
 
 /** An agent session as the runner started it. */
 export type StartedAgent = {
-  /** The runner's handle of the session's terminal. */
+  /** The runner's id of the session. */
   handle: string;
 };
 
@@ -131,7 +178,7 @@ export type CoordinatorStart = {
 
 /** A coordinator as the runner started it. */
 export type StartedCoordinator = {
-  /** The runner's handle of the coordinator's terminal. */
+  /** The runner's id of the coordinator's session. */
   handle: string;
 };
 
@@ -147,8 +194,8 @@ export interface Runner {
    */
   runOf(item: string): Promise<StoryRun | null>;
   /**
-   * Whether the coordinator's terminal is closed, so nothing works the run's open tasks any more.
-   * A handle the runner no longer knows counts as closed.
+   * Whether the coordinator's session is closed, so nothing works the run's open tasks any more.
+   * A session the runner no longer knows counts as closed.
    */
   coordinatorClosed(handle: string): Promise<boolean>;
   /** Every run whose objective lists the item's id, newest first, each with the item's tasks. */
@@ -171,16 +218,43 @@ export interface Runner {
     taskIds: string[],
   ): Promise<Map<string, Measured<UserMessage[]>>>;
   /**
-   * Adds the planned tasks to an existing run in the order of the plan, sent from the terminal of
-   * the given handle; deps name keys of these tasks. Throws RunnerError when the runner refuses a
-   * task; the tasks created before it stay.
+   * The runner's id of the agent session this process runs in, as a start answered it. Throws
+   * RunnerError with the code `no_runner_session` when the process runs in none of the runner's
+   * sessions.
    */
-  addTasks(
-    runId: string,
-    from: string,
-    tasks: PlannedTask[],
-  ): Promise<CreatedTask[]>;
-  /** Starts an agent session in a terminal. Throws RunnerError when the runner refuses it. */
+  ownSession(): string;
+  /**
+   * Adds the planned tasks to an existing run in the order of the plan, sent from the agent session
+   * this process runs in; deps name keys of these tasks. Throws RunnerError when the runner refuses
+   * a task or the process runs in no session (ownSession); the tasks created before it stay.
+   */
+  addTasks(runId: string, tasks: PlannedTask[]): Promise<CreatedTask[]>;
+  /** The run's ready tasks, in the runner's order. Throws UnknownRunError for an unknown run. */
+  readyTasks(runId: string): Promise<ReadyTask[]>;
+  /**
+   * Starts a worker on a ready task where the run works, from the agent session this process runs
+   * in. Throws RunnerError when the runner refuses it or the process runs in no session.
+   */
+  startWorker(start: WorkerStart): Promise<void>;
+  /**
+   * Waits until a worker of the run finishes, fails, asks or is blocked, and takes that news and
+   * any other that arrived with it, so the next wait answers newer news only. Resolves an empty
+   * list when nothing arrived within the timeout. Throws RunnerError when the runner refuses.
+   */
+  waitForWorkers(runId: string, timeoutMs: number): Promise<WorkerEvent[]>;
+  /**
+   * Reports the task as completed or failed from the worker's own agent session, which must hold
+   * the task. Throws RunnerError when the runner refuses, the task is not held by a worker, or the
+   * process runs in no session.
+   */
+  finishTask(finish: TaskFinish): Promise<void>;
+  /**
+   * Puts a question to the coordinator of the worker this process runs as; the answer reaches the
+   * worker later as a message. Throws RunnerError when the runner refuses or the process runs in
+   * no session.
+   */
+  askCoordinator(question: string): Promise<AskedQuestion>;
+  /** Starts an agent session. Throws RunnerError when the runner refuses it. */
   launchAgent(launch: AgentLaunch): Promise<StartedAgent>;
   /**
    * Creates a worktree and starts an agent session in it. Throws RunnerError when the runner
@@ -196,11 +270,6 @@ export interface Runner {
   installedAgents(): Promise<string[]>;
   /** Starts the coordinator of a created run. Throws RunnerError when the runner refuses it. */
   startCoordinator(start: CoordinatorStart): Promise<StartedCoordinator>;
-  /**
-   * How an agent this runner started writes its own handle in a shell command, such as the
-   * `--from` of `run advance` in the coordinator's brief.
-   */
-  readonly ownHandleInShell: string;
   /** The agent the runner starts for a role that names none. */
   readonly defaultAgent: string;
 }

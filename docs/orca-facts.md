@@ -314,6 +314,24 @@ Measured on Linux in a claude worker's terminal of a run, in the run's worktree;
 - A worker that ends its turn without `worker_done` now also puts an `escalation` "Worker stopped
   without reporting" with `taskId` and `dispatchId` into the Run's mailbox; its task stays
   `dispatched`. (1.4.292, 2026-12-07)
+- Read for the run facade (`orchestration <command> --help` and the app's code, 1.4.292,
+  2026-12-07; not measured, re-measure the answers with a real run):
+  - A consuming `check` (without `--peek`) returns the oldest unread batch and marks it handled,
+    so the next `check --wait` answers newer mail only; "consuming checks belong to the agent
+    itself". The batch is never filtered by `--types`, which is only the wake condition, so it
+    can hold a `status` too. Each message has `id`, `type`, `subject`, `body` and `payload`;
+    `id` is what `orchestration reply --id` takes. A wait that times out answers no messages and
+    `timedOut: true`.
+  - `worker-start --task <id> --run <id> --worktree current --agent <a> [--model <m>] [--effort
+    <e>] --from <handle>` answers `taskId` and `runId` among other fields of its receipt.
+    `--effort` requires `--model`.
+  - `ask --question <text> --from <handle>` from a worker sends the question to its coordinator
+    and returns at once with `messageId`; Orca wakes the worker with the answer as mail. With
+    `--wait` it blocks instead, at most `--timeout-ms` (default 600000, max 1800000).
+  - `send --type worker_done` completes the task only from the dispatched pane, else when the
+    sender handle equals the dispatch's assignee; `--body-file -` reads the body from stdin.
+  - A process in an Orca terminal reaches Orca as that terminal; the facade's sending commands keep
+    `ORCA_TERMINAL_HANDLE` for it and pass the same handle as `--from`.
 
 ## Workers of a run
 

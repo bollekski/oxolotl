@@ -24,7 +24,7 @@ import type {
   StoryRun,
 } from "../../src/logic/runner.contract/index.ts";
 import { createWork } from "../../src/logic/work/index.ts";
-import { pluginCli, untouched } from "./run-stubs.ts";
+import { noTaskCommands, pluginCli, untouched } from "./run-stubs.ts";
 
 // Decides after a verify over the markdown and JSON stores of test/fixtures/run; a fake runner
 // holds the story's run and keeps the tasks advance adds.
@@ -43,7 +43,7 @@ const noReports: RunReports = {
   },
 };
 
-type Added = { runId: string; from: string; tasks: PlannedTask[] };
+type Added = { runId: string; tasks: PlannedTask[] };
 
 function runnerWith(run: StoryRun | null): Runner & { added: Added[] } {
   const added: Added[] = [];
@@ -52,7 +52,8 @@ function runnerWith(run: StoryRun | null): Runner & { added: Added[] } {
     taskExecutions: async () => new Map(),
     runsOf: async () => [],
     userMessages: async () => new Map(),
-    ownHandleInShell: "$SELF",
+    ownSession: () => "term_7",
+    ...noTaskCommands,
     launchAgent: async () => {
       throw new Error("These tests start no single session.");
     },
@@ -76,8 +77,8 @@ function runnerWith(run: StoryRun | null): Runner & { added: Added[] } {
       throw new Error("advance starts no coordinator");
     },
     runOf: async () => run,
-    addTasks: async (runId, from, tasks) => {
-      added.push({ runId, from, tasks });
+    addTasks: async (runId, tasks) => {
+      added.push({ runId, tasks });
       return tasks.map((task, index) => ({
         key: task.key,
         taskId: `task_new_${index + 1}`,
@@ -134,7 +135,7 @@ function advance(
         canaryTasks.push(tasks);
       },
     },
-  }).advance(story, "default", "term_7");
+  }).advance(story, "default");
 }
 
 const task = (
@@ -188,7 +189,6 @@ describe("run advance", () => {
     });
     const [added] = runner.added;
     expect(added?.runId).toBe("run_1");
-    expect(added?.from).toBe("term_7");
     expect(
       added?.tasks.map(({ key, title, deps }) => ({ key, title, deps })),
     ).toEqual([
@@ -356,7 +356,7 @@ describe("run advance", () => {
       settings,
       runner,
       reports: noReports,
-    }).advance("040-verified", "default", "term_7");
+    }).advance("040-verified", "default");
     expect(advanced).toMatchObject({ outcome: "fix_round", round: 1 });
     await rm(dir, { recursive: true, force: true });
   });
@@ -517,7 +517,7 @@ describe("run advance", () => {
       settings: createJsonProjectSettings({ projectDir }),
       runner,
       reports: noReports,
-    }).advance("040-verified", "absent", "term_7");
+    }).advance("040-verified", "absent");
     await expect(advanced).rejects.toThrow(PipelineError);
   });
 

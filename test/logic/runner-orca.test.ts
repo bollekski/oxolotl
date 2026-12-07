@@ -757,8 +757,9 @@ describe("Orca runner", () => {
     expect(await runner().runOf("release-1/010-a")).toBeNull();
   });
 
-  it("adds tasks to a run from the given terminal, deps as task ids", async () => {
-    const added = await runner().addTasks("run_7", "term_coord", [
+  it("adds tasks to a run from its own terminal, deps as task ids", async () => {
+    process.env.ORCA_TERMINAL_HANDLE = "term_coord";
+    const added = await runner().addTasks("run_7", [
       {
         key: "fix-1",
         title: "release-1/010-a fix-1",
@@ -807,4 +808,289 @@ describe("Orca runner", () => {
     expect(created.runId).toBe("run_1");
     expect(created.tasks).toHaveLength(2);
   });
+});
+
+describe("task commands of a run", () => {
+  const tasks = [
+    { id: "task_1", status: "completed", title: "release-1/010-a build" },
+    { id: "task_2", status: "ready", title: "release-1/010-a verify" },
+    {
+      id: "task_3",
+      status: "dispatched",
+      title: "release-1/010-a review",
+      assignee: "term_worker",
+      dispatchId: "dispatch_3",
+    },
+    { id: "task_4", status: "pending", title: "release-1/010-a fix-1" },
+  ];
+  beforeEach(() => {
+    process.env.FAKE_ORCA_RUNS = JSON.stringify([
+      { id: "run_7", objective: "release-1/010-a: A", tasks },
+    ]);
+  });
+
+  it("lists only the ready tasks of the run", async () => {
+    expect(await runner().readyTasks("run_7")).toEqual([
+      { taskId: "task_2", title: "release-1/010-a verify" },
+    ]);
+    const [listed] = await calls();
+    expect(listed?.args).toEqual([
+      "orchestration",
+      "task-list",
+      "--run",
+      "run_7",
+      "--json",
+    ]);
+  });
+
+  it("starts a worker on the task where the run works, from its own terminal, in Orca's agent name", async () => {
+    process.env.ORCA_TERMINAL_HANDLE = "term_coord";
+    await runner().startWorker({
+      runId: "run_7",
+      taskId: "task_2",
+      agent: "agy",
+      model: "gemini-3-pro",
+      effort: "high",
+    });
+    const [started] = await calls();
+    expect(started?.args).toEqual([
+      "orchestration",
+      "worker-start",
+      "--from",
+      "term_coord",
+      "--run",
+      "run_7",
+      "--task",
+      "task_2",
+      "--worktree",
+      "current",
+      "--agent",
+      "antigravity",
+      "--model",
+      "gemini-3-pro",
+      "--effort",
+      "high",
+      "--json",
+    ]);
+    expect(started?.terminalHandle).toBe("term_coord");
+  });
+
+  it("waits on the run's mailbox and maps each kind of worker news", async () => {
+    process.env.ORCA_TERMINAL_HANDLE = "term_coord";
+    process.env.FAKE_ORCA_MAIL = JSON.stringify([
+      {
+        id: "msg_1",
+        type: "worker_done",
+        from: "term_worker",
+        subject: "Built it",
+        body: "Built and committed.",
+        payload: { taskId: "task_1", dispatchId: "d_1", outcome: "succeeded" },
+      },
+      {
+        id: "msg_2",
+        type: "worker_done",
+        from: "term_worker",
+        subject: "No access",
+        body: "The repo is not readable.",
+        payload: JSON.stringify({
+          taskId: "task_3",
+          dispatchId: "d_3",
+          outcome: "failed",
+        }),
+      },
+      {
+        id: "msg_3",
+        type: "question",
+        from: "term_worker",
+        subject: "Question",
+        body: "Which base branch?",
+        payload: { taskId: "task_3" },
+      },
+      {
+        id: "msg_4",
+        type: "escalation",
+        from: "term_worker",
+        subject: "Worker stopped without reporting",
+        body: "The worker ended its turn.",
+        payload: { taskId: "task_3", dispatchId: "d_3" },
+      },
+      { id: "msg_5", type: "status", from: "term_worker", subject: "Halfway" },
+    ]);
+    expect(await runner().waitForWorkers("run_7", 540000)).toEqual([
+      {
+        kind: "finished",
+        taskId: "task_1",
+        summary: "Built it",
+        result: "Built and committed.",
+      },
+      {
+        kind: "failed",
+        taskId: "task_3",
+        summary: "No access",
+        result: "The repo is not readable.",
+      },
+      {
+        kind: "asking",
+        taskId: "task_3",
+        questionId: "msg_3",
+        question: "Which base branch?",
+      },
+      {
+        kind: "blocked",
+        taskId: "task_3",
+        summary: "Worker stopped without reporting",
+        reason: "The worker ended its turn.",
+      },
+    ]);
+    const [checked] = await calls();
+    expect(checked?.args).toEqual([
+      "orchestration",
+      "check",
+      "--terminal",
+      "run:run_7",
+      "--wait",
+      "--types",
+      "worker_done,question,escalation",
+      "--timeout-ms",
+      "540000",
+      "--json",
+    ]);
+    expect(checked?.terminalHandle).toBe("term_coord");
+  });
+
+  it("answers no news when the wait times out", async () => {
+    expect(await runner().waitForWorkers("run_7", 1000)).toEqual([]);
+  });
+
+  it.each([
+    ["completed", "succeeded"],
+    ["failed", "failed"],
+  ] as const)(
+    "reports the task as %s with worker_done from its worker's terminal and the task's dispatch",
+    async (outcome, orcaOutcome) => {
+      process.env.ORCA_TERMINAL_HANDLE = "term_worker";
+      await runner().finishTask({
+        runId: "run_7",
+        taskId: "task_3",
+        outcome,
+        summary: "Reviewed",
+        result: "Two findings.\nSee the run report.",
+      });
+      const [, sent] = await calls();
+      expect(sent?.args).toEqual([
+        "orchestration",
+        "send",
+        "--from",
+        "term_worker",
+        "--type",
+        "worker_done",
+        "--subject",
+        "Reviewed",
+        "--body-file",
+        "-",
+        "--task-id",
+        "task_3",
+        "--dispatch-id",
+        "dispatch_3",
+        "--outcome",
+        orcaOutcome,
+        "--json",
+      ]);
+      expect(sent?.stdin).toBe("Two findings.\nSee the run report.");
+      expect(sent?.terminalHandle).toBe("term_worker");
+    },
+  );
+
+  it("refuses to finish a task no worker holds and sends nothing", async () => {
+    process.env.ORCA_TERMINAL_HANDLE = "term_worker";
+    await expect(
+      runner().finishTask({
+        runId: "run_7",
+        taskId: "task_2",
+        outcome: "completed",
+        summary: "Done",
+        result: "Done.",
+      }),
+    ).rejects.toMatchObject({ code: "task_not_dispatched" });
+    expect((await calls()).map((call) => call.args[1])).toEqual(["task-list"]);
+  });
+
+  it("asks the coordinator from the worker's terminal and answers the question's id", async () => {
+    process.env.ORCA_TERMINAL_HANDLE = "term_worker";
+    expect(await runner().askCoordinator("Which base branch?")).toEqual({
+      questionId: "msg_question",
+    });
+    const [asked] = await calls();
+    expect(asked?.args).toEqual([
+      "orchestration",
+      "ask",
+      "--from",
+      "term_worker",
+      "--question",
+      "Which base branch?",
+      "--json",
+    ]);
+  });
+
+  it.each([
+    [
+      "orchestration worker-start",
+      () =>
+        runner().startWorker({
+          runId: "run_7",
+          taskId: "task_2",
+          agent: null,
+          model: null,
+          effort: null,
+        }),
+    ],
+    ["orchestration check", () => runner().waitForWorkers("run_7", 1000)],
+    ["orchestration ask", () => runner().askCoordinator("Why?")],
+  ])("throws Orca's code when it refuses %s", async (command, call) => {
+    process.env.FAKE_ORCA_FAIL = `${command}=dispatch_inactive`;
+    const refusal = call();
+    await expect(refusal).rejects.toBeInstanceOf(RunnerError);
+    await expect(refusal).rejects.toThrow(
+      `orca ${command} failed with dispatch_inactive`,
+    );
+  });
+
+  it.each([
+    ["ownSession", () => Promise.resolve().then(() => runner().ownSession())],
+    ["addTasks", () => runner().addTasks("run_7", [])],
+    [
+      "startWorker",
+      () =>
+        runner().startWorker({
+          runId: "run_7",
+          taskId: "task_2",
+          agent: null,
+          model: null,
+          effort: null,
+        }),
+    ],
+    ["waitForWorkers", () => runner().waitForWorkers("run_7", 1000)],
+    [
+      "finishTask",
+      () =>
+        runner().finishTask({
+          runId: "run_7",
+          taskId: "task_3",
+          outcome: "completed",
+          summary: "s",
+          result: "r",
+        }),
+    ],
+    ["askCoordinator", () => runner().askCoordinator("Why?")],
+  ])(
+    "%s outside an Orca terminal refuses with no_runner_session and calls nothing",
+    async (_name, call) => {
+      delete process.env.ORCA_TERMINAL_HANDLE;
+      await expect(call()).rejects.toMatchObject({
+        code: "no_runner_session",
+        message: expect.stringContaining("runs in no runner session"),
+      });
+      await expect(readFile(log, "utf8")).rejects.toThrow();
+    },
+  );
 });

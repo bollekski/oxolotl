@@ -396,7 +396,7 @@ describe("run start's coordinator", () => {
     const brief = await coordinatorBrief(["010-ready"]);
     expect(brief).toContain("After each verify task, run");
     expect(brief).toContain(
-      "oxo run advance 010-ready --pipeline default --from $SELF --json",
+      "oxo run advance 010-ready --pipeline default --json",
     );
   });
 
@@ -419,9 +419,7 @@ describe("run start's coordinator", () => {
     });
     expect
       .soft(brief)
-      .toContain(
-        "oxo run advance 010-ready --pipeline 'team review' --from $SELF --json",
-      );
+      .toContain("oxo run advance 010-ready --pipeline 'team review' --json");
     expect
       .soft(brief)
       .toContain("oxo run defer 010-ready --pipeline 'team review'");
@@ -439,9 +437,7 @@ describe("run start's coordinator", () => {
     expect(brief).toContain(
       "An item is done on `done` from advance, or after all its tasks if it has no verify step",
     );
-    expect(brief).toContain(
-      "oxo run advance <id> --pipeline default --from $SELF --json",
-    );
+    expect(brief).toContain("oxo run advance <id> --pipeline default --json");
   });
 
   it("tells a coordinator of a run without verify step nothing about run advance", async () => {

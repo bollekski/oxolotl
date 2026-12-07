@@ -19,7 +19,7 @@ import type {
   TaskExecution,
 } from "../../src/logic/runner.contract/index.ts";
 import { createWork } from "../../src/logic/work/index.ts";
-import { untouched } from "./run-stubs.ts";
+import { noTaskCommands, untouched } from "./run-stubs.ts";
 
 // Defers a run over the markdown and JSON stores of test/fixtures/run; a fake runner holds the
 // story's run, a fake store keeps the reports it is given.
@@ -53,7 +53,10 @@ function runnerWith(run: StoryRun | null): Runner {
             ]
           : [],
       ),
-    ownHandleInShell: "$SELF",
+    ownSession: () => {
+      throw new Error("defer needs no session of its own");
+    },
+    ...noTaskCommands,
     launchAgent: async () => {
       throw new Error("These tests start no single session.");
     },

@@ -203,8 +203,7 @@ async function started(
   return {
     kept,
     run,
-    advance: (id: string) =>
-      runs.advance(id, "default", run.coordinator.handle),
+    advance: (id: string) => runs.advance(id, "default"),
   };
 }
 

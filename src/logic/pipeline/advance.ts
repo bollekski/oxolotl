@@ -121,9 +121,11 @@ export async function advanceRun(
   dependencies: RunsDependencies,
   story: string,
   pipelineName: string,
-  from: string,
   runId?: string,
 ): Promise<AdvancedRun> {
+  // The coordinator calls advance from its own session, which a fix round's tasks come from and
+  // which tells the run whose branch an automatic merge may take.
+  const coordinator = dependencies.runner.ownSession();
   const state = await runStateOf(dependencies, story, pipelineName, runId);
   if (state.delivery === "unmet" && state.position === "round_open") {
     return { story, outcome: "round_open", round: state.latestRound };
@@ -148,7 +150,7 @@ export async function advanceRun(
       dependencies,
       story,
       state.pipeline,
-      from,
+      coordinator,
     );
     return { story, outcome: "done", ...merge };
   }
@@ -192,7 +194,6 @@ export async function advanceRun(
   });
   const created = await dependencies.runner.addTasks(
     run.runId,
-    from,
     planned.map(({ task }) => task),
   );
   const fixTask = canaryTaskOf(

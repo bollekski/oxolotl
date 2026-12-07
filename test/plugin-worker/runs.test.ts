@@ -347,7 +347,7 @@ describe("runs.now", () => {
         ...createGitRunCheckouts({ projectDir: runDir }),
       },
     });
-    expect(await run.advance(item, "default", "term_1")).toMatchObject({
+    expect(await run.advance(item, "default")).toMatchObject({
       outcome: "done",
     });
     git("merge-base", "--is-ancestor", "run/x", "main");

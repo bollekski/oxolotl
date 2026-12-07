@@ -332,7 +332,6 @@ async function launch(
         reviewed: isReviewed(item),
       })),
       tasks: made,
-      ownHandle: runner.ownHandleInShell,
       cli: dependencies.cli,
       language: context.language,
       autoMerge: autoMergeOf(

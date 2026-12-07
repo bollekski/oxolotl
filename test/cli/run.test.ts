@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { cli, fixtureProjects } from "./project.ts";
@@ -9,12 +9,19 @@ import { cli, fixtureProjects } from "./project.ts";
 const project = fixtureProjects("run");
 const fakeOrcaDir = join(import.meta.dirname, "../fake-orca");
 
-function runAdvance(log: string, args: string[], runs: unknown[]) {
+/** Runs advance in the coordinator's Orca terminal term_9, or with `outside` in no Orca terminal. */
+function runAdvance(
+  log: string,
+  args: string[],
+  runs: unknown[],
+  place: "coordinator" | "outside" = "coordinator",
+) {
   return spawnSync("node", [cli, "run", "advance", ...args], {
     cwd: project("run"),
     encoding: "utf8",
     env: {
       ...process.env,
+      ORCA_TERMINAL_HANDLE: place === "coordinator" ? "term_9" : "",
       PATH: `${fakeOrcaDir}:${process.env.PATH}`,
       FAKE_ORCA_LOG: log,
       FAKE_ORCA_RUNS: JSON.stringify(runs),
@@ -81,11 +88,7 @@ const freshLog = () => join(project("run"), `.orca-calls-${++calls}.jsonl`);
 
 describe("run advance --json", () => {
   it("matches the snapshot of schema version 1 for a fix round", async () => {
-    const result = runAdvance(
-      freshLog(),
-      ["030-unmet", "--from", "term_9", "--json"],
-      runOfUnmet,
-    );
+    const result = runAdvance(freshLog(), ["030-unmet", "--json"], runOfUnmet);
     expect(result.stderr).toBe("");
     expect(result.status).toBe(0);
     await expect(result.stdout).toMatchFileSnapshot(
@@ -93,9 +96,9 @@ describe("run advance --json", () => {
     );
   });
 
-  it("adds the fix task and the verify task from the calling terminal", () => {
+  it("adds the fix task and the verify task from the coordinator's terminal without --from", () => {
     const log = freshLog();
-    runAdvance(log, ["030-unmet", "--from", "term_9", "--json"], runOfUnmet);
+    runAdvance(log, ["030-unmet", "--json"], runOfUnmet);
     const tasks = readFileSync(log, "utf8")
       .split("\n")
       .filter(Boolean)
@@ -104,18 +107,12 @@ describe("run advance --json", () => {
     expect(tasks.map((args) => args[args.indexOf("--task-title") + 1])).toEqual(
       ["030-unmet fix-1", "030-unmet verify-1"],
     );
-    expect(tasks[0]).toEqual(
-      expect.arrayContaining(["--run", "run_1", "--from", "term_9"]),
-    );
+    expect(tasks[0]).toEqual(expect.arrayContaining(["--run", "run_1"]));
   });
 
   it("reports done for a verified story without a run and adds no task", () => {
     const log = freshLog();
-    const result = runAdvance(
-      log,
-      ["040-verified", "--from", "term_9", "--json"],
-      [],
-    );
+    const result = runAdvance(log, ["040-verified", "--json"], []);
     expect(JSON.parse(result.stdout)).toEqual({
       schemaVersion: 1,
       story: "040-verified",
@@ -129,7 +126,7 @@ describe("run advance --json", () => {
   it("reports tasks_open for a verified story while a later verify step is open", () => {
     const result = runAdvance(
       freshLog(),
-      ["040-verified", "--from", "term_9", "--json"],
+      ["040-verified", "--json"],
       [
         {
           id: "run_1",
@@ -153,20 +150,18 @@ describe("run advance --json", () => {
 });
 
 describe("run advance", () => {
-  it("exits 2 with the usage without --from", () => {
-    const result = runAdvance(freshLog(), ["030-unmet"], runOfUnmet);
-    expect(result.status).toBe(2);
+  it("exits 1 naming the missing runner session outside an Orca terminal and adds no task", () => {
+    const log = freshLog();
+    const result = runAdvance(log, ["030-unmet"], runOfUnmet, "outside");
+    expect(result.status).toBe(1);
     expect(result.stderr).toContain(
-      "run advance <id> --from <handle> [--pipeline <name>] [--run <run>] [--json]",
+      "This command runs in no runner session: ORCA_TERMINAL_HANDLE is not set",
     );
+    expect(existsSync(log)).toBe(false);
   });
 
   it("exits 1 for a story without a run", () => {
-    const result = runAdvance(
-      freshLog(),
-      ["030-unmet", "--from", "term_9"],
-      [],
-    );
+    const result = runAdvance(freshLog(), ["030-unmet"], []);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("There is no run of 030-unmet");
   });

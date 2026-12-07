@@ -21,12 +21,18 @@ let worktree: string;
 const git = (cwd: string, ...args: string[]) =>
   execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
 
-function oxo(cwd: string, args: string[], runs: unknown[] = []) {
+function oxo(
+  cwd: string,
+  args: string[],
+  runs: unknown[] = [],
+  session: Record<string, string> = {},
+) {
   const result = spawnSync("node", [cli, ...args], {
     cwd,
     encoding: "utf8",
     env: {
       ...process.env,
+      ...session,
       PATH: `${fakeOrcaDir}:${process.env.PATH}`,
       FAKE_ORCA_LOG: join(project, ".orca-calls.jsonl"),
       FAKE_ORCA_WORKSPACES: workspaces,
@@ -160,17 +166,9 @@ describe("a run through oxo in the local work store", () => {
     const advanced = JSON.parse(
       oxo(
         worktree,
-        [
-          "run",
-          "advance",
-          story,
-          "--from",
-          run.coordinator.handle,
-          "--run",
-          run.runId,
-          "--json",
-        ],
+        ["run", "advance", story, "--run", run.runId, "--json"],
         tasksAtRunner,
+        { ORCA_TERMINAL_HANDLE: run.coordinator.handle },
       ),
     );
     expect(advanced).toEqual({

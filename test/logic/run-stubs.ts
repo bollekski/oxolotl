@@ -30,6 +30,15 @@ export function slashSkills(): AgentCatalog {
   };
 }
 
+/** The task commands of a run, which start, advance, defer and merge never call. */
+export const noTaskCommands = {
+  readyTasks: refuse("list ready tasks"),
+  startWorker: refuse("start a worker"),
+  waitForWorkers: refuse("wait for workers"),
+  finishTask: refuse("finish a task"),
+  askCoordinator: refuse("ask the coordinator"),
+};
+
 /** What advance and defer never touch. */
 export const untouched = {
   agents: slashSkills(),

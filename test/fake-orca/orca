@@ -7,6 +7,8 @@
 // [{id, objective, tasks: [{id, status, title}]}]; run-list pages them by --limit and --cursor.
 // FAKE_ORCA_CLOSED holds the handles of closed terminals, comma separated.
 // FAKE_ORCA_AGENTS holds the ids "agent installed" answers, comma separated.
+// FAKE_ORCA_MAIL holds the messages "orchestration check" answers, as JSON
+// [{id, type, from, subject, body, payload}].
 import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 
@@ -23,7 +25,10 @@ const option = (name) => {
   const index = args.indexOf(`--${name}`);
   return index === -1 ? undefined : args[index + 1];
 };
-const stdin = option("spec-file") === "-" ? readFileSync(0, "utf8") : null;
+const stdin =
+  option("spec-file") === "-" || option("body-file") === "-"
+    ? readFileSync(0, "utf8")
+    : null;
 
 const earlier = existsSync(log)
   ? readFileSync(log, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line))
@@ -82,6 +87,23 @@ const results = {
   "agent launch": () => ({ outcome: { handle: "term_2", paneKey: "pane_2" } }),
   "orchestration run-create": () => ({ runId: "run_1" }),
   "orchestration run-use": () => ({ runId: option("id") }),
+  "orchestration worker-start": () => ({
+    taskId: option("task"),
+    runId: option("run"),
+    dispatchId: "dispatch_1",
+    runCreated: false,
+  }),
+  "orchestration check": () => ({
+    messages: JSON.parse(process.env.FAKE_ORCA_MAIL ?? "[]"),
+    timedOut: (process.env.FAKE_ORCA_MAIL ?? "[]") === "[]",
+  }),
+  "orchestration send": () => ({ message: { id: "msg_sent" } }),
+  "orchestration ask": () => ({
+    answer: null,
+    messageId: "msg_question",
+    threadId: "msg_question",
+    timedOut: false,
+  }),
   "orchestration task-create": () => ({
     taskId: `task_${taskNumber}`,
     status: option("deps") === undefined ? "ready" : "pending",
