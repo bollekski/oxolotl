@@ -3,6 +3,7 @@ type: story
 blocked_by: [evolution/050-candidate-measures]
 review: required
 built: ed88702063b1b2129fa943721cf180b36e734b72
+changes: 7b014eaf2beb2a74c7a49ab3b3d89c0de6301281 review
 ---
 # A share of real items runs with the candidate, and a regression ends it as rejected
 
