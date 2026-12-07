@@ -10,6 +10,20 @@ Your writes go into `.oxolotl/evolution/`. The live steps, the work store, the g
 verify step are the measure the factory is judged by; you read them. Only a promoted proposal
 writes elsewhere, after the user's answer or, at level 3, after its canary measured better.
 
+## Marked sessions
+
+The user marked these for close attention. They count in section 2 whatever their delivery. Read
+each item, its run report and, where the runner still holds it, its transcript. Report to the user
+what you found for each, as a proposal or as "no change", then remove its entry.
+
+- `evolution/090-step-writes`, build task of run_fdec36592533, session
+  `e4ad0677-6f74-4c70-a79d-d1af421859d1`, marked 2026-12-07. The item ended `wontfix` after the
+  user lost track of the concept in the builder's questions. Check:
+  - how the item was written: its own context already said the criteria could not be enforced,
+    and it still went to an unattended build;
+  - how the builder asked: it measured and designed before asking whether the limit was needed,
+    and offered options tied to one agent or to a branch.
+
 ## 1. Read the history
 
 Read every item with delivery `verified` since the last line of
