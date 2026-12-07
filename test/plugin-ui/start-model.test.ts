@@ -191,7 +191,8 @@ describe("a run over the entry", () => {
       missing: [
         {
           label: "s cannot run here",
-          reason: en.compose.obstacle.blocked(["t"]),
+          reason:
+            "Open dependencies block this item: t. Finish them before starting the run.",
         },
       ],
     });
@@ -288,6 +289,36 @@ describe("the steps of a run", () => {
       draft: typeSetup(EMPTY_DRAFT, "build", { model: "", effort: "high" }),
     });
     expect(shown.lock).toBe(en.start.lockStepEffort("build"));
+  });
+
+  it("keeps a blocked open entry locked when the build step is turned off", () => {
+    const shown = view({
+      draft: pickStep(EMPTY_DRAFT, "build", false),
+      checks: checked({ kind: "blocked", by: ["t"] }),
+    });
+    expect(shown.checks).toMatchObject({
+      missing: [
+        {
+          reason:
+            "Open dependencies block this item: t. Finish them before starting the run.",
+        },
+      ],
+    });
+    expect(shown.start).toBeNull();
+  });
+
+  it("excludes a skipped step's setup and restores its validation when enabled again", () => {
+    const draft = typeSetup(pickStep(EMPTY_DRAFT, "verify", false), "verify", {
+      model: "",
+      effort: "high",
+    });
+    expect(view({ draft }).start).toMatchObject({
+      request: { only: { verify: [] }, setups: {} },
+    });
+    const reenabled = view({ draft: pickStep(draft, "verify", true) });
+    expect(reenabled.lock).toBe(
+      "verify: effort needs a model. Enter one or clear the effort.",
+    );
   });
 
   it("sends the setups that differ from the step's own, and only those", () => {

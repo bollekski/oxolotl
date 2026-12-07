@@ -403,6 +403,8 @@ export const en = {
     worktree: "Create worktree",
     checking: "Checking the preconditions …",
     checksFailed: "Preconditions cannot be checked",
+    blocked: (ids: string[]) =>
+      `Open dependencies block this item: ${ids.join(", ")}. Finish them before starting the run.`,
     met: (n: number) => `${n} more met.`,
     notBuilt: (delivery: string) =>
       `It is ${delivery}; a run without a build step starts only for a built entry.`,

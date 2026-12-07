@@ -12,7 +12,7 @@ import {
   type WorkspaceProblem,
 } from "../../plugin-worker.contract/index.ts";
 import { button, el } from "../element.ts";
-import { frame, texts } from "../frame.ts";
+import { frame, messageOf, texts } from "../frame.ts";
 import { settingFaultText } from "../setting-fault.ts";
 import { launchOperator } from "../settings/operator.ts";
 import { workspaceMessage } from "../workspace-message.ts";
@@ -214,8 +214,8 @@ async function send(project: ProjectRequest, call: StartCall): Promise<Sent> {
       case "no-workspace":
         return failed(worded(answer.problem));
     }
-  } catch {
-    return failed(texts.start.requestFailed);
+  } catch (error) {
+    return failed(messageOf(error));
   }
 }
 

@@ -25,6 +25,9 @@ The fixture's default coordinator uses Claude.
    Toggle verify's checkbox and check that its row stays collapsed and build
    stays expanded. The fix row expands and has no checkbox. Turn off both
    ordinary steps and check that **Start run** disables. Re-enable build.
+   Expand the disabled verify step and enter an effort with an empty model.
+   Start remains available. Turn verify back on and check that Start now asks
+   for a model or an empty effort. Clear the effort.
 2. **Session.** Choose **Session**. Select the verify template and check that it
    fills the editable prompt before the agent, model and effort controls. Edit the
    prompt and toggle **Create worktree**. Switch to Pipeline and back and check
@@ -36,7 +39,8 @@ The fixture's default coordinator uses Claude.
    `.oxolotl/pipelines/default.json` to `.oxolotl/pipelines/second.json`, reopen
    Start and change pipeline. Open Start on `020-blocked` (**Blocked story**).
    The check identifies its dependency on `010-ready` and keeps **Start run**
-   disabled. Restore the pipeline directory before the next check.
+   disabled, even with the build step switched off. Restore the pipeline
+   directory before the next check.
 4. **Unreadable and empty.** In the disposable fixture, replace the contents of
    `.oxolotl/pipelines/default.json` with `{` and open Start. Select `default`
    and check that the dialog names the configuration problem, with Start
@@ -64,7 +68,8 @@ The fixture's default coordinator uses Claude.
    a step and expand it with Enter or Space. At 320 CSS pixels, tab through the
    expanded fields and scroll the dialog vertically. Check that the header,
    fields, checkbox and footer remain within the editor width. Press Escape
-   and check focus returns to the item's Start button. Reopen and leave using
+   and check focus returns to the item's Start button. If a suggestion list is
+   open, the first Escape closes it and the second closes Start. Reopen and leave using
    **Cancel** for the same check. In the disposable workspace, try **Direct
    change** and check for the operator session. Reopen Start and choose
    **Stage** to check that Settings opens on **Stages**.

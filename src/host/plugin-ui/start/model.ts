@@ -402,7 +402,7 @@ function failureOf(settings: StartLists["settings"]): string | null {
  * build step, else it checks a build that must be there.
  */
 function checkView(
-  { checks }: StartInput,
+  { checks, target }: StartInput,
   pipeline: string | null,
   builds: boolean,
   texts: Texts,
@@ -415,7 +415,7 @@ function checkView(
   const conditions = [
     ...pipelineConditions(pipeline, answer.pipeline, texts),
     ...answer.items.map(({ id, obstacle }) =>
-      itemCondition(id, obstacle, builds, texts),
+      itemCondition(id, obstacle, { builds, built: target.built }, texts),
     ),
   ];
   const missing = conditions.filter((condition) => condition !== null);
@@ -446,15 +446,19 @@ function pipelineConditions(
 function itemCondition(
   id: string,
   obstacle: Extract<RunsCheck, { kind: "checks" }>["items"][number]["obstacle"],
-  builds: boolean,
+  { builds, built }: { builds: boolean; built: boolean },
   texts: Texts,
 ): MissingCheck | null {
   if (obstacle === null) return builds ? null : notBuiltYet(id, texts);
   const label = texts.compose.cannotRun(id);
-  if (builds) return { label, reason: obstacleText(obstacle, texts) };
-  // A built entry is outside the frontier; a run without a build step asks only that it is built.
-  if (obstacle.kind !== "delivery" || obstacle.delivery === "built")
-    return null;
+  if (obstacle.kind === "blocked")
+    return { label, reason: texts.start.blocked(obstacle.by) };
+  if (builds || obstacle.kind !== "delivery") {
+    // The check reports completed todos as closed, including those still awaiting review.
+    if (!builds && built && obstacle.kind === "closed") return null;
+    return { label, reason: obstacleText(obstacle, texts) };
+  }
+  if (obstacle.delivery === "built") return null;
   return {
     label,
     reason: texts.start.notBuilt(texts.map.deliveries[obstacle.delivery]),
@@ -481,7 +485,7 @@ function pipelineLock(
   const { steps } = pipeline;
   if (steps.length > 0 && !steps.some((step) => step.on === true))
     return t.lockNoStep;
-  const loose = effortWithoutModel(steps);
+  const loose = effortWithoutModel(steps.filter((step) => step.on !== false));
   if (loose !== null) return t.lockStepEffort(loose);
   switch (checks.kind) {
     case "none":
@@ -564,7 +568,7 @@ function callOf(
                   ? []
                   : [pipeline.chosen.usable.fix]),
               ],
-              pipeline.steps,
+              pipeline.steps.filter((step) => step.on !== false),
             ),
     },
   };

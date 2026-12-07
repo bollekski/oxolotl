@@ -340,6 +340,8 @@ export const de: Texts = {
     worktree: "Worktree anlegen",
     checking: "Vorbedingungen werden geprüft …",
     checksFailed: "Vorbedingungen nicht prüfbar",
+    blocked: (ids) =>
+      `Offene Abhängigkeiten blockieren diesen Eintrag: ${ids.join(", ")}. Schließe sie ab, bevor du den Lauf startest.`,
     met: (n) => `${n} weitere erfüllt.`,
     notBuilt: (delivery) =>
       `Der Eintrag ist ${delivery}; ein Lauf ohne Build-Schritt startet nur für einen gebauten.`,
