@@ -30,5 +30,6 @@ the stage says what to read, what to ask and what to write:
 5. Write what the stage file names. A decision is a new `docs/adr/NNNN-slug.md` with the next
    free number and the stage's `category` in its frontmatter; it references a decision it
    replaces with `supersedes`. A change to `.oxolotl/oxolotl.json` keeps every other setting.
+   Then do what the stage file names under **Then**, if anything.
 6. Report the saved paths and settings and close the stage with
    [the next step](../setup/next-step.md).

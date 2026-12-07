@@ -2,8 +2,8 @@
 
 1. Read the current `skills` in `.oxolotl/oxolotl.json` when present. Find the agents that use
    the skills from the step files in `.oxolotl/steps/` and the coordinator settings in
-   `.oxolotl/pipelines/`. A missing agent uses the runner's default. The operator uses the stage
-   skills.
+   `.oxolotl/pipelines/`. A missing agent uses the runner's default. The operator uses the skills
+   of the stage purposes.
 2. Discover skills from the relevant agents' available skill lists, project and user skill
    folders, and enabled plugins. Include the skills shipped alongside this one when setting up a
    new project; init installs them for the pipeline agents. Read the candidates' `SKILL.md` files
