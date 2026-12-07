@@ -2,6 +2,7 @@
 type: story
 review: required
 built: 81ab1925a2944547f3308cf26d973e8082332197
+verified: d286d50600112d5f892b629044d68c6ee40b4620 review-codex
 ---
 # Agent knowledge lives in an agent catalog, not in the Orca runner
 
