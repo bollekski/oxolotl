@@ -26,9 +26,11 @@ Decided with the user on 2026-12-05:
 - An item's own `skill` keeps overriding the mapping for the steps that build it (build and fix).
 - A purpose without a mapping keeps today's behaviour: a brief without a skill, the coordinator without a skill, the mechanical merge.
 - Every mapped skill a run starts is checked by `oxo check` against the agents that will start it: missing for that agent or closed to model invocation is a warning.
-- `map-skills` proposes the daily-work purposes only and offers the operator purposes on request.
+- Setup's mapping proposes the daily-work purposes only and offers the operator purposes on request.
 
 Out of scope: per-agent skill names for one purpose (one name per purpose stays; `check` reports an agent that lacks it), skills for single agent sessions.
 
-## Proposal (not decided)
-- `deliver` runs at the end of a run that worked on its own branch, started by the coordinator with the branch, base and items. `merge` replaces the mechanical merge of `merge: auto`; with `merge: human` the user's merge through oxolotl stays mechanical.
+## Decided with the user on 2026-12-07
+- `deliver` runs at the end of a run that worked on its own worktree under `merge: human`, started by the coordinator with the branch, base and items. `merge` replaces the mechanical merge of `merge: auto`; with `merge: human` the user's merge through oxolotl stays mechanical.
+- The stories for `coordinate`, `deliver` and `merge` are one story (020), as each is small.
+- The mapping procedure lives in `setup` after `operator/010-stage-and-setup-skills`; story 050 waits for it.
