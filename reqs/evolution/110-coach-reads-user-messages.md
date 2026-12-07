@@ -4,6 +4,7 @@ blocked_by: [evolution/100-user-messages-count]
 refs: [docs/evolution.md]
 review: required
 built: d045d6557928bf24d0823bfdd1c01fbd2fa0e7c1
+verified: a9abfa5185a9f577335632d40ace7d7d1ca1be96 review
 ---
 # The coach reads the user's messages of every task in its range
 
