@@ -1,22 +1,26 @@
 import { runConfigSection } from "../../cross-cutting/product.model/index.ts";
 import {
   type CanaryTask,
+  NO_SETUPS,
+  type RoleSetup,
   RunCheckoutError,
   type RunRecord,
+  type RunSetups,
 } from "../run-checkouts.contract/index.ts";
 import { git, gitOr } from "./git.ts";
 
 // A record per run in the local git config, as `<section>.<run id>.<key>`: every worktree of the
 // clone shares it, and no branch carries it. `canary` holds one value per canary task,
-// `<task id> <step> <since> <version>`.
+// `<task id> <step> <since> <version>`; `setups` holds the run's setups as JSON.
 
 export async function writeRecord(
   folder: string,
-  { runId, checkout, coordinator, branches, canaryTasks }: RunRecord,
+  { runId, checkout, coordinator, branches, canaryTasks, setups }: RunRecord,
 ): Promise<void> {
   const values = {
     checkout,
     coordinator,
+    setups: JSON.stringify(setups),
     ...(branches === null ? {} : { branch: branches.run, base: branches.base }),
   };
   for (const [key, value] of Object.entries(values)) {
@@ -94,8 +98,58 @@ function recordOf(
         `The record of the run ${runId} holds the canary task "${value}", which is no "<task id> <step> <since> candidate|live". ${fix}`,
       ),
     ),
+    setups: setupsOf(
+      values.get("setups")?.at(-1),
+      `The record of the run ${runId} holds setups that are no {"coordinator": <setup> | null, "steps": {<step>: <setup>}}, each setup {"agent", "model", "effort"}, each a text or null. ${fix}`,
+    ),
   };
 }
+
+/** The setups of a record; a record from before setups were kept set none. */
+function setupsOf(value: string | undefined, refusal: string): RunSetups {
+  if (value === undefined) return NO_SETUPS;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(value);
+  } catch (error) {
+    throw new RunCheckoutError(refusal, { cause: error });
+  }
+  if (typeof parsed !== "object" || parsed === null)
+    throw new RunCheckoutError(refusal);
+  const { coordinator, steps } = parsed as Record<string, unknown>;
+  if (
+    (coordinator !== null && !isRoleSetup(coordinator)) ||
+    typeof steps !== "object" ||
+    steps === null ||
+    Array.isArray(steps) ||
+    !Object.values(steps).every(isRoleSetup)
+  )
+    throw new RunCheckoutError(refusal);
+  return {
+    coordinator: coordinator === null ? null : roleSetupOf(coordinator),
+    steps: Object.fromEntries(
+      Object.entries(steps as Record<string, RoleSetup>).map(([id, setup]) => [
+        id,
+        roleSetupOf(setup),
+      ]),
+    ),
+  };
+}
+
+const isTextOrNull = (value: unknown) =>
+  value === null || typeof value === "string";
+
+function isRoleSetup(value: unknown): value is RoleSetup {
+  if (typeof value !== "object" || value === null) return false;
+  const { agent, model, effort } = value as Record<string, unknown>;
+  return isTextOrNull(agent) && isTextOrNull(model) && isTextOrNull(effort);
+}
+
+const roleSetupOf = ({ agent, model, effort }: RoleSetup): RoleSetup => ({
+  agent,
+  model,
+  effort,
+});
 
 function canaryTaskOf(value: string, refusal: string): CanaryTask {
   const [taskId, step, since, version, ...rest] = value.split(" ");

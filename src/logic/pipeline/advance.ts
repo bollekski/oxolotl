@@ -27,6 +27,7 @@ import {
   runOfItem,
 } from "./run-progress.ts";
 import type { RunsDependencies } from "./runs.ts";
+import { setupsOfRun, withSetups } from "./setups.ts";
 
 // The one decision of oxolotl in a run (ADR-0012). Nothing is stored: the rounds come from the
 // titles of the run's tasks, `<story> fix-<n>` and `<story> <verify step>-<n>` (docs/domain-model.md,
@@ -70,7 +71,8 @@ async function runStateOf(
   const latestRound = latestRoundOf(run, story);
   const unmet = {
     delivery,
-    pipeline,
+    // A fix round runs with the setups the run started with.
+    pipeline: withSetups(pipeline, await setupsOfRun(dependencies, run.runId)),
     verify,
     item,
     run,

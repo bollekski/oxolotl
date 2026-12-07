@@ -6,7 +6,11 @@ import { cliName } from "../../src/cross-cutting/product.model/index.ts";
 import { createMarkdownDocumentStore } from "../../src/data/document-store.markdown/index.ts";
 import type { ProjectSettings } from "../../src/data/project-settings.contract/index.ts";
 import { createJsonProjectSettings } from "../../src/data/project-settings.json/index.ts";
-import type { CanaryTask } from "../../src/data/run-checkouts.contract/index.ts";
+import {
+  type CanaryTask,
+  NO_SETUPS,
+  type RunSetups,
+} from "../../src/data/run-checkouts.contract/index.ts";
 import type { RunReports } from "../../src/data/run-reports.contract/index.ts";
 import { createMarkdownWorkStore } from "../../src/data/work-store.markdown/index.ts";
 import type { Canary } from "../../src/logic/evolution.contract/index.ts";
@@ -93,6 +97,7 @@ function advance(
   cli = cliName,
   canaries: Canary[] = [],
   canaryTasks: CanaryTask[][] = [],
+  setups: RunSetups = NO_SETUPS,
 ) {
   const work = createWork(
     createMarkdownWorkStore({
@@ -115,6 +120,17 @@ function advance(
     evolution: { canaries: async () => canaries },
     checkouts: {
       ...untouched.checkouts,
+      recordOf: async (runId) =>
+        runId === "run_1"
+          ? {
+              runId,
+              checkout: projectDir,
+              coordinator: "term_7",
+              branches: null,
+              canaryTasks: [],
+              setups,
+            }
+          : null,
       recordCanaryTasks: async (runId, tasks) => {
         if (runId !== "run_1") throw new Error(`no record of ${runId}`);
         canaryTasks.push(tasks);
@@ -196,6 +212,34 @@ describe("run advance", () => {
     const [fix, verify] = runner.added[0]?.tasks ?? [];
     expect(fix?.brief).toMatch(/^\/other\n\n/);
     expect(verify?.brief).toMatch(/^\/check\n\n/);
+  });
+
+  it("calls the fix skill in the syntax of the fix agent the run's start set", async () => {
+    const runner = {
+      ...runnerWith(startedRun()),
+      skillInvocation: (agent: string | null, skill: string) =>
+        agent === "codex" ? `$${skill}` : `/${skill}`,
+    };
+    const settings = createJsonProjectSettings({ projectDir });
+    await advance(
+      runner,
+      "030-unmet",
+      {
+        ...settings,
+        context: async () => ({
+          ...(await settings.context()),
+          skills: { fix: "repair" },
+        }),
+      },
+      undefined,
+      [],
+      [],
+      {
+        coordinator: null,
+        steps: { fix: { agent: "codex", model: null, effort: null } },
+      },
+    );
+    expect(runner.added[0]?.tasks[0]?.brief).toMatch(/^\$repair\n\n/);
   });
 
   it.each([

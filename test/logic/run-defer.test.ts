@@ -126,6 +126,7 @@ function defer(
             coordinator: "term_1",
             branches: null,
             canaryTasks,
+            setups: { coordinator: null, steps: {} },
           },
     ...(history === undefined
       ? {}

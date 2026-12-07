@@ -980,6 +980,7 @@ describe("run start", () => {
         coordinator: "term_1",
         branches: { run: "run/x", base: "main" },
         canaryTasks: [],
+        setups: { coordinator: null, steps: {} },
       },
     ]);
   });
@@ -1191,16 +1192,16 @@ describe("run start with setups", () => {
     );
   });
 
-  it("starts the coordinator with the setup the run names in place of the pipeline's", async () => {
+  it("starts the coordinator with the setup the run names and keeps the setups in the run's record", async () => {
+    const coordinator = { agent: "codex", model: "model-c", effort: "high" };
+    const fix = { agent: "codex", model: "model-f", effort: null };
     await runs().start(
-      request(["010-ready"], {
-        coordinator: { agent: "codex", model: "model-c", effort: "high" },
-      }),
+      request(["010-ready"], { coordinator, setups: { fix } }),
     );
-    expect(kept.runner.coordinators[0]).toMatchObject({
-      agent: "codex",
-      model: "model-c",
-      effort: "high",
+    expect(kept.runner.coordinators[0]).toMatchObject(coordinator);
+    expect(kept.checkouts.saved[0]?.setups).toEqual({
+      coordinator,
+      steps: { fix },
     });
   });
 

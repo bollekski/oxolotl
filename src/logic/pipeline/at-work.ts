@@ -8,21 +8,24 @@ import {
   type TaskAtWork,
 } from "../pipeline.contract/index.ts";
 import type { Runner } from "../runner.contract/index.ts";
+import type { RunsDependencies } from "./runs.ts";
+import { setupsOfRun, withSetups } from "./setups.ts";
 import { stepNamed } from "./task-step.ts";
 
-// Which agent works on which story now (docs/domain-model.md, "Runs"): nothing is stored, the
-// story and step come from the titles of the tasks the workers hold, `<story> <step>`,
-// `<story> fix-<n>` and `<story> <verify step>-<n>`.
+// Which agent works on which story now (docs/domain-model.md, "Runs"): the story and step come
+// from the titles of the tasks the workers hold, `<story> <step>`, `<story> fix-<n>` and
+// `<story> <verify step>-<n>`, the agent from the step as the run's start set it.
 
 export async function tasksAtWork(
-  {
-    pipelines,
-    runner,
-  }: { pipelines: Pipelines; runner: Pick<Runner, "defaultAgent"> },
+  dependencies: {
+    pipelines: Pipelines;
+    runner: Pick<Runner, "defaultAgent">;
+  } & Pick<RunsDependencies, "checkouts">,
   runs: KnownRun[],
   held: HeldTask[],
 ): Promise<TaskAtWork[]> {
-  const known = await withPipelines(pipelines, runs);
+  const { runner } = dependencies;
+  const known = await withPipelines(dependencies, runs);
   return held.flatMap((task) => {
     const owner = known.findLast(({ run }) =>
       task.title.startsWith(`${run.story} `),
@@ -42,11 +45,12 @@ export async function tasksAtWork(
   });
 }
 
-/** Each run with its pipeline, read once per name. */
+/** Each run with its pipeline, read once per name, and the setups its start set. */
 async function withPipelines(
-  pipelines: Pipelines,
+  dependencies: { pipelines: Pipelines } & Pick<RunsDependencies, "checkouts">,
   runs: KnownRun[],
 ): Promise<{ run: KnownRun; pipeline: Pipeline }[]> {
+  const { pipelines } = dependencies;
   const read = new Map<string, Promise<Pipeline>>();
   const pipelineNamed = (name: string) => {
     const known = read.get(name) ?? pipelines.pipeline(name);
@@ -56,7 +60,10 @@ async function withPipelines(
   return Promise.all(
     runs.map(async (run) => ({
       run,
-      pipeline: await pipelineNamed(run.pipeline),
+      pipeline: withSetups(
+        await pipelineNamed(run.pipeline),
+        await setupsOfRun(dependencies, run.runId),
+      ),
     })),
   );
 }

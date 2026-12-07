@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import type { RunSetups } from "../../src/data/run-checkouts.contract/index.ts";
 import { tasksAtWork } from "../../src/logic/pipeline/at-work.ts";
 import {
   type Pipeline,
   PipelineError,
 } from "../../src/logic/pipeline.contract/index.ts";
+import { untouched } from "./run-stubs.ts";
 
 // Which agent works on which story: the step in a task's title gives the step, the step the agent.
 
@@ -35,6 +37,7 @@ const refuse = async (): Promise<never> => {
 const atWork = (
   runs: { story: string; runId: string; pipeline: string }[],
   held: { title: string; worker: string }[],
+  setups: Record<string, RunSetups> = {},
 ) =>
   tasksAtWork(
     {
@@ -50,6 +53,22 @@ const atWork = (
         writeStarter: refuse,
       },
       runner: { defaultAgent: "agent-default" },
+      checkouts: {
+        ...untouched.checkouts,
+        recordOf: async (runId) => {
+          const set = setups[runId];
+          return set === undefined
+            ? null
+            : {
+                runId,
+                checkout: "/repo",
+                coordinator: "term_1",
+                branches: null,
+                canaryTasks: [],
+                setups: set,
+              };
+        },
+      },
     },
     runs,
     held,
@@ -90,6 +109,22 @@ describe("atWork", () => {
         worker: "term_v1",
       },
     ]);
+  });
+
+  it("names the agent the run's start set for a step in place of the pipeline's", async () => {
+    const setups = {
+      run_1: {
+        coordinator: null,
+        steps: { fix: { agent: "agent-c", model: null, effort: null } },
+      },
+    };
+    expect(
+      await atWork(
+        [run1],
+        [{ title: "a/010 fix-1", worker: "term_f" }],
+        setups,
+      ),
+    ).toMatchObject([{ step: "fix", agent: "agent-c" }]);
   });
 
   it("gives the task of an item in two runs to the later run", async () => {

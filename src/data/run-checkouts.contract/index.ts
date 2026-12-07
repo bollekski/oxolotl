@@ -16,7 +16,25 @@ export type RunRecord = {
   branches: { run: string; base: string } | null;
   /** Each task created while a canary ran on its step, with the version it got then. */
   canaryTasks: CanaryTask[];
+  /** Who the run's start set in place of the pipeline's own; a fix round's tasks follow it too. */
+  setups: RunSetups;
 };
+
+/** Agent, model and effort of a role; null agent: the runner's default, null model or effort: the agent's. */
+export type RoleSetup = {
+  agent: string | null;
+  model: string | null;
+  effort: string | null;
+};
+
+/** The coordinator, null for the pipeline's own, and each step by id the run set in place of its own. */
+export type RunSetups = {
+  coordinator: RoleSetup | null;
+  steps: Record<string, RoleSetup>;
+};
+
+/** A run that set no setup of its own, and every run a record from before setups were kept. */
+export const NO_SETUPS: RunSetups = { coordinator: null, steps: {} };
 
 /**
  * A task created while a canary ran on its step (docs/evolution.md, "Measuring a candidate"):

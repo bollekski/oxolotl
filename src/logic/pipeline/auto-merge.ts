@@ -17,7 +17,7 @@ const noMerge: AutoMerge = { coach: null, mergeSkill: null };
 /**
  * Attempts a merge only when called by the coordinator from the run's own branch; resolves what the
  * merge did about the coach. With a mapped merge skill it merges nothing and names the skill, in
- * the syntax of the coordinator agent of the pipeline the run started with, after the same refusals;
+ * the syntax of the run's coordinator agent, after the same refusals;
  * like the merge gate, the mapping comes from the checkout the run started from.
  */
 export async function mergeAfterVerification(
@@ -58,10 +58,8 @@ export async function mergeAfterVerification(
     await (await dependencies.settingsAt(run.checkout)).context()
   ).skills;
   if (mergeSkill !== undefined) {
-    const invocation = runner.skillInvocation(
-      startedPipeline.coordinator.agent,
-      mergeSkill,
-    );
+    const coordinator = run.setups.coordinator ?? startedPipeline.coordinator;
+    const invocation = runner.skillInvocation(coordinator.agent, mergeSkill);
     return { coach: null, mergeSkill: { invocation, branch, base } };
   }
   const merged = await asRefusal(checkouts.merge(base, branch));

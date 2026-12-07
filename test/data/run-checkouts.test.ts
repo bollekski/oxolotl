@@ -179,6 +179,10 @@ describe("run records", () => {
         version: "candidate" as const,
       },
     ],
+    setups: {
+      coordinator: { agent: "codex", model: "m-1", effort: null },
+      steps: { build: { agent: null, model: "opus", effort: "high" } },
+    },
   };
   const inCheckout = {
     runId: "run_2",
@@ -186,6 +190,7 @@ describe("run records", () => {
     coordinator: "term_2",
     branches: null,
     canaryTasks: [],
+    setups: { coordinator: null, steps: {} },
   };
 
   it("holds none at first", async () => {
@@ -227,6 +232,28 @@ describe("run records", () => {
       ]),
     ).rejects.toThrow(/no record of the run run_9/);
     expect(await checkouts().records()).toEqual([]);
+  });
+
+  it("read a record from before setups were kept as one without setups", async () => {
+    git("config", "oxolotl-run.run_4.checkout", "/repo");
+    git("config", "oxolotl-run.run_4.coordinator", "term_4");
+    expect((await checkouts().recordOf("run_4"))?.setups).toEqual({
+      coordinator: null,
+      steps: {},
+    });
+  });
+
+  it("refuse setups that are no setups and say how to remove the record", async () => {
+    git("config", "oxolotl-run.run_5.checkout", "/repo");
+    git("config", "oxolotl-run.run_5.coordinator", "term_5");
+    git(
+      "config",
+      "oxolotl-run.run_5.setups",
+      '{"coordinator":null,"steps":{"build":{"agent":1}}}',
+    );
+    await expect(checkouts().records()).rejects.toThrow(
+      /run_5 holds setups.*--remove-section oxolotl-run\.run_5/,
+    );
   });
 
   it("refuses an incomplete record and says how to remove it", async () => {

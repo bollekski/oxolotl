@@ -1,8 +1,10 @@
 import type { SkillMap } from "../../data/project-settings.contract/index.ts";
-import type { Checkout } from "../../data/run-checkouts.contract/index.ts";
+import type {
+  Checkout,
+  RunSetups,
+} from "../../data/run-checkouts.contract/index.ts";
 import type { Canary } from "../evolution.contract/index.ts";
 import {
-  everyStep,
   type Pipeline,
   PipelineError,
   type RunRequest,
@@ -29,6 +31,7 @@ import {
 } from "./plan.ts";
 import { asRefusal } from "./refusal.ts";
 import type { RunsDependencies } from "./runs.ts";
+import { withSetups } from "./setups.ts";
 import { workingTasksOf } from "./working.ts";
 
 // Starting runs (docs/domain-model.md, "Runs"): everything that refuses them comes before the
@@ -38,9 +41,10 @@ export async function startRuns(
   dependencies: RunsDependencies,
   request: RunRequest,
 ): Promise<StartedRun[]> {
+  const setups = { coordinator: request.coordinator, steps: request.setups };
   const pipeline = withSetups(
     await dependencies.pipelines.pipeline(request.pipeline),
-    request,
+    setups,
   );
   const steps = stepsInDepOrder(pipeline);
   if (request.parallel && !request.worktree) {
@@ -82,6 +86,7 @@ export async function startRuns(
         worktree,
         checkout,
         canaries,
+        setups,
       }),
     );
   return started;
@@ -98,30 +103,6 @@ async function startableCheckout(
     await requireCommitted(dependencies.work, ids, checkout.branch, "run");
   else await requireIdleCheckout(dependencies, checkout.path);
   return checkout;
-}
-
-/** The pipeline with the coordinator and the setup of each step the run sets in place of its own. */
-function withSetups(
-  pipeline: Pipeline,
-  { setups, coordinator }: Pick<RunRequest, "setups" | "coordinator">,
-): Pipeline {
-  const known = everyStep(pipeline).map((step) => step.id);
-  const unknown = Object.keys(setups).filter((id) => !known.includes(id));
-  if (unknown.length > 0) {
-    throw new PipelineError(
-      `The pipeline "${pipeline.name}" has no step ${unknown.join(", ")}, so the run cannot set its agent, model and effort. Name one of ${known.join(", ")}.`,
-    );
-  }
-  const tuned = <T extends { id: string }>(step: T): T => {
-    const setup = setups[step.id];
-    return setup === undefined ? step : { ...step, ...setup };
-  };
-  return {
-    ...pipeline,
-    coordinator: coordinator ?? pipeline.coordinator,
-    steps: pipeline.steps.map(tuned),
-    fix: pipeline.fix === null ? null : tuned(pipeline.fix),
-  };
 }
 
 /** The ids the run takes: the first `max` of the request, all without a cap. */
@@ -259,6 +240,8 @@ type Launch = {
   checkout: Checkout;
   /** The canaries running at the start, whose versions the run's record keeps per task. */
   canaries: Canary[];
+  /** What the start set in place of the pipeline's own, which the run's record keeps. */
+  setups: RunSetups;
 };
 
 /** Whether a verify step reviews the item: it gets one. */
@@ -303,7 +286,7 @@ function coordinatorSkillsOf(
 
 async function launch(
   dependencies: RunsDependencies,
-  { pipeline, items: planned, worktree, checkout, canaries }: Launch,
+  { pipeline, items: planned, worktree, checkout, canaries, setups }: Launch,
 ): Promise<StartedRun> {
   const { settings, runner, checkouts } = dependencies;
   const context = await settings.context();
@@ -364,6 +347,7 @@ async function launch(
         ({ step, item, taskId }) =>
           canaryTaskOf({ step: step.id, item, taskId }, canaries) ?? [],
       ),
+      setups,
     }),
   );
   return {
