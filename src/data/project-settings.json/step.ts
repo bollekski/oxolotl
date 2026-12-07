@@ -4,10 +4,10 @@ import {
   stepsDir,
 } from "../../cross-cutting/product.model/index.ts";
 import {
-  type SkillPurpose,
+  type RunPurpose,
+  runPurposes,
   type StepKind,
   type StepSettings,
-  skillPurposes,
 } from "../project-settings.contract/index.ts";
 import { invalid, readListed, shown, writeSettingsFile } from "./file.ts";
 import { agentSetupOf, namesIn } from "./pipeline.ts";
@@ -106,13 +106,13 @@ function kindOf(kind: string | undefined, path: string): StepKind {
 function purposeOf(
   purpose: string | undefined,
   path: string,
-): SkillPurpose | null {
+): RunPurpose | null {
   if (purpose === undefined) return null;
-  const known = skillPurposes.find((candidate) => candidate === purpose);
+  const known = runPurposes.find((candidate) => candidate === purpose);
   if (known === undefined) {
     throw invalid(
       path,
-      `purpose is ${shown(purpose)}; write one of ${skillPurposes.join(", ")}, or remove the line to start the skill of the step's kind`,
+      `purpose is ${shown(purpose)}; write one of ${runPurposes.join(", ")}, or remove the line to start the skill of the step's kind`,
     );
   }
   return known;

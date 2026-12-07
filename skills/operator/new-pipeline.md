@@ -25,7 +25,7 @@ approved it.
 ## File formats
 
 - `.oxolotl/steps/<id>.md`: Markdown with frontmatter `kind: build`, `kind: verify` or
-  `kind: fix`; add `purpose` (a purpose of `skills`, such as `review`) when the step starts
+  `kind: fix`; add `purpose` (`cut`, `story`, `bug`, `verify`, `review` or `fix`) when the step starts
   another skill than its kind, and `agent`, `model` and `effort` for the confirmed overrides. The body is
   the brief. It can use `{id}`, `{story}`, `{refs}`, `{principles}` and `{verify}`.
 - `.oxolotl/pipelines/<name>.json`: `steps` is an ordered list of build or verify step

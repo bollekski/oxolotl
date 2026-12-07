@@ -167,7 +167,12 @@ describe("steps", () => {
       [
         "an unknown purpose",
         "---\nkind: verify\npurpose: audit\n---\nb",
-        /bad\.md: purpose is "audit"; write one of raw-epic, raw-feature, cut, story, bug, verify, review, fix, stage-1/,
+        /bad\.md: purpose is "audit"; write one of cut, story, bug, verify, review, fix, or/,
+      ],
+      [
+        "a purpose no step starts without a user",
+        "---\nkind: verify\npurpose: stage-1\n---\nb",
+        /purpose is "stage-1"; write one of cut, story/,
       ],
       ["an empty brief", "---\nkind: build\n---\n\n", /brief/],
     ])("rejects a step file with %s", async (_, source, key) => {

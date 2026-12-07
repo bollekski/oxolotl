@@ -1,7 +1,7 @@
 import type {
   AgentSetup,
   MergeGate,
-  SkillPurpose,
+  RunPurpose,
   StepKind,
 } from "../../data/project-settings.contract/index.ts";
 import type { BranchMerge } from "../../data/run-checkouts.contract/index.ts";
@@ -10,7 +10,7 @@ import type { CoachStart } from "../evolution.contract/index.ts";
 
 // The pipeline a run follows (docs/components.md, "Project settings"; ADR-0012).
 
-export type { AgentSetup, MergeGate, SkillPurpose, StepKind };
+export type { AgentSetup, MergeGate, RunPurpose, StepKind };
 
 /** The pipeline a run follows unless it names another; init writes its file. */
 export const defaultPipelineName = "default";
@@ -25,7 +25,7 @@ export type StepDefinition = AgentSetup & {
   file: string;
   kind: StepKind;
   /** The purpose whose mapped skill the step starts; null for the choice by kind. */
-  purpose: SkillPurpose | null;
+  purpose: RunPurpose | null;
   brief: string;
 };
 
@@ -66,7 +66,7 @@ export function everyStep(pipeline: Pipeline): (Step | Fix)[] {
  */
 export function purposesStartedBy(
   step: Pick<StepDefinition, "kind" | "purpose">,
-): SkillPurpose[] {
+): RunPurpose[] {
   if (step.purpose !== null) return [step.purpose];
   switch (step.kind) {
     case "build":

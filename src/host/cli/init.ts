@@ -6,7 +6,7 @@ import {
   PipelineError,
   type Pipelines,
   purposesStartedBy,
-  type SkillPurpose,
+  type RunPurpose,
 } from "../../logic/pipeline.contract/index.ts";
 import {
   type AgentSkills,
@@ -75,8 +75,8 @@ export async function knownProjectAgents(
 export async function agentsByStartedPurpose(
   pipelines: Pipelines,
   runner: Pick<Runner, "defaultAgent" | "agentSkills">,
-): Promise<Map<SkillPurpose, AgentSkills[]>> {
-  const agents = new Map<SkillPurpose, Map<string, AgentSkills>>();
+): Promise<Map<RunPurpose, AgentSkills[]>> {
+  const agents = new Map<RunPurpose, Map<string, AgentSkills>>();
   for (const name of await pipelines.names()) {
     const pipeline = await validPipeline(pipelines, name);
     if (pipeline === null) continue;

@@ -35,6 +35,7 @@ export const runPurposes = [
   "review",
   "fix",
 ] as const satisfies readonly SkillPurpose[];
+export type RunPurpose = (typeof runPurposes)[number];
 export type SkillMap = Readonly<Partial<Record<SkillPurpose, string>>>;
 
 export interface ProjectStageSettings {
@@ -96,7 +97,7 @@ export type StepSettings = AgentSetup & {
    * The purpose whose mapped skill the step starts; null keeps the choice by kind (docs/domain-model.md,
    * ProjectContext).
    */
-  purpose: SkillPurpose | null;
+  purpose: RunPurpose | null;
   /** The brief template, with placeholders for the item, its refs, principles and verify. */
   brief: string;
 };

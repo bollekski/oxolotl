@@ -1193,7 +1193,7 @@ async function openProject(
         knownProjectAgents(pipelines, runner),
         agentsByStartedPurpose(pipelines, runner),
       ]);
-      const started = skillPurposes.flatMap((purpose) => {
+      const started = runPurposes.flatMap((purpose) => {
         const skill = skills[purpose];
         const startedBy = starting.get(purpose);
         return skill === undefined || startedBy === undefined

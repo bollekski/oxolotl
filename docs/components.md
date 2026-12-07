@@ -175,8 +175,8 @@ package, and the step files with their plain `key: value` frontmatter, so the pl
   protocol: how to read the item and how the step of its kind records its result. What the step
   does and how carefully (asking the user, reviewing against the principles, resolving findings)
   stands in the template alone. `purpose` names the purpose of `skills` whose skill the brief
-  starts, such as `review`; a value outside the purposes fails with the file, the value and the
-  known purposes. A build or fix step starts the item's own `skill` first. Without `purpose` the
+  starts, such as `review`; a value outside the purposes an agent starts without a user (`cut`, `story`, `bug`,
+  `verify`, `review`, `fix`) fails with the file, the value and those purposes. A build or fix step starts the item's own `skill` first. Without `purpose` the
   step keeps the choice by kind: a build step the item's skill or the mapping of its type, a verify
   step `skills.verify`, a fix step `skills.fix`. The starter step `verify` names `purpose: verify`.
 - `.oxolotl/pipelines/<name>.json` composes one pipeline from steps: `coordinator` (`agent`,

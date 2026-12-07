@@ -378,7 +378,7 @@ describe("check of the skills a run starts", () => {
 
       expect(result.status).toBe(1);
       expect(result.stderr).toContain(
-        '.oxolotl/steps/verify.md: purpose is "audit"; write one of raw-epic, raw-feature, cut, story, bug, verify, review, fix, stage-1, stage-2, stage-3, stage-4, stage-5, stage-6, stage-7',
+        '.oxolotl/steps/verify.md: purpose is "audit"; write one of cut, story, bug, verify, review, fix, or remove the line',
       );
     } finally {
       await removeProject(dir);
