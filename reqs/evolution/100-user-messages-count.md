@@ -3,6 +3,7 @@ type: story
 refs: [docs/evolution.md]
 review: required
 built: 20bfdcd186cdea53c006055f48fc8d77e271ec79
+verified: bc8604cc58608059f55ac9e1d2506ba13568d970 review
 ---
 # The end report counts the user's messages per task
 
