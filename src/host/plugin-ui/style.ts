@@ -83,6 +83,10 @@ button.t-crumb { cursor: pointer; min-width: 24px; }
 .t-head-icon:hover, button.t-crumb:hover, .t-head-icon[aria-pressed="true"] { background: var(--orca-accent); color: var(--orca-foreground); }
 .t-head-icon[aria-pressed="true"] { box-shadow: inset 0 -2px 0 var(--orca-primary); }
 .t-head-icon:disabled { visibility: hidden; }
+.t-operator:disabled { visibility: visible; opacity: .5; cursor: progress; }
+.t-operator-logo { width: 22px; height: 22px; object-fit: contain; }
+.t-head-feedback { flex: none; padding: 6px 12px; border-bottom: 1px solid var(--orca-border); }
+.t-head-feedback[hidden] { display: none; }
 .t-head .k-icon {
   width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor;
   stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;

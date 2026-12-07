@@ -1,4 +1,4 @@
-// The Start dialog offers entry-specific sessions and runs, the project override and stage starts.
+// The Start dialog offers entry-specific sessions and runs, a direct change and stage starts.
 import {
   type ProjectRequest,
   type RunsCheck,
@@ -241,12 +241,12 @@ async function start(d: Open): Promise<void> {
   );
 }
 
-async function startOverride(d: Open): Promise<void> {
+async function startDirectChange(d: Open): Promise<void> {
   if (d.busy) return;
   d.busy = true;
   d.failure = null;
   draw();
-  const cause = await launchOperator(d.host.project, "override");
+  const cause = await launchOperator(d.host.project, "direct-change");
   d.busy = false;
   if (cause !== null) {
     d.failure = cause;
@@ -336,7 +336,7 @@ function startActions(
   view: StartView,
   act: PartsActions,
 ): HTMLElement {
-  const { override, stage } = texts.start;
+  const { directChange, stage } = texts.start;
   const action = (
     key: string,
     text: { label: string; hint: string },
@@ -359,7 +359,7 @@ function startActions(
     el(
       "div",
       "sd-modes",
-      action("override", override, () => void startOverride(d)),
+      action("direct-change", directChange, () => void startDirectChange(d)),
       action("stage", stage, () => showStages(d)),
     ),
   );

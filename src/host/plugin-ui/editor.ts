@@ -41,6 +41,7 @@ import { requirementsPage } from "./requirements/page.ts";
 import { listenForCompose } from "./runs/compose-dialog.ts";
 import { RUNS_CSS } from "./runs/css.ts";
 import { type MountedRuns, mountRuns } from "./runs/page.ts";
+import { operatorActions } from "./settings/operator.ts";
 import {
   mountSettings,
   SETTINGS_CSS,
@@ -246,10 +247,18 @@ function mountProjectPages(
   const projectName =
     project.project?.split(/[/\\]/).filter(Boolean).at(-1) ??
     texts.map.kinds.project;
-  const head = createEditorHead(projectName, shown, (page) => {
-    if (page === "settings") openSettings(settingsSection);
-    else turn(page);
-  });
+  const view = element("div", "t-pages");
+  const operator = operatorActions(view, project);
+  operator.feedback.classList.add("t-head-feedback");
+  const head = createEditorHead(
+    projectName,
+    shown,
+    (page) => {
+      if (page === "settings") openSettings(settingsSection);
+      else turn(page);
+    },
+    operator.logoAction(texts.shell.operator),
+  );
   const showShown = () => {
     const destination = editorLocation(shown);
     const visible =
@@ -432,8 +441,7 @@ function mountProjectPages(
   if (shown === "runs") runs.enter();
   else runs.refreshCount();
   if (!pages.settings.hidden) settings.reload();
-  const view = element("div", "t-pages");
-  view.append(head.view, failure, ...Object.values(pages));
+  view.append(head.view, operator.feedback, failure, ...Object.values(pages));
   const mounted = runs;
   return {
     view,

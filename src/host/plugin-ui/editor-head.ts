@@ -11,6 +11,7 @@ export function createEditorHead(
   name: string,
   initial: EditorPage,
   pick: (page: Exclude<EditorPage, "pipelines">) => void,
+  operator: HTMLButtonElement,
 ) {
   let project = name;
   let current = editorLocation(initial);
@@ -58,7 +59,7 @@ export function createEditorHead(
   waiting.title = texts.shell.waitingHint;
   waiting.hidden = true;
   const gear = iconButton("gear", texts.settings.tab, () => pick("settings"));
-  const actions = el("div", "t-head-actions", waiting, gear);
+  const actions = el("div", "t-head-actions", waiting, operator, gear);
   const view = element("header", "t-head");
   const narrow = matchMedia("(width < 640px)");
 

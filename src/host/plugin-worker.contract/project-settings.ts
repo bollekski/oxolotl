@@ -37,10 +37,12 @@ export type ProjectSettingsAnswer =
   | { kind: "settings"; settings: ProjectSettingsView }
   | SettingsFailure;
 
+/** What the operator starts with: a skill, a task of the skill `operator`, or a stage. */
 export type OperatorTarget =
   | "setup"
-  | "create-pipeline"
-  | "override"
+  | "operator"
+  | "direct-change"
+  | "new-pipeline"
   | StageNumber;
 export type OperatorRequest = ProjectRequest & { target: OperatorTarget };
 export type OperatorLaunch =
@@ -55,13 +57,14 @@ export function parseOperatorRequest(input: unknown): OperatorRequest {
   const { target } = input as { target?: unknown };
   if (
     target === "setup" ||
-    target === "create-pipeline" ||
-    target === "override"
+    target === "operator" ||
+    target === "direct-change" ||
+    target === "new-pipeline"
   )
     return { project, target };
   const stage = projectStages.find((stage) => stage === target);
   if (stage !== undefined) return { project, target: stage };
   throw new Error(
-    "operator.launch: send setup, create-pipeline, override or the number of an open stage as target.",
+    "operator.launch: send setup, operator, direct-change, new-pipeline or the number of an open stage as target.",
   );
 }

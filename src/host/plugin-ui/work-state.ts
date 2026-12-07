@@ -6,10 +6,9 @@ import {
 } from "../plugin-worker.contract/index.ts";
 import { button, el, element } from "./element.ts";
 import { frame, messageOf, texts } from "./frame.ts";
+import { logo } from "./logo.ts";
 import { operatorActions } from "./settings/operator.ts";
 import { workspaceMessage } from "./workspace-message.ts";
-
-declare const EDITOR_AXOLOTL_URL: string;
 
 const t = texts.workStates;
 
@@ -157,13 +156,6 @@ export function unreadableWork(
       failure,
     ),
   );
-}
-
-function logo(className: string): HTMLImageElement {
-  const image = element("img", className);
-  image.alt = "";
-  image.src = EDITOR_AXOLOTL_URL;
-  return image;
 }
 
 async function runAction(

@@ -191,6 +191,17 @@ A stage runs the bundled skill `stage` with its number, such as `stage 2` for th
 mapping `skills.stage-<n>` replaces it.
 The stage skill writes its records with the user's consent in an interactive session.
 
+## Operator
+
+The **operator** is the agent session the user talks to about the project, outside runs: the
+bundled skill `operator`, which the model may invoke in any agent session and the plugin starts
+from the oxolotl button in the editor's head. It answers how a flow works (runs, steps, verdicts,
+fix rounds, merging, stages, debts, evolution) from a concept summary the skill bundles, because
+oxolotl's `docs/` do not reach the user's project, and where the project stands from `oxo` and
+the end reports, naming the user's open decisions; answering changes nothing. Only on the user's
+request it carries out a direct change past work items and runs, or creates a pipeline. Setup and
+the stages keep skills of their own (`setup`, `stage`), to which the operator points.
+
 ## Size and risk
 
 Two separate axes, each unset until set by hand or through the sizing in stage 2.

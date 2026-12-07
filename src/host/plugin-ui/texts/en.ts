@@ -380,8 +380,8 @@ export const en = {
       single:
         "Start an agent session for this entry with your choice of agent, model and prompt.",
     } satisfies Record<StartMode, string>,
-    override: {
-      label: "Override",
+    directChange: {
+      label: "Direct change",
       hint: "Start an operator session to make a direct change to the project.",
     },
     stage: {
@@ -705,6 +705,8 @@ export const en = {
     waitingHint: "Agents wait for your answer. Opens Runs.",
     project: "Project",
     skills: "Skills",
+    operator:
+      "Start the operator: ask how runs and stages work or where the project stands, or have it make a change",
   },
   views: {
     label: "View",

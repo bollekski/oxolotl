@@ -8,6 +8,12 @@ import type { AgentSkills } from "../../logic/runner.contract/index.ts";
  * released version of its SKILL.md. A SKILL.md with another hash is the user's own skill.
  */
 const retiredSkills: Readonly<Record<string, readonly string[]>> = {
+  "create-pipeline": [
+    "59c6765b05c397d98223c6a4c69a451a640f5ae205618567f578c02e8098e06f",
+  ],
+  override: [
+    "a61ca2f41d69ebacd61816d1de236ba1d5c9b1add5f3831b3769c402f6bf1b4a",
+  ],
   "map-skills": [
     "117ad6d072af10651bdd25aa40492ecdfec05aef69241356432c75b512a622d8",
     "eb699945b997a51b562a874c5f2b368fd9d5b8aec2c7d961b4489c295e3d0c8e",

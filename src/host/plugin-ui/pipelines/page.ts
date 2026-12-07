@@ -70,7 +70,7 @@ export function mountPipelines(
         "div",
         "a-head",
         el("span", "a-name", s.title),
-        operator.action("create-pipeline", "+", texts.settings.createPipeline),
+        operator.action("new-pipeline", "+", texts.settings.createPipeline),
       ),
       operator.feedback,
       content,

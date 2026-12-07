@@ -11,6 +11,8 @@ class Element {
   textContent = "";
   disabled = false;
   hidden = false;
+  src = "";
+  readonly dataset: Record<string, string> = {};
   readonly children: (Element | string)[] = [];
   readonly attributes = new Map<string, string>();
   readonly events = new Map<string, () => void>();
@@ -69,6 +71,10 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+function operatorButton(): HTMLButtonElement {
+  return new Element("button") as unknown as HTMLButtonElement;
+}
+
 describe("editor navigation", () => {
   it.each([
     ["en", "2 waiting for you", "Agents wait for your answer. Opens Runs."],
@@ -85,7 +91,7 @@ describe("editor navigation", () => {
         "../../src/host/plugin-ui/editor-head.ts"
       );
       const pick = vi.fn();
-      const head = createEditorHead("Project", "list", pick);
+      const head = createEditorHead("Project", "list", pick, operatorButton());
       const notice = (head.view as unknown as Element).child(4).child(0);
       expect(notice.tag).toBe("button");
       expect(notice.hidden).toBe(true);
@@ -113,13 +119,13 @@ describe("editor navigation", () => {
       "../../src/host/plugin-ui/editor-head.ts"
     );
     const pick = vi.fn();
-    const head = createEditorHead("Project", "map", pick);
+    const head = createEditorHead("Project", "map", pick, operatorButton());
     const header = head.view as unknown as Element;
     expect(header.tag).toBe("header");
     expect(header.child(0).className).toBe("t-breadcrumbs");
     const views = header.child(1);
     const tabs = header.child(3);
-    const gear = header.child(4).child(1);
+    const gear = header.child(4).child(2);
     expect(tabs.child(0).text).toBe("Work");
     expect(tabs.child(0).attributes.get("aria-selected")).toBe("true");
     head.updateRunCount(3);
@@ -143,11 +149,11 @@ describe("editor navigation", () => {
       "../../src/host/plugin-ui/editor-head.ts"
     );
     const pick = vi.fn();
-    const head = createEditorHead("Project", "list", pick);
+    const head = createEditorHead("Project", "list", pick, operatorButton());
     const header = head.view as unknown as Element;
     const views = header.child(1);
     const tabs = header.child(3);
-    const gear = header.child(4).child(1);
+    const gear = header.child(4).child(2);
 
     head.showWorkViews(false);
     expect(views.hidden).toBe(true);
@@ -164,6 +170,55 @@ describe("editor navigation", () => {
     head.showWorkViews(true);
     expect(views.hidden).toBe(false);
   });
+
+  it.each([
+    [
+      "en",
+      "Start the operator: ask how runs and stages work or where the project stands, or have it make a change",
+      "Operator started.",
+    ],
+    [
+      "de",
+      "Operator starten: frag, wie Läufe und Stufen arbeiten oder wo das Projekt steht, oder lass ihn etwas ändern",
+      "Operator gestartet.",
+    ],
+  ])(
+    "starts the operator without a task from the logo button in the head in %s",
+    async (locale, label, started) => {
+      const request = vi.fn(async () => ({ kind: "launched", terminal: "t" }));
+      vi.stubGlobal("orca", { locale, plugin: { request } });
+      vi.stubGlobal("EDITOR_AXOLOTL_URL", "data:image/png;base64,logo");
+      const [{ createEditorHead }, { operatorActions }, { texts }] =
+        await Promise.all([
+          import("../../src/host/plugin-ui/editor-head.ts"),
+          import("../../src/host/plugin-ui/settings/operator.ts"),
+          import("../../src/host/plugin-ui/frame.ts"),
+        ]);
+      const root = { querySelectorAll: () => [] } as unknown as HTMLElement;
+      const operator = operatorActions(root, { project: "/project" });
+      const head = createEditorHead(
+        "Project",
+        "runs",
+        vi.fn(),
+        operator.logoAction(texts.shell.operator),
+      );
+      const button = (head.view as unknown as Element).child(4).child(1);
+      expect(button.child(0).tag).toBe("img");
+      expect(button.child(0).src).toBe("data:image/png;base64,logo");
+      expect(button.attributes.get("aria-label")).toBe(label);
+      expect(button.title).toBe(label);
+
+      button.events.get("click")?.();
+      await vi.waitFor(() =>
+        expect((operator.feedback as unknown as Element).text).toBe(started),
+      );
+      expect(request).toHaveBeenCalledWith(
+        "operator.launch",
+        { project: "/project", target: "operator" },
+        { timeoutMs: 120_000 },
+      );
+    },
+  );
 
   it.each([
     ["map", 1280, { page: "work", view: "map" }],
@@ -187,7 +242,7 @@ describe("editor navigation", () => {
     const { createEditorHead } = await import(
       "../../src/host/plugin-ui/editor-head.ts"
     );
-    const head = createEditorHead("Project", "map", vi.fn());
+    const head = createEditorHead("Project", "map", vi.fn(), operatorButton());
     const location = (head.view as unknown as Element).child(0);
     const path = location.child(1);
     const go = vi.fn();

@@ -18,14 +18,7 @@ import {
 
 const judgements = { verify: {}, principles: [] };
 
-const installedSkills = [
-  "create-pipeline",
-  "override",
-  "oxolotl",
-  "setup",
-  "shape",
-  "stage",
-];
+const installedSkills = ["operator", "oxolotl", "setup", "shape", "stage"];
 
 let project: string;
 
@@ -287,6 +280,12 @@ describe("init", () => {
       join(project, ".agents/skills/map-skills"),
       { recursive: true },
     );
+    for (const skill of ["override", "create-pipeline"])
+      await cp(
+        new URL(`${skill}/`, formerSkills),
+        join(project, ".claude/skills", skill),
+        { recursive: true },
+      );
     const ownSkill = join(project, ".claude/skills/stage-rules");
     await mkdir(ownSkill, { recursive: true });
     await writeFile(join(ownSkill, "SKILL.md"), "My own rules\n");
@@ -311,6 +310,8 @@ describe("init", () => {
         .split("\n")
         .filter((line) => line.startsWith("Removed ")),
     ).toEqual([
+      "Removed .claude/skills/create-pipeline.",
+      "Removed .claude/skills/override.",
       "Removed .claude/skills/stage-sizing.",
       "Removed .agents/skills/map-skills.",
     ]);

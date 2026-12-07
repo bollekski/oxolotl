@@ -51,12 +51,17 @@ function worker(settings: Record<string, string>, cli = "bundled-oxo") {
 describe("operator.launch", () => {
   it.each([
     {
-      target: "create-pipeline",
-      skill: "create-pipeline",
-      line: "/create-pipeline",
+      target: "new-pipeline",
+      skill: "operator",
+      line: "/operator Create a new pipeline with me.",
     },
     { target: "setup", skill: "setup", line: "/setup" },
-    { target: "override", skill: "override", line: "/override" },
+    {
+      target: "direct-change",
+      skill: "operator",
+      line: "/operator Carry out a direct change to the project; ask me what to change.",
+    },
+    { target: "operator", skill: "operator", line: "/operator" },
     { target: 2, skill: "personal-sizing", line: "/personal-sizing" },
     { target: 3, skill: "stage", line: "/stage 3" },
   ])(

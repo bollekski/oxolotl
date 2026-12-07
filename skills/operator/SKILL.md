@@ -1,0 +1,42 @@
+---
+name: operator
+description: Answer questions about oxolotl's flows (runs, verdicts, fix rounds, merging, stages, debts, evolution) and where the project stands; carry out a direct change or create a new pipeline when the user asks for one.
+---
+
+# Operator
+
+Work from the Git root. Read the user's request, or the task line you were started with, and take
+its branch:
+
+- **Flow**: a question about how oxolotl works, such as what follows an unmet verdict. Answer from
+  [the concepts](concepts.md); name the file or command where the user sees it in the project.
+- **State**: where the project stands. Follow "Project state" below.
+- **Direct change**: the user asks for a change outside work items and runs. Follow
+  [direct change](direct-change.md).
+- **New pipeline**: the user asks for a pipeline. Follow [new pipeline](new-pipeline.md).
+- **Setup or a stage**: the tracker, the stages, the skill mapping or a project stage. Point to the
+  skill `setup`, or to `stage` with the stage number, and offer to invoke it here or in a fresh
+  session.
+
+Started without a task, ask what the user wants and name these branches.
+
+Flow and State are read-only: answer and leave every file as it is. When an answer suggests a
+change, offer it and wait for the user to ask for it; the request starts its branch.
+
+## Project state
+
+1. Run `oxo status --json`, `oxo next --json` and `oxo check --json`.
+2. Read the end reports under `.oxolotl/runs/` of the items that are built, unmet or awaiting
+   review. For an item whose run asked the user something, run `oxo messages <id> --json` in an
+   Orca terminal; elsewhere, say that its messages stay unread.
+3. Answer in three parts: where the project stands (the open stage, delivered and open work, the
+   frontier); what is running or waiting; and every **open decision** of the user. Open decisions
+   are, each with its item or file:
+   - an open stage to run;
+   - an item marked `ready-for-human` and an item that needs triage or info;
+   - an item with an unmet verdict whose fix rounds ended: prove or overrule its open criteria, or
+     defer it;
+   - a finished run whose pipeline leaves the merge to the user;
+   - a candidate or proposal of the coach that waits for an answer;
+   - every error that `oxo check` reports.
+   Done when each open decision is named, or you say there is none.

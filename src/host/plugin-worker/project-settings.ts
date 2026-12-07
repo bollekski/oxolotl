@@ -3,6 +3,7 @@ import type { StageSkill } from "../../logic/stages.contract/index.ts";
 import {
   type OperatorLaunch,
   type OperatorRequest,
+  type OperatorTarget,
   type ProjectRequest,
   type ProjectSettingsAnswer,
   type ProjectSettingsView,
@@ -65,7 +66,7 @@ async function launchOperator(
     const { path } = await workspaceOf(orca.host, request);
     const { target } = request;
     if (typeof target !== "number")
-      return await launchSkill(orca, store, path, { skill: target });
+      return await launchSkill(orca, store, path, skillCallOf(target));
     const skill = await openStageSkill(store, path, target);
     return skill === undefined
       ? { kind: "stage-unavailable", stage: target }
@@ -81,6 +82,18 @@ async function launchOperator(
 
 /** A skill to start and the argument it starts with. */
 type SkillCall = { skill: string; argument?: string };
+
+/** The line that names the operator's task for each action of the plugin that has one. */
+const operatorTasks = {
+  "direct-change":
+    "Carry out a direct change to the project; ask me what to change.",
+  "new-pipeline": "Create a new pipeline with me.",
+} as const;
+
+function skillCallOf(target: Exclude<OperatorTarget, number>): SkillCall {
+  if (target === "setup" || target === "operator") return { skill: target };
+  return { skill: "operator", argument: operatorTasks[target] };
+}
 
 async function openStageSkill(
   store: SettingsStore,

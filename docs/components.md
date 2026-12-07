@@ -20,7 +20,7 @@ downwards, to CrossCutting, or sideways within a layer without forming a cycle (
 | `cli` | Host | Commands for humans and agents; `--json` with `schemaVersion` (ADR-0009); own composition root | yes |
 | Project skill paths | Host | `oxo init` installs and refreshes the packaged skills in each pipeline agent's first project skills folder, as supplied by the runner | yes |
 | `plugin-worker` | Host | Orca plugin worker: requests from panels and editors (the Requirements page's changes and captures included), hooks, starting runs, verify-only runs and single agent sessions, whose prompts and agent defaults it reads from the plugin settings; follows Orca's agent states and the tool hook `agent.tool.after` for the map's badges; own composition root; calls Logic in-process; shows the running run and its step in the status bar, else the product name, and opens the editor of the focused workspace on a click, creating its marker file when missing, or shows on the item why it could not; keeps the runs it started in `orca.storage`, an index that may be lost, the single sessions it started per project folder under `sessions:<project folder>` (it asks Orca whether their terminals are still listed and posts `sessions.changed`), and per project folder under `map.settings:<project folder>` the map settings (level shown last, pulse, horizontal, motion, issue tracker refresh interval) and the editor's state (page, requirements tab, search, open nodes, chosen run, last composed run, last choice of the dialog "Start") | yes |
-| `plugin-ui` | Host | The custom editor: the Requirements page (tree, todos, debts, search, filters, findings, uncommitted files, actions, capture), the map of the work, agents where they work, the Runs page with the dialog "Compose run", and the dialog "Start" over one entry (a run, a review or a single agent session) | yes |
+| `plugin-ui` | Host | The custom editor: the Requirements page (tree, todos, debts, search, filters, findings, uncommitted files, actions, capture), the map of the work, agents where they work, the Runs page with the dialog "Compose run", and the dialog "Start" over one entry (a run, a review or a single agent session); every page's head carries a button with the oxolotl logo that starts the operator without a task, the Pipelines page's "+" and the Start dialog's "Direct change" start it with a line that names the task (`operator.launch` with the targets `operator`, `new-pipeline` and `direct-change`) | yes |
 | `composition` | Host | What the composition roots of `cli` and `plugin-worker` wire alike: the clock, the work store the project settings select, the work and the runs of a project | yes |
 | `cli-invocation` | Host | How a run's briefs call the CLI (see "CLI in a run") | yes |
 | `editor-marker` | Host | Creates the empty marker file `editorMarker` for `oxo init` and the status-bar item's click, leaving an existing one as it is | yes |
@@ -159,10 +159,14 @@ package, and the step files with their plain `key: value` frontmatter, so the pl
   pointers. It copies the package's `skills/` files into
   each distinct pipeline agent skills folder and lists every destination in its output
   (`installedSkills` with `--json`). It removes the copies of the former bundled skills
-  `stage-*` and `map-skills` from those folders and lists them (`removedSkills` with `--json`);
+  `stage-*`, `map-skills`, `override` and `create-pipeline` from those folders and lists them (`removedSkills` with `--json`);
   a skill of the same name whose `SKILL.md` matches no released version is the user's and stays.
-  The bundled skills are `create-pipeline`, `override`, `oxolotl`, `setup` (with the skill
-  mapping), `shape` and `stage`. Starting a bundled operator from the plugin refreshes
+  The bundled skills are `operator`, `oxolotl`, `setup` (with the skill mapping), `shape` and
+  `stage`. `operator` is the one the model may invoke on its own: it answers questions about
+  oxolotl's flows from its bundled `concepts.md` and about the project's state from `oxo` and the
+  end reports, both without changing anything, and on the user's request carries out a direct
+  change (`direct-change.md`) or creates a pipeline (`new-pipeline.md`); for setup or a stage
+  it points to `setup` or `stage`. Starting a bundled operator from the plugin refreshes
   the chosen agent's copies. Rerun init after an update to refresh every pipeline agent's copies.
 - `.oxolotl/steps/<id>.md` defines one step: a frontmatter between two `---` lines with `kind`
   (`build`, `verify` or `fix`) and optional `agent`, `model` and `effort`, then the brief

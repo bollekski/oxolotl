@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { cliName, name } from "../../src/cross-cutting/product.model/index.ts";
@@ -41,11 +41,17 @@ describe("guided project skills", () => {
         env: { ...process.env, PATH: projectBinPath(project) },
       });
       expect(result.status, result.stderr).toBe(0);
-      for (const name of ["setup", "override", "stage"]) {
-        const path = join(project, ".claude/skills", name, "SKILL.md");
-        const installed = await readFile(path, "utf8");
-        expect(installed).toMatch(new RegExp(`^---\\nname: ${name}\\n`));
-        expect(checkSkillCommands(installed, known), path).toEqual([]);
+      for (const name of ["setup", "operator", "stage"]) {
+        const folder = join(project, ".claude/skills", name);
+        const skillFile = await readFile(join(folder, "SKILL.md"), "utf8");
+        expect(skillFile).toMatch(new RegExp(`^---\\nname: ${name}\\n`));
+        for (const file of await readdir(folder)) {
+          if (!file.endsWith(".md")) continue;
+          const text = await readFile(join(folder, file), "utf8");
+          expect(checkSkillCommands(text, known), join(folder, file)).toEqual(
+            [],
+          );
+        }
       }
     } finally {
       await removeProject(project);

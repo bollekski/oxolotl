@@ -317,8 +317,8 @@ export const de: Texts = {
       single:
         "Starte eine Agent-Session für diesen Eintrag mit Agent, Modell und Prompt deiner Wahl.",
     },
-    override: {
-      label: "Override",
+    directChange: {
+      label: "Direkte Änderung",
       hint: "Starte eine Operator-Session für eine direkte Änderung am Projekt.",
     },
     stage: {
@@ -653,6 +653,8 @@ export const de: Texts = {
     waitingHint: "Agenten warten auf deine Antwort. Öffnet Läufe.",
     project: "Projekt",
     skills: "Skills",
+    operator:
+      "Operator starten: frag, wie Läufe und Stufen arbeiten oder wo das Projekt steht, oder lass ihn etwas ändern",
   },
   views: {
     label: "Ansicht",

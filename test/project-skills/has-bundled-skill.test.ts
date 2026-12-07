@@ -7,6 +7,8 @@ it.each([
   ["stage", true],
   ["stage-sizing", false],
   ["shape", true],
+  ["operator", true],
+  ["override", false],
   ["tdd", false],
   ["plugin:shape", false],
 ])("knows whether %s is a bundled skill", async (skill, bundled) => {
