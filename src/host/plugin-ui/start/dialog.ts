@@ -63,12 +63,13 @@ type Open = {
   /** What gets the focus back; a redraw of its page may replace it. */
   opener: HTMLElement;
   draft: StartDraft;
+  expanded: Set<string>;
   /** The choice remembered when the dialog opened. */
   last: StartChoice | null;
   lists: StartLists;
   checks: ChecksAnswer | null;
   /** The pipeline `runs.check` was last asked for; null to ask again. */
-  asked: string | null;
+  asked: { pipeline: string } | null;
   busy: boolean;
   /** Why the last start did not start. */
   failure: string | null;
@@ -130,6 +131,7 @@ export function openStart(
     target,
     opener,
     draft: EMPTY_DRAFT,
+    expanded: new Set(),
     last: host.memory.last(),
     lists: { pipelines: null, settings: null },
     checks: null,
@@ -157,14 +159,16 @@ export function openStart(
 /** Asks `runs.check` for the pipeline the view names, once per pipeline. */
 function recheck(d: Open): void {
   const pipeline = viewOf(d).checkFor;
-  if (pipeline === null || pipeline === d.asked) return;
-  d.asked = pipeline;
+  if (pipeline === null || pipeline === d.asked?.pipeline) return;
+  const asked = { pipeline };
+  d.asked = asked;
+  d.checks = null;
   void ask<RunsCheck>(runsRequests.runsCheck, {
     ...d.host.project,
     items: [d.target.id],
     pipeline,
   }).then((answer) => {
-    if (d.asked !== pipeline) return;
+    if (d.asked !== asked) return;
     d.checks = { pipeline, answer };
     if (open === d) draw();
   });
@@ -216,8 +220,9 @@ async function send(project: ProjectRequest, call: StartCall): Promise<Sent> {
 }
 
 async function start(d: Open): Promise<void> {
+  if (d !== open || d.busy) return;
   const { start: call, choice } = viewOf(d);
-  if (call === null || d.busy) return;
+  if (call === null) return;
   d.busy = true;
   d.failure = null;
   draw();
@@ -242,7 +247,7 @@ async function start(d: Open): Promise<void> {
 }
 
 async function startDirectChange(d: Open): Promise<void> {
-  if (d.busy) return;
+  if (d !== open || d.busy) return;
   d.busy = true;
   d.failure = null;
   draw();
@@ -288,21 +293,44 @@ function close(d: Open | null = open): void {
 
 const actions = (d: Open): PartsActions => ({
   mode: (mode) => change(d, { ...d.draft, mode }),
-  pipeline: (pipeline) => change(d, pickPipeline(d.draft, pipeline)),
+  pipeline: (pipeline) => {
+    d.expanded.clear();
+    change(d, pickPipeline(d.draft, pipeline));
+  },
   step: (id, on) => change(d, pickStep(d.draft, id, on)),
-  setup: (id, setup) => change(d, typeSetup(d.draft, id, setup)),
+  expand: (id, expanded) => {
+    if (expanded) d.expanded.add(id);
+    else d.expanded.delete(id);
+  },
+  setup: (id, setup) => {
+    d.draft = typeSetup(d.draft, id, setup);
+    updateStartAction(d);
+  },
   worktree: (worktree) => change(d, { ...d.draft, worktree }),
   agent: (agent) => change(d, pickAgent(d.draft, agent)),
   template: (template) => change(d, pickTemplate(d.draft, template)),
   typed: (field, value) => {
     d.draft = { ...d.draft, [field]: value };
-    d.failure = null;
-    foot(d);
+    updateStartAction(d);
   },
 });
 
-/** Updates the foot after a key in a field, which keeps its caret. */
-function foot(d: Open): void {
+function feedback(view: StartView): string {
+  if (view.mode === "pipeline") {
+    if (view.pipeline.kind !== "ok") return "";
+    if (
+      view.lock === texts.start.lockChecking ||
+      view.lock === texts.start.lockChecksFailed
+    )
+      return "";
+  } else if (view.agents.kind !== "ok") {
+    return "";
+  }
+  return view.lock ?? "";
+}
+
+/** Updates start availability after typing without replacing the input. */
+function updateStartAction(d: Open): void {
   const view = viewOf(d);
   const text = scrim.querySelector(".a-foot-text");
   const go = scrim.querySelector<HTMLButtonElement>('[data-key="start"]');
@@ -310,7 +338,7 @@ function foot(d: Open): void {
     throw new Error(
       "start dialog: no foot to update; a bug in src/host/plugin-ui/start/dialog.ts, report it",
     );
-  text.textContent = view.lock ?? "";
+  text.textContent = feedback(view);
   go.disabled = view.start === null || d.busy;
 }
 
@@ -322,46 +350,30 @@ function head(d: Open): HTMLElement {
   x.dataset.key = "close";
   x.disabled = d.busy;
   x.setAttribute("aria-label", s.close);
-  const sub = el(
-    "div",
-    "sd-sub",
-    title,
-    el("span", "sd-target", `${d.target.id} · ${d.target.title}`),
-  );
+  const target = el("span", "sd-target", `${d.target.id} · ${d.target.title}`);
+  target.id = "sd-target";
+  const sub = el("div", "sd-sub", title, target);
   return el("div", "a-dlg-head", sub, x);
 }
 
-function startActions(
-  d: Open,
-  view: StartView,
-  act: PartsActions,
-): HTMLElement {
+function otherActions(d: Open): HTMLElement {
   const { directChange, stage } = texts.start;
   const action = (
     key: string,
     text: { label: string; hint: string },
     press: () => void,
   ) => {
-    const node = button(
-      "sd-mode",
-      press,
-      el("strong", "", text.label),
-      el("span", "", text.hint),
-    );
+    const node = button("a-btn ghost sm", press, text.label);
     node.dataset.key = key;
+    node.title = text.hint;
     node.disabled = d.busy;
     return node;
   };
   return el(
     "div",
     "sd-actions",
-    modeSwitch(view, act, d.busy),
-    el(
-      "div",
-      "sd-modes",
-      action("direct-change", directChange, () => void startDirectChange(d)),
-      action("stage", stage, () => showStages(d)),
-    ),
+    action("direct-change", directChange, () => void startDirectChange(d)),
+    action("stage", stage, () => showStages(d)),
   );
 }
 
@@ -371,19 +383,28 @@ function dialogNode(d: Open): HTMLElement {
   const act = actions(d);
   const section =
     view.mode === "pipeline"
-      ? pipelineSection(view, act)
+      ? pipelineSection(view, act, d.expanded)
       : singleSection(view, act);
-  const body = el("div", "sd-body", startActions(d, view, act), ...section);
-  const alert: HTMLElement[] = [];
+  const body = el(
+    "div",
+    "sd-body",
+    modeSwitch(view, act, d.busy),
+    otherActions(d),
+    ...section,
+  );
+  body.inert = d.busy;
   if (d.failure !== null) {
     const box = el(
       "div",
-      "a-dlg-alert",
+      "a-result bad",
       el("strong", "", s.errorTitle),
       el("span", "a-error-text", d.failure),
+      el("span", "", s.retryStart),
     );
     box.setAttribute("role", "alert");
-    alert.push(box);
+    box.dataset.key = "failure";
+    box.tabIndex = -1;
+    body.append(box);
   }
   const label = s.go[view.mode];
   const go = button(
@@ -397,26 +418,31 @@ function dialogNode(d: Open): HTMLElement {
   const cancel = button("a-btn ghost", () => close(d), s.cancel);
   cancel.dataset.key = "cancel";
   cancel.disabled = d.busy;
-  const footText = el("span", "a-foot-text", view.lock ?? "");
+  const footText = el(
+    "span",
+    "a-foot-text",
+    d.busy ? s.starting : feedback(view),
+  );
   footText.setAttribute("role", "status");
   const dialog = el(
     "div",
     "a-dialog sd-dialog",
     head(d),
     body,
-    ...alert,
     el("div", "a-dlg-foot", footText, cancel, go),
   );
   dialog.setAttribute("role", "dialog");
   dialog.tabIndex = -1;
   dialog.setAttribute("aria-modal", "true");
   dialog.setAttribute("aria-labelledby", "sd-title");
+  dialog.setAttribute("aria-describedby", "sd-target");
   return dialog;
 }
 
 /** Rebuilds the dialog; focus, caret and scroll go over to the new nodes by `data-key`. */
 function draw(): void {
-  if (open === null) return;
+  const d = open;
+  if (d === null) return;
   const active = document.activeElement;
   const key =
     active instanceof HTMLElement && scrim.contains(active)
@@ -428,7 +454,7 @@ function draw(): void {
       ? ([active.selectionStart, active.selectionEnd] as const)
       : null;
   const top = scrim.querySelector(".sd-body")?.scrollTop ?? 0;
-  scrim.replaceChildren(dialogNode(open));
+  scrim.replaceChildren(dialogNode(d));
   if (!scrim.isConnected) document.body.append(scrim);
   const body = scrim.querySelector(".sd-body");
   if (body !== null) body.scrollTop = top;
@@ -438,15 +464,17 @@ function draw(): void {
     keyedNodes.find(
       (node) =>
         node.dataset.key === key &&
-        !(node instanceof HTMLButtonElement && node.disabled),
+        !node.matches(":disabled") &&
+        node.closest("[inert]") === null,
     ) ??
+    scrim.querySelector<HTMLElement>('[data-key="failure"]') ??
     scrim.querySelector<HTMLButtonElement>('[data-key="close"]:enabled') ??
     scrim.querySelector<HTMLElement>(".a-dialog");
   if (target === null)
     throw new Error(
       "start dialog: no dialog to focus; report a bug in src/host/plugin-ui/start/dialog.ts",
     );
-  target.focus();
+  target.focus({ preventScroll: target.dataset.key !== "failure" });
   if (
     caret !== null &&
     target.dataset.key === key &&
@@ -468,12 +496,22 @@ function trapKeys(event: KeyboardEvent): void {
   if (event.key !== "Tab") return;
   const focusable = [
     ...scrim.querySelectorAll<HTMLElement>(
-      "button,select,input,textarea,[tabindex]",
+      "button,select,input,textarea,summary,[tabindex]",
     ),
-  ].filter((node) => node.tabIndex >= 0 && !node.matches(":disabled"));
+  ].filter(
+    (node) =>
+      (node.tabIndex >= 0 || node.tagName === "SUMMARY") &&
+      !node.matches(":disabled") &&
+      node.closest("[inert]") === null &&
+      (node.tagName === "SUMMARY" ||
+        node.closest("details:not([open])") === null),
+  );
   const first = focusable[0];
   const last = focusable.at(-1);
-  if (first === undefined || last === undefined) return;
+  if (first === undefined || last === undefined) {
+    event.preventDefault();
+    return;
+  }
   if (
     event.shiftKey &&
     (document.activeElement === first ||

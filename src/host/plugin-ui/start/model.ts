@@ -121,12 +121,12 @@ export type StepRow = SetupRow & { on: boolean | null };
 
 export type PipelineView =
   | { kind: "loading" }
+  | { kind: "empty" }
   | { kind: "error"; cause: string }
   | {
       kind: "ok";
       names: string[];
       chosen: PipelineLine;
-      agents: AgentOffers;
       /** Empty for a pipeline that cannot be used. */
       steps: StepRow[];
     };
@@ -162,6 +162,7 @@ export type StartView = {
   settingsFault: string | null;
   /** Why the steps give no templates; null while they do. */
   templatesFailure: string | null;
+  templatesLoading: boolean;
   templates: Template[];
   template: string | null;
   prompt: string;
@@ -194,7 +195,7 @@ export type StartInput = {
 
 export function startView(input: StartInput, texts: Texts): StartView {
   const { target, draft, last, lists } = input;
-  const modes: StartMode[] = ["pipeline", "single"];
+  const modes: StartMode[] = ["single", "pipeline"];
   const mode = draft.mode ?? "pipeline";
   const pipeline = pipelineView(
     lists.pipelines,
@@ -256,15 +257,11 @@ function pipelineView(
   const named = (name: string | null) =>
     answer.pipelines.find((pipeline) => pipeline.name === name);
   const chosen = named(wanted) ?? named("default") ?? answer.pipelines[0];
-  if (chosen === undefined)
-    throw new Error(
-      "start model: start.pipelines answered no pipeline, though a project without one answers an error; a bug in src/host/plugin-worker/start-handlers.ts, report it",
-    );
+  if (chosen === undefined) return { kind: "empty" };
   return {
     kind: "ok",
     names: answer.pipelines.map((pipeline) => pipeline.name),
     chosen,
-    agents: answer.agents,
     steps: stepRows(chosen, answer.agents, target, draft),
   };
 }
@@ -303,6 +300,7 @@ type SessionPart = Pick<
   | "effort"
   | "settingsFault"
   | "templatesFailure"
+  | "templatesLoading"
   | "templates"
   | "template"
   | "prompt"
@@ -334,6 +332,7 @@ function sessionView(input: StartInput, texts: Texts): SessionPart {
     effort,
     settingsFault: faultOf(input),
     templatesFailure: failureOf(lists.settings),
+    templatesLoading: lists.settings === null,
     templates,
     template: template?.key ?? null,
     prompt: draft.prompt ?? template?.text ?? "",
@@ -477,6 +476,7 @@ function pipelineLock(
 ): string | null {
   const t = texts.start;
   if (pipeline.kind === "loading") return t.lockPipelinesLoading;
+  if (pipeline.kind === "empty") return t.pipelinesEmpty;
   if (pipeline.kind === "error") return t.lockPipelinesFailed;
   const { steps } = pipeline;
   if (steps.length > 0 && !steps.some((step) => step.on === true))
@@ -490,6 +490,8 @@ function pipelineLock(
     case "error":
       return t.lockChecksFailed;
     case "list":
+      if (pipeline.chosen.usable === null && checks.missing.length === 0)
+        return t.unusable;
       return checks.missing.length === 0
         ? null
         : t.lockMissing(checks.missing.length);

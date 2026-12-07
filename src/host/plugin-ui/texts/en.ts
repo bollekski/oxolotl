@@ -372,13 +372,8 @@ export const en = {
     starting: "Starting …",
     modeLabel: "What to start",
     modes: {
-      pipeline: "Run",
+      pipeline: "Pipeline",
       single: "Session",
-    } satisfies Record<StartMode, string>,
-    modeHint: {
-      pipeline: "Run the selected pipeline steps for this entry.",
-      single:
-        "Start an agent session for this entry with your choice of agent, model and prompt.",
     } satisfies Record<StartMode, string>,
     directChange: {
       label: "Direct change",
@@ -389,35 +384,25 @@ export const en = {
       hint: "Open Settings to start an open project stage.",
     },
     pipelineTitle: "Pipeline",
-    pipelineLabel: "Choose pipeline",
     pipelinesLoading: "Reading pipelines and agents …",
+    pipelinesEmpty:
+      "No pipeline is configured. Choose Session or add a pipeline on the Pipelines page.",
+    pipelinesNext: "Check the pipeline files and reopen Start.",
     pipelinesFailed: "Pipelines not readable",
     coordinator: "Coordinator",
     stepsLabel: "Steps of the pipeline",
     setup: (model: string | null, effort: string | null) =>
       `${model ?? "default model"} · ${effort ?? "default effort"}`,
-    unusable: "The preconditions say why this pipeline cannot be used.",
-    installed: "Installed agents",
-    noneInstalled: "none",
+    unusable:
+      "This pipeline cannot be used. Check its configuration and reopen Start.",
     agentsFailed: "Agents not readable",
-    stepsHint:
-      "Tick the steps this run takes. The fix step runs when a verify finds the entry unmet. Model and effort apply to this run only; the page Pipelines changes them for good.",
     stepOn: (step: string) => `Run step ${step}`,
     fixStep: (step: string) => `${step} · on findings`,
     noEffort: (agent: string) =>
       `${agent} takes no effort; its model carries the level`,
     worktree: "Create worktree",
-    worktreeHint: {
-      pipeline:
-        "The run works in a new worktree on a branch of its own; without it, in this checkout on its current branch.",
-      single:
-        "The session works in a new worktree on a branch of its own; without it, in this workspace.",
-    } satisfies Record<StartMode, string>,
-    checksTitle: "Preconditions",
     checking: "Checking the preconditions …",
     checksFailed: "Preconditions cannot be checked",
-    allMet: (n: number) =>
-      n === 1 ? "The precondition is met." : `All ${n} preconditions met.`,
     met: (n: number) => `${n} more met.`,
     notBuilt: (delivery: string) =>
       `It is ${delivery}; a run without a build step starts only for a built entry.`,
@@ -426,7 +411,7 @@ export const en = {
     effortLabel: "Effort",
     agentDefault: "agent's default",
     showOptions: (field: string) => `Show suggestions for ${field}`,
-    templateLabel: "Template",
+    templateLabel: "Prompt template",
     templateSetting: "Start session (setting)",
     templateStep: (step: string, pipeline: string) =>
       `Step ${step} of pipeline ${pipeline}`,
@@ -434,8 +419,6 @@ export const en = {
     templatesFailed: "Step templates not readable",
     settingsFailed: "Plugin settings not usable",
     promptLabel: "Prompt",
-    promptHint:
-      "Filled from the template; you can change it. Another template refills it.",
     lockPipelinesLoading: "Waiting for the pipelines …",
     lockPipelinesFailed: "Without readable pipelines no run starts.",
     lockChecking: "Waiting for the preconditions …",
@@ -455,6 +438,7 @@ export const en = {
     lockPrompt: "The prompt is empty.",
     noAgent:
       "Orca lists no agent this plugin starts. Install one and reopen the dialog.",
+    retryStart: "Resolve the cause, then try starting again here.",
     errorTitle: "Not started",
     runnerAnswered: (code: string, cause: string) =>
       `Orca answered ${code}: ${cause}`,

@@ -119,6 +119,37 @@ const remembered: StartChoice = {
 const single = { ...EMPTY_DRAFT, mode: "single" as const };
 
 describe("a run over the entry", () => {
+  it("distinguishes an empty pipeline list and still lets the user start a session", () => {
+    const empty = {
+      ...lists,
+      pipelines: {
+        kind: "pipelines" as const,
+        pipelines: [],
+        agents: { kind: "agents" as const, agents: [offer("codex")] },
+      },
+    };
+    const shown = view({ lists: empty });
+    expect(shown.pipeline).toEqual({ kind: "empty" });
+    expect(shown.checkFor).toBeNull();
+    expect(shown.start).toBeNull();
+    expect(view({ lists: empty, draft: single }).start?.kind).toBe("session");
+  });
+
+  it("locks an unusable pipeline until the dialog lists a usable configuration", () => {
+    if (lists.pipelines?.kind !== "pipelines") throw new Error("no pipelines");
+    const shown = view({
+      lists: {
+        ...lists,
+        pipelines: {
+          ...lists.pipelines,
+          pipelines: [{ name: "default", usable: null }],
+        },
+      },
+      checks: checked(null, steps),
+    });
+    expect(shown.start).toBeNull();
+  });
+
   it("starts the default pipeline with every step in a new worktree on the first start", () => {
     expect(view().start).toEqual({
       kind: "run",

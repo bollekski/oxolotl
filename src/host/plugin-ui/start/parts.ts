@@ -2,7 +2,6 @@
 // coordinator, steps and the installed agents, the switches, the start conditions, and the single
 // session with agent, model, effort, template and prompt. What they show comes from model.ts.
 import type {
-  AgentOffers,
   AgentPick,
   PipelineLine,
   StartMode,
@@ -11,6 +10,7 @@ import { button, el, keyed, loadingNote } from "../element.ts";
 import { texts } from "../frame.ts";
 import { agentLogo } from "../map/agent-logo.ts";
 import { setupFields } from "../setup-fields.ts";
+import { fieldValue } from "../step-setups.ts";
 import type {
   CheckView,
   PipelineView,
@@ -19,12 +19,13 @@ import type {
   TypedSetup,
 } from "./model.ts";
 
-/** What the sections change in the dialog; each redraws but `typed`, so a field keeps its caret. */
+/** What the sections change in the dialog. Field edits update the summary and start action in place. */
 export type PartsActions = {
   mode(mode: StartMode): void;
   pipeline(name: string): void;
   /** A step turned on or off for the run. */
   step(id: string, on: boolean): void;
+  expand(id: string, expanded: boolean): void;
   /** Model and effort of a step typed for the run. */
   setup(id: string, setup: TypedSetup): void;
   worktree(on: boolean): void;
@@ -56,12 +57,7 @@ export function modeSwitch(
   group.setAttribute("aria-label", s.modeLabel);
   for (const mode of view.modes) {
     const node = keyed(
-      button(
-        "sd-mode",
-        () => act.mode(mode),
-        el("strong", "", s.modes[mode]),
-        el("span", "", s.modeHint[mode]),
-      ),
+      button("sd-mode", () => act.mode(mode), s.modes[mode]),
       `mode:${mode}`,
     );
     node.setAttribute("role", "radio");
@@ -82,164 +78,146 @@ export function modeSwitch(
   return group;
 }
 
-function toggle(
-  key: string,
-  label: string,
-  hint: string,
-  on: boolean,
-  change: (on: boolean) => void,
-): HTMLElement {
-  const box = document.createElement("input");
-  box.type = "checkbox";
-  box.checked = on;
-  box.dataset.key = key;
-  box.addEventListener("change", () => change(box.checked));
-  return el(
-    "div",
-    "sd-section",
-    el("label", "a-switch", box, label),
-    el("span", "a-hint", hint),
-  );
-}
-
 function worktreeSwitch(view: StartView, act: PartsActions): HTMLElement {
-  const s = texts.start;
-  return toggle(
-    "worktree",
-    s.worktree,
-    s.worktreeHint[view.mode],
-    view.worktree,
-    act.worktree,
-  );
+  const box = el("input", "");
+  box.type = "checkbox";
+  box.checked = view.worktree;
+  box.dataset.key = "worktree";
+  box.addEventListener("change", () => act.worktree(box.checked));
+  return el("label", "a-switch", box, texts.start.worktree);
 }
 
-/** The box "Pipeline", the switches and the start conditions. */
 export function pipelineSection(
   view: StartView,
   act: PartsActions,
+  expanded: ReadonlySet<string>,
 ): HTMLElement[] {
   return [
-    pipelineBox(view.pipeline, act),
+    ...pipelineParts(view.pipeline, act, expanded),
     worktreeSwitch(view, act),
-    el(
-      "div",
-      "sd-section",
-      el("span", "a-eyebrow", texts.start.checksTitle),
-      checksPart(view.checks),
-    ),
+    ...checksPart(view.checks),
   ];
 }
 
-function pipelineBox(pipeline: PipelineView, act: PartsActions): HTMLElement {
+function pipelineParts(
+  pipeline: PipelineView,
+  act: PartsActions,
+  expanded: ReadonlySet<string>,
+): HTMLElement[] {
   const s = texts.start;
-  const head = el(
-    "div",
-    "a-card-head",
-    el("span", "a-eyebrow", s.pipelineTitle),
-  );
-  const box = (...body: HTMLElement[]) =>
-    el("section", "a-card", head, el("div", "a-card-body", ...body));
-  if (pipeline.kind === "loading") return box(loadingNote(s.pipelinesLoading));
-  if (pipeline.kind === "error")
-    return box(failureNote(s.pipelinesFailed, pipeline.cause));
-  const select = document.createElement("select");
-  select.className = "a-select";
-  select.setAttribute("aria-label", s.pipelineLabel);
+  switch (pipeline.kind) {
+    case "loading":
+      return [loadingNote(s.pipelinesLoading)];
+    case "empty":
+      return [el("p", "a-result", s.pipelinesEmpty)];
+    case "error":
+      return [
+        failureNote(s.pipelinesFailed, `${pipeline.cause} ${s.pipelinesNext}`),
+      ];
+  }
+  const select = el("select", "a-select");
   for (const name of pipeline.names) select.append(new Option(name, name));
   select.value = pipeline.chosen.name;
   select.addEventListener("change", () => act.pipeline(select.value));
-  return box(
-    keyed(select, "pipeline"),
-    ...stepsOf(pipeline.chosen, pipeline.steps, act),
-    installedLine(pipeline.agents),
-  );
+  return [
+    el("label", "sd-field", s.pipelineTitle, keyed(select, "pipeline")),
+    stepsOf(pipeline.chosen, pipeline.steps, act, expanded),
+  ];
 }
 
-/** Who coordinates the pipeline, then each step with its switch, model and effort. */
+function summaryOf({ agent, model, effort }: AgentPick): string {
+  return `${texts.agentName(agent)} · ${texts.start.setup(model, effort)}`;
+}
+
 function stepsOf(
   { usable }: PipelineLine,
   rows: StepRow[],
   act: PartsActions,
-): HTMLElement[] {
+  expanded: ReadonlySet<string>,
+): HTMLElement {
   const s = texts.start;
-  if (usable === null) return [el("span", "a-hint", s.unusable)];
+  if (usable === null) return el("p", "a-hint", s.unusable);
   const coordinator = el(
-    "ul",
+    "li",
+    "sd-step sd-coordinator",
+    el("span", "sd-step-name", s.coordinator),
+    el("span", "sd-summary", summaryOf(usable.coordinator)),
+  );
+  const steps = el(
+    "ol",
     "sd-steps",
-    pickLine(s.coordinator, usable.coordinator),
+    coordinator,
+    ...rows.map((row) => stepLine(row, act, expanded.has(row.id))),
   );
-  coordinator.setAttribute("aria-label", s.coordinator);
-  const steps = el("ol", "sd-steps", ...rows.map((row) => stepLine(row, act)));
   steps.setAttribute("aria-label", s.stepsLabel);
-  return [coordinator, steps, el("span", "a-hint", s.stepsHint)];
+  return steps;
 }
 
-function pickLine(name: string, pick: AgentPick): HTMLElement {
-  return el(
-    "li",
-    "sd-step",
-    agentLogo(pick.agent),
-    el("span", "sd-step-name", name),
-    el("span", "", texts.agentName(pick.agent)),
-    el("span", "a-tag", texts.start.setup(pick.model, pick.effort)),
-  );
-}
-
-/** A step: its switch (none for the fix step), its agent, and model and effort for this run. */
-function stepLine(row: StepRow, act: PartsActions): HTMLElement {
+function stepLine(
+  row: StepRow,
+  act: PartsActions,
+  expanded: boolean,
+): HTMLElement {
   const s = texts.start;
-  const name =
-    row.on === null
-      ? el("span", "sd-step-name", s.fixStep(row.id))
-      : stepSwitch(row.id, row.on, act);
+  const summary = el("span", "sd-summary");
+  const showSummary = ({ model, effort }: TypedSetup) => {
+    summary.textContent = summaryOf({
+      agent: row.agent,
+      model: fieldValue(model),
+      effort: fieldValue(effort),
+    });
+  };
+  showSummary(row);
+  const details = el("details", "sd-step-details");
+  const heading = keyed(
+    el(
+      "summary",
+      "sd-step-summary",
+      el("span", "sd-step-name", row.on === null ? s.fixStep(row.id) : row.id),
+      summary,
+    ),
+    `expand:${row.id}`,
+  );
+  const update = (setup: TypedSetup) => {
+    showSummary(setup);
+    act.setup(row.id, setup);
+  };
+  details.open = expanded;
+  details.append(heading, setupFields(row, update, update));
+  heading.addEventListener("click", (event) => {
+    event.preventDefault();
+    details.open = !details.open;
+    act.expand(row.id, details.open);
+  });
   return el(
     "li",
-    "sd-step sd-step-setup",
-    el(
-      "div",
-      "sd-step-head",
-      name,
-      agentLogo(row.agent),
-      el("span", "", texts.agentName(row.agent)),
-    ),
-    setupFields(row, (setup) => act.setup(row.id, setup)),
+    row.on === null ? "sd-step" : "sd-step sd-step-ordinary",
+    details,
+    ...(row.on === null ? [] : [stepSwitch(row.id, row.on, act)]),
   );
 }
 
 function stepSwitch(id: string, on: boolean, act: PartsActions): HTMLElement {
-  const box = document.createElement("input");
+  const box = el("input", "");
   box.type = "checkbox";
   box.checked = on;
   box.dataset.key = `step:${id}`;
   box.setAttribute("aria-label", texts.start.stepOn(id));
   box.addEventListener("change", () => act.step(id, box.checked));
-  return el("label", "a-switch sd-step-name", box, id);
+  return el("label", "sd-step-switch", box);
 }
 
-function installedLine(agents: AgentOffers): HTMLElement {
-  const s = texts.start;
-  if (agents.kind === "error")
-    return el("span", "sd-why", `${s.agentsFailed}: ${agents.cause}`);
-  const tags =
-    agents.agents.length === 0
-      ? [el("span", "a-hint", s.noneInstalled)]
-      : agents.agents.map(({ agent }) =>
-          el("span", "a-tag", texts.agentName(agent)),
-        );
-  return el("div", "a-tags", el("span", "a-hint", s.installed), ...tags);
-}
-
-function checksPart(checks: CheckView): HTMLElement {
+function checksPart(checks: CheckView): HTMLElement[] {
   const s = texts.start;
   switch (checks.kind) {
     case "none":
+      return [];
     case "checking":
-      return loadingNote(s.checking);
+      return [loadingNote(s.checking)];
     case "error":
-      return failureNote(s.checksFailed, checks.cause);
+      return [failureNote(s.checksFailed, checks.cause)];
     case "list": {
-      if (checks.missing.length === 0)
-        return el("span", "a-hint", s.allMet(checks.met));
+      if (checks.missing.length === 0) return [];
       const rows = checks.missing.map(({ label, reason }) => {
         const mark = el("span", "a-pre-mark bad", "✕");
         mark.setAttribute("role", "img");
@@ -258,7 +236,7 @@ function checksPart(checks: CheckView): HTMLElement {
       });
       const met =
         checks.met === 0 ? [] : [el("span", "a-hint", s.met(checks.met))];
-      return el("div", "sd-section", ...rows, ...met);
+      return [el("div", "sd-section", ...rows, ...met)];
     }
   }
 }
@@ -279,9 +257,8 @@ export function singleSection(
   ];
   return [
     ...faults,
-    agentPart(view, act),
-    templatePart(view, act),
     promptPart(view, act),
+    agentPart(view, act),
     worktreeSwitch(view, act),
   ];
 }
@@ -291,7 +268,7 @@ function agentPart(view: StartView, act: PartsActions): HTMLElement {
   const { agents } = view;
   switch (agents.kind) {
     case "loading":
-      return loadingNote(s.pipelinesLoading);
+      return loadingNote(s.lockAgentsLoading);
     case "error":
       return failureNote(s.agentsFailed, agents.cause);
     case "none":
@@ -342,38 +319,32 @@ function textField(
 
 function templatePart(view: StartView, act: PartsActions): HTMLElement {
   const s = texts.start;
-  if (view.templates.length === 0)
-    return el(
-      "div",
-      "sd-field",
-      el("span", "", s.templateLabel),
-      el("span", "a-hint", s.noTemplates),
-    );
+  if (view.templatesLoading) return loadingNote(s.lockSettingsLoading);
+  if (view.templates.length === 0) return el("span", "a-hint", s.noTemplates);
   const select = document.createElement("select");
   select.className = "a-select";
+  select.setAttribute("aria-label", s.templateLabel);
   for (const { key, label } of view.templates)
     select.append(new Option(label, key));
   if (view.template !== null) select.value = view.template;
   select.addEventListener("change", () => act.template(select.value));
-  return el(
-    "label",
-    "sd-field",
-    el("span", "", s.templateLabel),
-    keyed(select, "template"),
-  );
+  return keyed(select, "template");
 }
 
 function promptPart(view: StartView, act: PartsActions): HTMLElement {
   const s = texts.start;
-  const area = document.createElement("textarea");
+  const label = el("label", "sd-prompt-label", s.promptLabel);
+  label.htmlFor = "sd-prompt";
+  const area = el("textarea", "");
+  area.id = label.htmlFor;
   area.value = view.prompt;
   area.spellcheck = false;
   area.addEventListener("input", () => act.typed("prompt", area.value));
   return el(
-    "label",
-    "sd-field",
-    el("span", "", s.promptLabel),
+    "div",
+    "sd-prompt",
+    label,
+    templatePart(view, act),
     keyed(area, "prompt"),
-    el("span", "a-hint", s.promptHint),
   );
 }

@@ -36,6 +36,8 @@ type ComboSpec = {
   closed?: string | null;
   /** Called on change or on a pick from the list, so typing keeps the caret. */
   commit(value: string): void;
+  /** Called while typing by consumers that update their view without rebuilding the field. */
+  typed?(value: string): void;
 };
 
 /**
@@ -83,9 +85,10 @@ export function combo(spec: ComboSpec): HTMLElement {
     toggle.disabled = true;
     input.title = spec.closed;
   }
-  input.addEventListener("input", () =>
-    suggestions.show(matching(spec.options, input.value)),
-  );
+  input.addEventListener("input", () => {
+    suggestions.show(matching(spec.options, input.value));
+    spec.typed?.(input.value);
+  });
   input.addEventListener("keydown", (event) =>
     suggestions.key(event, spec.options),
   );
@@ -232,10 +235,16 @@ class Suggestions {
 export function setupFields(
   row: SetupRow,
   commit: (setup: TypedSetup) => void,
+  typed?: (setup: TypedSetup) => void,
 ): HTMLElement {
   const s = texts.start;
-  const setup = (change: Partial<TypedSetup>) =>
-    commit({ model: row.model, effort: row.effort, ...change });
+  let current = { model: row.model, effort: row.effort };
+  const update =
+    (field: keyof TypedSetup, notify: (setup: TypedSetup) => void) =>
+    (value: string) => {
+      current = { ...current, [field]: value };
+      notify(current);
+    };
   return el(
     "div",
     "sd-fields sd-step-fields",
@@ -245,7 +254,8 @@ export function setupFields(
       options: row.models,
       placeholder: s.agentDefault,
       key: `model:${row.id}`,
-      commit: (model) => setup({ model }),
+      commit: update("model", commit),
+      ...(typed === undefined ? {} : { typed: update("model", typed) }),
     }),
     combo({
       label: s.effortLabel,
@@ -255,7 +265,8 @@ export function setupFields(
       key: `effort:${row.id}`,
       closed:
         row.efforts === null ? s.noEffort(texts.agentName(row.agent)) : null,
-      commit: (effort) => setup({ effort }),
+      commit: update("effort", commit),
+      ...(typed === undefined ? {} : { typed: update("effort", typed) }),
     }),
   );
 }

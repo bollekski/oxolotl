@@ -1,3 +1,5 @@
+import { rm } from "node:fs/promises";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createJsonProjectSettings } from "../../src/data/project-settings.json/index.ts";
 import { WorkStoreError } from "../../src/data/work-store.contract/index.ts";
@@ -140,6 +142,20 @@ describe("start.pipelines", () => {
     expect(answer).toMatchObject({
       kind: "pipelines",
       agents: { kind: "error", cause: "Orca does not answer" },
+    });
+  });
+
+  it("reports an empty pipeline list with agent offers when no pipeline is configured", async () => {
+    await rm(join(project, ".oxolotl/pipelines/default.json"));
+    const { host } = workerWith();
+
+    expect(await host.request("start.pipelines", { project })).toEqual({
+      kind: "pipelines",
+      pipelines: [],
+      agents: {
+        kind: "agents",
+        agents: [{ agent: "agent-a", models: ["m-1"], efforts: ["low"] }],
+      },
     });
   });
 });

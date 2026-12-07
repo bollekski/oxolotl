@@ -310,13 +310,7 @@ export const de: Texts = {
     },
     starting: "Startet …",
     modeLabel: "Was starten",
-    modes: { pipeline: "Lauf", single: "Session" },
-    modeHint: {
-      pipeline:
-        "Führe die gewählten Schritte der Pipeline für diesen Eintrag aus.",
-      single:
-        "Starte eine Agent-Session für diesen Eintrag mit Agent, Modell und Prompt deiner Wahl.",
-    },
+    modes: { pipeline: "Pipeline", single: "Session" },
     directChange: {
       label: "Direkte Änderung",
       hint: "Starte eine Operator-Session für eine direkte Änderung am Projekt.",
@@ -326,38 +320,26 @@ export const de: Texts = {
       hint: "Öffne die Einstellungen, um eine offene Projektstufe zu starten.",
     },
     pipelineTitle: "Pipeline",
-    pipelineLabel: "Pipeline wählen",
     pipelinesLoading: "Pipelines und Agenten werden gelesen …",
+    pipelinesEmpty:
+      "Keine Pipeline konfiguriert. Wähle Session oder lege auf der Seite Pipelines eine Pipeline an.",
+    pipelinesNext:
+      "Prüfe die Pipeline-Dateien und öffne den Startdialog erneut.",
     pipelinesFailed: "Pipelines nicht lesbar",
     coordinator: "Koordinator",
     stepsLabel: "Schritte der Pipeline",
     setup: (model, effort) =>
       `${model ?? "Standardmodell"} · ${effort ?? "Standard-Effort"}`,
     unusable:
-      "Die Vorbedingungen sagen, warum diese Pipeline nicht nutzbar ist.",
-    installed: "Installierte Agenten",
-    noneInstalled: "keiner",
+      "Diese Pipeline ist nicht nutzbar. Prüfe ihre Konfiguration und öffne den Startdialog erneut.",
     agentsFailed: "Agenten nicht lesbar",
-    stepsHint:
-      "Hak die Schritte an, die dieser Lauf nimmt. Der Fix-Schritt läuft, wenn ein Verify den Eintrag unerfüllt findet. Modell und Effort gelten nur für diesen Lauf; dauerhaft ändert sie die Seite Pipelines.",
     stepOn: (step) => `Schritt ${step} ausführen`,
     fixStep: (step) => `${step} · bei Befunden`,
     noEffort: (agent) =>
       `${agent} nimmt keinen Effort; sein Modell trägt die Stufe`,
     worktree: "Worktree anlegen",
-    worktreeHint: {
-      pipeline:
-        "Der Lauf arbeitet in einem neuen Worktree auf eigenem Branch; ohne in diesem Checkout auf seinem aktuellen Branch.",
-      single:
-        "Die Session arbeitet in einem neuen Worktree auf eigenem Branch; ohne in diesem Workspace.",
-    },
-    checksTitle: "Vorbedingungen",
     checking: "Vorbedingungen werden geprüft …",
     checksFailed: "Vorbedingungen nicht prüfbar",
-    allMet: (n) =>
-      n === 1
-        ? "Die Vorbedingung ist erfüllt."
-        : `Alle ${n} Vorbedingungen erfüllt.`,
     met: (n) => `${n} weitere erfüllt.`,
     notBuilt: (delivery) =>
       `Der Eintrag ist ${delivery}; ein Lauf ohne Build-Schritt startet nur für einen gebauten.`,
@@ -366,7 +348,7 @@ export const de: Texts = {
     effortLabel: "Effort",
     agentDefault: "Standard des Agenten",
     showOptions: (field) => `Vorschläge für ${field} zeigen`,
-    templateLabel: "Vorlage",
+    templateLabel: "Prompt-Vorlage",
     templateSetting: "Session starten (Einstellung)",
     templateStep: (step, pipeline) =>
       `Schritt ${step} der Pipeline ${pipeline}`,
@@ -374,8 +356,6 @@ export const de: Texts = {
     templatesFailed: "Vorlagen der Schritte nicht lesbar",
     settingsFailed: "Einstellungen des Plugins nicht nutzbar",
     promptLabel: "Prompt",
-    promptHint:
-      "Gefüllt aus der Vorlage; du kannst ihn ändern. Eine andere Vorlage füllt ihn neu.",
     lockPipelinesLoading: "Wartet auf die Pipelines …",
     lockPipelinesFailed: "Ohne lesbare Pipelines startet kein Lauf.",
     lockChecking: "Wartet auf die Vorbedingungen …",
@@ -394,6 +374,7 @@ export const de: Texts = {
     lockPrompt: "Der Prompt ist leer.",
     noAgent:
       "Orca listet keinen Agenten, den dieses Plugin startet. Installier einen und öffne den Dialog neu.",
+    retryStart: "Behebe die Ursache und versuche den Start hier erneut.",
     errorTitle: "Nicht gestartet",
     runnerAnswered: (code, cause) => `Orca antwortete ${code}: ${cause}`,
     startedRun: (pipeline, id) =>

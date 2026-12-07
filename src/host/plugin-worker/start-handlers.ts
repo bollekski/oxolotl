@@ -2,6 +2,7 @@
 // the item starts with `runs.start` (runs-handlers.ts).
 import {
   type AgentSetup,
+  MissingPipelinesError,
   type Pipeline,
   PipelineError,
   type Pipelines,
@@ -100,6 +101,8 @@ async function pipelineLines(
       ),
     };
   } catch (error) {
+    if (error instanceof MissingPipelinesError)
+      return { kind: "pipelines", pipelines: [] };
     if (unreadable(error)) return { kind: "error", cause: error.message };
     throw error;
   }
