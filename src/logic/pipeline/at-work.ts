@@ -9,7 +9,7 @@ import {
 } from "../pipeline.contract/index.ts";
 import type { Runner } from "../runner.contract/index.ts";
 import type { RunsDependencies } from "./runs.ts";
-import { setupsOfRun, withSetups } from "./setups.ts";
+import { setupsOfRun, withRecordedSetups } from "./setups.ts";
 import { stepNamed } from "./task-step.ts";
 
 // Which agent works on which story now (docs/domain-model.md, "Runs"): the story and step come
@@ -60,7 +60,7 @@ async function withPipelines(
   return Promise.all(
     runs.map(async (run) => ({
       run,
-      pipeline: withSetups(
+      pipeline: withRecordedSetups(
         await pipelineNamed(run.pipeline),
         await setupsOfRun(dependencies, run.runId),
       ),

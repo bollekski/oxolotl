@@ -127,6 +127,25 @@ describe("atWork", () => {
     ).toMatchObject([{ step: "fix", agent: "agent-c" }]);
   });
 
+  it("keeps naming agents when the run's record sets a step the pipeline no longer has", async () => {
+    const setups = {
+      run_1: {
+        coordinator: null,
+        steps: {
+          gone: { agent: "agent-x", model: null, effort: null },
+          fix: { agent: "agent-c", model: null, effort: null },
+        },
+      },
+    };
+    expect(
+      await atWork(
+        [run1],
+        [{ title: "a/010 fix-1", worker: "term_f" }],
+        setups,
+      ),
+    ).toMatchObject([{ step: "fix", agent: "agent-c" }]);
+  });
+
   it("gives the task of an item in two runs to the later run", async () => {
     const run2 = { ...run1, runId: "run_2" };
 

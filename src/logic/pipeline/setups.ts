@@ -35,6 +35,24 @@ export function withSetups(pipeline: Pipeline, setups: RunSetups): Pipeline {
 }
 
 /**
+ * The pipeline as the run's record sets it. The pipeline file may have lost a step since the start:
+ * no task of the run follows that step's setup any more, so it is left out rather than refusing the
+ * run.
+ */
+export function withRecordedSetups(
+  pipeline: Pipeline,
+  setups: RunSetups,
+): Pipeline {
+  const known = new Set(everyStep(pipeline).map((step) => step.id));
+  return withSetups(pipeline, {
+    coordinator: setups.coordinator,
+    steps: Object.fromEntries(
+      Object.entries(setups.steps).filter(([id]) => known.has(id)),
+    ),
+  });
+}
+
+/**
  * The setups the run's start set, from its record. Records may be lost (docs/domain-model.md,
  * "Runs"): without one the run follows the pipeline's own.
  */
