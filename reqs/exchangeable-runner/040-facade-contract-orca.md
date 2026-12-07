@@ -2,6 +2,7 @@
 type: story
 blocked_by: [exchangeable-runner/010-spike-facts, exchangeable-runner/030-agent-catalog]
 review: required
+built: 7a9b0ec8c46962b4ef49b6223a3a2264cd738c3a
 ---
 # oxo run commands for the task graph, forwarded to Orca
 
