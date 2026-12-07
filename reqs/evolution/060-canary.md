@@ -30,8 +30,8 @@ at the first verify, fix rounds, findings, tokens and time, read from run report
 ## Acceptance criteria
 - [x] The coach's question on a candidate offers a canary beside promote, reject and a text; the proposal names the share and the regression bound; the user still decides with one answer
   - evidence: .oxolotl/evolution/coach.md sections 3 and 4: proposal frontmatter share, items, bound; question offers promote, reject, canary (proposal with share), text, one answer at 0f4e448
-- [ ] While a canary runs, a run gives the candidate to the named share of the items of the candidate's step and the live step to the rest; the end report of each item names which one ran
-  - unmet: The version is chosen per task when it is created (start.ts at run start, advance.ts per fix round) but named in the end report from the canaries at the run's end (end-report.ts canaryLines). An item whose run spans the user's answer canary, or the canary's end, ran the live step and gets 'candidate' in its end report (or a fix round with the candidate after a live build, or no line at all); the coach then counts it in the wrong group. Nothing records which canaries a run started with, and StoryRun carries no start time to tell.
+- [x] While a canary runs, a run gives the candidate to the named share of the items of the candidate's step and the live step to the rest; the end report of each item names which one ran
+  - evidence: src/logic/pipeline/canary.ts canaryTaskOf and canaryLines: start.ts records each task's version in the run record at creation, advance.ts each fix task's (RunCheckouts.recordCanaryTasks, git config key canary), end-report.ts names candidate/live/mixed from the record, unknown without one; test/logic/run-defer.test.ts 'names the version each canary gave the item's tasks when they were created' (canary started mid-run: mixed; started after every task: no line), 'names the version of a canary that ended before the run did', test/logic/run-start.test.ts, test/logic/run-advance.test.ts, test/data/run-checkouts.test.ts at b75d5c7
 - [x] A candidate of a verify step never runs as canary, and `oxo check` reports a canary on one
   - evidence: src/logic/evolution/canary.ts canaryFindings, src/logic/evolution/index.ts canariesOf skip verify; test/logic/evolution.test.ts 'never runs on a verify step, and check reports it', test/logic/run-start.test.ts, test/cli/check.test.ts 'reports a canary of a verify step' at 0f4e448
 - [x] The coach compares canary and live items of the same period on the measures of the proposal; a regression beyond the bound ends the canary with a history line `rejected` and its measures, and removes candidate and proposal
@@ -39,4 +39,4 @@ at the first verify, fix rounds, findings, tokens and time, read from run report
 - [x] Without a regression, the coach asks the user once the share has run, with the measures of both groups
   - evidence: coach.md section 5 step 3: once items candidate items ran without regression, ask once with the measures of both groups at 0f4e448
 - [x] `oxo check` and `npm run verify` pass
-  - evidence: oxo check: No findings; npm run verify exit 0, 96 files, 1265 tests at 0f4e448
+  - evidence: oxo check: No findings; npm run verify exit 0, 96 files, 1271 tests at b75d5c7
