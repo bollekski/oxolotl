@@ -1,7 +1,7 @@
 import { cp, readdir } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { AgentSkills } from "../../logic/runner.contract/index.ts";
+import type { AgentSkills } from "../../logic/agent-catalog.contract/index.ts";
 
 export { lockedSkills } from "./locked.ts";
 export { missingSkills } from "./missing.ts";

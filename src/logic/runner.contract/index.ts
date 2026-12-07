@@ -1,3 +1,7 @@
+import type { Measured, UserMessage } from "../agent-catalog.contract/index.ts";
+
+export type { Measured, UserMessage };
+
 // The runner that carries a run (ADR-0006, ADR-0012): a worktree on a branch of its own or an
 // existing checkout, a run, and one task per planned step. The pipeline plans the run, the runner
 // creates it.
@@ -59,8 +63,6 @@ export type RunTaskState = "open" | "completed" | "failed";
 /** An existing run, seen for one item: the tasks whose titles start with the item's id. */
 export type StoryRun = { runId: string; tasks: RunTask[] };
 
-export type Measured<Value> = Value | { unavailable: string };
-
 /** Measurements of the worker that executed a task. Counts and durations may be partial. */
 export type TaskExecution = {
   agent: Measured<string>;
@@ -76,13 +78,6 @@ export type TaskExecution = {
    * and the runner's own notices. Only the count leaves the runner, never the text.
    */
   userMessages: Measured<number>;
-};
-
-/** A message the user typed into a task's session. */
-export type UserMessage = {
-  /** When the agent recorded it, ISO 8601 in UTC. */
-  at: string;
-  text: string;
 };
 
 /** An agent session to start in a workspace. */
@@ -138,18 +133,6 @@ export type CoordinatorStart = {
 export type StartedCoordinator = {
   /** The runner's handle of the coordinator's terminal. */
   handle: string;
-};
-
-/** An agent's canonical name and skill locations, relative to the project or user directory. */
-export type AgentSkills = {
-  readonly name: string;
-  /** Project instructions file relative to the project root, or null if the agent reads AGENTS.md. */
-  readonly instructionsFile: string | null;
-  /** The first folder is where setup installs project skills. */
-  readonly projectFolders: readonly [string, ...string[]];
-  readonly userFolders: readonly string[];
-  /** Glob patterns for the roots where marketplaces store user plugins. */
-  readonly userPluginRoots: readonly string[];
 };
 
 export interface Runner {
@@ -211,18 +194,6 @@ export interface Runner {
    * pipeline role take. Throws RunnerError when the runner refuses to say.
    */
   installedAgents(): Promise<string[]>;
-  /**
-   * The models and efforts to offer for each agent this runner starts, by the names a launch and a
-   * pipeline role take. An offer, not a limit: a role may name another model.
-   */
-  readonly agentChoices: Readonly<Record<string, AgentChoices>>;
-  /**
-   * Resolves the name or alias used in a pipeline. Throws RunnerError when the agent has no known
-   * skills folder. Does not require the agent or runner to be installed.
-   */
-  agentSkills(agent: string): AgentSkills;
-  /** A skill invocation as the named agent or the runner's default agent writes it. */
-  skillInvocation(agent: string | null, skill: string): string;
   /** Starts the coordinator of a created run. Throws RunnerError when the runner refuses it. */
   startCoordinator(start: CoordinatorStart): Promise<StartedCoordinator>;
   /**
@@ -233,9 +204,6 @@ export interface Runner {
   /** The agent the runner starts for a role that names none. */
   readonly defaultAgent: string;
 }
-
-/** What to offer for an agent's model and effort; null efforts: the agent takes no effort. */
-export type AgentChoices = { models: string[]; efforts: string[] | null };
 
 /** The runner refused a step and named the reason with a code of its own. */
 export class RunnerError extends Error {

@@ -29,6 +29,7 @@ import {
   checkGitHubConnection,
   githubDefaultBranch,
 } from "../../data/work-store.github/index.ts";
+import { createBuiltinAgentCatalog } from "../../logic/agent-catalog.builtin/index.ts";
 import type { Evolution } from "../../logic/evolution.contract/index.ts";
 import { planRqmMigration } from "../../logic/migration.rqm/index.ts";
 import { createPipelines } from "../../logic/pipeline/index.ts";
@@ -306,10 +307,14 @@ const commands: Record<string, Command> = {
       const pipelines = createPipelines(settings);
       await pipelines.writeStarter();
       const runner = runnerFor(dir);
-      const agents = await projectAgents(pipelines, runner);
+      const agents = await projectAgents(pipelines, runner, agentCatalog);
       const installedSkills = await installProjectSkills(dir, agents);
       const removedSkills = await removeRetiredSkills(dir, agents);
-      const diagnostics = await writeProjectInstructions(dir, runner);
+      const diagnostics = await writeProjectInstructions(
+        dir,
+        runner,
+        agentCatalog,
+      );
       await save();
       await ensureEditorMarker(dir);
       const output = options.json
@@ -1148,9 +1153,12 @@ async function workIn(projectDir: string): Promise<Work> {
   return workOf(projectDir, workStoreOf(projectDir, selection), settings);
 }
 
+/** What oxolotl knows of the agents it starts. */
+const agentCatalog = createBuiltinAgentCatalog();
+
 function runnerFor(dir: string) {
   // In an Orca terminal the shim `orca` is on PATH (docs/orca-facts.md, "Plugin worker").
-  return createOrcaRunner({ cli: "orca", repoDir: dir });
+  return createOrcaRunner({ cli: "orca", repoDir: dir, agents: agentCatalog });
 }
 
 async function openProject(
@@ -1194,8 +1202,8 @@ async function openProject(
         return skill === undefined ? [] : [{ purpose, skill }];
       });
       const [agents, starting] = await Promise.all([
-        knownProjectAgents(pipelines, runner),
-        agentsByStartedPurpose(pipelines, runner),
+        knownProjectAgents(pipelines, runner, agentCatalog),
+        agentsByStartedPurpose(pipelines, runner, agentCatalog),
       ]);
       const started = agentPurposes.flatMap((purpose) => {
         const skill = skills[purpose];
@@ -1241,6 +1249,7 @@ async function openProject(
       work,
       settings,
       runner,
+      agents: agentCatalog,
       cli,
       workAt: workIn,
     }),

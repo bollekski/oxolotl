@@ -6,8 +6,8 @@ import { recording } from "../logic/run-project.ts";
 const project = "/project";
 
 function worker(settings: Record<string, string>, cli = "bundled-oxo") {
-  const { runner } = recording(project);
-  const invocation = vi.spyOn(runner, "skillInvocation");
+  const { runner, agents } = recording(project);
+  const invocation = vi.spyOn(agents, "skillInvocation");
   const host = fakeOrcaHost({
     settings,
     workspaces: [
@@ -16,6 +16,7 @@ function worker(settings: Record<string, string>, cli = "bundled-oxo") {
   });
   handleProjectSettings(host.orca, {
     runnerOf: () => runner,
+    agents,
     read: async () => ({
       initialized: true,
       backend: "local",

@@ -26,6 +26,7 @@ import {
   isRunBranchMerged,
 } from "../../data/run-checkouts.git/index.ts";
 import { WorkStoreError } from "../../data/work-store.contract/index.ts";
+import { createBuiltinAgentCatalog } from "../../logic/agent-catalog.builtin/index.ts";
 import { createAgentFocus } from "../../logic/agent-focus/index.ts";
 import { createPipelines, createSessions } from "../../logic/pipeline/index.ts";
 import {
@@ -155,6 +156,7 @@ export default function activate(host: OrcaWorker): void {
   handleRunRequests(orca, {
     runsOf,
     runnerOf,
+    agents: agentCatalog,
     runnerReadsOf: runnerCache.readsOf,
     isRunBranchMerged,
     workOf: workIn,
@@ -164,6 +166,7 @@ export default function activate(host: OrcaWorker): void {
   handleStartRequests(orca, {
     pipelinesOf,
     runnerOf,
+    agents: agentCatalog,
     runsOf,
     sessionsOf,
     unreadable: isUnreadableStore,
@@ -172,11 +175,13 @@ export default function activate(host: OrcaWorker): void {
   handlePipelineRequests(orca, {
     pipelinesOf,
     runnerOf,
+    agents: agentCatalog,
     unreadable: isUnreadableStore,
   });
   handleProjectSettings(orca, {
     read: settingsView,
     runnerOf,
+    agents: agentCatalog,
     unreadable: (error) =>
       isUnreadableStore(error) ||
       error instanceof ScaleError ||
@@ -199,9 +204,7 @@ async function prepareOperatorSkill(
   skill: string,
 ): Promise<void> {
   if (await hasBundledSkill(skill))
-    await installProjectSkills(projectDir, [
-      runnerOf(projectDir).agentSkills(agent),
-    ]);
+    await installProjectSkills(projectDir, [agentCatalog.agentSkills(agent)]);
 }
 
 async function settingsView(projectDir: string): Promise<ProjectSettingsView> {
@@ -311,8 +314,15 @@ function pluginCli(): string {
   return sourceInvocation(process.execPath, cliMainUrl);
 }
 
+/** What oxolotl knows of the agents it starts. */
+const agentCatalog = createBuiltinAgentCatalog();
+
 function runnerOf(projectDir: string): Runner {
-  return createOrcaRunner({ cli: orcaCli(), repoDir: projectDir });
+  return createOrcaRunner({
+    cli: orcaCli(),
+    repoDir: projectDir,
+    agents: agentCatalog,
+  });
 }
 
 /** The runs of the project, composed like `run start` of the CLI, with Orca as the runner. */
@@ -322,6 +332,7 @@ async function runsOf(projectDir: string): Promise<Runs> {
     work: await workIn(projectDir),
     settings: createJsonProjectSettings({ projectDir }),
     runner: runnerOf(projectDir),
+    agents: agentCatalog,
     cli: pluginCli(),
     workAt: workIn,
   });

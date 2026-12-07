@@ -18,6 +18,7 @@ import type {
 } from "../../src/host/plugin-worker/orca.ts";
 import { createSessionTracker } from "../../src/host/plugin-worker/sessions.ts";
 import type { LiveWork } from "../../src/host/plugin-worker.contract/index.ts";
+import { createBuiltinAgentCatalog } from "../../src/logic/agent-catalog.builtin/index.ts";
 import { createAgentFocus } from "../../src/logic/agent-focus/index.ts";
 import { createPipelines, createRuns } from "../../src/logic/pipeline/index.ts";
 import { createOrcaRunner } from "../../src/logic/runner.orca/index.ts";
@@ -77,7 +78,12 @@ function workerWith(options: FakeOrcaHostOptions) {
       settings,
       pipelinesAt,
       settingsAt,
-      runner: createOrcaRunner({ cli: fakeOrca, repoDir: projectDir }),
+      runner: createOrcaRunner({
+        cli: fakeOrca,
+        repoDir: projectDir,
+        agents: createBuiltinAgentCatalog(),
+      }),
+      agents: createBuiltinAgentCatalog(),
       reports: createGitRunReports({ projectDir }),
       checkouts: createGitRunCheckouts({ projectDir }),
       workAt: () => Promise.reject(new Error("the map starts no run")),

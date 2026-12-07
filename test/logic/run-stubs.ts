@@ -1,5 +1,6 @@
 import { createJsonProjectSettings } from "../../src/data/project-settings.json/index.ts";
 import type { RunCheckouts } from "../../src/data/run-checkouts.contract/index.ts";
+import type { AgentCatalog } from "../../src/logic/agent-catalog.contract/index.ts";
 import { createPipelines } from "../../src/logic/pipeline/index.ts";
 
 export const pipelinesAt = async (projectDir: string) =>
@@ -16,8 +17,22 @@ const refuse = (what: string) => async (): Promise<never> => {
 export const pluginCli =
   'ELECTRON_RUN_AS_NODE=1 "/opt/Orca App/orca-ide" "/home/u/my plugins/src/host/cli/main.ts"';
 
+/** An agent catalog in which every agent calls a skill as `/skill`; runs ask it nothing else. */
+export function slashSkills(): AgentCatalog {
+  return {
+    agentChoices: {},
+    skillInvocation: (_agent, skill) => `/${skill}`,
+    inSkillSyntax: (_agent, prompt) => prompt,
+    agentSkills: () => {
+      throw new Error("Run tests install no skills.");
+    },
+    sessionsOf: () => null,
+  };
+}
+
 /** What advance and defer never touch. */
 export const untouched = {
+  agents: slashSkills(),
   checkouts: {
     current: refuse("read the checkout"),
     uncommitted: refuse("read the checkout"),

@@ -1234,7 +1234,7 @@ describe("the skills the coordinator starts", () => {
       pipelineFile,
       JSON.stringify({ ...pipeline, merge, coordinator: { agent: "codex" } }),
     );
-    kept.runner.skillInvocation = (agent, skill) => `${agent}>${skill}`;
+    kept.agents.skillInvocation = (agent, skill) => `${agent}>${skill}`;
   }
 
   it.each([

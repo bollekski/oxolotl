@@ -17,6 +17,7 @@ import {
   createMarkdownRecordReader,
   createMarkdownWorkStore,
 } from "../../data/work-store.markdown/index.ts";
+import type { AgentCatalog } from "../../logic/agent-catalog.contract/index.ts";
 import { createEvolution } from "../../logic/evolution/index.ts";
 import type { Evolution } from "../../logic/evolution.contract/index.ts";
 import { createPipelines, createRuns } from "../../logic/pipeline/index.ts";
@@ -84,6 +85,8 @@ type RunsWiring = {
   work: Work;
   settings: ProjectSettings & ProjectEvolutionSettings;
   runner: Runner;
+  /** What oxolotl knows of the agents the runner starts. */
+  agents: AgentCatalog;
   /** How a run's briefs call the CLI. */
   cli: string;
   /** The work of the project in another folder, such as a run's checkout. */
@@ -118,6 +121,7 @@ export function createProjectRuns(wiring: RunsWiring): Runs {
     settingsAt: async (folder) =>
       createJsonProjectSettings({ projectDir: folder }),
     runner: wiring.runner,
+    agents: wiring.agents,
     evolution: projectEvolution({
       projectDir,
       settings,

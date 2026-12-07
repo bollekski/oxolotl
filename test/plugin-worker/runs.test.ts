@@ -49,7 +49,7 @@ const agentA = { "agent-a": { models: ["m-1"], efforts: ["low"] } };
 beforeEach(async () => {
   project = await runProject();
   kept = recording(project);
-  Object.assign(kept.runner, { agentChoices: agentA });
+  Object.assign(kept.agents, { agentChoices: agentA });
 });
 afterEach(() => removeRunProject(project));
 
@@ -59,6 +59,7 @@ function worker(storage: Parameters<typeof fakeOrcaHost>[0] = {}) {
   handleRunRequests(host.orca, {
     runsOf: async () => runsOf(project, kept),
     runnerOf: () => kept.runner,
+    agents: kept.agents,
     runnerReadsOf: cache.readsOf,
     isRunBranchMerged,
     workOf: async (projectDir) =>

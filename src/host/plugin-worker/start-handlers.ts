@@ -1,5 +1,6 @@
 // The worker's answers to the requests of the dialog "Start" and its single sessions. A run over
 // the item starts with `runs.start` (runs-handlers.ts).
+import type { AgentCatalog } from "../../logic/agent-catalog.contract/index.ts";
 import {
   type AgentSetup,
   MissingPipelinesError,
@@ -41,6 +42,8 @@ import {
 export type StartStore = {
   pipelinesOf: PipelinesOf;
   runnerOf: RunnerOf;
+  /** What oxolotl knows of the agents the runner starts. */
+  agents: Pick<AgentCatalog, "agentChoices">;
   runsOf: RunsOf;
   sessionsOf(projectDir: string): Promise<Sessions>;
   unreadable: IsUnreadableStore;
@@ -79,7 +82,7 @@ async function pipelinesWithAgents(
       runner.defaultAgent,
       store.unreadable,
     ),
-    agentOffers(runner),
+    agentOffers(runner, store.agents),
   ]);
   return pipelines.kind === "error" ? pipelines : { ...pipelines, agents };
 }

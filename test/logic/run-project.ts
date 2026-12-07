@@ -10,6 +10,7 @@ import type {
   RunRecord,
 } from "../../src/data/run-checkouts.contract/index.ts";
 import { createMarkdownWorkStore } from "../../src/data/work-store.markdown/index.ts";
+import type { AgentCatalog } from "../../src/logic/agent-catalog.contract/index.ts";
 import { createEvolution } from "../../src/logic/evolution/index.ts";
 import type { CoachStart } from "../../src/logic/evolution.contract/index.ts";
 import {
@@ -27,7 +28,7 @@ import type {
 } from "../../src/logic/runner.contract/index.ts";
 import { UnknownRunError } from "../../src/logic/runner.contract/index.ts";
 import { createWork } from "../../src/logic/work/index.ts";
-import { pipelinesAt, settingsAt } from "./run-stubs.ts";
+import { pipelinesAt, settingsAt, slashSkills } from "./run-stubs.ts";
 
 // A copy of test/fixtures/run with more items, a runner and run checkouts that keep what the runs
 // ask of them. Runs write into the copy: the run's worktree is the copy's folder `worktree`.
@@ -61,6 +62,8 @@ export type Recording = {
     saved: RunRecord[];
     merges: { base: string; branch: string }[];
   };
+  /** The agent catalog the runs and the worker read. */
+  agents: AgentCatalog;
   /** The calls to the runner and the checkouts that change something, in order. */
   calls: string[];
   /** The folders a merge asked to start a coach session in, and what each ask answers. */
@@ -79,6 +82,7 @@ export function recording(project: string): Recording {
   const merges: Recording["checkouts"]["merges"] = [];
   return {
     calls,
+    agents: slashSkills(),
     runner: {
       plans,
       coordinators,
@@ -101,11 +105,6 @@ export function recording(project: string): Recording {
           handle: `term_session_${sessions.length}`,
           worktree: { path: join(project, "worktree"), branch: "session/x" },
         };
-      },
-      agentChoices: {},
-      skillInvocation: (_agent, skill) => `/${skill}`,
-      agentSkills: () => {
-        throw new Error("Run tests install no skills.");
       },
       installedAgents: async () => ["agent-a"],
       defaultAgent: "agent-a",
@@ -249,9 +248,10 @@ export function runsOf(
   {
     runner,
     checkouts,
+    agents = slashSkills(),
     evolution = { folders: [], answer: { outcome: "not-due", trigger: "off" } },
   }: Pick<Recording, "runner" | "checkouts"> &
-    Partial<Pick<Recording, "evolution">>,
+    Partial<Pick<Recording, "agents" | "evolution">>,
   settings: ProjectSettings = createJsonProjectSettings({
     projectDir: project,
   }),
@@ -268,6 +268,7 @@ export function runsOf(
     settingsAt: async (folder) =>
       folder === project ? settings : settingsAt(folder),
     runner,
+    agents,
     evolution: createEvolution({
       settings: createJsonProjectSettings({ projectDir: project }),
       runner,

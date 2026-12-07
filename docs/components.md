@@ -8,7 +8,7 @@ downwards, to CrossCutting, or sideways within a layer without forming a cycle (
     Host    cli · cli-invocation · composition · editor-marker · plugin-worker · plugin-ui · read hooks
      ↓
     Logic   pipeline ──→ work, runner        (side references, ADR-0008)
-            work · stages · runner.orca · agent-focus · migration.rqm
+            work · stages · runner.orca ──→ agent-catalog.builtin · agent-focus · migration.rqm
      ↓
     Data    work-store.markdown · work-store.github · document-store.markdown · project-settings.json
             run-reports.git · run-checkouts.git
@@ -18,7 +18,7 @@ downwards, to CrossCutting, or sideways within a layer without forming a cycle (
 | Component | Layer | Purpose | Release 1 |
 | --- | --- | --- | --- |
 | `cli` | Host | Commands for humans and agents; `--json` with `schemaVersion` (ADR-0009); own composition root | yes |
-| Project skill paths | Host | `oxo init` installs and refreshes the packaged skills in each pipeline agent's first project skills folder, as supplied by the runner | yes |
+| Project skill paths | Host | `oxo init` installs and refreshes the packaged skills in each pipeline agent's first project skills folder, as supplied by the agent catalog | yes |
 | `plugin-worker` | Host | Orca plugin worker: requests from panels and editors (the Requirements page's changes and captures included), hooks, starting runs, verify-only runs and single agent sessions, whose prompts and agent defaults it reads from the plugin settings; follows Orca's agent states and the tool hook `agent.tool.after` for the map's badges; own composition root; calls Logic in-process; shows the running run and its step in the status bar, else the product name, and opens the editor of the focused workspace on a click, creating its marker file when missing, or shows on the item why it could not; keeps the runs it started in `orca.storage`, an index that may be lost, the single sessions it started per project folder under `sessions:<project folder>` (it asks Orca whether their terminals are still listed and posts `sessions.changed`), and per project folder under `map.settings:<project folder>` the map settings (level shown last, pulse, horizontal, motion, issue tracker refresh interval) and the editor's state (page, requirements tab, search, open nodes, chosen run, last composed run, last choice of the dialog "Start") | yes |
 | `plugin-ui` | Host | The custom editor: the Requirements page (tree, todos, debts, search, filters, findings, uncommitted files, actions, capture), the map of the work, agents where they work, the Runs page with the dialog "Compose run", and the dialog "Start" over one entry (a run, a review or a single agent session); every page's head carries a button with the oxolotl logo that starts the operator without a task, the Pipelines page's "+" and the Start dialog's "Direct change" start it with a line that names the task (`operator.launch` with the targets `operator`, `new-pipeline` and `direct-change`) | yes |
 | `composition` | Host | What the composition roots of `cli` and `plugin-worker` wire alike: the clock, the work store the project settings select, the work and the runs of a project | yes |
@@ -31,7 +31,8 @@ downwards, to CrossCutting, or sideways within a layer without forming a cycle (
 | `stages` | Logic | Checks the selected stages and derives progress and effective skills from project settings and document and decision records | yes |
 | `evolution` | Logic | The settings `evolution` and `autonomy` and the start of a coach session they ask for, with the autonomy level in its prompt, by the user or after a merge, never while a candidate or proposal waits (`docs/evolution.md`, "Trigger and autonomy"); the candidate gate (`docs/evolution.md`, "Rights"): each candidate of a step that exists, with exactly one change and the proposal named after its step, and a well-formed history and rounds file of a level-3 series; the canaries that run, which give a share of a step's items the candidate (`docs/evolution.md`, "Measuring a candidate") | yes |
 | `agent-focus` | Logic | Which work item each agent session of the host works on: per turn, from the agent starting to work until it waits again, the first item a tool call names by its whole id, as `oxo show <id>` or a write command does; kept in memory | yes |
-| `runner.orca` | Logic | Orca as foreign service: runs with a new worktree or in a checkout, tasks, single agent sessions in a workspace or a new worktree, the installed agents it starts, coordinator launch and whether its terminal is closed, steps and coordinator to Orca agents, task lookup by item id, the newest run listing an item in its objective, adding tasks to a run (`docs/domain-model.md`, "Runs") | yes |
+| `runner.orca` | Logic | Orca as foreign service: runs with a new worktree or in a checkout, tasks, single agent sessions in a workspace or a new worktree, the installed agents it starts, coordinator launch and whether its terminal is closed, steps and coordinator to Orca agents, task lookup by item id, the newest run listing an item in its objective, adding tasks to a run (`docs/domain-model.md`, "Runs"); which of the agent catalog's agents Orca starts and its default agent | yes |
+| `agent-catalog.builtin` | Logic | What oxolotl knows of the agents it starts, claude, codex and agy, for any runner: aliases, skill folders and instructions file, the models and efforts to offer, skill syntax, and reading usage and typed user messages from their session files. The runner, `pipeline`, `cli` and `plugin-worker` take it through `agent-catalog.contract`; the composition roots wire it | yes |
 | `migration.rqm` | Logic | Plans the one-time lift of a project from the earlier rqm format into the work store (`docs/domain-model.md`, "Changes against the earlier rqm format"); pure, `cli migrate` reads and writes the files | yes |
 | `work-store.markdown` | Data | Work items and debt as Markdown with frontmatter; stored facts only; writes, moves and deletes their files, watches its folder for `watch` of the contract, and asks `run-checkouts` which records are uncommitted and commits them for `uncommitted` and `commit`. It alone knows the files: the contract hands out ids and a record's `location`, the place the user changes it, which this adapter fills with the file relative to the project folder; outside it, code only shows or opens a location (`test/architecture/record-files.test.ts`) | yes |
 | `work-store.github` | Data | Reads and writes GitHub Issues, including their native parent, blocker and closure facts. Uses issue URLs as record locations, and reports unreadable issues to check. The CLI and plugin worker select it from the project settings. The map refreshes on demand, and at the saved interval when the most recently updated issue changed. A marker under the common Git directory announces local writes to the editor and invalidates the 60-second snapshot used by `oxo debts --path`. See [API facts](github-facts.md). | yes |
@@ -245,9 +246,10 @@ Every brief of a run or a single agent session tells its agent to call the CLI (
 The agent adapter of the domain model is split by purpose: mapping steps and the coordinator to
 Orca agents is part of `runner.orca` (steps name their agent in the step file, the coordinator in
 the pipeline file); one without `agent` gets the default agent of the runner, which
-`runner.orca` sets. Through `runner.contract`, the adapter resolves agent
-aliases, supplies project and user skill locations for setup, and formats skill invocations for run
-briefs. The read hooks are Host scripts, one per agent,
+`runner.orca` sets. Through `agent-catalog.contract`, the agent catalog resolves agent
+aliases, supplies project and user skill locations for setup, the model offers of the editors, and
+formats skill invocations for run briefs; it also reads an agent's session files for the usage of
+a finished task. The read hooks are Host scripts, one per agent,
 on the agent's event for reading a file: Claude Code on `Read` (release 1); Codex on `Bash`, parsing
 the paths from the command, because it reads through the shell; agy on `view_file` (CLI only,
 per a forum report). Each hook lives in `src/host/read-hooks/<agent>.ts`, runs
@@ -258,7 +260,7 @@ Claude Code's hook runs on `PostToolUse` with matcher `Read` and returns
 ## Target: exchangeable runner and portable views
 
 The components the features `exchangeable-runner` and `portable-views` add or change (ADR-0013,
-ADR-0014); none is built yet, and the builder's story may refine a name. Picture:
+ADR-0014); only the agent catalog is built in part, and the builder's story may refine a name. Picture:
 [exchangeable-runner.svg](architecture/exchangeable-runner.svg).
 
 | Component | Layer | Purpose |
@@ -266,7 +268,7 @@ ADR-0014); none is built yet, and the builder's story may refine a name. Picture
 | `runner.contract` (run facade) | Logic | Behind the `oxo run` commands the coordinator and the workers call: ready tasks, start a worker, wait, finish, ask. A runner that keeps a task graph of its own takes them as they are; one that only supervises agents gets them through `task-graph` |
 | `task-graph` | Logic | The task graph of a run on a runner that only supervises agents: ready tasks, deps, failure that keeps dependents pending, turning the runner's news of a worker into its task's outcome for `oxo run wait`; shared by every such runner, so the contract tests hold the same rules on each |
 | `run-store` | Data | The tasks and sessions of `task-graph`'s runs, per run |
-| `agent-catalog.contract` | Logic | What oxolotl knows of the agents it starts: skill folders, models, skill syntax, reading usage and user messages from an agent's session files, and setting up oxolotl's own hooks in each agent (read hook, agent activity); the knowledge of claude, codex and agy moves here out of `runner.orca` |
+| `agent-catalog.contract` | Logic | What oxolotl knows of the agents it starts: skill folders, models, skill syntax, reading usage and user messages from an agent's session files (built, `agent-catalog.builtin`), and setting up oxolotl's own hooks in each agent (read hook, agent activity; still to come) |
 | `session-observation.contract` | Logic | The agents and terminals of a host and their states, for the map, the live view and the status bar |
 | `runner.orca` | Logic | Orca as runner with a task graph of its own: forwards the run facade to Orca's runs, tasks and coordinator wake-ups; implements session observation through Orca's host API |
 | `runner.herdr` | Logic | The herdr desktop app as runner that only supervises agents, through herdr-core (`hc`): starts terminals and agents in a space and tab as children of the coordinator's terminal, reads their screen, sends text, waits for the children's news; implements session observation through its events and `hc` reads. `herdr` joins `vendorBrands` before it |

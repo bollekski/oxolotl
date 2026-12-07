@@ -1,3 +1,7 @@
+import {
+  type AgentCatalog,
+  UnknownAgentError,
+} from "../../logic/agent-catalog.contract/index.ts";
 import { RunnerError } from "../../logic/runner.contract/index.ts";
 import type { StageSkill } from "../../logic/stages.contract/index.ts";
 import {
@@ -24,6 +28,8 @@ import {
 type SettingsStore = {
   read(projectDir: string): Promise<ProjectSettingsView>;
   runnerOf: RunnerOf;
+  /** What oxolotl knows of the agents the runner starts. */
+  agents: Pick<AgentCatalog, "skillInvocation">;
   unreadable: IsUnreadableStore;
   cli(): string;
   prepareSkill(projectDir: string, agent: string, skill: string): Promise<void>;
@@ -74,7 +80,11 @@ async function launchOperator(
   } catch (error) {
     if (error instanceof WorkspaceNotFoundError)
       return { kind: "no-workspace", problem: error.problem };
-    if (error instanceof RunnerError || store.unreadable(error))
+    if (
+      error instanceof RunnerError ||
+      error instanceof UnknownAgentError ||
+      store.unreadable(error)
+    )
       return { kind: "error", cause: error.message };
     throw error;
   }
@@ -131,7 +141,7 @@ async function launchSkill(
   const chosen = await operatorPick(orca.settings, runner.defaultAgent);
   if (chosen.kind === "setting") return chosen;
   const { pick } = chosen;
-  const invocation = [runner.skillInvocation(pick.agent, skill), argument]
+  const invocation = [store.agents.skillInvocation(pick.agent, skill), argument]
     .filter((part) => part !== undefined)
     .join(" ");
   const prompt = `${invocation} When the skill calls oxo, use ${store.cli()} with the same arguments.`;

@@ -3,6 +3,7 @@ import type {
   Checkout,
   RunSetups,
 } from "../../data/run-checkouts.contract/index.ts";
+import type { AgentCatalog } from "../agent-catalog.contract/index.ts";
 import type { Canary } from "../evolution.contract/index.ts";
 import {
   type Pipeline,
@@ -269,10 +270,14 @@ function autoMergeOf(
 function coordinatorSkillsOf(
   run: { pipeline: Pipeline; worktree: boolean; base: string },
   skills: SkillMap,
-  runner: Pick<Runner, "skillInvocation">,
+  runner: Pick<Runner, "defaultAgent">,
+  agents: Pick<AgentCatalog, "skillInvocation">,
 ): CoordinatorSkills {
   const invoke = (skill: string) =>
-    runner.skillInvocation(run.pipeline.coordinator.agent, skill);
+    agents.skillInvocation(
+      run.pipeline.coordinator.agent ?? runner.defaultAgent,
+      skill,
+    );
   const { coordinate, deliver } = skills;
   const delivers = run.worktree && run.pipeline.merge === "human";
   return {
@@ -291,7 +296,13 @@ async function launch(
   const { settings, runner, checkouts } = dependencies;
   const context = await settings.context();
   const items = mapItems(planned, ({ content }) => content);
-  const tasks = plannedSteps(planned, context, dependencies.cli, runner);
+  const tasks = plannedSteps(
+    planned,
+    context,
+    dependencies.cli,
+    runner,
+    dependencies.agents,
+  );
   const ids = mapItems(items, ({ id }) => id);
   const [first] = items;
   const created = await runner.create({
@@ -332,6 +343,7 @@ async function launch(
         { pipeline, worktree, base: checkout.branch },
         context.skills,
         runner,
+        dependencies.agents,
       ),
     }),
   });

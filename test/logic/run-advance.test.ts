@@ -13,6 +13,7 @@ import {
 } from "../../src/data/run-checkouts.contract/index.ts";
 import type { RunReports } from "../../src/data/run-reports.contract/index.ts";
 import { createMarkdownWorkStore } from "../../src/data/work-store.markdown/index.ts";
+import type { AgentCatalog } from "../../src/logic/agent-catalog.contract/index.ts";
 import type { Canary } from "../../src/logic/evolution.contract/index.ts";
 import { createPipelines, createRuns } from "../../src/logic/pipeline/index.ts";
 import { PipelineError } from "../../src/logic/pipeline.contract/index.ts";
@@ -58,11 +59,6 @@ function runnerWith(run: StoryRun | null): Runner & { added: Added[] } {
     launchAgentInWorktree: async () => {
       throw new Error("These tests start no single session.");
     },
-    agentChoices: {},
-    skillInvocation: (_agent, skill) => `/${skill}`,
-    agentSkills: () => {
-      throw new Error("Advance installs no skills.");
-    },
     installedAgents: async () => {
       throw new Error("These tests start no single session.");
     },
@@ -98,6 +94,7 @@ function advance(
   canaries: Canary[] = [],
   canaryTasks: CanaryTask[][] = [],
   setups: RunSetups = NO_SETUPS,
+  agents: Pick<AgentCatalog, "skillInvocation"> = untouched.agents,
 ) {
   const work = createWork(
     createMarkdownWorkStore({
@@ -116,6 +113,7 @@ function advance(
     pipelines: createPipelines(settings),
     settings,
     runner,
+    agents,
     reports: noReports,
     evolution: { canaries: async () => canaries },
     checkouts: {
@@ -215,9 +213,9 @@ describe("run advance", () => {
   });
 
   it("calls the fix skill in the syntax of the fix agent the run's start set", async () => {
-    const runner = {
-      ...runnerWith(startedRun()),
-      skillInvocation: (agent: string | null, skill: string) =>
+    const runner = runnerWith(startedRun());
+    const agents = {
+      skillInvocation: (agent: string, skill: string) =>
         agent === "codex" ? `$${skill}` : `/${skill}`,
     };
     const settings = createJsonProjectSettings({ projectDir });
@@ -238,6 +236,7 @@ describe("run advance", () => {
         coordinator: null,
         steps: { fix: { agent: "codex", model: null, effort: null } },
       },
+      agents,
     );
     expect(runner.added[0]?.tasks[0]?.brief).toMatch(/^\$repair\n\n/);
   });

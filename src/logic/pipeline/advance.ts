@@ -1,5 +1,6 @@
 import { runReportOf } from "../../cross-cutting/product.model/index.ts";
 import type { ProjectContext } from "../../data/project-settings.contract/index.ts";
+import type { AgentCatalog } from "../agent-catalog.contract/index.ts";
 import {
   type AdvancedRun,
   type Fix,
@@ -187,6 +188,7 @@ export async function advanceRun(
     round,
     cli: dependencies.cli,
     runner: dependencies.runner,
+    agents: dependencies.agents,
   });
   const created = await dependencies.runner.addTasks(
     run.runId,
@@ -295,8 +297,9 @@ function fixRound(input: {
   round: number;
   cli: string;
   runner: Runner;
+  agents: Pick<AgentCatalog, "skillInvocation">;
 }): { step: string; task: PlannedTask }[] {
-  const { fix, verify, item, context, round, cli, runner } = input;
+  const { fix, verify, item, context, round, cli, runner, agents } = input;
   const fixKey = `fix-${round}`;
   const steps = [
     { ...fix, id: "fix", kind: "fix" as const, deps: [] },
@@ -312,7 +315,7 @@ function fixRound(input: {
         item,
         context,
         cli,
-        skillInvocationFor(runner, step),
+        skillInvocationFor(runner, agents, step),
       ),
       deps: step.deps,
     },

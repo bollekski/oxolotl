@@ -13,6 +13,7 @@ import {
   type FakeOrcaHostOptions,
   fakeOrcaHost,
 } from "../fake-orca-host/index.ts";
+import { slashSkills } from "../logic/run-stubs.ts";
 
 const project = "/home/user/project";
 const story = "release-1/030-map/060-run-start";
@@ -77,6 +78,7 @@ function handle(host: FakeOrcaHost, runs: ReturnType<typeof fakeRuns>) {
     runnerOf: () => {
       throw new Error("a start asks the runner through Runs alone");
     },
+    agents: slashSkills(),
     runnerReadsOf: () => {
       throw new Error("a start asks the runner through Runs alone");
     },

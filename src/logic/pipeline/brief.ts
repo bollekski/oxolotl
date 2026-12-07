@@ -3,6 +3,7 @@ import type {
   ProjectContext,
   SkillMap,
 } from "../../data/project-settings.contract/index.ts";
+import type { AgentCatalog } from "../agent-catalog.contract/index.ts";
 import type { Step, StepKind } from "../pipeline.contract/index.ts";
 import type { Runner } from "../runner.contract/index.ts";
 import type { ItemContent } from "../work.contract/index.ts";
@@ -72,12 +73,13 @@ function skillOf(
   }
 }
 
-/** How the agent of the step calls a skill. */
+/** How the agent of the step, or the runner's default agent, calls a skill. */
 export function skillInvocationFor(
-  runner: Runner,
+  runner: Pick<Runner, "defaultAgent">,
+  agents: Pick<AgentCatalog, "skillInvocation">,
   { agent }: Pick<Step, "agent">,
 ): SkillInvocation {
-  return (skill) => runner.skillInvocation(agent, skill);
+  return (skill) => agents.skillInvocation(agent ?? runner.defaultAgent, skill);
 }
 
 // A run's decision reads the facts of the build and its review from the item

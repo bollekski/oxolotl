@@ -1,6 +1,11 @@
 import { cliName } from "../../cross-cutting/product.model/index.ts";
 import { projectStages } from "../../cross-cutting/stage.model/index.ts";
 import {
+  type AgentCatalog,
+  type AgentSkills,
+  UnknownAgentError,
+} from "../../logic/agent-catalog.contract/index.ts";
+import {
   type CoordinatorPurpose,
   coordinatorPurposes,
   everyStep,
@@ -10,11 +15,7 @@ import {
   purposesStartedBy,
   type RunPurpose,
 } from "../../logic/pipeline.contract/index.ts";
-import {
-  type AgentSkills,
-  type Runner,
-  RunnerError,
-} from "../../logic/runner.contract/index.ts";
+import { type Runner, RunnerError } from "../../logic/runner.contract/index.ts";
 import {
   writeAgentInstructionPointers,
   writeAgentInstructions,
@@ -37,13 +38,14 @@ export function parseStages(value: string): number[] | null {
 /** The pipeline agents and where they read skills. */
 export async function projectAgents(
   pipelines: Pipelines,
-  runner: Pick<Runner, "defaultAgent" | "agentSkills">,
+  runner: Pick<Runner, "defaultAgent">,
+  catalog: Pick<AgentCatalog, "agentSkills">,
 ): Promise<AgentSkills[]> {
   const agents = new Map<string, AgentSkills>();
   for (const name of await pipelines.names()) {
     const pipeline = await pipelines.pipeline(name);
     for (const setup of [pipeline.coordinator, ...everyStep(pipeline)]) {
-      const agent = runner.agentSkills(setup.agent ?? runner.defaultAgent);
+      const agent = catalog.agentSkills(setup.agent ?? runner.defaultAgent);
       agents.set(agent.name, agent);
     }
   }
@@ -51,19 +53,20 @@ export async function projectAgents(
 }
 
 /**
- * The agents of the valid pipelines whose skill folders the runner knows. `check` reports an
+ * The agents of the valid pipelines whose skill folders the agent catalog knows. `check` reports an
  * invalid pipeline, and `run start` refuses an unknown agent, each with its own message.
  */
 export async function knownProjectAgents(
   pipelines: Pipelines,
-  runner: Pick<Runner, "defaultAgent" | "agentSkills">,
+  runner: Pick<Runner, "defaultAgent">,
+  catalog: Pick<AgentCatalog, "agentSkills">,
 ): Promise<AgentSkills[]> {
   const agents = new Map<string, AgentSkills>();
   for (const name of await pipelines.names()) {
     const pipeline = await validPipeline(pipelines, name);
     if (pipeline === null) continue;
     for (const setup of [pipeline.coordinator, ...everyStep(pipeline)]) {
-      const agent = knownAgent(runner, setup.agent ?? runner.defaultAgent);
+      const agent = knownAgent(catalog, setup.agent ?? runner.defaultAgent);
       if (agent !== null) agents.set(agent.name, agent);
     }
   }
@@ -77,7 +80,8 @@ export async function knownProjectAgents(
  */
 export async function agentsByStartedPurpose(
   pipelines: Pipelines,
-  runner: Pick<Runner, "defaultAgent" | "agentSkills">,
+  runner: Pick<Runner, "defaultAgent">,
+  catalog: Pick<AgentCatalog, "agentSkills">,
 ): Promise<Map<RunPurpose | CoordinatorPurpose, AgentSkills[]>> {
   const agents = new Map<
     RunPurpose | CoordinatorPurpose,
@@ -87,7 +91,7 @@ export async function agentsByStartedPurpose(
     setup: { agent: string | null },
     purposes: readonly (RunPurpose | CoordinatorPurpose)[],
   ) => {
-    const agent = knownAgent(runner, setup.agent ?? runner.defaultAgent);
+    const agent = knownAgent(catalog, setup.agent ?? runner.defaultAgent);
     if (agent === null) return;
     for (const purpose of purposes) {
       const known = agents.get(purpose) ?? new Map<string, AgentSkills>();
@@ -122,17 +126,13 @@ async function validPipeline(
 }
 
 function knownAgent(
-  runner: Pick<Runner, "agentSkills">,
+  catalog: Pick<AgentCatalog, "agentSkills">,
   name: string,
 ): AgentSkills | null {
   try {
-    return runner.agentSkills(name);
+    return catalog.agentSkills(name);
   } catch (error) {
-    if (
-      error instanceof RunnerError &&
-      error.code === "unknown_project_skill_folder"
-    )
-      return null;
+    if (error instanceof UnknownAgentError) return null;
     throw error;
   }
 }
@@ -140,14 +140,15 @@ function knownAgent(
 /** Writes the managed AGENTS.md block and each installed agent's pointer; returns diagnostics for the user. */
 export async function writeProjectInstructions(
   projectDir: string,
-  runner: Pick<Runner, "installedAgents" | "agentSkills">,
+  runner: Pick<Runner, "installedAgents">,
+  catalog: Pick<AgentCatalog, "agentSkills">,
 ): Promise<string> {
   await writeAgentInstructions(projectDir);
   const installed = await installedAgentsForInit(runner);
   if ("diagnostic" in installed) return installed.diagnostic;
   await writeAgentInstructionPointers(
     projectDir,
-    installed.agents.map((agent) => runner.agentSkills(agent)),
+    installed.agents.map((agent) => catalog.agentSkills(agent)),
   );
   return "";
 }

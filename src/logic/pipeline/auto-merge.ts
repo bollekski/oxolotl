@@ -59,7 +59,10 @@ export async function mergeAfterVerification(
   ).skills;
   if (mergeSkill !== undefined) {
     const coordinator = run.setups.coordinator ?? startedPipeline.coordinator;
-    const invocation = runner.skillInvocation(coordinator.agent, mergeSkill);
+    const invocation = dependencies.agents.skillInvocation(
+      coordinator.agent ?? runner.defaultAgent,
+      mergeSkill,
+    );
     return { coach: null, mergeSkill: { invocation, branch, base } };
   }
   const merged = await asRefusal(checkouts.merge(base, branch));

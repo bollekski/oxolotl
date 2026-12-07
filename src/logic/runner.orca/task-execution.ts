@@ -1,5 +1,9 @@
 import { isAbsolute } from "node:path";
 import type {
+  AgentCatalog,
+  AgentSessions,
+} from "../agent-catalog.contract/index.ts";
+import type {
   Measured,
   TaskExecution,
   UserMessage,
@@ -24,6 +28,7 @@ type DispatchIdentity = Pick<
 >;
 
 export async function executionOf(
+  agents: AgentCatalog,
   details: unknown,
   identity: DispatchIdentity,
 ): Promise<TaskExecution> {
@@ -35,7 +40,8 @@ export async function executionOf(
   const agent = agentOf(details);
   const model = text(settings?.model) ?? text(provider?.model);
   const effort = text(settings?.effort);
-  if (agent !== "claude" && agent !== "codex") {
+  const sessions = agent === undefined ? null : agents.sessionsOf(agent);
+  if (agent === undefined || sessions === null) {
     const reason =
       agent === undefined
         ? "runner did not report the agent"
@@ -50,7 +56,7 @@ export async function executionOf(
   }
   const start = timestamp(dispatch?.dispatchedAt);
   const end = timestamp(dispatch?.completedAt);
-  const usage = await usageOf(details, identity, agent);
+  const usage = await usageOf(details, identity, sessions);
   return {
     ...usage,
     agent,
@@ -86,26 +92,30 @@ function workerCheckout(details: unknown): string | undefined {
 async function usageOf(
   details: unknown,
   identity: DispatchIdentity,
-  agent: "claude" | "codex",
+  sessions: AgentSessions,
 ): Promise<SessionUsage> {
   const session = localSession(details, identity);
   return "unavailable" in session
     ? missingUsage(session.unavailable)
-    : sessionUsage(agent, session);
+    : sessionUsage(sessions, session);
 }
 
 /** The user's messages in the session of the dispatch, from its prompt to the next one or the end. */
 export async function messagesOf(
+  agents: AgentCatalog,
   details: unknown,
   identity: DispatchIdentity,
 ): Promise<Measured<UserMessage[]>> {
   const agent = agentOf(details);
   if (agent === undefined)
     return unavailable("runner did not report the agent");
-  if (agent !== "claude" && agent !== "codex")
+  const sessions = agents.sessionsOf(agent);
+  if (sessions === null)
     return unavailable(`agent ${agent} has no session adapter`);
   const session = localSession(details, identity);
-  return "unavailable" in session ? session : sessionMessages(agent, session);
+  return "unavailable" in session
+    ? session
+    : sessionMessages(sessions, session);
 }
 
 function agentOf(details: unknown): string | undefined {

@@ -5,7 +5,7 @@ import {
   contextFile,
   name,
 } from "../../cross-cutting/product.model/index.ts";
-import type { AgentSkills } from "../../logic/runner.contract/index.ts";
+import type { AgentSkills } from "../../logic/agent-catalog.contract/index.ts";
 
 const blockStart = "<!-- oxo init -->";
 const blockEnd = "<!-- /oxo init -->";

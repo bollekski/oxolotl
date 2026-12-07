@@ -1,13 +1,12 @@
+import type { TokenUsage } from "../agent-catalog.contract/index.ts";
 import {
   measure,
   number,
   record,
-  type TokenUsage,
   text,
   timestamp,
-  type Usage,
   unavailable,
-} from "./usage-record.ts";
+} from "./session-record.ts";
 
 type Entry = Record<string, unknown>;
 
@@ -90,7 +89,7 @@ function claudeCost(
   start: number,
   task: Entry[],
   boundary: number,
-): Usage["cost"] {
+): TokenUsage["cost"] {
   const previous = entries.slice(0, start);
   const earlierCost = previous.findLast(isCost);
   const before =

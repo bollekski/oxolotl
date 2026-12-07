@@ -1,5 +1,6 @@
 // The worker's answers to the editor's page "Pipelines": the coordinator and steps of every
 // pipeline with the agents to pick from, and saving who works them.
+import type { AgentCatalog } from "../../logic/agent-catalog.contract/index.ts";
 import {
   everyStep,
   type Fix,
@@ -27,6 +28,8 @@ import { handleInProject } from "./workspace.ts";
 type PipelinesStore = {
   pipelinesOf: PipelinesOf;
   runnerOf: RunnerOf;
+  /** What oxolotl knows of the agents the runner starts. */
+  agents: Pick<AgentCatalog, "agentChoices">;
   unreadable: IsUnreadableStore;
 };
 
@@ -60,7 +63,7 @@ async function setupsOf(
   }
   const [loaded, agents] = await Promise.all([
     Promise.all(names.map((name) => loadedOf(pipelines, name))),
-    agentOffers(runner),
+    agentOffers(runner, store.agents),
   ]);
   const usable = loaded.filter(
     (entry): entry is Pipeline => !("cause" in entry),

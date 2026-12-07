@@ -1,12 +1,12 @@
+import type { TokenUsage } from "../agent-catalog.contract/index.ts";
 import {
   measure,
   number,
   record,
-  type TokenUsage,
   text,
   timestamp,
   unavailable,
-} from "./usage-record.ts";
+} from "./session-record.ts";
 
 type Entry = Record<string, unknown>;
 

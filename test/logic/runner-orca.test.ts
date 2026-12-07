@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createBuiltinAgentCatalog } from "../../src/logic/agent-catalog.builtin/index.ts";
 import {
   RunnerError,
   type RunPlan,
@@ -61,7 +62,12 @@ const plan: RunPlan = {
   ],
 };
 
-const runner = () => createOrcaRunner({ cli: fakeOrca, repoDir: "/repo" });
+const runner = () =>
+  createOrcaRunner({
+    cli: fakeOrca,
+    repoDir: "/repo",
+    agents: createBuiltinAgentCatalog(),
+  });
 
 describe("Orca runner", () => {
   it("uses the worker's token snapshots even when its prompt is also recorded by a guardian", async () => {
@@ -394,35 +400,6 @@ describe("Orca runner", () => {
       ["run_2", ["task_3"]],
       ["run_1", ["task_2"]],
     ]);
-  });
-
-  it.each([
-    ["claude", "claude", ".claude/skills"],
-    ["claude-agent-teams", "claude", ".claude/skills"],
-    ["codex", "codex", ".agents/skills"],
-    ["agy", "antigravity", ".agents/skills"],
-    ["antigravity", "antigravity", ".agents/skills"],
-  ])(
-    "resolves %s to a canonical name and project skills folder",
-    (agent, name, folder) => {
-      const skills = runner().agentSkills(agent);
-      expect(skills.name).toBe(name);
-      expect(skills.projectFolders[0]).toBe(folder);
-    },
-  );
-
-  it.each([
-    ["claude", "/plugin:skill"],
-    ["codex", "$plugin:skill"],
-  ])("invokes a namespaced skill as %s calls it: %s", (agent, invocation) => {
-    expect(runner().skillInvocation(agent, "plugin:skill")).toBe(invocation);
-    expect(runner().skillInvocation(agent, "/plugin:skill")).toBe(invocation);
-  });
-
-  it("reports agents without a known project skills folder", () => {
-    expect(() => runner().agentSkills("unknown")).toThrow(
-      'Pipeline agent "unknown" has no known project skills folder.',
-    );
   });
 
   it("creates worktree, sender terminal, run and one task per step, deps as task ids, then closes the sender", async () => {

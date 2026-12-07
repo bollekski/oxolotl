@@ -1,4 +1,5 @@
 import type { ProjectContext } from "../../data/project-settings.contract/index.ts";
+import type { AgentCatalog } from "../agent-catalog.contract/index.ts";
 import {
   type Pipeline,
   PipelineError,
@@ -26,6 +27,7 @@ export function plannedSteps(
   context: ProjectContext,
   cli: string,
   runner: Runner,
+  agents: Pick<AgentCatalog, "skillInvocation">,
 ): PlannedStep[] {
   const keyOf = (item: string, step: string) => `${item} ${step}`;
   return items.flatMap(({ content: item, steps }, index) => {
@@ -47,7 +49,7 @@ export function plannedSteps(
           item,
           context,
           cli,
-          skillInvocationFor(runner, step),
+          skillInvocationFor(runner, agents, step),
         ),
         deps:
           step.deps.length === 0

@@ -1,6 +1,7 @@
 import type { ProjectSettings } from "../../data/project-settings.contract/index.ts";
 import type { RunCheckouts } from "../../data/run-checkouts.contract/index.ts";
 import type { RunReports } from "../../data/run-reports.contract/index.ts";
+import type { AgentCatalog } from "../agent-catalog.contract/index.ts";
 import type { Evolution } from "../evolution.contract/index.ts";
 import type { Pipelines, Runs } from "../pipeline.contract/index.ts";
 import type { Runner } from "../runner.contract/index.ts";
@@ -23,6 +24,8 @@ export type RunsDependencies = {
   /** The project settings as configured in a checkout, including the one a worktree started from. */
   settingsAt: (folder: string) => Promise<Pick<ProjectSettings, "context">>;
   runner: Runner;
+  /** What oxolotl knows of the agents the runner starts: how each calls a skill. */
+  agents: Pick<AgentCatalog, "skillInvocation">;
   /** Evolution of the project, whose canaries give a share of the items a candidate step. */
   evolution: Pick<Evolution, "canaries">;
   /** Evolution of the project in a checkout, such as the one a merged run started from. */

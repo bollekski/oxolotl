@@ -1,8 +1,7 @@
 import { execFile } from "node:child_process";
+import type { AgentCatalog } from "../agent-catalog.contract/index.ts";
 import {
-  type AgentChoices,
   type AgentLaunch,
-  type AgentSkills,
   type CoordinatorStart,
   type CreatedRun,
   type CreatedTask,
@@ -32,6 +31,8 @@ type OrcaRunnerSettings = {
   cli: string;
   /** The git repository a run's worktree is made of. */
   repoDir: string;
+  /** What oxolotl knows of the agents Orca starts. */
+  agents: AgentCatalog;
 };
 
 /** One call of Orca's CLI with `--json`, stdin optional; resolves the `result` of its answer. */
@@ -39,143 +40,45 @@ type Orca = (args: string[], stdin?: string) => Promise<unknown>;
 
 export function createOrcaRunner(settings: OrcaRunnerSettings): Runner {
   const orca = orcaCli(settings.cli);
+  const { agents } = settings;
   return {
     create: (plan) => createRun(orca, settings.repoDir, plan),
-    launchAgent: (launch) => launchAgent(orca, launch),
+    launchAgent: (launch) => launchAgent(orca, agents, launch),
     launchAgentInWorktree: (launch) =>
-      launchAgentInWorktree(orca, settings.repoDir, launch),
-    installedAgents: () => installedAgents(orca),
-    startCoordinator: (start) => startCoordinator(orca, start),
+      launchAgentInWorktree(orca, agents, settings.repoDir, launch),
+    installedAgents: () => installedAgents(orca, agents),
+    startCoordinator: (start) => startCoordinator(orca, agents, start),
     runOf: (item) => runOf(orca, item),
     runsOf: (item) => runsOf(orca, item),
     coordinatorClosed: (handle) => coordinatorClosed(orca, handle),
     tasksOf: (runId) => tasksOf(orca, runId),
     taskExecutions: (runId, taskIds) =>
-      taskExecutions(orca, settings.repoDir, runId, taskIds),
+      taskExecutions(orca, agents, settings.repoDir, runId, taskIds),
     userMessages: (runId, taskIds) =>
-      userMessages(orca, settings.repoDir, runId, taskIds),
+      userMessages(orca, agents, settings.repoDir, runId, taskIds),
     addTasks: (runId, from, tasks) => createTasks(orca, runId, from, tasks),
     // Orca sets it in every terminal it opens (docs/orca-facts.md, "Run worktrees").
     ownHandleInShell: '"$ORCA_TERMINAL_HANDLE"',
     defaultAgent,
-    agentChoices,
-    agentSkills,
-    skillInvocation: (agent, skill) =>
-      inSkillSyntax(agent ?? defaultAgent, `/${skill.replace(/^[/$]/, "")}`),
   };
 }
 
 /** The agent a role without one runs as (feature spec of the story run). */
 const defaultAgent = "claude";
 
-type OrcaAgent = AgentSkills & {
-  skillAliases?: string[];
-};
-
-/** The agents oxolotl offers, keyed by their name in a pipeline. */
-const orcaAgents: ReadonlyMap<string, OrcaAgent> = new Map([
-  [
-    "claude",
-    {
-      name: "claude",
-      instructionsFile: "CLAUDE.md",
-      projectFolders: [".claude/skills", ".agents/skills"],
-      userFolders: [".claude/skills"],
-      userPluginRoots: [".claude/plugins/cache/*"],
-      skillAliases: ["claude-agent-teams"],
-    },
-  ],
-  [
-    "codex",
-    {
-      name: "codex",
-      instructionsFile: null,
-      projectFolders: [".agents/skills"],
-      userFolders: [".agents/skills"],
-      userPluginRoots: [".codex/plugins/cache/*"],
-    },
-  ],
-  [
-    "agy",
-    {
-      name: "antigravity",
-      instructionsFile: null,
-      projectFolders: [".agents/skills"],
-      userFolders: [".gemini/config/skills"],
-      userPluginRoots: [],
-    },
-  ],
-]);
-
-function agentSkills(agent: string): AgentSkills {
-  const known =
-    orcaAgents.get(agent) ??
-    [...orcaAgents.values()].find(
-      ({ name, skillAliases }) =>
-        name === agent || skillAliases?.includes(agent),
-    );
-  if (known === undefined) {
-    throw new RunnerError(
-      "unknown_project_skill_folder",
-      `Pipeline agent "${agent}" has no known project skills folder. Choose an agent supported by project setup in the pipeline's roles.`,
-    );
-  }
-  return known;
-}
-
-/**
- * What the pipeline editor offers per agent, a fixed list for now: claude's aliases and model ids,
- * the models codex lists in its model cache (2026-11-30), and antigravity's model ids, which carry
- * the level, so agy takes no effort.
- */
-const agentChoices: Readonly<Record<string, AgentChoices>> = {
-  claude: {
-    models: [
-      "opus",
-      "sonnet",
-      "haiku",
-      "claude-opus-5-5",
-      "claude-sonnet-5-5",
-      "claude-haiku-5-5",
-      "claude-fable-5-2",
-    ],
-    efforts: ["low", "medium", "high", "xhigh", "max"],
-  },
-  codex: {
-    models: [
-      "gpt-6.2-sol",
-      "gpt-6.2-astra",
-      "gpt-6.1-terra",
-      "gpt-6.1-sol",
-      "gpt-6-astra",
-      "gpt-6-sol",
-      "gpt-6-luna",
-      "gpt-5.6-sol",
-      "gpt-5.6-terra",
-      "gpt-5.6-luna",
-    ],
-    efforts: ["low", "medium", "high", "xhigh", "max", "ultra"],
-  },
-  agy: {
-    models: ["gemini-3-pro-high", "gemini-3-pro-low", "gemini-3-flash"],
-    efforts: null,
-  },
-};
-
-/** codex calls a skill as `$skill`, every other agent as `/skill` (docs/orca-facts.md, "Launching agents"). */
-function inSkillSyntax(agent: string, prompt: string): string {
-  return agent === "codex" && prompt.startsWith("/")
-    ? `$${prompt.slice(1)}`
-    : prompt;
-}
+/** The catalog's agents Orca starts, by their names in a pipeline. */
+const startedAgents = ["claude", "codex", "agy"];
 
 // The prompt goes as an argument and arrives literally (docs/orca-facts.md, "Launching agents").
 async function launchAgent(
   orca: Orca,
+  agents: AgentCatalog,
   launch: AgentLaunch,
 ): Promise<StartedAgent> {
   const named = launch.agent ?? defaultAgent;
-  const agent = orcaAgents.get(named)?.name ?? named;
+  const agent = startedAgents.includes(named)
+    ? agents.agentSkills(named).name
+    : named;
   const result = await orca([
     "agent",
     "launch",
@@ -188,18 +91,19 @@ async function launchAgent(
     ...optional("--model", launch.model),
     ...optional("--effort", launch.effort),
     "--prompt",
-    inSkillSyntax(agent, launch.prompt),
+    agents.inSkillSyntax(agent, launch.prompt),
   ]);
   return { handle: stringAt(result, ["outcome", "handle"], "agent launch") };
 }
 
 async function launchAgentInWorktree(
   orca: Orca,
+  agents: AgentCatalog,
   repoDir: string,
   { item, base, ...agent }: WorktreeAgentLaunch,
 ): Promise<StartedWorktreeAgent> {
   const worktree = await createWorktree(orca, repoDir, "session", item, base);
-  const started = await launchAgent(orca, {
+  const started = await launchAgent(orca, agents, {
     ...agent,
     workspace: worktree.path,
   });
@@ -207,7 +111,10 @@ async function launchAgentInWorktree(
 }
 
 /** Orca lists more agents than oxolotl starts (docs/orca-facts.md, "Launching agents"). */
-async function installedAgents(orca: Orca): Promise<string[]> {
+async function installedAgents(
+  orca: Orca,
+  agents: AgentCatalog,
+): Promise<string[]> {
   const command = "agent installed";
   const result = await orca(["agent", "installed"]).catch((error: unknown) => {
     if (!(error instanceof OrcaCliError)) throw error;
@@ -220,17 +127,18 @@ async function installedAgents(orca: Orca): Promise<string[]> {
       stringAt(agent, ["id"], command),
     ),
   );
-  return [...orcaAgents]
-    .filter(([, { name }]) => listed.has(name))
-    .map(([name]) => name);
+  return startedAgents.filter((name) =>
+    listed.has(agents.agentSkills(name).name),
+  );
 }
 
 // The coordinator's brief names tasks, not their briefs, so it stays far below the argument limit.
 async function startCoordinator(
   orca: Orca,
+  agents: AgentCatalog,
   { runId, worktree, brief, ...role }: CoordinatorStart,
 ): Promise<StartedCoordinator> {
-  const coordinator = await launchAgent(orca, {
+  const coordinator = await launchAgent(orca, agents, {
     ...role,
     workspace: worktree,
     prompt: brief,
@@ -467,6 +375,7 @@ async function tasksOf(orca: Orca, runId: string): Promise<RunTask[]> {
 
 async function taskExecutions(
   orca: Orca,
+  agents: AgentCatalog,
   checkout: string,
   runId: string,
   taskIds: string[],
@@ -476,7 +385,7 @@ async function taskExecutions(
     const details = await workerDetails(orca, dispatchId);
     executions.set(
       taskId,
-      await executionOf(details, { taskId, dispatchId, checkout }),
+      await executionOf(agents, details, { taskId, dispatchId, checkout }),
     );
   }
   return executions;
@@ -484,6 +393,7 @@ async function taskExecutions(
 
 async function userMessages(
   orca: Orca,
+  agents: AgentCatalog,
   checkout: string,
   runId: string,
   taskIds: string[],
@@ -496,7 +406,7 @@ async function userMessages(
       taskId,
       dispatchId === undefined
         ? { unavailable: "no worker took the task" }
-        : await messagesOf(await workerDetails(orca, dispatchId), {
+        : await messagesOf(agents, await workerDetails(orca, dispatchId), {
             taskId,
             dispatchId,
             checkout,

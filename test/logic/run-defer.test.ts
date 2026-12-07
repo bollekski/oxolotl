@@ -60,11 +60,6 @@ function runnerWith(run: StoryRun | null): Runner {
     launchAgentInWorktree: async () => {
       throw new Error("These tests start no single session.");
     },
-    agentChoices: {},
-    skillInvocation: (_agent, skill) => `/${skill}`,
-    agentSkills: () => {
-      throw new Error("Defer installs no skills.");
-    },
     installedAgents: async () => {
       throw new Error("These tests start no single session.");
     },

@@ -1,5 +1,5 @@
-import type { UserMessage } from "../runner.contract/index.ts";
-import { messageText, record, timestamp } from "./usage-record.ts";
+import type { UserMessage } from "../agent-catalog.contract/index.ts";
+import { messageText, record, timestamp } from "./session-record.ts";
 
 type Entry = Record<string, unknown>;
 

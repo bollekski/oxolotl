@@ -114,11 +114,6 @@ function runner(): Runner & { addedTasks: number } {
     ownHandleInShell: "$SELF",
     launchAgent: refuse,
     launchAgentInWorktree: refuse,
-    agentChoices: {},
-    skillInvocation: (_agent: string | null, skill: string) => `/${skill}`,
-    agentSkills: () => {
-      throw new Error("advance installs no skills");
-    },
     installedAgents: refuse,
     coordinatorClosed: refuse,
     defaultAgent: "agent-a",

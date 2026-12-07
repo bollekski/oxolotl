@@ -40,7 +40,7 @@ let workspaces: Workspace[];
 beforeEach(async () => {
   project = await runProject();
   rec = recording(project);
-  Object.assign(rec.runner, {
+  Object.assign(rec.agents, {
     agentChoices: { "agent-a": { models: ["m-1"], efforts: ["low"] } },
   });
   workspaces = [
@@ -66,6 +66,7 @@ function workerWith(options: FakeOrcaHostOptions = {}) {
     pipelinesOf: (projectDir) =>
       createPipelines(createJsonProjectSettings({ projectDir })),
     runnerOf: () => rec.runner,
+    agents: rec.agents,
     runsOf: async (projectDir) => runsOf(projectDir, rec),
     sessionsOf: async (projectDir) => sessionsOf(projectDir, rec),
     unreadable,
@@ -232,6 +233,7 @@ describe("session.launch and sessions.list", () => {
         throw new Error("not asked");
       },
       runnerOf: () => rec.runner,
+      agents: rec.agents,
       runsOf: () => Promise.reject(new Error("not asked")),
       sessionsOf: () => Promise.reject(new Error("not asked")),
       unreadable,

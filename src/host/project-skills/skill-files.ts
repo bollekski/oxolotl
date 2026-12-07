@@ -1,6 +1,6 @@
 import { glob } from "node:fs/promises";
 import { join } from "node:path";
-import type { AgentSkills } from "../../logic/runner.contract/index.ts";
+import type { AgentSkills } from "../../logic/agent-catalog.contract/index.ts";
 
 /** A purpose and the skill mapped to it. */
 export type MappedSkill = { purpose: string; skill: string };

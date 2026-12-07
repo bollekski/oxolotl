@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import type { AgentSkills } from "../../logic/runner.contract/index.ts";
+import type { AgentSkills } from "../../logic/agent-catalog.contract/index.ts";
 import { type MappedSkill, skillFiles } from "./skill-files.ts";
 
 /** A purpose mapped to a skill the model may not call. */

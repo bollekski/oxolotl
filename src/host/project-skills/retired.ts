@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
-import type { AgentSkills } from "../../logic/runner.contract/index.ts";
+import type { AgentSkills } from "../../logic/agent-catalog.contract/index.ts";
 
 /**
  * Each skill an earlier init installed that the bundle no longer holds, with the SHA-256 of every
