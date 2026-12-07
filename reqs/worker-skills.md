@@ -1,6 +1,7 @@
 ---
 type: feature
 disposition: ready-for-agent
+first_delivered: true
 ---
 # Skill mapping for the daily work of a run
 

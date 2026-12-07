@@ -4,6 +4,7 @@ blocked_by: [worker-skills/010-step-purposes, worker-skills/020-coordinate-skill
 disposition: ready-for-agent
 review: required
 built: 8695b547078e5a6121ec1cf2865a2a713c413903
+verified: e2f12bd6a4362bf6a38ba9696cd21a9cb5f2ce04 review
 ---
 # Setup maps the skills of the daily work
 
