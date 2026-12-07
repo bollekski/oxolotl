@@ -24,8 +24,9 @@ status (status bar). Decided by the user on 2026-12-07.
   every runner.
 - **Server binding and token.** `oxo ui` serves the facade over HTTP on loopback only, and every
   request carries a token. A host that loads the bundle in its own editor (Orca, the first host)
-  needs neither server nor token. How a native host gets the token is measured in story
-  `exchangeable-runner/010` and added here.
+  needs neither server nor token. A herdr app mod gets the token through `props` of
+  the pane or tab that opens it, or by reading a file; `exec` of `oxo` failed there without node on
+  the app's `PATH` (story `exchangeable-runner/010`, `docs/herdr-facts.md`).
 - **UI state without host storage.** Without a host's own storage, UI state lives per project
   folder and settings in one file, both in the user's folders after the platform's convention,
   never in the project's repository.

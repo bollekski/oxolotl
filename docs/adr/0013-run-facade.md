@@ -14,8 +14,12 @@ without one, oxolotl keeps the task graph itself, in one Logic component shared 
 runner, with its tasks and sessions in a run store; the adapter only starts terminals and agents,
 reads them and waits for them. Decided by the user on 2026-12-07.
 
-Measured details (how `oxo run wait` waits on each runner, whether a wake-up by typed message
-stays) are added here by story `exchangeable-runner/010`.
+Measured details (story `exchangeable-runner/010`, `docs/herdr-facts.md`, `docs/orca-facts.md`):
+`oxo run wait` blocks on both runners, through `hc wait --children any` from the coordinator's
+terminal on herdr and `orchestration check --wait` on the run's mailbox on Orca, so the
+coordinator needs no wake-up by typed message; whether Orca's stays is left to the facade's
+builder. A protocol section above Orca's worker preamble holds for claude, codex and antigravity.
+The CLI can tell the runner from the environment (`HC_TERMINAL_ID`, `ORCA_TERMINAL_HANDLE`).
 
 ## Options considered
 

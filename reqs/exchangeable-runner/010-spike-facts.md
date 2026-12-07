@@ -42,7 +42,7 @@ the commands the facade forwards.
 - [x] `docs/orca-facts.md` records whether codex and agy workers follow a protocol section at the top of the spec over Orca's worker preamble, as claude did
   - evidence: docs/orca-facts.md "Workers of a run": codex and antigravity followed a protocol section above the preamble (1.4.292).
 - [x] The story's end names, per open point of the spec of `exchangeable-runner`, the answer or why it stays open; where an answer changes a detail of ADR-0013 or ADR-0014, the ADR gets a line saying so
-  - evidence: Section "End" of this story answers each open point; ADR-0013 and ADR-0014 do not exist yet, story 020 writes them with these details.
+  - evidence: Section "End" of this story answers each open point; ADR-0013 and ADR-0014 each got a line with the measured details.
 
 ## End (2026-12-07)
 Answers to the open points of the spec of `exchangeable-runner`:
@@ -65,5 +65,5 @@ Findings for later stories:
   mod gets the token through `props` or a file rather than `exec` of `oxo`.
 - codex shows no status at its folder-trust dialog, so a waiting coordinator does not learn of it.
 - The map in a mod draws edges with `paint_path`; `image()` of an SVG showed nothing.
-- ADR-0013 and ADR-0014 do not exist yet; story `exchangeable-runner/020` writes them with these
-  details.
+- ADR-0013 got the measured wait, preamble and environment details, ADR-0014 how a mod gets the
+  token.
