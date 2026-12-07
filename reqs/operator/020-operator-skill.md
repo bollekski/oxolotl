@@ -3,6 +3,7 @@ type: story
 blocked_by: [operator/010-stage-and-setup-skills]
 review: required
 built: e78c03d1e9beb78fa71cf4a037deceeaa97129ec
+verified: 810cc1d17797158d0177501913fc9134b2d4cf69 review
 ---
 # The operator answers questions and carries out direct changes
 

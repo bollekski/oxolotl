@@ -1,6 +1,7 @@
 ---
 type: feature
 disposition: ready-for-agent
+first_delivered: true
 ---
 # Operator: one agent at the user's side, few operator skills
 
