@@ -1,5 +1,6 @@
 ---
 type: story
+review: required
 ---
 # Agent knowledge lives in an agent catalog, not in the Orca runner
 

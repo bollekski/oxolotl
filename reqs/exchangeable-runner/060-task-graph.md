@@ -1,6 +1,7 @@
 ---
 type: story
 blocked_by: [exchangeable-runner/040-facade-contract-orca]
+review: required
 ---
 # oxolotl keeps the task graph of a runner that only supervises agents
 

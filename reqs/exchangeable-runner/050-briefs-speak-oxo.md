@@ -1,6 +1,7 @@
 ---
 type: story
 blocked_by: [exchangeable-runner/040-facade-contract-orca]
+review: required
 ---
 # Coordinator and worker briefs name only oxo commands
 
