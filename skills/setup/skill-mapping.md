@@ -1,27 +1,27 @@
 # Skill mapping
 
-1. Read the current `skills` in `.oxolotl/oxolotl.json` when present. Find the agents that use
-   the skills from the step files in `.oxolotl/steps/` and the coordinator settings in
-   `.oxolotl/pipelines/`. A missing agent uses the runner's default. The operator uses the skills
-   of the stage purposes.
-2. Discover skills from the relevant agents' available skill lists, project and user skill
-   folders, and enabled plugins. Include the skills shipped alongside this one when setting up a
-   new project; init installs them for the pipeline agents. Read the candidates' `SKILL.md` files
-   to check their purpose and invocation rules. Verify each candidate is available to the agents
-   that will use it, and use the exact invocation name, including a namespace where needed.
-3. Propose one skill per purpose, starting with the existing mappings. Show which entries would
-   change and which purposes lack a suitable skill. The purposes are `raw-epic`, `raw-feature`,
-   `cut`, `story`, `bug`, `verify`, `review`, `fix`, `coordinate`, `deliver`, `merge`, and `stage-1`
-   through `stage-7` for the North Star,
-   sizing, factory, architecture, stack, principles and gates, and rule packages. A run's
-   coordinator starts `coordinate` with its brief, `deliver` after the last item of a run in its
-   own worktree under `merge: human` (such as opening a pull request), and `merge` in place of the
-   automatic merge under `merge: auto`. For `cut`, `story`, `bug`, `verify`, `review`, `fix`,
-   `coordinate`, `deliver` and `merge`, choose skills the model can invoke. A skill with
-   `disable-model-invocation: true` is suitable only for a user-started purpose. Without a
-   mapping, the stage purposes run the bundled `stage` with their number, and `raw-epic` and
-   `raw-feature` the bundled `shape`; propose another one only where an installed skill fits
-   better.
-4. Ask the user to confirm or revise the proposal and wait for explicit approval. A declined
-   proposal leaves the mapping as it is. Each approved change becomes one
-   `--map <purpose>=<skill>` argument for init.
+1. Read the current `skills` in `.oxolotl/oxolotl.json`. Build a proposal with one row for each
+   daily-work purpose: `story`, `bug`, `fix`, `verify`, `review`, `coordinate`, `deliver` and
+   `merge`. For each row, show the pipelines, steps or coordinator role, and agents that can
+   start it. Mark the row **unused** when no pipeline starts it.
+   - Follow each `.oxolotl/pipelines/*.json` entry in `steps` and `fix.step` to its
+     `.oxolotl/steps/<step>.md`. A step starts its explicit `purpose`. Without one, a build
+     starts `story` or `bug` according to item type, a verify starts `verify`, and a fix starts
+     `fix`. An item's own skill takes precedence on build and fix steps.
+   - Each coordinator starts `coordinate` with its brief. For runs in their own worktree,
+     show `deliver` for pipelines with a human merge and `merge` for an automatic merge
+     after verification. Use the agent of the step or coordinator, or the runner's default
+     when omitted. On first setup, include the starter pipeline that init will install:
+     build, verify and fix with a human merge, all using the runner's default agent.
+2. Start with the existing mappings. For each used purpose, look for a skill available to
+   every agent that starts it, in their skill lists, project and user folders, and enabled
+   plugins. Include the bundled skills init installs. Read each candidate's `SKILL.md` to
+   check that it fits and allows model invocation. Show the proposed invocation name
+   (including any plugin namespace), changes to existing mappings and gaps.
+3. Include stage or shaping choices only when the user asks for them. The bundled defaults
+   are `stage <n>` for `stage-1` through `stage-7` and `shape` for `raw-epic` and
+   `raw-feature`. For a pipeline step that names `cut`, propose a model-invocable shaping
+   skill available to its agents.
+4. Ask the user to confirm or revise the proposal. Wait for explicit approval before passing
+   one `--map <purpose>=<skill>` per approved change to init. A declined proposal keeps the
+   current mapping.

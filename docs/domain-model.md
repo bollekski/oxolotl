@@ -142,8 +142,10 @@ consequences.
 
 ## ProjectContext
 
-`skills` maps purposes such as `story`, `bug` and `verify` to skill names. The operator proposes
-mappings from available skills and records the user's choices. The stage purposes run oxolotl's
+`skills` records the user's choice of skills for daily work. Setup shows which pipeline steps
+or coordinators and agents start each of `story`, `bug`, `fix`, `verify`, `review`,
+`coordinate`, `deliver` and `merge`, and marks unused purposes. It includes stage and shaping
+choices on request. The stage purposes run oxolotl's
 bundled `stage` with their number and the shaping of a raw epic or feature its bundled `shape`
 while the mapping names none. A step names the purpose whose skill it starts, such as `review`
 for a review step; a build or fix step still starts the item's own skill first. A step without a
