@@ -32,6 +32,15 @@ contracts next to the runner; its source is `docs/architecture/exchangeable-runn
 - `oxo ui` serves the bundle and the facade on localhost or on an address of a private network
   the user names (first adapter: a tailnet). It requires a token, which it prints in the link it
   opens, because the server can start agents and a browser page could otherwise reach it.
+- Without a host's own storage, UI state and settings live in the user's folders after the
+  platform's convention, kept apart: state per project folder (on Linux under
+  `~/.local/state/oxolotl/`), settings in one file (on Linux `~/.config/oxolotl/settings.json`).
+  Nothing goes into the project's repository.
+- In the browser, theme and language follow the system (`prefers-color-scheme`) and the browser
+  (`navigator.languages`: `de*` German, else English); a section "Appearance" in the settings
+  overrides both (light, dark, system; German, English, browser). Colors are Orca's default light
+  and dark values of `docs/designs/orca-themes.css`. Under Orca, Orca's theme and language hold
+  and the section does not show: it is an optional capability of the host.
 - Out of scope: installing the views as an app (PWA), remote hosts outside the user's private
   network (`remote-hosts`).
 
@@ -55,9 +64,3 @@ No plugin storage, status bar or tool hook. Pane and workspace focus exist (`--n
 - Orca users lose nothing: every view, badge, setting and stored state works as before.
 - Axolotl principle: one set of views and one facade, no second UI to keep in step.
 - UI rules (`.claude/rules/ui.md`, `ui-drafts.md`) hold in both hosts.
-
-## Open (settled by the builder or story 010)
-- Where the file-based UI state and settings live (proposal: the project's `.oxolotl/` for
-  project state, the user's config folder for settings).
-- How the browser picks light or dark and the language (proposal: `prefers-color-scheme` and
-  the browser's language).

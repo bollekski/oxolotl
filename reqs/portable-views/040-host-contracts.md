@@ -18,4 +18,4 @@ with an Orca implementation, so a second host can supply its own.
 ## Acceptance criteria
 - [ ] In Orca, stored map settings, editor state, single sessions and plugin settings of an existing install show as before
 - [ ] Only the Orca implementations call `workspace.list`, `workspace.readContext`, `orca.storage` or the plugin settings; an architecture test checks it
-- [ ] A file implementation of UI state and settings keeps a value across a restart in a test
+- [ ] A file implementation keeps UI state per project folder in the user's state folder and settings in the user's config file (spec "Decisions"), and a value across a restart; a test checks both with a temporary home folder
