@@ -150,6 +150,16 @@ describe("run merge gate", () => {
     expect(kept.evolution.folders).toEqual([]);
   });
 
+  it("uses the merge skill mapping of the checkout that started the run", async () => {
+    await pipelineFile(project, "auto");
+    const { kept, run, advance } = await started([story]);
+    await mapSkills(run.worktree.path, { merge: "land" });
+    await verified(story);
+    complete(kept, run.runId, story);
+    await expect(advance(story)).resolves.toMatchObject({ mergeSkill: null });
+    expect(kept.checkouts.merges).toHaveLength(1);
+  });
+
   it.each([{ skills: {} }, { skills: { merge: "land" } }])(
     "refuses to merge a verdict that exists only in the working tree, skills $skills",
     async ({ skills }) => {

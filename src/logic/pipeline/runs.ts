@@ -20,6 +20,8 @@ export type RunsDependencies = {
   settings: ProjectSettings;
   /** The pipelines as configured in a checkout, including the one a worktree started from. */
   pipelinesAt: (folder: string) => Promise<Pick<Pipelines, "pipeline">>;
+  /** The project settings as configured in a checkout, including the one a worktree started from. */
+  settingsAt: (folder: string) => Promise<Pick<ProjectSettings, "context">>;
   runner: Runner;
   /** Evolution of the project, whose canaries give a share of the items a candidate step. */
   evolution: Pick<Evolution, "canaries">;

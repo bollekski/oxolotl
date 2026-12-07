@@ -1056,9 +1056,9 @@ the run branch into the branch it started from once all tasks have completed and
 a passing verify verdict. The pipeline file of the checkout the run started from supplies the
 merge gate. With `merge: human` or a missing
 verify verdict, the merge requires `run merge`. An automatic merge conflict exits 1 and names
-the files. With `skills.merge` mapped, that advance merges nothing after the same checks and the
-refusal of uncommitted verdicts: it names the merge skill in `mergeSkill`, which the coordinator
-starts with the run's branch and base.
+the files. With `skills.merge` mapped in the settings of the checkout the run started from, that
+advance merges nothing after the same checks and the refusal of uncommitted verdicts: it names the
+merge skill in `mergeSkill`, which the coordinator starts with the run's branch and base.
 
 ```json
 {

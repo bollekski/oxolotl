@@ -27,7 +27,7 @@ import type {
 } from "../../src/logic/runner.contract/index.ts";
 import { UnknownRunError } from "../../src/logic/runner.contract/index.ts";
 import { createWork } from "../../src/logic/work/index.ts";
-import { pipelinesAt } from "./run-stubs.ts";
+import { pipelinesAt, settingsAt } from "./run-stubs.ts";
 
 // A copy of test/fixtures/run with more items, a runner and run checkouts that keep what the runs
 // ask of them. Runs write into the copy: the run's worktree is the copy's folder `worktree`.
@@ -265,6 +265,8 @@ export function runsOf(
     settings,
     pipelinesAt: async (folder) =>
       folder === project ? createPipelines(settings) : pipelinesAt(folder),
+    settingsAt: async (folder) =>
+      folder === project ? settings : settingsAt(folder),
     runner,
     evolution: createEvolution({
       settings: createJsonProjectSettings({ projectDir: project }),

@@ -5,6 +5,9 @@ import { createPipelines } from "../../src/logic/pipeline/index.ts";
 export const pipelinesAt = async (projectDir: string) =>
   createPipelines(createJsonProjectSettings({ projectDir }));
 
+export const settingsAt = async (projectDir: string) =>
+  createJsonProjectSettings({ projectDir });
+
 const refuse = (what: string) => async (): Promise<never> => {
   throw new Error(`only start and merge ${what}`);
 };
@@ -34,4 +37,5 @@ export const untouched = {
   evolutionAt: async () => ({ afterMerge: refuse("start a coach session") }),
   workAt: refuse("open another checkout"),
   pipelinesAt,
+  settingsAt,
 };

@@ -115,6 +115,8 @@ export function createProjectRuns(wiring: RunsWiring): Runs {
     settings,
     pipelinesAt: async (folder) =>
       createPipelines(createJsonProjectSettings({ projectDir: folder })),
+    settingsAt: async (folder) =>
+      createJsonProjectSettings({ projectDir: folder }),
     runner: wiring.runner,
     evolution: projectEvolution({
       projectDir,

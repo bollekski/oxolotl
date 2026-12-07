@@ -26,7 +26,7 @@ import {
   type FakeOrcaHostOptions,
   fakeOrcaHost,
 } from "../fake-orca-host/index.ts";
-import { pipelinesAt, untouched } from "../logic/run-stubs.ts";
+import { pipelinesAt, settingsAt, untouched } from "../logic/run-stubs.ts";
 
 // What the map shows live: the workers of runs from the tasks agents.list names for Orca's agents
 // (1.4.287, 2026-12-03) and the default pipeline, with test/fake-orca/orca as Orca's CLI, and the
@@ -76,6 +76,7 @@ function workerWith(options: FakeOrcaHostOptions) {
       pipelines: createPipelines(settings),
       settings,
       pipelinesAt,
+      settingsAt,
       runner: createOrcaRunner({ cli: fakeOrca, repoDir: projectDir }),
       reports: createGitRunReports({ projectDir }),
       checkouts: createGitRunCheckouts({ projectDir }),
