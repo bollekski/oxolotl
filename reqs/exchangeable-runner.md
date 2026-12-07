@@ -1,7 +1,7 @@
 ---
 type: feature
 refs: [ADR-0006, ADR-0012]
-disposition: needs-triage
+disposition: ready-for-agent
 ---
 # oxolotl runs on Orca and herdr behind an exchangeable runner
 

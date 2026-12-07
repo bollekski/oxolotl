@@ -1,6 +1,6 @@
 ---
 type: feature
-disposition: needs-triage
+disposition: ready-for-agent
 ---
 # oxolotl's views run in each product's own UI
 

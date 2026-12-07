@@ -1,5 +1,6 @@
 ---
 type: story
+disposition: ready-for-human
 ---
 # Measure what the run facade and the UI host need from herdr and Orca
 
