@@ -1,0 +1,151 @@
+# herdr facts
+
+What oxolotl relies on from the herdr desktop app (`herdr-app`) and herdr-core (`hc`), which runs
+the app's terminals and agents. Measured on Linux with herdr-app 0.1.20 and hc 0.1.23 on
+2026-12-07, from a claude terminal inside the app. A fact holds for those versions only;
+re-measure before building on it after an update. herdr's terminal program (TUI) is out of scope.
+
+## Worktrees and spaces
+
+- Neither `hc` nor `herdr-app do` creates a worktree. The app's own "New worktree" dialog (mod
+  `worktree`) runs `git worktree add -b <branch> <path> HEAD` (or `git worktree add <path>
+  <branch>` for an existing branch) and then `space.new {folder: <path>}`. Its default path is
+  `~/.herdr/worktrees/<repo>/<branch>`, slashes in the branch becoming dashes; settings key
+  `worktrees.directory`. (hc 0.1.23, app 0.1.20, 2026-12-07)
+- So a worktree with branch and base is plain git: `git worktree add -b spike/w1 <path> main`
+  answered `Preparing worktree (new branch 'spike/w1')`. (hc 0.1.23, app 0.1.20, 2026-12-07)
+- `herdr-app do space.new --name spike-w1 --folder <path> --focus false` answered
+  `{"space": "sp…", "tab": "tb…", "terminal": "t7"}` and opened a shell `t7` in the space's
+  first tab without showing the space. `herdr-app ls` lists the space with its `folder`. (hc 0.1.23, app 0.1.20, 2026-12-07)
+- `herdr-app do space.close --id <space> --confirmed true` closes it without asking and ends its
+  terminals. (hc 0.1.23, app 0.1.20, 2026-12-07)
+
+## Starting an agent
+
+- `hc run --bg --json --name spk-claude --cwd <worktree> --label herdr.space=<space id>
+  --label herdr.tab=spk-tab --label oxo.task=T1 -- claude --model sonnet --effort low --settings
+  <json> "Reply only with the word PONG."` answered `{"address":"t8","agent":"claude","cwd":…,
+  "name":"spk-claude","parent":"t6","state":"live","turn":0}`. The screen showed "Sonnet 5.5
+  with low effort" and the prompt as the first user message. (hc 0.1.23, app 0.1.20, 2026-12-07)
+- `herdr.tab=<id>` with an id no tab has creates a tab with exactly that id in the space; the tab
+  is called by its position ("2"), not by the label. A tab name needs `tab.rename`. Without
+  `herdr.space` the terminal stays hidden in the window and shows only as a sub-agent of its
+  parent in the agents list. (hc 0.1.23, app 0.1.20, 2026-12-07)
+- Any further label (`oxo.task=T1`) is kept and returned by `hc get` under `labels`, next to
+  `where` ("spike-w1 / 2"). `hc ls --label k=v` filters by it. (hc 0.1.23, app 0.1.20, 2026-12-07)
+- codex: `hc run … -- codex --no-daemon -m gpt-6.2-sol -c model_reasoning_effort="low" "<prompt>"`
+  ran the model at low effort with the prompt as first message (`hc --skill`: codex needs
+  `--no-daemon`, or its commands run outside hc). (hc 0.1.23, app 0.1.20, 2026-12-07)
+- The core's environment has the login `PATH` only (`~/.local/bin`, system folders). Programs
+  that `nvm` puts on `PATH` in an interactive shell are missing: `hc run -- codex` failed with
+  `spawn_failed` "cannot start \"codex\""; with codex's absolute path it failed with `env: 'node':
+  No such file or directory`; `hc exec -- oxo --version` failed with `exec: node: not found`
+  (exit 127). `hc run -- env PATH=<node bin>:… codex …` worked; the run answer then names
+  `"agent":"env"`, while the agent status still reports `codex`. (hc 0.1.23, app 0.1.20, 2026-12-07)
+- A first prompt that `hc run` passes on the command line reaches the agent unwrapped: claude
+  ran `/caveman` given as its first prompt as a slash command. (hc 0.1.23, app 0.1.20, 2026-12-07)
+- Text sent with `hc send` from an agent's terminal arrives wrapped as `<hc from="t6">…</hc>`
+  (`notes = false` in `~/.config/herdr-core/config.toml` turns the tags off, per `hc --help`).
+  claude read `<hc from="t6">/caveman</hc>` and called its Skill tool for `caveman`; codex
+  expanded `$caveman` inside the tag and loaded the skill. (hc 0.1.23, app 0.1.20, 2026-12-07)
+- A new folder stops both agents at a trust dialog. claude reports `blocked` with
+  `status.kind: "permission"`, `msg: "trust this folder"`; `hc keys t8 down enter` accepted.
+  codex reports no status at its dialog (`status: null`), so a waiter does not learn of it;
+  `hc keys <t> enter` accepted, then codex asked to review a hook given with `-c`. (hc 0.1.23, app 0.1.20, 2026-12-07)
+- Right after a dialog was answered, `hc wait <t>` returned at once with `reason: "status"`,
+  `status: null`, before the agent's turn began. (hc 0.1.23, app 0.1.20, 2026-12-07)
+
+## Address and environment
+
+- A started agent's address is `t<n>` (`t8`), unique among the core's terminals; `--name` adds a
+  name usable in its place. (hc 0.1.23, app 0.1.20, 2026-12-07)
+- Every program in a terminal gets `HC_TERMINAL_ID=<address>`, `HC_TERMINAL_SOCKET` (the core's
+  socket, `/run/user/1000/herdr-core/default.sock`), `HC_SCOPE` and `TERM_PROGRAM=ghostty`. (hc 0.1.23, app 0.1.20, 2026-12-07)
+- claude's hooks (`SessionStart`, `UserPromptSubmit` given with `--settings`) and codex's hook
+  (`SessionStart` given with `-c hooks.SessionStart=…`) saw `HC_TERMINAL_ID` of their terminal
+  (`t8`, `t12`) and `HC_TERMINAL_SOCKET`. claude ran `SessionStart` only after its trust
+  dialog was accepted. codex asks once to trust a new hook and records it in
+  `~/.codex/config.toml` under `hooks.state."/<session-flags>/config.toml:…"`. (hc 0.1.23, app 0.1.20, 2026-12-07)
+- A terminal started from an agent's terminal gets that terminal as `parent` (`"parent":"t6"`),
+  `die_with_parent: true` and `keep: true`. (hc 0.1.23, app 0.1.20, 2026-12-07)
+
+## Waiting for agents
+
+- `hc wait --children any --json` from the parent's terminal returns on the next child news:
+  `{"children":[{"terminal":"t9","reason":"status","status":"done","turn":2,…}],
+  "reason":"children","terminal":"t6"}`; for a question `"status":"blocked"` (`hc get` then
+  shows `status.kind: "question"`, `msg: "answer: Weitermachen? (Ja · Nein)"`); for a killed
+  child `"reason":"exit","exit_code":129`. This held for children started with `--no-notify`. (hc 0.1.23, app 0.1.20, 2026-12-07)
+- The state `error` and a child that exits by itself were not measured. (hc 0.1.23, app 0.1.20, 2026-12-07)
+- `hc events --children-of t6 --json` first prints one snapshot line `{"channel":null,"seq":155,
+  "terminals":[…]}` with every child's full record, then one JSON-RPC line per change:
+  `{"jsonrpc":"2.0","method":"event","params":{"seq":…,"terminal":"t9","type":…,"data":…}}` with
+  types `status` (`data.status.state` working, done, blocked), `turn` (`data.state`,
+  `data.turn`), `foreground` and `finished` (`exit_code`, `reason: "killed"`). (hc 0.1.23, app 0.1.20, 2026-12-07)
+- Restarting a core (own `HC_SESSION` and XDG folders, not the user's core): `hc events` ended
+  with exit 0 and no last line; a running `hc wait t1` failed with exit 5 and `{"error":{"kind":
+  "unavailable","message":"the core restarted while this ran (an update?)","hint":"run the
+  command again; terminals kept running"}}`. The terminal kept its pid. A new `hc events`
+  started again with a full snapshot and `seq` counted from 0, so recovery is: reconnect, read
+  the snapshot, compare. (hc 0.1.23, app 0.1.20, 2026-12-07)
+
+## What hc types into a parent agent
+
+- With notes on (the default), hc typed `<hc>t8 spk-claude is blocked (permission). See: hc read
+  t8</hc>` into the parent claude as a user message when the child stopped at its trust dialog. (hc 0.1.23, app 0.1.20, 2026-12-07)
+- No note arrived when a child finished a turn (`done`), nor when the parent killed the child
+  with `hc kill`. (hc 0.1.23, app 0.1.20, 2026-12-07)
+- `--no-notify` children typed nothing into the parent, and `hc wait --children any` still
+  reported their done, blocked and exit (above). (hc 0.1.23, app 0.1.20, 2026-12-07)
+
+## Session files
+
+- claude under hc writes its session where it always does: `~/.claude/projects/<cwd with / and
+  . as ->/<session id>.jsonl`, here `-tmp-…-lab-w1/e4dd0372-….jsonl`. User messages are
+  `type: "user"` lines; `message.usage` on assistant lines carries `input_tokens`,
+  `cache_creation_input_tokens`, `cache_read_input_tokens`, `output_tokens`. (hc 0.1.23, app 0.1.20, 2026-12-07)
+- codex writes `~/.codex/sessions/YYYY/MM/DD/rollout-<time>-<session id>.jsonl`; the first line
+  (`session_meta`) names `cwd`. User messages are `response_item` lines with `payload.type:
+  "message"`, `role: "user"`; usage is in `event_msg` lines with `payload.type: "token_count"`
+  (`info.total_token_usage`). (hc 0.1.23, app 0.1.20, 2026-12-07)
+
+## Focus
+
+- From a shell: `herdr-app do agent.focus --terminal t12` answered `{"ok": true}` and showed that
+  agent's space and tab (`herdr-app status`: `space`, `tab`, `agent: "t12"`);
+  `herdr-app do pane.focus --terminal t6` went back. `space.select --id <space>` shows a space. (hc 0.1.23, app 0.1.20, 2026-12-07)
+- From a mod: `run("agent.focus", {terminal})`, `run("pane.focus", {terminal})`,
+  `run("space.select", {id})` (`herdr.d.ts`: `run` takes the commands `herdr-app commands`
+  lists). (hc 0.1.23, app 0.1.20, 2026-12-07)
+- A mod reads agents with `agents()`; each entry had `address`, `pane`, `space`, `space_name`,
+  `tab`, `tab_index`, `tab_name`, `pane_name`, `status` (working, blocked, done, idle), `app`
+  ("claude-code", "codex"), `program` (`key` "claude", "codex"), `title`, `seq`, `since`,
+  `pinned`, `focused`. A hidden agent started by `hc run` with `herdr.space` has `pane`
+  `adopt:p:<address>`. Labels are not in `agents()`; `terminals()` and `hc(["get", t, "--json"])`
+  carry them. (hc 0.1.23, app 0.1.20, 2026-12-07)
+
+## Mods as UI host
+
+Measured with a throwaway mod `oxo-spike` (`main.js`, `model.js`, `mod.json` `{"place":"none"}`),
+opened by `herdr-app do tab.new --space <id> --name oxo-map --mod oxo-spike --props
+'{"token":…}'`, checked with `herdr-app check` and `herdr-app shot`.
+
+- `import { mapModel } from "./model.js"` in `main.js` loaded; the app documents `*.js` beside
+  `main.js` as "more modules". (hc 0.1.23, app 0.1.20, 2026-12-07)
+- `fetch("http://127.0.0.1:47123/facade", {headers: {"X-Oxo-Token": t}})` reached a loopback
+  server and answered 200; the server saw the header, no `Origin` and no `User-Agent`. The same
+  fetch without the header got the server's 401. (hc 0.1.23, app 0.1.20, 2026-12-07)
+- Token sources: `props().token` from `tab.new {props}` was present; `readTextFile(<absolute
+  path>)` read a token file outside the config folder. `exec("oxo", ["--version"])` failed with
+  exit 127, `exec: node: not found`: `exec` has the login `PATH` without `nvm` (`exec("sh",
+  ["-c", "echo $PATH"])` printed it), like the core. (hc 0.1.23, app 0.1.20, 2026-12-07)
+- `writeTextFile(<absolute path>, text, null)` wrote outside the config folder. (hc 0.1.23, app 0.1.20, 2026-12-07)
+- The map: `div().absolute().left(x).top(y)` nodes inside a `relative()` box, and the edge as
+  `window.paint_path(PathBuilder.stroke(2).move_to(…).cubic_bezier_to(…).build(), theme().accent)`
+  in an `absolute().inset_0()` layer. The shot showed two nodes joined by the curved edge. (hc 0.1.23, app 0.1.20, 2026-12-07)
+- `image("mods/oxo-spike/map.svg").w(220).h(90)` of an SVG the mod folder held showed nothing in
+  the same shot. Not pursued. (hc 0.1.23, app 0.1.20, 2026-12-07)
+- Pan and zoom were not built. gpui-kit offers `on_scroll_wheel` for a custom viewport and
+  `on_window_mouse_move` / `on_window_mouse_up` for drags (`gpui-kit.d.ts`, `AGENTS.md` of the app). (hc 0.1.23, app 0.1.20, 2026-12-07)
+- `herdr-app shot` renders the window's frame even when it is covered or minimized (`herdr-app
+  --skill`); it shows the shown tab, so the mod's tab had to be shown for the shot. (hc 0.1.23, app 0.1.20, 2026-12-07)

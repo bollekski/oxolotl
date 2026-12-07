@@ -303,6 +303,17 @@ Measured on Linux in a claude worker's terminal of a run, in the run's worktree;
   typed there. (1.4.272, 2026-11-24)
 - codex's first `orca orchestration` call inside its sandbox fails with `runtime_access_denied`;
   under `--approve-for-me` it reruns outside the sandbox without a prompt. (1.4.268, 2026-11-21)
+- `orchestration check --terminal run:<run_id> --peek --wait --types worker_done --timeout-ms
+  240000 --json` from outside any agent blocked until a worker sent `worker_done` (about 5 s)
+  and answered `result.messages` with `type: "worker_done"`, `from` (the worker's handle),
+  `subject`, `body`, `payload` (`taskId`, `dispatchId`, `outcome`). `--types` is the wake
+  condition; the help names `question` and `escalation` among the types, and says `--wait` emits
+  `_keepalive` lines on stderr every 15 s. A wait on `ask` was not measured. (1.4.292, 2026-12-07)
+- Without `--peek` a check marks the returned batch handled; a script that only watches must use
+  `--peek` (`check --help`). (1.4.292, 2026-12-07)
+- A worker that ends its turn without `worker_done` now also puts an `escalation` "Worker stopped
+  without reporting" with `taskId` and `dispatchId` into the Run's mailbox; its task stays
+  `dispatched`. (1.4.292, 2026-12-07)
 
 ## Workers of a run
 
@@ -317,6 +328,14 @@ Measured on Linux in a claude worker's terminal of a run, in the run's worktree;
 - `worker-start` applies Orca's per-agent permission setting like a new agent tab and has no flag
   for it: with the setting at auto, a claude worker ran with `--permission-mode auto` and a codex
   worker with `--approve-for-me`. (1.4.272, 2026-11-24)
+- A worker sends `worker_done` with the command its preamble names:
+  `orca orchestration send --from <its handle> --type worker_done --subject "<short status>"
+  --body "<3 sentences>" --task-id <task> --dispatch-id <dispatch> --outcome succeeded`
+  (`orchestration brief --dispatch <id>` prints the preamble). (1.4.292, 2026-12-07)
+- codex (`gpt-6.2-sol`, effort low) and antigravity workers followed a protocol section at the top
+  of the spec that said it wins over the preamble and forbade every `orca` command: each did its
+  task and ended its turn without `worker_done`. A claude Haiku worker without that section sent
+  `worker_done`. (1.4.292, 2026-12-07)
 - antigravity halts at a permission prompt; an unattended run needs it started with
   `--dangerously-skip-permissions`. (1.4.261, 2026-11-17)
 
