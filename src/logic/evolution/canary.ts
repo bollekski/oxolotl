@@ -28,7 +28,7 @@ export function hasCanary(proposal: ProposalSettings): boolean {
 export function canaryFindings({
   candidates,
   proposals,
-}: EvolutionSettings): EvolutionFinding[] {
+}: Pick<EvolutionSettings, "candidates" | "proposals">): EvolutionFinding[] {
   return proposals.filter(hasCanary).flatMap((proposal): EvolutionFinding[] => {
     const where = {
       severity: "error" as const,

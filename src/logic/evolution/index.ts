@@ -283,7 +283,7 @@ function findingsOf(
   return [
     ...candidates.flatMap((candidate) => candidateFindings(candidate, steps)),
     ...candidates.flatMap((candidate) => missingProposal(candidate, proposals)),
-    ...canaryFindings({ candidates, proposals, history, coachBrief: null }),
+    ...canaryFindings({ candidates, proposals }),
     ...history.lines.flatMap((text, index) =>
       historyLineFindings(history.file, index + 1, text),
     ),
