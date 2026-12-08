@@ -36,6 +36,11 @@ export function startTarget(
   item: ItemStatus,
 ): { id: string; title: string; built: boolean } | null;
 
+export function startAction<Target, Cx>(
+  pane: { startAt(target: Target, cx: Cx): void },
+  target: Target,
+): (cx: Cx) => void;
+
 export class MapState {
   constructor(model: object, size: Size);
   level: string | null;

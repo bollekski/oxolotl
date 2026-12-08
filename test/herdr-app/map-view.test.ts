@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   isEmptyWork,
   MapState,
+  startAction,
   startTarget,
   workOf,
 } from "../../src/host/herdr-app/mod/views/map-state.js";
@@ -149,6 +150,15 @@ describe("Start in the node panel", () => {
       );
     },
   );
+
+  it("opens the start of the target with the click's context", () => {
+    const opened: unknown[] = [];
+    const pane = {
+      startAt: (target: string, cx: string) => opened.push(target, cx),
+    };
+    startAction(pane, "s")("cx");
+    expect(opened).toEqual(["s", "cx"]);
+  });
 
   it("an epic offers none", () => {
     expect(startTarget(item("e", "epic", null))).toBeNull();
