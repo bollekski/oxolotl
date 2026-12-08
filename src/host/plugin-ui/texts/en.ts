@@ -751,6 +751,17 @@ export const en = {
     map: "Map",
     list: "List",
   },
+  /**
+   * What a mod gallery's entry shows when it was copied without the command line. The entry carries
+   * its own copy of these texts, which a test compares with them.
+   */
+  setupNote: {
+    title: `${name} is not installed yet`,
+    run: "In a terminal of this app, in your project's folder, run:",
+    install: `npm install -g ${name}`,
+    init: `${cliName} init`,
+    open: `Then open "${name}" in the command palette.`,
+  },
   /** A host's own pane that shows the views natively, such as a mod of a desktop app. */
   pane: {
     starting: `Starting ${cliName} ui for this project …`,

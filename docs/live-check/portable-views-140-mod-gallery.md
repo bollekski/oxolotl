@@ -14,6 +14,12 @@ release of `oxolotl` with the herdr app's pane is on npm: the recipe installs fr
    runs `npm install -g oxolotl` and `oxo init`. "oxolotl" in the command palette then opens the
    tab, which reads "Connected to oxo ui · <project folder>".
 
+## The note of a hand-copied entry
+
+Copy `mods/oxolotl/` of this repository to `mods/oxolotl-note/` of a scratch app home and open it.
+It names the two install commands. Look at it with `LANG=de_DE.UTF-8` and with an English locale,
+in a light and a dark theme. `herdr-app check` passed on the folder; the builder did not open it.
+
 ## Seen by the builder
 
 On 2026-12-08 with app 0.1.21 and hc 0.1.23, in a second app instance with its own home: in a fresh

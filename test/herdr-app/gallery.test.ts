@@ -1,6 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import { modName } from "../../src/host/herdr-app/index.ts";
+import { de } from "../../src/host/plugin-ui/texts/de.ts";
+import { en } from "../../src/host/plugin-ui/texts/en.ts";
 
 // Story portable-views/140: the herdr app's mod gallery reads a folder with RECIPE.md, preview.png
 // and mods/<name>/; the repository root is that folder, so the listing is named after the
@@ -25,5 +27,11 @@ describe("the gallery entry", () => {
     await expect(
       readFile(root(`mods/${modName}/main.js`), "utf8"),
     ).resolves.toContain("export default class");
+  });
+
+  it("shows its setup note with the English and German texts of the views", async () => {
+    const { texts } = await import(root(`mods/${modName}/texts.js`).href);
+
+    expect(texts).toEqual({ en: en.setupNote, de: de.setupNote });
   });
 });
