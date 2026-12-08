@@ -722,7 +722,7 @@ export const de: Texts = {
     pending: `Diese Ansicht wird in diesem Bereich noch nicht gezeichnet; eine spätere Version von ${name} bringt sie hierher.`,
     loadingView: "Diese Ansicht lädt …",
     viewFailed: "Diese Ansicht konnte ihre Daten nicht lesen.",
-    viewFailedNext: "Erneut versuchen; das Detail unten nennt die Ursache.",
+    viewFailedNext: "Erneut versuchen; das Detail oben nennt die Ursache.",
   },
   // Agents keep their product names.
   agentName: en.agentName,
