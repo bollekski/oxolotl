@@ -1,36 +1,47 @@
 # Verification of portable-views/090-herdr-host
 
-`review-codex` reviewed the build recorded on the story. `npm run verify` passed all 1,577
-tests. The installed herdr-app 0.1.20 checked a fresh copy of the mod successfully. The desktop
-interactions use the recorded live-check evidence. A separate hc 0.1.23 session with its own XDG
-folders reported both agent state changes made during a core restart.
+`review-codex` reviewed `871eeb5..661560f`, excluding the story added by `eb93c96`.
+The application, tests, and live-check instructions in the checkout match `661560f`.
+`npm run verify` passed all 1,582 tests. The targeted Herdr and neutrality run passed 71 tests.
+`herdr-app check` 0.1.20 passed on a fresh copy of the mod with its own HC session name,
+XDG directories, and virtual display. For the desktop palette and pane interactions,
+this review used the recorded desktop evidence and the pane and CLI tests.
 
-The HTTP test confirms that `project.focused` and requests with `project: null` select the
-server's project even when the foreign space is in front. An explicit foreign project gets
-HTTP 400. The tests confirm that an already missing foreign folder leaves `project.focused`
-and `work.live` working, and an unrelated Git failure still surfaces. The agent read uses one
-`hc get` record for state and timestamp and omits the finished and vanished terminals. The
-reconnect tests cover changed, new and vanished agents. The findings below show where workspace
-reads and reconnect recovery still fail.
+## Previous findings
+
+1. **Repository moved during the Git read.** Both Git calls now handle a vanished directory.
+   The branch read checks the Git root that it passed to Git, and failures with the directory
+   still present are reported. The facade test moves a second workspace's repository before
+   `git branch --show-current` and verifies that `work.live` still serves the project.
+2. **Core status `error`.** `src/logic/runner.herdr/status.ts` maps it to `blocked` for the
+   runner, agent listing, events, and reconnect snapshots. The listing and reconnect tests
+   cover an agent becoming blocked alongside another agent.
+3. **Malformed status record.** A string in the `hc get` status record throws with the
+   terminal-specific command and the next step. A malformed reconnect snapshot reports
+   `hc events` and the same next step without emitting a false `done`. Both paths are covered
+   by `test/herdr-app/host.test.ts`.
 
 ## Findings
 
-1. **A move during the Git read still breaks both project requests.**
-   `src/host/herdr-app/workspaces.ts:105` runs `git branch --show-current` outside the handler
-   for a vanished folder. Moving the foreign repository immediately after a successful
-   `rev-parse` made `workspaces.list()` reject at that command. Both the HTTP server's
-   `project.focused` and `work.live` depend on that list. Handle a folder that vanishes during
-   either Git command and keep reporting other failures.
-2. **The core's supported `error` status stops agent listing and snapshot reconciliation.**
-   `src/host/herdr-app/session-observation.ts:145` rejects `error`. A terminal in the isolated
-   core reported that state through OSC 7501, `hc get` returned it, and `observation.agents()`
-   rejected the whole list. The same decoder runs on every terminal before reconciliation
-   publishes any changes, so one such terminal can suppress all changes in a reconnect snapshot.
-   The runner adapter already handles this state as `blocked` in
-   `src/logic/runner.herdr/sessions.ts`.
-3. **A malformed status is silently treated as an absent agent.**
-   `src/host/herdr-app/session-observation.ts:135` treats an absent or malformed status like a
-   documented null status. Returning a live `hc get` record with a string in `status` made
-   `agents()` return an empty list. In a reconnect snapshot the same record would make a known
-   agent appear to have finished. The fail-loud rule requires reporting malformed records with
-   the source command and the next step.
+1. **Criterion 4 still specifies the Host location.**
+   `f7bac82` moves Herdr-specific observation into
+   `src/logic/runner.herdr/session-observation.ts`. The architecture test allows product names
+   in implementation folders, consistent with AGENTS.md. The story explicitly limits
+   `herdr` to the Host adapter, the mod and `docs/herdr-facts.md`. The observation's new
+   location fails that part of the criterion. Resolve the criterion's wording or the location.
+2. **The observation move changes what terminal reads report when hc refuses.**
+   `src/logic/runner.herdr/hc.ts:84` drops the arguments from structured refusal messages.
+   With the same `not_found` response, `terminal.peek` used to expose
+   `hc read t99 --json --lines 5 failed with not_found: no terminal` and now exposes
+   `hc read failed with not_found: no terminal`. A CLI stub also confirmed that a string
+   `error` field, which the previous decoder accepted as a refusal, now throws
+   `RunnerError` with “answered no JSON”. The facade handles
+   `SessionObservationError` as a pane error and lets `RunnerError` escape. Preserve the
+   observation's refusal handling and diagnostic context across the move.
+
+## Outside this review
+
+- Agent listing already ignored non-string `hc ls` status values before the reviewed change.
+  A malformed list value can thus suppress an agent before `hc get` runs. The prior finding
+  concerned the status record in `hc get` and reconnect snapshots.
+- `oxo check` already warns that `exchangeable-runner/010-spike-facts` has 11 criteria.
