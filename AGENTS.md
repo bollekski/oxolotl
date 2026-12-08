@@ -48,10 +48,18 @@ changing a file under `skills/`, refresh the copies from the Git root with
 `ELECTRON_RUN_AS_NODE=1 /opt/Orca/orca-ide src/host/cli/main.ts init`; without flags it keeps
 every setting.
 
+## Agents
+
+Claude Code and Codex both work in this repo, interactively and in runs, on oxolotl itself too.
+Write every instruction for agents where both read it: `AGENTS.md`, `.claude/rules/` and
+`skills/`. `CLAUDE.md`, `.claude/settings.json` and `.codex/` hold only the wiring of one
+agent.
+
 ## Rules
 
 `.claude/rules/` holds the rules for particular files; each names the files it governs in
-`paths:`. Read every rule whose `paths:` match a file you read or change.
+`paths:`. Claude Code loads a matching rule by itself. Every other agent reads it: before you read
+or change a file, read every rule whose `paths:` match it.
 
 <!-- oxo init -->
 ## Project workflow

@@ -2,7 +2,6 @@
 paths:
   - "src/host/herdr-app/mod/**"
 ---
-<!-- rules-ok: leer — the mod folder is created by story portable-views/090 -->
 
 # Native views in the herdr app
 
@@ -12,12 +11,23 @@ Applies to oxolotl's herdr app mod: the native counterpart of each HTML view und
 ## Source of each view
 
 - Structure, states and texts come from the HTML view of the same name under
-  `src/host/plugin-ui/`. Read it before you build; it replaces a draft.
-- The look comes from the herdr app: take every color from `theme()` by name, with `accent` as
-  the one accent for selection and the main action. Model sidebars, lists and pane headers on the
-  app's shipped mods (`sheet-side`, `sheet-tabs`, `sheet-pane` under `~/.config/herdr-app/`).
+  `src/host/plugin-ui/` and from the drafts it was built from under `docs/designs/` (the app
+  shell: `docs/designs/app-shell/`). Read both before you build.
+- The look follows the gpui-kit design guide as `docs/herdr-ui-guide.md` maps it to herdr. Read
+  that file before you draw or restyle a view.
 - The types of `gpui-kit.d.ts` and `herdr.d.ts` of the installed app are the API; `docs/herdr-facts.md`
   holds what was measured.
+
+## Look
+
+- Draw every view from the building blocks of `ui.js` (head, section, row, badge, button, field,
+  icon). When a view needs a block that is missing, add it to `ui.js`.
+- Every length, type size and radius is a named constant of `ui.js` on the scales of
+  `docs/herdr-ui-guide.md`: spacing 2, 4, 8, 12, 16, 24, 32; type 12, 14, 16 in two weights.
+- Take every color from herdr's `theme()` by role. `accent` marks selection and focus; `solid`
+  is the one primary button of a decision area; `working`, `blocked`, `done` and `idle` mark
+  only those states, next to an icon or a word.
+- Icons are Lucide SVGs in the mod folder, drawn with `svg()` and tinted from `theme()`.
 
 ## Data
 
@@ -42,6 +52,6 @@ Orca's marker files.
 ## Done
 
 `herdr-app check` on the mod passes and `npm run verify` passes. Shoot the window with
-`herdr-app shot` to check your work, then write the click steps for the user to
+`herdr-app shot` and go through the review checklist of `docs/herdr-ui-guide.md`, then write the click steps for the user to
 `docs/live-check/<story-id with - for />.md`: which pane to open, the state it shows and what
 to look at in German and English and in a light and a dark theme.
