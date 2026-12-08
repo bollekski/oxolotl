@@ -15,7 +15,7 @@ import {
   type ProjectRequest,
   requests,
   type WorkList,
-} from "../../src/host/plugin-worker.contract/index.ts";
+} from "../../src/host/ui-facade.contract/index.ts";
 import { gitProject, removeProject } from "../cli/project.ts";
 import { type FakeOrcaHost, fakeOrcaHost } from "../fake-orca-host/index.ts";
 

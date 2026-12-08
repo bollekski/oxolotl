@@ -20,7 +20,7 @@ import type {
   RunWorker,
   SingleSession,
   WorkspaceAgent,
-} from "../../src/host/plugin-worker.contract/index.ts";
+} from "../../src/host/ui-facade.contract/index.ts";
 
 const worker = (story: string, over: Partial<RunWorker> = {}): RunWorker => ({
   story,

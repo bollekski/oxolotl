@@ -40,9 +40,8 @@ import {
   createOrcaSessionObservation,
 } from "../../logic/runner.orca/index.ts";
 import { readScaleValues } from "../../logic/scale/index.ts";
-import { ScaleError } from "../../logic/scale.contract/index.ts";
+import type { SessionObservation } from "../../logic/session-observation.contract/index.ts";
 import { createStages } from "../../logic/stages/index.ts";
-import { StagesError } from "../../logic/stages.contract/index.ts";
 import type { Work } from "../../logic/work.contract/index.ts";
 import { WorkError } from "../../logic/work.contract/index.ts";
 import { cliMainUrl, sourceInvocation } from "../cli-invocation/index.ts";
@@ -55,19 +54,27 @@ import {
 } from "../composition/index.ts";
 import { ensureEditorMarker } from "../editor-marker/index.ts";
 import {
-  DEFAULT_MAP_SETTINGS,
-  events,
-  type ProjectSettingsView,
-  requests,
-  type UncommittedAnswer,
-  WATCH_RENEWAL_MS,
-  type WorkChanged,
-  type WorkList,
-} from "../plugin-worker.contract/index.ts";
-import {
   hasBundledSkill,
   installProjectSkills,
 } from "../project-skills/index.ts";
+import {
+  BrokenMapSettingsError,
+  createUiFacade,
+  readMapSettings,
+  readRunIndex,
+} from "../ui-facade/index.ts";
+import {
+  type AgentSettingKeys,
+  DEFAULT_MAP_SETTINGS,
+  type ProjectServices,
+  type ProjectSettingsView,
+  type RequirementsProject,
+  type UncommittedAnswer,
+  type ViewHost,
+  WATCH_RENEWAL_MS,
+  type Workbench,
+  type WorkList,
+} from "../ui-facade.contract/index.ts";
 import {
   createOrcaUiState,
   type OrcaStorageApi,
@@ -80,21 +87,8 @@ import {
   createOrcaWorkspaces,
   type OrcaWorkspacesApi,
 } from "../workspaces.orca/index.ts";
-import { handleRequests } from "./handlers.ts";
-import { handleMap } from "./map-handlers.ts";
-import { BrokenMapSettingsError, readMapSettings } from "./map-settings.ts";
 import { handleOpenCommand } from "./open-command.ts";
-import type { OrcaWorker } from "./orca.ts";
-import { handlePipelineRequests } from "./pipelines-handlers.ts";
-import { handleProjectSettings } from "./project-settings.ts";
-import {
-  handleRequirementRequests,
-  type RequirementsProject,
-} from "./requirements-handlers.ts";
-import { createRunnerCache } from "./runner-reads.ts";
-import { handleRunRequests } from "./runs-handlers.ts";
-import { createSessionTracker } from "./sessions.ts";
-import { handleStartRequests } from "./start-handlers.ts";
+import type { OrcaHost, OrcaWorker } from "./orca.ts";
 import { createStatusBar } from "./status-bar.ts";
 import {
   createWorkWatches,
@@ -104,8 +98,6 @@ import {
 
 /** How long a burst of changes, such as a branch switch, stays quiet before the editor hears it. */
 const QUIET_MS = 100;
-/** Collects bursts of state changes within Orca's shared panel post budget. */
-const AGENT_STATE_POST_MS = 250;
 /** How often the status bar checks for changes that send no event, such as a tab closing. */
 const STATUS_EVERY_MS = 5_000;
 /** How often the worker asks whether the single sessions' terminals are still open. */
@@ -120,118 +112,116 @@ export type OrcaPluginApi = Omit<
   OrcaStorageApi &
   OrcaSettingsApi;
 
+/** The composition root: the UI facade over Orca's host contracts answers every panel request. */
 export default function activate(host: OrcaPluginApi): void {
   const orca = hostedWorker(withLoggedRequestFailures(host));
-  const runnerCache = createRunnerCache(runnerOf);
   const observation = createOrcaSessionObservation(host);
-  let agentStatePost: ReturnType<typeof setTimeout> | undefined;
-  observation.onStateChange(() => {
-    if (agentStatePost !== undefined) return;
-    agentStatePost = setTimeout(() => {
-      agentStatePost = undefined;
-      orca.panels.post(events.agentStateChanged, {});
-    }, AGENT_STATE_POST_MS).unref();
-  });
-  const sessions = createSessionTracker(orca, observation);
-  const pipelinesOf = (projectDir: string) =>
-    createPipelines(createJsonProjectSettings({ projectDir }));
-  const watch = createWorkWatches({
-    workStoreOf: async (projectDir) => {
-      const selection = await workSelectionOf(projectDir);
-      if (typeof selection === "string")
-        return watchedStore(projectDir, selection, 0);
-      const settings = await readMapSettings(orca.uiState, projectDir).catch(
-        (error: unknown) => {
-          if (error instanceof BrokenMapSettingsError)
-            return DEFAULT_MAP_SETTINGS;
-          throw error;
-        },
-      );
-      return watchedStore(
-        projectDir,
-        selection,
-        settings.refreshSeconds * 1_000,
-      );
-    },
-    unwatchable: (error) =>
-      error instanceof WorkStoreError || error instanceof ProjectSettingsError,
-    settingsOf,
-    changed: (project) =>
-      orca.panels.post(events.workChanged, { project } satisfies WorkChanged),
-    quietMs: QUIET_MS,
-    expiryMs: 3 * WATCH_RENEWAL_MS,
-  });
-  handleRequests(orca, {
-    read: async (projectDir) => {
-      const work = await readWorkList(projectDir);
-      if (work.kind === "error")
-        orca.log(`${requests.workList}: ${work.cause}`);
-      return work;
-    },
-    watch,
-    locationOf: async (projectDir, id) =>
-      (await workIn(projectDir)).locationOf(id),
-    unreadable: isUnreadableStore,
-  });
-  orca.panels.handle(requests.pluginLog, readPluginLog);
-  handleRequirementRequests(orca, {
-    project: requirementsProject,
-    runner: runnerOf,
-    unreadable: isUnreadableStore,
-    now: localMinute,
-  });
-  handleMap(orca, {
-    focusOf: createAgentFocus,
-    itemsOf: async (projectDir) => (await workIn(projectDir)).status(),
-    runsOf,
-    unreadable: isUnreadableStore,
-    sessions,
-    agentsChanged: runnerCache.agentsChanged,
-    observation,
-  });
-  handleRunRequests(orca, {
-    runsOf,
-    runnerOf,
-    agents: agentCatalog,
-    runnerReadsOf: runnerCache.readsOf,
-    isRunBranchMerged,
-    workOf: workIn,
-    pipelinesOf,
-    unreadable: isUnreadableStore,
-  });
-  handleStartRequests(orca, {
-    pipelinesOf,
-    runnerOf,
-    agents: agentCatalog,
-    runsOf,
-    sessionsOf,
-    unreadable: isUnreadableStore,
-    sessions,
-  });
-  handlePipelineRequests(orca, {
-    pipelinesOf,
-    runnerOf,
-    agents: agentCatalog,
-    unreadable: isUnreadableStore,
-  });
-  handleProjectSettings(orca, {
-    read: settingsView,
-    runnerOf,
-    agents: agentCatalog,
-    unreadable: (error) =>
-      isUnreadableStore(error) ||
-      error instanceof ScaleError ||
-      error instanceof StagesError,
-    prepareSkill: prepareOperatorSkill,
-    cli: pluginCli,
-  });
-  const statusBar = createStatusBar(orca, observation);
+  const facade = createUiFacade(
+    viewHostOf(orca),
+    projectServices(orca, observation),
+  );
+  for (const name of facade.requests)
+    orca.panels.handle(name, (input) => facade.answer(name, input));
+  const statusBar = createStatusBar(orca, observation, (projectDir) =>
+    readRunIndex(orca.uiState, projectDir),
+  );
   void statusBar.refresh();
   handleOpenCommand(orca, { statusBar, ensureMarker: ensureEditorMarker });
   // Orca keeps a worker with a status-bar item running; the timer alone holds no process open.
   setInterval(() => void statusBar.refresh(), STATUS_EVERY_MS).unref();
   // A closed tab sends no event (docs/orca-facts.md, "Agent states").
-  setInterval(() => void sessions.sweep(), SESSIONS_EVERY_MS).unref();
+  setInterval(() => void facade.sweepSessions(), SESSIONS_EVERY_MS).unref();
+}
+
+/** What the UI facade uses of Orca: the host contracts, the panels' events and the plugin's log. */
+export function viewHostOf(orca: OrcaWorker): ViewHost {
+  return {
+    workspaces: orca.workspaces,
+    uiState: orca.uiState,
+    userSettings: orca.userSettings,
+    agentSettings: orcaAgentSettings,
+    workbench: orcaWorkbench(orca.host),
+    post: (event, payload) => orca.panels.post(event, payload),
+    log: (message) => orca.log(message),
+    readLog: readPluginLog,
+  };
+}
+
+/** The agents of the manifest's setting `agent`, each with the settings of its model and effort. */
+const orcaAgentSettings: AgentSettingKeys = {
+  claude: { model: "claudeModel", effort: "claudeEffort" },
+  codex: { model: "codexModel", effort: "codexEffort" },
+  // agy has no effort of its own: its model ids carry the level.
+  agy: { model: "agyModel", effort: null },
+};
+
+function orcaWorkbench(host: OrcaHost): Workbench {
+  return {
+    async openFile(workspaceId, path) {
+      await host.call("editor.open", { workspaceId, path });
+    },
+    async toggleSourceControl() {
+      await host.call("commands.run", {
+        action: "sidebar.sourceControl.toggle",
+      });
+    },
+  };
+}
+
+/** The project's services of the facade, with Orca as the runner and the files of the project. */
+function projectServices(
+  orca: OrcaWorker,
+  observation: SessionObservation,
+): ProjectServices {
+  return {
+    workList: readWorkList,
+    watches: (changed) =>
+      createWorkWatches({
+        workStoreOf: (projectDir) => watchedStoreOf(orca, projectDir),
+        unwatchable: (error) =>
+          error instanceof WorkStoreError ||
+          error instanceof ProjectSettingsError,
+        settingsOf,
+        changed,
+        quietMs: QUIET_MS,
+        expiryMs: 3 * WATCH_RENEWAL_MS,
+      }),
+    locationOf: async (projectDir, id) =>
+      (await workIn(projectDir)).locationOf(id),
+    workOf: workIn,
+    requirementsOf: requirementsProject,
+    pipelinesOf: (projectDir) =>
+      createPipelines(createJsonProjectSettings({ projectDir })),
+    runsOf,
+    sessionsOf,
+    runnerOf,
+    isRunBranchMerged,
+    settingsOf: settingsView,
+    prepareSkill: prepareOperatorSkill,
+    cli: pluginCli,
+    now: localMinute,
+    agents: agentCatalog,
+    focusOf: createAgentFocus,
+    observation,
+    unreadable: isUnreadableStore,
+  };
+}
+
+/** The work store a watch follows, refreshed as often as the project's map settings say. */
+async function watchedStoreOf(
+  orca: OrcaWorker,
+  projectDir: string,
+): Promise<WatchedStore> {
+  const selection = await workSelectionOf(projectDir);
+  if (typeof selection === "string")
+    return watchedStore(projectDir, selection, 0);
+  const settings = await readMapSettings(orca.uiState, projectDir).catch(
+    (error: unknown) => {
+      if (error instanceof BrokenMapSettingsError) return DEFAULT_MAP_SETTINGS;
+      throw error;
+    },
+  );
+  return watchedStore(projectDir, selection, settings.refreshSeconds * 1_000);
 }
 
 async function prepareOperatorSkill(

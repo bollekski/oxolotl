@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import activate from "../../src/host/plugin-worker/main.ts";
-import { requests } from "../../src/host/plugin-worker.contract/index.ts";
+import { requests } from "../../src/host/ui-facade.contract/index.ts";
 import { fakeOrcaHost } from "../fake-orca-host/index.ts";
 
 describe("a request that fails", () => {

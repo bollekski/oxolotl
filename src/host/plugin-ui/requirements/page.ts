@@ -9,7 +9,7 @@ import {
   type ProjectRequest,
   type RequirementsDetails,
   requirementRequests,
-} from "../../plugin-worker.contract/index.ts";
+} from "../../ui-facade.contract/index.ts";
 import { el } from "../element.ts";
 import { frame as orca, texts } from "../frame.ts";
 import { paced } from "../paced.ts";

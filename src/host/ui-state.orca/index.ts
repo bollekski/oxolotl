@@ -14,6 +14,7 @@ export interface OrcaStorageApi {
 export function createOrcaUiState({ storage }: OrcaStorageApi): UiState {
   const key = (project: string, entry: string) => `${entry}:${project}`;
   return {
+    place: "Orca's storage",
     get: (project, entry) => storage.get(key(project, entry)),
     set: (project, entry, value) => storage.set(key(project, entry), value),
   };

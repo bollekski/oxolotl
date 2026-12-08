@@ -1,0 +1,124 @@
+// The UI facade: the one place that answers every request of the views and posts their events
+// (docs/components.md, "ui-facade"). A transport, such as a host's plugin worker or a local
+// server, hands it each request by name and forwards what it posts; a composition root builds
+// it from the host contracts and the project's services below.
+import type { AgentCatalog } from "../../logic/agent-catalog.contract/index.ts";
+import type {
+  AgentFocus,
+  AgentFocusSources,
+} from "../../logic/agent-focus.contract/index.ts";
+import type {
+  Pipelines,
+  Runs,
+  Sessions,
+} from "../../logic/pipeline.contract/index.ts";
+import type { Runner } from "../../logic/runner.contract/index.ts";
+import type { SessionObservation } from "../../logic/session-observation.contract/index.ts";
+import type { Work } from "../../logic/work.contract/index.ts";
+import type { JsonValue, UiState } from "../ui-state.contract/index.ts";
+import type { UserSettings } from "../user-settings.contract/index.ts";
+import type { Workspaces } from "../workspaces.contract/index.ts";
+import type {
+  ProjectSettingsView,
+  UncommittedAnswer,
+  WorkList,
+} from "./index.ts";
+
+export interface UiFacade {
+  /** The name of every request the facade answers, as `requests` of the views name them. */
+  readonly requests: readonly string[];
+  /**
+   * Answers the request `name` of a view with `input`; rejects with an error for the view when
+   * `name` is none of `requests` or the input is malformed.
+   */
+  answer(name: string, input: unknown): Promise<unknown>;
+  /** Asks whether the single sessions' terminals are still open; never rejects. */
+  sweepSessions(): Promise<void>;
+}
+
+/** What the facade uses of the program that shows the views. */
+export type ViewHost = {
+  readonly workspaces: Workspaces;
+  readonly uiState: UiState;
+  readonly userSettings: UserSettings;
+  /** The agents the user setting `agent` may name, each with the keys of its settings. */
+  readonly agentSettings: AgentSettingKeys;
+  readonly workbench: Workbench;
+  /** Sends an event to every open view; fire and forget. */
+  post(event: string, payload: JsonValue): void;
+  /** Writes a line to the host's log, which a view shows on `plugin.log`. */
+  log(message: string): void;
+  /** The host's log of this program, newest line last. */
+  readLog(): Promise<string>;
+};
+
+/** By agent: the key of its model's setting and of its effort's, null where it takes no effort. */
+export type AgentSettingKeys = Readonly<
+  Record<string, { readonly model: string; readonly effort: string | null }>
+>;
+
+/** What the host shows around the views. Refuses with an error that `isHostRefusal` accepts. */
+export interface Workbench {
+  /** Opens `path`, relative to the workspace's folder, in the host's editor of that workspace. */
+  openFile(workspaceId: string, path: string): Promise<void>;
+  /** Opens the host's source control view, or closes it while it is open. */
+  toggleSourceControl(): Promise<void>;
+}
+
+/** Whether an error says that the project's files cannot be read, in words for the user. */
+export type IsUnreadableStore = (error: unknown) => error is Error;
+
+/** Watching the work store of a project, or why it cannot be watched. */
+export type WatchState =
+  | { kind: "watching"; watchId: string }
+  | { kind: "unwatched"; cause: string };
+
+/** Starts watching the work store of `projectDir`, or renews the watch that runs. */
+export type WatchWork = (projectDir: string) => Promise<WatchState>;
+
+/** What the requirements page reads and changes of a project. */
+export type RequirementsProject = {
+  /** The folder of the work store, relative to the project. */
+  workDir: string | null;
+  work: Work;
+  /** How many files of the work store differ from the last commit, or why the repository cannot tell. */
+  uncommitted(): Promise<UncommittedAnswer>;
+};
+
+/** The project's services the facade calls, each for the project in a folder. */
+export type ProjectServices = {
+  /** The work list of the project. */
+  workList(projectDir: string): Promise<WorkList>;
+  /** A watch factory: `changed` hears the project whose work store changed, once per burst. */
+  watches(changed: (projectDir: string) => void): WatchWork;
+  /** Where the user changes the work item or debt with this id, relative to the project. */
+  locationOf(projectDir: string, id: string): Promise<string>;
+  workOf(projectDir: string): Promise<Work>;
+  requirementsOf(projectDir: string): Promise<RequirementsProject>;
+  pipelinesOf(projectDir: string): Pipelines;
+  runsOf(projectDir: string): Promise<Runs>;
+  sessionsOf(projectDir: string): Promise<Sessions>;
+  runnerOf(projectDir: string): Runner;
+  isRunBranchMerged(projectDir: string, runId: string): Promise<boolean>;
+  settingsOf(projectDir: string): Promise<ProjectSettingsView>;
+  /** Installs the skill the operator starts with into the project, when the product brings it. */
+  prepareSkill(projectDir: string, agent: string, skill: string): Promise<void>;
+  /** How a brief calls the CLI. */
+  cli(): string;
+  /** The user's local time as `YYYY-MM-DD HH:MM`. */
+  now(): string;
+  /** What the product knows of the agents the runner starts. */
+  agents: Pick<AgentCatalog, "agentChoices" | "skillInvocation">;
+  focusOf(sources: AgentFocusSources): AgentFocus;
+  observation: SessionObservation;
+  unreadable: IsUnreadableStore;
+};
+
+/** A host refused an action: `message` says why and `code` names the reason. */
+export function isHostRefusal(
+  error: unknown,
+): error is Error & { code: string } {
+  return (
+    error instanceof Error && "code" in error && typeof error.code === "string"
+  );
+}

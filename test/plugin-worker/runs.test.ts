@@ -12,8 +12,8 @@ import { WorkStoreError } from "../../src/data/work-store.contract/index.ts";
 import { createMarkdownWorkStore } from "../../src/data/work-store.markdown/index.ts";
 import { pageView } from "../../src/host/plugin-ui/runs/model.ts";
 import { en } from "../../src/host/plugin-ui/texts/en.ts";
-import { createRunnerCache } from "../../src/host/plugin-worker/runner-reads.ts";
-import { handleRunRequests } from "../../src/host/plugin-worker/runs-handlers.ts";
+import { createRunnerCache } from "../../src/host/ui-facade/runner-reads.ts";
+import { handleRunRequests } from "../../src/host/ui-facade/runs-handlers.ts";
 import type {
   RunMerge,
   RunNowAnswer,
@@ -22,7 +22,7 @@ import type {
   RunsOffer,
   RunsRead,
   RunsStarted,
-} from "../../src/host/plugin-worker.contract/index.ts";
+} from "../../src/host/ui-facade.contract/index.ts";
 import { createPipelines } from "../../src/logic/pipeline/index.ts";
 import {
   RunnerError,
@@ -56,7 +56,7 @@ afterEach(() => removeRunProject(project));
 function worker(storage: Parameters<typeof fakeOrcaHost>[0] = {}) {
   const host = fakeOrcaHost(storage);
   const cache = createRunnerCache(() => kept.runner);
-  handleRunRequests(host.worker, {
+  handleRunRequests(host.views, {
     runsOf: async () => runsOf(project, kept),
     runnerOf: () => kept.runner,
     agents: kept.agents,

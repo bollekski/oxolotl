@@ -3,7 +3,7 @@ import {
   type ContextOpen,
   type ProjectRequest,
   requests,
-} from "../plugin-worker.contract/index.ts";
+} from "../ui-facade.contract/index.ts";
 import { button, el, element } from "./element.ts";
 import { frame, messageOf, texts } from "./frame.ts";
 import { logo } from "./logo.ts";

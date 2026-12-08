@@ -36,3 +36,15 @@ export class WorkspaceNotFoundError extends Error {
     this.problem = problem;
   }
 }
+
+/** The project's workspace and any worktrees of the same project. */
+export function projectWorkspaces(
+  workspaces: Workspace[],
+  workspace: Workspace,
+): Workspace[] {
+  return workspaces.filter(
+    (other) =>
+      other.id === workspace.id ||
+      (workspace.projectId != null && other.projectId === workspace.projectId),
+  );
+}

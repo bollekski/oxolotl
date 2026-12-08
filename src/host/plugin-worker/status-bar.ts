@@ -7,15 +7,13 @@ import type {
   SessionObservation,
   TerminalListing,
 } from "../../logic/session-observation.contract/index.ts";
+import { type IndexedRun, LISTED_RUNS } from "../ui-facade.contract/index.ts";
 import {
-  type IndexedRun,
-  LISTED_RUNS,
-} from "../plugin-worker.contract/index.ts";
-import type { Workspace } from "../workspaces.contract/index.ts";
-import { WorkspaceNotFoundError } from "../workspaces.contract/index.ts";
+  projectWorkspaces,
+  type Workspace,
+  WorkspaceNotFoundError,
+} from "../workspaces.contract/index.ts";
 import type { OrcaWorker, StatusBarItem } from "./orca.ts";
-import { readRunIndex } from "./run.ts";
-import { projectAgents, projectWorkspaces } from "./workspace.ts";
 
 /** The id of the item in the plugin's manifest. */
 const STATUS_BAR_ID = "run";
@@ -115,6 +113,9 @@ export type StatusBar = {
 type Running = { path: string; project: Workspace[]; run: IndexedRun };
 type ListTerminals = (workspaceId: string) => Promise<TerminalListing>;
 
+/** The runs started in the project in `projectDir`, oldest first; null when the index is unreadable. */
+export type RunIndexOf = (projectDir: string) => Promise<IndexedRun[] | null>;
+
 /**
  * The item over the runs of every workspace: the running one of the focused workspace, else the
  * one started first.
@@ -125,6 +126,7 @@ export function createStatusBar(
     SessionObservation,
     "agents" | "terminals" | "onStateChange"
   >,
+  runIndexOf: RunIndexOf,
 ): StatusBar {
   /** What the item shows, as JSON; empty before the first update landed. */
   let shown = "";
@@ -146,7 +148,7 @@ export function createStatusBar(
     workspaces: Workspace[],
     listTerminals: ListTerminals,
   ): Promise<Running | null> {
-    const index = await readRunIndex(orca.uiState, workspace.path);
+    const index = await runIndexOf(workspace.path);
     if (index === null) return null;
     const unfinished = index
       .slice(-LISTED_RUNS)
@@ -168,7 +170,9 @@ export function createStatusBar(
   }
 
   async function barRunOf({ project, run }: Running): Promise<BarRun> {
-    const agents = await projectAgents(observation, project);
+    const agents = (
+      await Promise.all(project.map(({ id }) => observation.agents(id)))
+    ).flat();
     const worked = agents
       .sort((a, b) => b.stateStartedAt - a.stateStartedAt)
       .find(

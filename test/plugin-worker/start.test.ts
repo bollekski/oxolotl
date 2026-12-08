@@ -3,16 +3,16 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createJsonProjectSettings } from "../../src/data/project-settings.json/index.ts";
 import { WorkStoreError } from "../../src/data/work-store.contract/index.ts";
-import { handleMap } from "../../src/host/plugin-worker/map-handlers.ts";
-import { createSessionTracker } from "../../src/host/plugin-worker/sessions.ts";
-import { handleStartRequests } from "../../src/host/plugin-worker/start-handlers.ts";
+import { handleMap } from "../../src/host/ui-facade/map-handlers.ts";
+import { createSessionTracker } from "../../src/host/ui-facade/sessions.ts";
+import { handleStartRequests } from "../../src/host/ui-facade/start-handlers.ts";
 import type {
   LiveWork,
   SessionLaunch,
   SessionsList,
   StartPipelines,
   StartSettings,
-} from "../../src/host/plugin-worker.contract/index.ts";
+} from "../../src/host/ui-facade.contract/index.ts";
 import type { Workspace } from "../../src/host/workspaces.contract/index.ts";
 import { createAgentFocus } from "../../src/logic/agent-focus/index.ts";
 import { createPipelines } from "../../src/logic/pipeline/index.ts";
@@ -63,8 +63,8 @@ const unreadable = (error: unknown): error is Error =>
 function workerWith(options: FakeOrcaHostOptions = {}) {
   const host = fakeOrcaHost({ workspaces, ...options });
   const observation = createOrcaSessionObservation(host.orca);
-  const sessions = createSessionTracker(host.worker, observation);
-  handleStartRequests(host.worker, {
+  const sessions = createSessionTracker(host.views, observation);
+  handleStartRequests(host.views, {
     pipelinesOf: (projectDir) =>
       createPipelines(createJsonProjectSettings({ projectDir })),
     runnerOf: () => rec.runner,
@@ -74,7 +74,7 @@ function workerWith(options: FakeOrcaHostOptions = {}) {
     unreadable,
     sessions,
   });
-  handleMap(host.worker, {
+  handleMap(host.views, {
     focusOf: createAgentFocus,
     itemsOf: async () => [],
     runsOf: async (projectDir) => runsOf(projectDir, rec),
@@ -231,7 +231,7 @@ describe("session.launch and sessions.list", () => {
     ]);
 
     const restarted = host.restart();
-    handleStartRequests(restarted.worker, {
+    handleStartRequests(restarted.views, {
       pipelinesOf: () => {
         throw new Error("not asked");
       },
@@ -241,7 +241,7 @@ describe("session.launch and sessions.list", () => {
       sessionsOf: () => Promise.reject(new Error("not asked")),
       unreadable,
       sessions: createSessionTracker(
-        restarted.worker,
+        restarted.views,
         createOrcaSessionObservation(restarted.orca),
       ),
     });

@@ -1,7 +1,7 @@
 // The list "Agents" of the map (harvested from the predecessor's map): the agents Orca runs in the
 // workspace that stand at no star, each with logo, title and state, in a corner of the field that
 // folds away. A click on an entry opens the peek into its terminal.
-import type { WorkspaceAgent } from "../../plugin-worker.contract/index.ts";
+import type { WorkspaceAgent } from "../../ui-facade.contract/index.ts";
 import { button, el } from "../element.ts";
 import { texts } from "../frame.ts";
 import { redrawOnChange } from "../redraw.ts";

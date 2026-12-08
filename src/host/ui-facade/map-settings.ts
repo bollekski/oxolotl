@@ -3,7 +3,7 @@ import {
   DEFAULT_MAP_SETTINGS,
   type MapSettings,
   parseMapSettings,
-} from "../plugin-worker.contract/index.ts";
+} from "../ui-facade.contract/index.ts";
 import type { JsonValue, UiState } from "../ui-state.contract/index.ts";
 import { entryName, updateEntry } from "./storage.ts";
 
@@ -20,7 +20,11 @@ export async function readMapSettings(
   try {
     return parseMapSettings(stored);
   } catch (error) {
-    throw new BrokenMapSettingsError(entryName(projectDir, mapEntry), error);
+    throw new BrokenMapSettingsError(
+      uiState.place,
+      entryName(projectDir, mapEntry),
+      error,
+    );
   }
 }
 
@@ -47,9 +51,9 @@ function editorEntryOf(stored: JsonValue | null): { editor?: JsonValue } {
 
 /** The stored settings break the rules of map-settings; saving the map's settings again repairs them. */
 export class BrokenMapSettingsError extends Error {
-  constructor(key: string, cause: unknown) {
+  constructor(place: string, key: string, cause: unknown) {
     super(
-      `Orca's storage holds unusable map settings under "${key}": ${cause instanceof Error ? cause.message : String(cause)}`,
+      `${place} holds unusable map settings under "${key}": ${cause instanceof Error ? cause.message : String(cause)}`,
     );
     this.name = "BrokenMapSettingsError";
   }

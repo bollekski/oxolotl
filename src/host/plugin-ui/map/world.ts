@@ -1,6 +1,6 @@
 // The SVG of one field of the map (map.ts): orbits and lanes behind, the pulse, the waves of free
 // stars, the goal and the stars. What it draws comes from model.ts; the nodes come from svg.ts.
-import type { Pulse } from "../../plugin-worker.contract/index.ts";
+import type { Pulse } from "../../ui-facade.contract/index.ts";
 import { agentsUnder, badgeOf, type LiveInputs } from "./live-model.ts";
 import {
   arriving,

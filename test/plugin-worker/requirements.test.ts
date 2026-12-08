@@ -10,7 +10,7 @@ import {
   type CaptureAnswer,
   type RequirementsDetails,
   requirementRequests,
-} from "../../src/host/plugin-worker.contract/index.ts";
+} from "../../src/host/ui-facade.contract/index.ts";
 import { fakeOrcaHost } from "../fake-orca-host/index.ts";
 import { settingsJson, writeContextFile } from "../settings-file.ts";
 

@@ -5,7 +5,7 @@ import {
   type RunTask,
   UnknownRunError,
 } from "../../logic/runner.contract/index.ts";
-import type { IndexedRun, RunNow } from "../plugin-worker.contract/index.ts";
+import type { IndexedRun, RunNow } from "../ui-facade.contract/index.ts";
 import type { UiState } from "../ui-state.contract/index.ts";
 import {
   brokenRunIndexCause,
@@ -15,7 +15,7 @@ import {
 } from "./run.ts";
 import type { RunnerReads, RunnerReadsOf } from "./runner-reads.ts";
 
-/** The runner of the project in this folder; main.ts binds it. */
+/** The runner of the project in this folder; index.ts binds it from ProjectServices. */
 export type RunnerOf = (projectDir: string) => Runner;
 
 export type RunStatusSources = {

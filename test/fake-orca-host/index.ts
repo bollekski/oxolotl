@@ -2,11 +2,13 @@ import type { OrcaFrame } from "../../src/host/plugin-ui/frame.ts";
 import {
   hostedWorker,
   type OrcaPluginApi,
+  viewHostOf,
 } from "../../src/host/plugin-worker/main.ts";
 import type {
   ListedAgent,
   OrcaWorker,
 } from "../../src/host/plugin-worker/orca.ts";
+import type { UiContext } from "../../src/host/ui-facade/context.ts";
 import type { JsonValue } from "../../src/host/ui-state.contract/index.ts";
 import type { Workspace } from "../../src/host/workspaces.contract/index.ts";
 import type { FocusedContext } from "../../src/host/workspaces.orca/index.ts";
@@ -42,6 +44,8 @@ export type FakeOrcaHost = {
   readonly orca: OrcaPluginApi;
   /** The worker the handlers get, with workspaces, storage and settings behind the host contracts. */
   readonly worker: OrcaWorker;
+  /** What the UI facade's handlers get on this host; their answers land in Orca's panels. */
+  readonly views: UiContext;
   /** Every host call that reached the host, in order, refused ones included. */
   readonly calls: { method: string; params: unknown }[];
   /** What the logs of the plugin hold. */
@@ -268,9 +272,14 @@ function hostWith(
     log: (message) => logs.push(message),
   };
 
+  const worker = hostedWorker(orca);
   return {
     orca,
-    worker: hostedWorker(orca),
+    worker,
+    views: {
+      ...viewHostOf(worker),
+      handle: (name, answer) => void worker.panels.handle(name, answer),
+    },
     calls,
     logs,
     posts,

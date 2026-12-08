@@ -1,34 +1,26 @@
 // The plugin's settings for an agent session: the default agent, each agent's default model and
-// effort, and the prompts of the capture buttons and of a single session (orca-plugin.json,
-// "settings"), read through the user settings of the host.
+// effort, and the prompts of the capture buttons and of a single session (the plugin
+// manifest's "settings"), read through the user settings of the host.
 import type {
   AgentDefault,
   CaptureKind,
   SessionDefaults,
   SettingFault,
-} from "../plugin-worker.contract/index.ts";
+  ViewHost,
+} from "../ui-facade.contract/index.ts";
 import type { UserSettings } from "../user-settings.contract/index.ts";
 
-/** The agents the setting `agent` names, each with the settings of its model and effort. */
-const agentSettings = {
-  claude: { model: "claudeModel", effort: "claudeEffort" },
-  codex: { model: "codexModel", effort: "codexEffort" },
-  // agy has no effort of its own: its model ids carry the level.
-  agy: { model: "agyModel", effort: null },
-} as const;
-
-type Agent = keyof typeof agentSettings;
-
-const isAgent = (name: string): name is Agent =>
-  Object.hasOwn(agentSettings, name);
+/** The user's settings and the keys of each agent's settings in them. */
+type SettingsSource = Pick<ViewHost, "userSettings" | "agentSettings">;
 
 /** The agent `named` names, `fallback` while it is empty; a fault for an agent without settings. */
 function knownAgent(
+  { agentSettings }: SettingsSource,
   named: string,
   fallback: string,
-): { kind: "agent"; agent: Agent } | Faulty {
+): { kind: "agent"; agent: string } | Faulty {
   const agent = named === "" ? fallback : named;
-  if (isAgent(agent)) return { kind: "agent", agent };
+  if (Object.hasOwn(agentSettings, agent)) return { kind: "agent", agent };
   return faulty({
     fault: "unknown-agent",
     value: agent,
@@ -75,12 +67,12 @@ async function textSetting(
 
 /** The operator's overrides, with the selected agent's single-session defaults for empty fields. */
 export async function operatorPick(
-  settings: UserSettings,
+  source: SettingsSource,
   fallback: string,
 ): Promise<{ kind: "pick"; pick: AgentPick } | Faulty> {
-  const named = await textSetting(settings, "operatorAgent");
+  const named = await textSetting(source.userSettings, "operatorAgent");
   if (named.kind === "setting") return named;
-  return agentPick(settings, fallback, {
+  return agentPick(source, fallback, {
     agent: named.text,
     model: "operatorModel",
     effort: "operatorEffort",
@@ -92,18 +84,21 @@ export async function operatorPick(
  * and effort; `overrides` name settings that take precedence.
  */
 export async function agentPick(
-  settings: UserSettings,
+  source: SettingsSource,
   fallback: string,
   overrides?: { agent: string; model: string; effort: string },
 ): Promise<{ kind: "pick"; pick: AgentPick } | Faulty> {
+  const settings = source.userSettings;
   const named = overrides?.agent
     ? { kind: "text" as const, text: overrides.agent }
     : await textSetting(settings, "agent");
   if (named.kind === "setting") return named;
-  const chosen = knownAgent(named.text, fallback);
+  const chosen = knownAgent(source, named.text, fallback);
   if (chosen.kind === "setting") return chosen;
   const { agent } = chosen;
-  const keys = agentSettings[agent];
+  const keys = source.agentSettings[agent];
+  if (keys === undefined)
+    throw new Error(`no settings for the known agent ${agent}`);
   const model = await preferredSetting(settings, overrides?.model, keys.model);
   if (model.kind === "setting") return model;
   const effort = await preferredSetting(
@@ -112,7 +107,7 @@ export async function agentPick(
     keys.effort,
   );
   if (effort.kind === "setting") return effort;
-  // Orca takes an effort only together with a model.
+  // The runner takes an effort only together with a model.
   if (effort.setting !== null && effort.text !== "" && model.text === "")
     return faulty({
       fault: "effort-without-model",
@@ -148,16 +143,17 @@ async function preferredSetting(
  * while it is empty, every agent's default model and effort, and the prompt of `promptSession`.
  */
 export async function sessionDefaults(
-  settings: UserSettings,
+  source: SettingsSource,
   fallback: string,
   item: string,
 ): Promise<SessionDefaults> {
+  const settings = source.userSettings;
   const named = await textSetting(settings, "agent");
   if (named.kind === "setting") return named;
-  const chosen = knownAgent(named.text, fallback);
+  const chosen = knownAgent(source, named.text, fallback);
   if (chosen.kind === "setting") return chosen;
   const byAgent: Record<string, AgentDefault> = {};
-  for (const [name, keys] of Object.entries(agentSettings)) {
+  for (const [name, keys] of Object.entries(source.agentSettings)) {
     const model = await textSetting(settings, keys.model);
     if (model.kind === "setting") return model;
     const effort =

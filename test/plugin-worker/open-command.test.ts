@@ -18,6 +18,7 @@ import {
   type FakeOrcaHostOptions,
   fakeOrcaHost,
 } from "../fake-orca-host/index.ts";
+import { runIndexOf } from "./run-index.ts";
 
 let project: string;
 
@@ -39,6 +40,7 @@ function clickable(options: FakeOrcaHostOptions) {
   const bar = createStatusBar(
     host.worker,
     createOrcaSessionObservation(host.orca),
+    runIndexOf(host),
   );
   handleOpenCommand(host.worker, {
     statusBar: bar,

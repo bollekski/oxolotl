@@ -1,6 +1,5 @@
 // The worker's memory of what the runner said about runs (docs/domain-model.md, "Nothing is
-// mirrored"): each call of Orca's CLI costs a process of ~0.55 s (docs/orca-facts.md, "Plugin
-// worker"), so every request of every view shares one memory and one call per question.
+// mirrored"): each call of the runner may cost a process of its own, so every request of every view shares one memory and one call per question.
 import type { Runner, RunTask } from "../../logic/runner.contract/index.ts";
 
 /** What the status of a run reads of the runner; an answer may come from memory. */
@@ -22,8 +21,8 @@ export type RunnerCache = {
 };
 
 /**
- * How long an open coordinator is answered from memory. Closing a tab sends no event
- * (docs/orca-facts.md, "Agent states"), so only age finds it closed. The Runs page and the status
+ * How long an open coordinator is answered from memory. Closing a terminal need not
+ * send an event, so only age finds it closed. The Runs page and the status
  * bar ask every 5 s: two of their rounds share one read, and a closed tab shows as such within
  * 10 s plus one round.
  */

@@ -14,6 +14,7 @@ import {
   type FakeOrcaHostOptions,
   fakeOrcaHost,
 } from "../fake-orca-host/index.ts";
+import { runIndexOf } from "./run-index.ts";
 
 vi.mock("node:child_process", { spy: true });
 
@@ -139,6 +140,7 @@ describe("status bar", () => {
     await createStatusBar(
       host.worker,
       createOrcaSessionObservation(host.orca),
+      runIndexOf(host),
     ).refresh();
 
     expect(updates(host)).toEqual([barItem(coordinating(["run_1/item"]))]);
@@ -167,6 +169,7 @@ describe("status bar", () => {
     const bar = createStatusBar(
       host.worker,
       createOrcaSessionObservation(host.orca),
+      runIndexOf(host),
     );
 
     await bar.refresh();
@@ -204,6 +207,7 @@ describe("status bar", () => {
     const bar = createStatusBar(
       host.worker,
       createOrcaSessionObservation(host.orca),
+      runIndexOf(host),
     );
 
     await bar.refresh();
@@ -235,6 +239,7 @@ describe("status bar", () => {
     await createStatusBar(
       host.worker,
       createOrcaSessionObservation(host.orca),
+      runIndexOf(host),
     ).refresh();
 
     expect(updates(host)).toEqual([barItem(coordinating(["run_1/item"]))]);
@@ -260,6 +265,7 @@ describe("status bar", () => {
       await createStatusBar(
         host.worker,
         createOrcaSessionObservation(host.orca),
+        runIndexOf(host),
       ).refresh();
       return updates(host);
     };
@@ -277,6 +283,7 @@ describe("status bar", () => {
     const bar = createStatusBar(
       host.worker,
       createOrcaSessionObservation(host.orca),
+      runIndexOf(host),
     );
 
     await bar.showFailure("No workspace is focused.");
@@ -299,6 +306,7 @@ describe("status bar", () => {
     const bar = createStatusBar(
       host.worker,
       createOrcaSessionObservation(host.orca),
+      runIndexOf(host),
     );
 
     await bar.refresh();
@@ -318,6 +326,7 @@ describe("status bar", () => {
     await createStatusBar(
       host.worker,
       createOrcaSessionObservation(host.orca),
+      runIndexOf(host),
     ).refresh();
 
     expect(updates(host)).toEqual([barItem(coordinating(["run_1/item"]))]);

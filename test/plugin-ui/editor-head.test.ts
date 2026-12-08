@@ -4,7 +4,7 @@ import {
   FIRST_EDITOR_STATE,
   type ProjectSettingsView,
   parseEditorState,
-} from "../../src/host/plugin-worker.contract/index.ts";
+} from "../../src/host/ui-facade.contract/index.ts";
 
 class Element {
   className = "";

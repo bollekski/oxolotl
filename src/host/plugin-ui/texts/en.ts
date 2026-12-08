@@ -17,7 +17,7 @@ import type {
   CaptureKind,
   Pulse,
   StartMode,
-} from "../../plugin-worker.contract/index.ts";
+} from "../../ui-facade.contract/index.ts";
 import type { StarState } from "../map/model.ts";
 import type {
   ChipKey,

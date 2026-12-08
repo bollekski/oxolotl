@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { handleProjectSettings } from "../../src/host/plugin-worker/project-settings.ts";
+import { handleProjectSettings } from "../../src/host/ui-facade/project-settings.ts";
 import { fakeOrcaHost } from "../fake-orca-host/index.ts";
 import { recording } from "../logic/run-project.ts";
 
@@ -14,7 +14,7 @@ function worker(settings: Record<string, string>, cli = "bundled-oxo") {
       { id: "ws-1", path: project, name: "project", branch: "main" },
     ],
   });
-  handleProjectSettings(host.worker, {
+  handleProjectSettings(host.views, {
     runnerOf: () => runner,
     agents,
     read: async () => ({

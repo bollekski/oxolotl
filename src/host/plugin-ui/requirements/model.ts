@@ -15,7 +15,7 @@ import type {
   RequirementsDetails,
   RequirementsTab,
   UncommittedAnswer,
-} from "../../plugin-worker.contract/index.ts";
+} from "../../ui-facade.contract/index.ts";
 
 /** What the page shows of `work.list`. */
 export type PageData = {

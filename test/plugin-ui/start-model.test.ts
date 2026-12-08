@@ -18,7 +18,7 @@ import type {
   ItemObstacle,
   PipelineCheck,
   StartChoice,
-} from "../../src/host/plugin-worker.contract/index.ts";
+} from "../../src/host/ui-facade.contract/index.ts";
 
 const role = { agent: "claude", model: null, effort: null };
 

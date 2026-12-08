@@ -12,6 +12,7 @@ import {
 } from "./project.ts";
 
 export * from "./editor-state.ts";
+export * from "./facade.ts";
 export type {
   AgentState,
   LiveWork,
@@ -84,7 +85,7 @@ export type ProjectFocused =
   | { kind: "focused"; project: string; workspace: string }
   | { kind: "no-workspace"; problem: WorkspaceProblem };
 
-/** `context.open`: opened, or why Orca did not open the ProjectContext file. */
+/** `context.open`: opened, or why the host did not open the ProjectContext file. */
 export type ContextOpen =
   | { kind: "opened" }
   | { kind: "error"; cause: string }
@@ -145,16 +146,16 @@ export const events = {
   focusChanged: "focus.changed",
 } as const;
 
-/** `item.open`: the work item or debt to open in Orca's editor, by its id. */
+/** `item.open`: the work item or debt to open in the host's editor, by its id. */
 export type ItemOpenRequest = ProjectRequest & { id: string };
 
-/** `item.open`: opened, or why Orca did not open the file; the same as `context.open`. */
+/** `item.open`: opened, or why the host did not open the file; the same as `context.open`. */
 export type ItemOpen = ContextOpen;
 
-/** `terminal.focus`: the terminal to bring to the front in Orca. */
+/** `terminal.focus`: the terminal to bring to the front in the host. */
 export type TerminalRequest = { terminal: string };
 
-/** `terminal.focus`: shown, not shown because another focus won, or why Orca refused. */
+/** `terminal.focus`: shown, not shown because another focus won, or why the host refused. */
 export type TerminalFocus =
   | { kind: "focused" }
   | { kind: "not-focused" }
@@ -166,7 +167,7 @@ export type PeekRequest = TerminalRequest & { lines: number };
 /** The most lines `terminal.peek` reads at once. */
 const PEEK_MAX_LINES = 2000;
 
-/** `terminal.peek`: the newest lines; `denied` when Orca refuses the read for want of the user's approval. */
+/** `terminal.peek`: the newest lines; `denied` when the host refuses the read for want of the user's approval. */
 export type TerminalPeek =
   | { kind: "lines"; lines: string[]; truncated: boolean }
   | { kind: "denied" }

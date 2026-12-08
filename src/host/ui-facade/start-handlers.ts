@@ -14,6 +14,7 @@ import { SessionObservationError } from "../../logic/session-observation.contrac
 import { WorkError } from "../../logic/work.contract/index.ts";
 import {
   type AgentPick,
+  isHostRefusal,
   type PipelineLine,
   parseProjectRequest,
   parseSessionLaunchRequest,
@@ -25,18 +26,18 @@ import {
   type StartSettings,
   type StepPrompts,
   startRequests,
-} from "../plugin-worker.contract/index.ts";
+} from "../ui-facade.contract/index.ts";
 import { WorkspaceNotFoundError } from "../workspaces.contract/index.ts";
 import { agentOffers } from "./agent-offers.ts";
 import { sessionDefaults } from "./agent-settings.ts";
 import type { PipelinesOf } from "./compose.ts";
-import { isHostRefusal, type OrcaWorker } from "./orca.ts";
+import type { UiContext } from "./context.ts";
 import type { IsUnreadableStore, RunsOf } from "./run.ts";
 import type { RunnerOf } from "./run-now.ts";
 import { BrokenSessionsError, type SessionTracker } from "./sessions.ts";
 import { handleInProject, workspaceOf } from "./workspace.ts";
 
-/** What these answers need of the project; main.ts binds it. */
+/** What these answers need of the project; index.ts binds it from ProjectServices. */
 export type StartStore = {
   pipelinesOf: PipelinesOf;
   runnerOf: RunnerOf;
@@ -48,8 +49,8 @@ export type StartStore = {
   sessions: SessionTracker;
 };
 
-export function handleStartRequests(orca: OrcaWorker, store: StartStore): void {
-  const handle = handleInProject(orca);
+export function handleStartRequests(ui: UiContext, store: StartStore): void {
+  const handle = handleInProject(ui);
 
   handle(startRequests.startPipelines, parseProjectRequest, (dir) =>
     pipelinesWithAgents(dir, store),
@@ -57,12 +58,12 @@ export function handleStartRequests(orca: OrcaWorker, store: StartStore): void {
   handle(
     startRequests.startSettings,
     parseStartSettingsRequest,
-    (dir, { item }) => settingsOf(orca, dir, item, store),
+    (dir, { item }) => settingsOf(ui, dir, item, store),
   );
   handle(
     startRequests.sessionLaunch,
     parseSessionLaunchRequest,
-    (dir, request) => launch(orca, dir, request, store),
+    (dir, request) => launch(ui, dir, request, store),
   );
   handle(startRequests.sessionsList, parseProjectRequest, (dir) =>
     sessionsList(dir, store),
@@ -144,14 +145,14 @@ async function pipelineLine(
 }
 
 async function settingsOf(
-  orca: OrcaWorker,
+  ui: UiContext,
   projectDir: string,
   item: string,
   store: StartStore,
 ): Promise<StartSettings> {
   const { defaultAgent } = store.runnerOf(projectDir);
   const [defaults, steps] = await Promise.all([
-    sessionDefaults(orca.userSettings, defaultAgent, item),
+    sessionDefaults(ui, defaultAgent, item),
     stepPrompts(projectDir, item, store),
   ]);
   return { kind: "settings", defaults, steps };
@@ -174,13 +175,13 @@ async function stepPrompts(
 
 /** Starts the session and keeps it; says why when the project, its files or the runner refuse it. */
 async function launch(
-  orca: OrcaWorker,
+  ui: UiContext,
   projectDir: string,
   { project, worktree, ...request }: SessionLaunchRequest,
   store: StartStore,
 ): Promise<SessionLaunch> {
   try {
-    const workspace = await workspaceOf(orca.workspaces, { project });
+    const workspace = await workspaceOf(ui.workspaces, { project });
     const sessions = await store.sessionsOf(projectDir);
     const started = await sessions.start({
       ...request,

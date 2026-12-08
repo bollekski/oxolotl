@@ -10,24 +10,25 @@ import {
 import type { SessionObservation } from "../../logic/session-observation.contract/index.ts";
 import {
   events,
+  isHostRefusal,
   type LiveWork,
   type ProjectRequest,
   parsePeekRequest,
   parseProjectRequest,
   parseTerminalRequest,
   requests,
-} from "../plugin-worker.contract/index.ts";
+} from "../ui-facade.contract/index.ts";
 import { WorkspaceNotFoundError } from "../workspaces.contract/index.ts";
+import type { UiContext } from "./context.ts";
 import {
   focusTerminal,
   type LiveSources,
   liveWork,
   peekTerminal,
 } from "./live.ts";
-import { isHostRefusal, type OrcaWorker } from "./orca.ts";
 import { workspaceOf } from "./workspace.ts";
 
-/** What the map reads of a project; main.ts binds it. */
+/** What the map reads of a project; index.ts binds it from ProjectServices. */
 type MapStore = Pick<LiveSources, "runsOf" | "unreadable" | "sessions"> & {
   /** The work items of the project in this folder. */
   itemsOf(projectDir: string): Promise<readonly NamedItem[]>;
@@ -38,31 +39,31 @@ type MapStore = Pick<LiveSources, "runsOf" | "unreadable" | "sessions"> & {
 };
 
 /** Registers the map's requests and follows the agents' states and tool calls. */
-export function handleMap(orca: OrcaWorker, store: MapStore): void {
+export function handleMap(ui: UiContext, store: MapStore): void {
   const focus = store.focusOf({
-    itemsOf: (workspace) => itemsOfWorkspace(orca, store, workspace),
-    changed: () => orca.panels.post(events.focusChanged, {}),
+    itemsOf: (workspace) => itemsOfWorkspace(ui, store, workspace),
+    changed: () => ui.post(events.focusChanged, {}),
   });
-  followAgents(orca, store.observation, focus, store.agentsChanged);
-  orca.panels.handle(requests.workLive, async (input) =>
-    live(orca, parseProjectRequest(input), { ...store, focus }),
+  followAgents(ui, store.observation, focus, store.agentsChanged);
+  ui.handle(requests.workLive, async (input) =>
+    live(ui, parseProjectRequest(input), { ...store, focus }),
   );
-  orca.panels.handle(requests.terminalFocus, async (input) =>
+  ui.handle(requests.terminalFocus, async (input) =>
     focusTerminal(store.observation, parseTerminalRequest(input)),
   );
-  orca.panels.handle(requests.terminalPeek, async (input) =>
+  ui.handle(requests.terminalPeek, async (input) =>
     peekTerminal(store.observation, parsePeekRequest(input)),
   );
 }
 
 function followAgents(
-  orca: OrcaWorker,
+  ui: UiContext,
   observation: SessionObservation,
   focus: AgentFocus,
   agentsChanged: () => void,
 ): void {
   const logged = (error: unknown) =>
-    orca.log(
+    ui.log(
       `the focus of an agent: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`,
     );
   observation.onStateChange(({ terminal, workspace, state }) => {
@@ -79,21 +80,21 @@ function followAgents(
 
 /** The work items of the project in the workspace `id` names; the failure also goes to the log. */
 async function itemsOfWorkspace(
-  orca: OrcaWorker,
+  ui: UiContext,
   store: MapStore,
   id: string | null,
 ): Promise<readonly NamedItem[]> {
   const fail = (cause: string, options?: { cause: unknown }): never => {
-    orca.log(cause);
+    ui.log(cause);
     throw new AgentFocusError(cause, options);
   };
   if (id === null)
-    return fail("Orca names no workspace for the agent's terminal.");
+    return fail("The host names no workspace for the agent's terminal.");
   try {
-    const workspaces = await orca.workspaces.list();
+    const workspaces = await ui.workspaces.list();
     const workspace = workspaces.find((candidate) => candidate.id === id);
     if (workspace === undefined)
-      return fail(`Orca lists no workspace ${id}, where the agent works.`);
+      return fail(`The host lists no workspace ${id}, where the agent works.`);
     return await store.itemsOf(workspace.path);
   } catch (error) {
     if (store.unreadable(error) || isHostRefusal(error))
@@ -103,14 +104,14 @@ async function itemsOfWorkspace(
 }
 
 async function live(
-  orca: OrcaWorker,
+  ui: UiContext,
   request: ProjectRequest,
   sources: LiveSources,
 ): Promise<LiveWork> {
   try {
-    const workspace = await workspaceOf(orca.workspaces, request);
+    const workspace = await workspaceOf(ui.workspaces, request);
     return await liveWork(
-      orca,
+      ui,
       request.project ?? workspace.path,
       workspace,
       sources,

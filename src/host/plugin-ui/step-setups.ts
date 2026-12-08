@@ -9,7 +9,7 @@ import type {
   AgentOffer,
   StepWorker,
   TypedSetup,
-} from "../plugin-worker.contract/index.ts";
+} from "../ui-facade.contract/index.ts";
 
 export type { TypedSetup };
 

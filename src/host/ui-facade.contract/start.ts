@@ -108,7 +108,7 @@ export type SingleSession = {
   started: string;
 };
 
-/** `sessions.list`: the single sessions of the project whose terminal Orca still lists, oldest first. */
+/** `sessions.list`: the single sessions of the project whose terminal the host still lists, oldest first. */
 export type SessionsList =
   | { kind: "sessions"; sessions: SingleSession[] }
   | { kind: "error"; cause: string }

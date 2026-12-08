@@ -3,7 +3,7 @@ import {
   type ProjectSettingsAnswer,
   type ProjectSettingsView,
   projectSettingsRequests,
-} from "../../plugin-worker.contract/index.ts";
+} from "../../ui-facade.contract/index.ts";
 import { button, el } from "../element.ts";
 import { frame, messageOf, texts } from "../frame.ts";
 import { logo } from "../logo.ts";

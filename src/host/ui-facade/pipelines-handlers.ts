@@ -16,15 +16,15 @@ import {
   pipelineRequests,
   type SaveSetupsRequest,
   type SetupsSaved,
-} from "../plugin-worker.contract/index.ts";
+} from "../ui-facade.contract/index.ts";
 import { agentOffers } from "./agent-offers.ts";
 import type { PipelinesOf } from "./compose.ts";
-import type { OrcaWorker } from "./orca.ts";
+import type { UiContext } from "./context.ts";
 import type { IsUnreadableStore } from "./run.ts";
 import type { RunnerOf } from "./run-now.ts";
 import { handleInProject } from "./workspace.ts";
 
-/** What these answers need of the project; main.ts binds it. */
+/** What these answers need of the project; index.ts binds it from ProjectServices. */
 type PipelinesStore = {
   pipelinesOf: PipelinesOf;
   runnerOf: RunnerOf;
@@ -34,10 +34,10 @@ type PipelinesStore = {
 };
 
 export function handlePipelineRequests(
-  orca: OrcaWorker,
+  ui: UiContext,
   store: PipelinesStore,
 ): void {
-  const handle = handleInProject(orca);
+  const handle = handleInProject(ui);
   handle(pipelineRequests.pipelinesSetups, parseProjectRequest, (dir) =>
     setupsOf(dir, store),
   );

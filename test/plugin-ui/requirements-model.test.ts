@@ -18,7 +18,7 @@ import {
   FIRST_EDITOR_STATE,
   type ListMemory,
   type RequirementsDetails,
-} from "../../src/host/plugin-worker.contract/index.ts";
+} from "../../src/host/ui-facade.contract/index.ts";
 import type {
   DebtStatus,
   Delivery,

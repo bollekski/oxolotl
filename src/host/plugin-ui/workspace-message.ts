@@ -1,7 +1,7 @@
 // The words for a WorkspaceProblem, shared by every view that sends the worker a project.
 
 import { editorMarker } from "../../cross-cutting/product.model/index.ts";
-import type { WorkspaceProblem } from "../plugin-worker.contract/index.ts";
+import type { WorkspaceProblem } from "../ui-facade.contract/index.ts";
 import { texts } from "./frame.ts";
 
 /** What went wrong and the next step, in the editor's language. */

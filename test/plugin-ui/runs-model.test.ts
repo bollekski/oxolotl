@@ -11,7 +11,7 @@ import { en } from "../../src/host/plugin-ui/texts/en.ts";
 import type {
   IndexedRun,
   RunNow,
-} from "../../src/host/plugin-worker.contract/index.ts";
+} from "../../src/host/ui-facade.contract/index.ts";
 import type { RunTask } from "../../src/logic/runner.contract/index.ts";
 
 const task = (

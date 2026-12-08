@@ -1,4 +1,4 @@
-import type { EditorPage } from "../plugin-worker.contract/index.ts";
+import type { EditorPage } from "../ui-facade.contract/index.ts";
 import { editorLocation } from "./editor-navigation.ts";
 import { button, el, element } from "./element.ts";
 import { texts } from "./frame.ts";

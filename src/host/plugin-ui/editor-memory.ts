@@ -1,6 +1,6 @@
 // What the editor remembers while it is open and hands to the worker to keep (editor.saveState):
 // the page, the requirements list and the Runs page as the user left them.
-import type { EditorState } from "../plugin-worker.contract/index.ts";
+import type { EditorState } from "../ui-facade.contract/index.ts";
 
 /** Typing in the search saves once it rests, not once per key. */
 export const SAVE_REST_MS = 300;

@@ -14,7 +14,7 @@ import {
   type ProjectRequest,
   requests,
   type WorkList,
-} from "../plugin-worker.contract/index.ts";
+} from "../ui-facade.contract/index.ts";
 import { createEditorHead } from "./editor-head.ts";
 import { createEditorMemory, type EditorMemory } from "./editor-memory.ts";
 import { editorLocation, initialEditorPage } from "./editor-navigation.ts";

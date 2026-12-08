@@ -5,7 +5,7 @@ import {
   type EditorState,
   type EditorStateAnswer,
   FIRST_EDITOR_STATE,
-} from "../../src/host/plugin-worker.contract/index.ts";
+} from "../../src/host/ui-facade.contract/index.ts";
 import { type FakeOrcaHost, fakeOrcaHost } from "../fake-orca-host/index.ts";
 
 const project = "/home/user/project";

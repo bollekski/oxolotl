@@ -11,7 +11,7 @@ import { fieldValue } from "../../src/host/plugin-ui/step-setups.ts";
 import type {
   AgentOffer,
   EditablePipeline,
-} from "../../src/host/plugin-worker.contract/index.ts";
+} from "../../src/host/ui-facade.contract/index.ts";
 
 const offers: AgentOffer[] = [
   { agent: "claude", models: ["opus"], efforts: ["low", "high"] },

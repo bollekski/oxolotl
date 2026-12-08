@@ -39,7 +39,7 @@ import {
   unlocks,
   zoomAt,
 } from "../../src/host/plugin-ui/map/model.ts";
-import type { Pulse } from "../../src/host/plugin-worker.contract/index.ts";
+import type { Pulse } from "../../src/host/ui-facade.contract/index.ts";
 import type {
   Delivery,
   Disposition,

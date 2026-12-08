@@ -2,10 +2,7 @@
 // lines of an agent's terminal, read again every two seconds while it is open and in sight. It
 // follows the end of the output unless the user scrolled up; "To terminal" brings the tab to the
 // front.
-import {
-  requests,
-  type TerminalPeek,
-} from "../../plugin-worker.contract/index.ts";
+import { requests, type TerminalPeek } from "../../ui-facade.contract/index.ts";
 import { button, el } from "../element.ts";
 import { frame, texts } from "../frame.ts";
 import { seen } from "../sight.ts";

@@ -1,0 +1,228 @@
+import { describe, expect, it } from "vitest";
+import { createUiFacade } from "../../src/host/ui-facade/index.ts";
+import {
+  type LiveWork,
+  type ProjectServices,
+  type RunsStarted,
+  requests,
+  runsRequests,
+  type ViewHost,
+} from "../../src/host/ui-facade.contract/index.ts";
+import type { JsonValue } from "../../src/host/ui-state.contract/index.ts";
+import type { Workspace } from "../../src/host/workspaces.contract/index.ts";
+import type { AgentFocus } from "../../src/logic/agent-focus.contract/index.ts";
+import type {
+  KnownRun,
+  RunRequest,
+  Runs,
+} from "../../src/logic/pipeline.contract/index.ts";
+import type {
+  ObservedAgent,
+  SessionObservation,
+} from "../../src/logic/session-observation.contract/index.ts";
+
+// Story portable-views/050: the facade answers the views from fakes of every contract it takes,
+// with no host program and no project on disk.
+
+const project = "/work/shop";
+const workspace: Workspace = {
+  id: "ws-1",
+  path: project,
+  name: "shop",
+  branch: "main",
+  projectId: "shop",
+};
+const story = "cart/010-checkout";
+
+/** A fake of a contract the scenario never calls: any use fails the test and names it. */
+function untouched<T extends object>(what: string): T {
+  return new Proxy({} as T, {
+    get: (_, member) => {
+      throw new Error(`the scenario uses ${what}.${String(member)}`);
+    },
+  });
+}
+
+const worker: ObservedAgent = {
+  terminal: "term-worker",
+  title: "worker",
+  agent: "builder",
+  state: "working",
+  stateStartedAt: 1_000,
+  task: `${story} build`,
+};
+
+function fakeHost(): ViewHost {
+  const entries = new Map<string, JsonValue>();
+  return {
+    workspaces: {
+      list: async () => [workspace],
+      focused: async () => workspace,
+    },
+    uiState: {
+      place: "the test's state",
+      get: async (dir, entry) => entries.get(`${entry}:${dir}`) ?? null,
+      set: async (dir, entry, value) => {
+        entries.set(`${entry}:${dir}`, value);
+      },
+    },
+    userSettings: { get: async () => undefined },
+    agentSettings: { builder: { model: "builderModel", effort: null } },
+    workbench: untouched("workbench"),
+    post: () => {},
+    log: (message) => {
+      throw new Error(`the facade logged: ${message}`);
+    },
+    readLog: async () => "",
+  };
+}
+
+/** Runs that start one run of the requested items and name the worker of its build step. */
+function fakeRuns(started: RunRequest[]): Runs {
+  return {
+    ...untouched<Runs>("runs"),
+    start: async (request) => {
+      started.push(request);
+      return [
+        {
+          story,
+          stories: request.items,
+          pipeline: request.pipeline,
+          runId: "run-1",
+          worktree: { path: "/work/shop-run-1", branch: "run-1" },
+          tasks: [],
+          coordinator: { handle: "term-coordinator" },
+        },
+      ];
+    },
+    atWork: async (known: KnownRun[]) =>
+      known.map(({ story: item, runId }) => ({
+        story: item,
+        runId,
+        step: "build",
+        agent: "builder",
+        worker: "term-worker",
+      })),
+  };
+}
+
+function fakeObservation(): SessionObservation {
+  return {
+    agents: async (id) => (id === workspace.id ? [worker] : []),
+    terminals: async () => ({ terminals: [], truncated: false }),
+    read: async () => {
+      throw new Error("the scenario reads no terminal");
+    },
+    focus: async () => true,
+    onStateChange: () => {},
+    onToolCall: () => {},
+  };
+}
+
+function fakeServices(runs: Runs): ProjectServices {
+  const focus: AgentFocus = {
+    status: async () => {},
+    tool: async () => {},
+    place: (terminal) => ({
+      item: terminal === worker.terminal ? story : null,
+      problem: null,
+    }),
+  };
+  const refuse = (what: string) => () => {
+    throw new Error(`the scenario uses ${what}`);
+  };
+  return {
+    workList: refuse("workList"),
+    watches: () => refuse("a watch"),
+    locationOf: refuse("locationOf"),
+    workOf: refuse("workOf"),
+    requirementsOf: refuse("requirementsOf"),
+    pipelinesOf: () => untouched("pipelines"),
+    runsOf: async () => runs,
+    sessionsOf: async () => untouched("sessions"),
+    runnerOf: () => untouched("runner"),
+    isRunBranchMerged: refuse("isRunBranchMerged"),
+    settingsOf: refuse("settingsOf"),
+    prepareSkill: refuse("prepareSkill"),
+    cli: () => "oxo-under-test",
+    now: () => "2026-12-08 10:00",
+    agents: untouched("agents"),
+    focusOf: () => focus,
+    observation: fakeObservation(),
+    unreadable: (error): error is Error => false,
+  };
+}
+
+describe("UI facade composed from fakes (story portable-views/050)", () => {
+  it("starts a run and then shows its worker live on the map", async () => {
+    const started: RunRequest[] = [];
+    const facade = createUiFacade(fakeHost(), fakeServices(fakeRuns(started)));
+
+    const start = (await facade.answer(runsRequests.runsStart, {
+      project,
+      items: [story],
+      pipeline: "default",
+      worktree: true,
+      parallel: false,
+      max: null,
+      only: {},
+      setups: {},
+      coordinator: null,
+    })) as RunsStarted;
+    const live = (await facade.answer(requests.workLive, {
+      project,
+    })) as LiveWork;
+
+    expect(start).toEqual({ kind: "started", runId: "run-1" });
+    expect(started).toEqual([
+      {
+        items: [story],
+        pipeline: "default",
+        worktree: true,
+        parallel: false,
+        max: null,
+        only: {},
+        setups: {},
+        coordinator: null,
+      },
+    ]);
+    expect(live).toEqual({
+      kind: "live",
+      workers: {
+        kind: "workers",
+        workers: [
+          {
+            story,
+            step: "build",
+            agent: "builder",
+            terminal: "term-worker",
+            state: "working",
+          },
+        ],
+      },
+      agents: {
+        kind: "agents",
+        agents: [
+          {
+            terminal: "term-worker",
+            title: "worker",
+            agent: "builder",
+            state: "working",
+            focus: story,
+            focusError: null,
+          },
+        ],
+      },
+    });
+  });
+
+  it("names the requests it answers and refuses any other", async () => {
+    const facade = createUiFacade(fakeHost(), fakeServices(fakeRuns([])));
+
+    expect(facade.requests).toContain(requests.workLive);
+    expect(facade.requests).toContain(runsRequests.runsStart);
+    await expect(facade.answer("work.unknown", {})).rejects.toThrow(
+      /answers no request work\.unknown/,
+    );
+  });
+});

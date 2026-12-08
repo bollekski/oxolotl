@@ -8,6 +8,7 @@ import {
   type CaptureAnswer,
   type CaptureRequest,
   type CheckAnswer,
+  isHostRefusal,
   type ProjectRequest,
   parseCaptureRequest,
   parseEntryRequest,
@@ -15,26 +16,19 @@ import {
   parseProjectRequest,
   parseTodoAddRequest,
   type RequirementsDetails,
+  type RequirementsProject,
   requirementRequests,
-  type UncommittedAnswer,
-} from "../plugin-worker.contract/index.ts";
+} from "../ui-facade.contract/index.ts";
 import { WorkspaceNotFoundError } from "../workspaces.contract/index.ts";
 import { agentPick, capturePrompt } from "./agent-settings.ts";
+import type { UiContext } from "./context.ts";
 import { openFile } from "./handlers.ts";
-import { isHostRefusal, type OrcaWorker } from "./orca.ts";
 import type { IsUnreadableStore } from "./run.ts";
 import { projectDirOf, workspaceOf } from "./workspace.ts";
 
 /** What the page works with in one project. */
-export type RequirementsProject = {
-  /** The folder of the work store, relative to the project. */
-  workDir: string | null;
-  work: Work;
-  /** How many files of the work store differ from the last commit, or why the repository cannot tell. */
-  uncommitted(): Promise<UncommittedAnswer>;
-};
 
-/** What the handlers need; main.ts binds it. */
+/** What the handlers need; index.ts binds it from ProjectServices. */
 type RequirementsBindings = {
   project(projectDir: string): Promise<RequirementsProject>;
   runner(projectDir: string): Pick<Runner, "launchAgent" | "defaultAgent">;
@@ -45,14 +39,14 @@ type RequirementsBindings = {
 };
 
 export function handleRequirementRequests(
-  orca: OrcaWorker,
+  ui: UiContext,
   bindings: RequirementsBindings,
 ): void {
   const handle = <R extends object>(
     request: string,
     answer: (project: ProjectRequest, input: unknown) => Promise<R>,
   ) =>
-    orca.panels.handle(request, async (input) => {
+    ui.handle(request, async (input) => {
       try {
         return await answer(parseProjectRequest(input), input);
       } catch (error) {
@@ -66,7 +60,7 @@ export function handleRequirementRequests(
     project: ProjectRequest,
     apply: (work: Work) => Promise<unknown>,
   ): Promise<ActionAnswer> => {
-    const projectDir = await projectDirOf(orca, project);
+    const projectDir = await projectDirOf(ui, project);
     try {
       await apply((await bindings.project(projectDir)).work);
       return { kind: "done" };
@@ -78,11 +72,11 @@ export function handleRequirementRequests(
   };
 
   handle(requirementRequests.details, async (project) =>
-    details(await projectDirOf(orca, project), bindings),
+    details(await projectDirOf(ui, project), bindings),
   );
   handle(requirementRequests.open, (project, input) => {
     const { id } = parseEntryRequest(project, input);
-    return open(orca, project, id, bindings);
+    return open(ui, project, id, bindings);
   });
   handle(requirementRequests.todoAdd, (project, input) => {
     const todo = parseTodoAddRequest(project, input);
@@ -112,9 +106,9 @@ export function handleRequirementRequests(
     return act(project, (work) => work.remove(id));
   });
   handle(requirementRequests.capture, (project, input) =>
-    capture(orca, parseCaptureRequest(project, input), bindings),
+    capture(ui, parseCaptureRequest(project, input), bindings),
   );
-  handle(requirementRequests.sourceControl, () => showSourceControl(orca));
+  handle(requirementRequests.sourceControl, () => showSourceControl(ui));
 }
 
 async function details(
@@ -168,14 +162,14 @@ async function checkOf(
   }
 }
 
-/** Opens the place of the work item or debt in Orca's editor. */
+/** Opens the place of the work item or debt in the host's editor. */
 async function open(
-  orca: OrcaWorker,
+  ui: UiContext,
   project: ProjectRequest,
   id: string,
   bindings: RequirementsBindings,
 ): Promise<ActionAnswer> {
-  const projectDir = await projectDirOf(orca, project);
+  const projectDir = await projectDirOf(ui, project);
   let location: string;
   try {
     location = await (await bindings.project(projectDir)).work.locationOf(id);
@@ -184,7 +178,7 @@ async function open(
       return { kind: "refused", cause: error.message };
     throw error;
   }
-  const opened = await openFile(orca, project, location);
+  const opened = await openFile(ui, project, location);
   switch (opened.kind) {
     case "opened":
       return { kind: "done" };
@@ -197,19 +191,19 @@ async function open(
 
 /** Starts an agent session on the prompt of the capture button, in the project's workspace. */
 async function capture(
-  orca: OrcaWorker,
+  ui: UiContext,
   request: CaptureRequest,
   bindings: RequirementsBindings,
 ): Promise<CaptureAnswer> {
   const prompt = await capturePrompt(
-    orca.userSettings,
+    ui.userSettings,
     request.capture,
     request.text,
   );
   if (prompt.kind === "setting") return prompt;
-  const workspace = await workspaceOf(orca.workspaces, request);
+  const workspace = await workspaceOf(ui.workspaces, request);
   const runner = bindings.runner(workspace.path);
-  const picked = await agentPick(orca.userSettings, runner.defaultAgent);
+  const picked = await agentPick(ui, runner.defaultAgent);
   if (picked.kind === "setting") return picked;
   try {
     const { handle } = await runner.launchAgent({
@@ -225,12 +219,10 @@ async function capture(
   }
 }
 
-/** Orca's command that opens its Source Control, or closes it while it is open. */
-async function showSourceControl(orca: OrcaWorker): Promise<ActionAnswer> {
+/** Opens the host's source control view, or closes it while it is open. */
+async function showSourceControl(ui: UiContext): Promise<ActionAnswer> {
   try {
-    await orca.host.call("commands.run", {
-      action: "sidebar.sourceControl.toggle",
-    });
+    await ui.workbench.toggleSourceControl();
     return { kind: "done" };
   } catch (error) {
     if (isHostRefusal(error)) return { kind: "refused", cause: error.message };

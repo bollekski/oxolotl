@@ -13,7 +13,7 @@ import type {
   StartPipelines,
   StartSettings,
   StepLine,
-} from "../../plugin-worker.contract/index.ts";
+} from "../../ui-facade.contract/index.ts";
 import { findingText, obstacleText } from "../runs/compose-model.ts";
 import {
   type AgentRow,

@@ -15,7 +15,7 @@ describe("records without files (060-work-interface/040)", () => {
         /data\/work-store\.contract\/index\.ts:4: hands out the file of a work item or debt as "file"\. Allowed: "location"/,
       ),
       expect.stringMatching(
-        /host\/plugin-worker\.contract\/index\.ts:2: hands out the file of a work item or debt as "file"/,
+        /host\/ui-facade\.contract\/index\.ts:2: hands out the file of a work item or debt as "file"/,
       ),
       expect.stringMatching(
         /logic\/work\.contract\/index\.ts:3: hands out the file of a work item or debt as "fileOf"/,

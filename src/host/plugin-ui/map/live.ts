@@ -11,7 +11,7 @@ import {
   sessionsChanged,
   startRequests,
   type TerminalFocus,
-} from "../../plugin-worker.contract/index.ts";
+} from "../../ui-facade.contract/index.ts";
 import { frame, texts } from "../frame.ts";
 import { paced } from "../paced.ts";
 import { seen } from "../sight.ts";

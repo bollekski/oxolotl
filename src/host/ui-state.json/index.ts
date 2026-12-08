@@ -24,6 +24,7 @@ type ProjectFile = { project: string; entries: Record<string, JsonValue> };
 export function createFileUiState(folders: UserFolders): UiState {
   const folder = stateFolder(folders);
   return {
+    place: `the UI state in ${folder}`,
     async get(project, entry) {
       const { entries } = await readProjectFile(
         fileOf(folder, project),

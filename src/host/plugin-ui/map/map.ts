@@ -10,7 +10,7 @@ import type {
 import type {
   MapSettings,
   ProjectRequest,
-} from "../../plugin-worker.contract/index.ts";
+} from "../../ui-facade.contract/index.ts";
 import { el } from "../element.ts";
 import { texts } from "../frame.ts";
 import { redrawOnChange } from "../redraw.ts";

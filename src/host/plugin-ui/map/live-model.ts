@@ -10,7 +10,7 @@ import type {
   SessionsList,
   SingleSession,
   WorkspaceAgent,
-} from "../../plugin-worker.contract/index.ts";
+} from "../../ui-facade.contract/index.ts";
 import type { View } from "./model.ts";
 
 /**

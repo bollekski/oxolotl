@@ -16,7 +16,7 @@ import {
   typeSetup,
 } from "../../src/host/plugin-ui/runs/compose-model.ts";
 import { en } from "../../src/host/plugin-ui/texts/en.ts";
-import type { OfferedItem } from "../../src/host/plugin-worker.contract/index.ts";
+import type { OfferedItem } from "../../src/host/ui-facade.contract/index.ts";
 
 const item = (
   id: string,

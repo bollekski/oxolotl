@@ -6,7 +6,7 @@ import {
   type ItemStatus,
   type TodoStatus,
 } from "../../../logic/work.contract/index.ts";
-import type { Pulse } from "../../plugin-worker.contract/index.ts";
+import type { Pulse } from "../../ui-facade.contract/index.ts";
 
 /** A view of the editor: the map, or the list tree beside it. */
 export type Page = "map" | "list";
@@ -1007,7 +1007,7 @@ export {
   PULSE_KEYS,
   PULSE_LIMITS,
   pulseFault,
-} from "../../plugin-worker.contract/index.ts";
+} from "../../ui-facade.contract/index.ts";
 
 /** Seconds between two pulses passing one point; every wave repeats with it. */
 export const pulsePeriod = (pulse: Pulse) => pulse.gap / pulse.speed;

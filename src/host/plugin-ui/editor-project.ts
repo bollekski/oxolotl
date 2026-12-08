@@ -8,7 +8,7 @@ import {
   WATCH_RENEWAL_MS,
   type WorkChanged,
   type WorkWatch,
-} from "../plugin-worker.contract/index.ts";
+} from "../ui-facade.contract/index.ts";
 import type { OrcaFrame } from "./frame.ts";
 import { paced, rest } from "./paced.ts";
 

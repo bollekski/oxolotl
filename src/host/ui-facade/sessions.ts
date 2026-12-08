@@ -6,11 +6,12 @@ import {
   SessionObservationError,
 } from "../../logic/session-observation.contract/index.ts";
 import {
+  isHostRefusal,
   type SingleSession,
   sessionsChanged,
-} from "../plugin-worker.contract/index.ts";
+} from "../ui-facade.contract/index.ts";
 import type { JsonValue } from "../ui-state.contract/index.ts";
-import { isHostRefusal, type OrcaWorker } from "./orca.ts";
+import type { UiContext } from "./context.ts";
 import { entryName, updateEntry } from "./storage.ts";
 
 /** The most ended sessions a project keeps, the newest. */
@@ -37,9 +38,9 @@ export type SessionTracker = {
 
 /** The stored sessions under a key are no list of sessions. */
 export class BrokenSessionsError extends Error {
-  constructor(key: string, stored: JsonValue) {
+  constructor(place: string, key: string, stored: JsonValue) {
     super(
-      `Orca's storage holds no list of sessions under "${key}": ${JSON.stringify(stored)}. The next session started here starts it anew.`,
+      `${place} holds no list of sessions under "${key}": ${JSON.stringify(stored)}. The next session started here starts it anew.`,
     );
     this.name = "BrokenSessionsError";
   }
@@ -49,7 +50,7 @@ export class BrokenSessionsError extends Error {
 const sessionsEntry = "sessions";
 
 export function createSessionTracker(
-  orca: OrcaWorker,
+  ui: UiContext,
   observation: Pick<SessionObservation, "terminals">,
   now: () => Date = () => new Date(),
 ): SessionTracker {
@@ -62,40 +63,43 @@ export function createSessionTracker(
   ): Promise<void> {
     const key = entryName(projectDir, sessionsEntry);
     try {
-      await updateEntry(orca.uiState, projectDir, sessionsEntry, (stored) => {
+      await updateEntry(ui.uiState, projectDir, sessionsEntry, (stored) => {
         const kept = recordsOf(stored);
         if (kept === null)
-          orca.log(new BrokenSessionsError(key, stored).message);
+          ui.log(
+            new BrokenSessionsError(ui.uiState.place, key, stored).message,
+          );
         return keepNewest([...(kept ?? []), { ...session, ended: null }]);
       });
       watched.add(projectDir);
     } catch (error) {
-      orca.log(
-        `the session of ${session.item} started in ${session.terminal}, but Orca's storage did not keep it under "${key}": ${messageOf(error)}`,
+      ui.log(
+        `the session of ${session.item} started in ${session.terminal}, but ${ui.uiState.place} did not keep it under "${key}": ${messageOf(error)}`,
       );
     }
-    orca.panels.post(sessionsChanged, { project: projectDir });
+    ui.post(sessionsChanged, { project: projectDir });
   }
 
   async function running(projectDir: string): Promise<SessionRecord[]> {
     const key = entryName(projectDir, sessionsEntry);
-    const stored = await orca.uiState.get(projectDir, sessionsEntry);
+    const stored = await ui.uiState.get(projectDir, sessionsEntry);
     const records = recordsOf(stored);
-    if (records === null) throw new BrokenSessionsError(key, stored);
+    if (records === null)
+      throw new BrokenSessionsError(ui.uiState.place, key, stored);
     const open = records.filter((session) => session.ended === null);
     if (open.length === 0) {
       watched.delete(projectDir);
       return [];
     }
     watched.add(projectDir);
-    const { listed, closed } = await sortByTerminal(orca, observation, open);
+    const { listed, closed } = await sortByTerminal(ui, observation, open);
     if (closed.size > 0) await end(projectDir, closed);
     return listed;
   }
 
   async function end(projectDir: string, closed: Set<string>): Promise<void> {
     const ended = now().toISOString();
-    await updateEntry(orca.uiState, projectDir, sessionsEntry, (stored) => {
+    await updateEntry(ui.uiState, projectDir, sessionsEntry, (stored) => {
       const records = recordsOf(stored);
       // An entry broken since it was read keeps what it holds.
       if (records === null) return stored;
@@ -107,7 +111,7 @@ export function createSessionTracker(
         ),
       );
     });
-    orca.panels.post(sessionsChanged, { project: projectDir });
+    ui.post(sessionsChanged, { project: projectDir });
   }
 
   async function sweep(): Promise<void> {
@@ -115,7 +119,7 @@ export function createSessionTracker(
       try {
         await running(projectDir);
       } catch (error) {
-        orca.log(
+        ui.log(
           `the single sessions of ${projectDir} were not checked: ${messageOf(error)}`,
         );
       }
@@ -126,15 +130,15 @@ export function createSessionTracker(
 }
 
 /**
- * The sessions whose terminal is listed, and the terminals listed no more. A workspace Orca does
+ * The sessions whose terminal is listed, and the terminals listed no more. A workspace the host does
  * not list now may come back, and a cut list proves no terminal closed.
  */
 async function sortByTerminal(
-  orca: OrcaWorker,
+  ui: UiContext,
   observation: Pick<SessionObservation, "terminals">,
   sessions: SessionRecord[],
 ): Promise<{ listed: SessionRecord[]; closed: Set<string> }> {
-  const workspaces = await orca.workspaces.list();
+  const workspaces = await ui.workspaces.list();
   const folders = new Set(sessions.map((session) => session.folder));
   const terminals = new Map(
     await Promise.all(

@@ -11,6 +11,8 @@ export type JsonValue =
   | { [key: string]: JsonValue };
 
 export interface UiState {
+  /** How a message names where the state is kept, such as "the host's storage". */
+  readonly place: string;
   /** The entry `entry` of the project in the folder `project`; null when it holds none. */
   get(project: string, entry: string): Promise<JsonValue | null>;
   /** Replaces the entry; it holds after the host and oxolotl restart. */

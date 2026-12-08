@@ -6,7 +6,7 @@ import {
 import {
   type EditorState,
   FIRST_EDITOR_STATE,
-} from "../../src/host/plugin-worker.contract/index.ts";
+} from "../../src/host/ui-facade.contract/index.ts";
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());

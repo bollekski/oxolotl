@@ -1,4 +1,4 @@
-import type { EditorPage } from "../plugin-worker.contract/index.ts";
+import type { EditorPage } from "../ui-facade.contract/index.ts";
 import { startPage } from "./map/model.ts";
 
 export function initialEditorPage(

@@ -1,0 +1,146 @@
+// The UI facade (ui-facade.contract): every request and event of the views, answered from the
+// host contracts and the project's services alone, so any host that carries the views can serve it.
+import { ScaleError } from "../../logic/scale.contract/index.ts";
+import { StagesError } from "../../logic/stages.contract/index.ts";
+import {
+  events,
+  type ProjectServices,
+  requests,
+  type UiFacade,
+  type ViewHost,
+  type WorkChanged,
+} from "../ui-facade.contract/index.ts";
+import type { UiContext } from "./context.ts";
+import { handleRequests } from "./handlers.ts";
+import { handleMap } from "./map-handlers.ts";
+import { handlePipelineRequests } from "./pipelines-handlers.ts";
+import { handleProjectSettings } from "./project-settings.ts";
+import { handleRequirementRequests } from "./requirements-handlers.ts";
+import { createRunnerCache } from "./runner-reads.ts";
+import { handleRunRequests } from "./runs-handlers.ts";
+import { createSessionTracker } from "./sessions.ts";
+import { handleStartRequests } from "./start-handlers.ts";
+
+export { BrokenMapSettingsError, readMapSettings } from "./map-settings.ts";
+export { readRunIndex } from "./run.ts";
+
+/** Collects a burst of agents' state changes into one event, within the host's budget of posts. */
+const AGENT_STATE_POST_MS = 250;
+
+type Answer = (input: unknown) => Promise<unknown>;
+
+export function createUiFacade(
+  host: ViewHost,
+  services: ProjectServices,
+): UiFacade {
+  const answers = new Map<string, Answer>();
+  const ui: UiContext = {
+    ...host,
+    handle(name, answer) {
+      if (answers.has(name))
+        throw new Error(
+          `the UI facade answers ${name} twice; register each request once`,
+        );
+      answers.set(name, answer);
+    },
+  };
+  postAgentStateChanges(ui, services);
+  const sessions = createSessionTracker(ui, services.observation);
+  handleAll(ui, services, sessions);
+  return {
+    requests: [...answers.keys()],
+    answer(name, input) {
+      const answer = answers.get(name);
+      if (answer === undefined)
+        return Promise.reject(
+          new Error(
+            `the UI facade answers no request ${name}; send one of ${[...answers.keys()].join(", ")}`,
+          ),
+        );
+      return answer(input);
+    },
+    sweepSessions: () => sessions.sweep(),
+  };
+}
+
+function postAgentStateChanges(
+  ui: UiContext,
+  { observation }: ProjectServices,
+): void {
+  let pending: ReturnType<typeof setTimeout> | undefined;
+  observation.onStateChange(() => {
+    if (pending !== undefined) return;
+    pending = setTimeout(() => {
+      pending = undefined;
+      ui.post(events.agentStateChanged, {});
+    }, AGENT_STATE_POST_MS).unref();
+  });
+}
+
+function handleAll(
+  ui: UiContext,
+  services: ProjectServices,
+  sessions: ReturnType<typeof createSessionTracker>,
+): void {
+  const { unreadable, runnerOf, pipelinesOf, runsOf, agents } = services;
+  const runnerCache = createRunnerCache(runnerOf);
+  handleRequests(ui, {
+    read: async (projectDir) => {
+      const work = await services.workList(projectDir);
+      if (work.kind === "error") ui.log(`${requests.workList}: ${work.cause}`);
+      return work;
+    },
+    watch: services.watches((project) =>
+      ui.post(events.workChanged, { project } satisfies WorkChanged),
+    ),
+    locationOf: services.locationOf,
+    unreadable,
+  });
+  ui.handle(requests.pluginLog, () => ui.readLog());
+  handleRequirementRequests(ui, {
+    project: services.requirementsOf,
+    runner: runnerOf,
+    unreadable,
+    now: services.now,
+  });
+  handleMap(ui, {
+    focusOf: services.focusOf,
+    itemsOf: async (projectDir) => (await services.workOf(projectDir)).status(),
+    runsOf,
+    unreadable,
+    sessions,
+    agentsChanged: runnerCache.agentsChanged,
+    observation: services.observation,
+  });
+  handleRunRequests(ui, {
+    runsOf,
+    runnerOf,
+    agents,
+    runnerReadsOf: runnerCache.readsOf,
+    isRunBranchMerged: services.isRunBranchMerged,
+    workOf: services.workOf,
+    pipelinesOf,
+    unreadable,
+  });
+  handleStartRequests(ui, {
+    pipelinesOf,
+    runnerOf,
+    agents,
+    runsOf,
+    sessionsOf: services.sessionsOf,
+    unreadable,
+    sessions,
+  });
+  handlePipelineRequests(ui, { pipelinesOf, runnerOf, agents, unreadable });
+  handleProjectSettings(ui, {
+    read: services.settingsOf,
+    runnerOf,
+    agents,
+    unreadable: (error) =>
+      unreadable(error) ||
+      error instanceof ScaleError ||
+      error instanceof StagesError,
+    prepareSkill: services.prepareSkill,
+    cli: services.cli,
+  });
+}

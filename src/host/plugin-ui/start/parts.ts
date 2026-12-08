@@ -1,10 +1,7 @@
 // The sections of the dialog "Start" (dialog.ts): the choice of mode, the box "Pipeline" with its
 // coordinator, steps and the installed agents, the switches, the start conditions, and the single
 // session with agent, model, effort, template and prompt. What they show comes from model.ts.
-import type {
-  AgentPick,
-  StartMode,
-} from "../../plugin-worker.contract/index.ts";
+import type { AgentPick, StartMode } from "../../ui-facade.contract/index.ts";
 import { button, el, keyed, loadingNote } from "../element.ts";
 import { texts } from "../frame.ts";
 import { agentLogo } from "../map/agent-logo.ts";

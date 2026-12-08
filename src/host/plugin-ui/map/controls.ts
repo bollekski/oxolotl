@@ -8,7 +8,7 @@ import {
   parseRefreshSeconds,
   REFRESH_SECONDS,
   requests,
-} from "../../plugin-worker.contract/index.ts";
+} from "../../ui-facade.contract/index.ts";
 import { button, el } from "../element.ts";
 import { frame, texts } from "../frame.ts";
 import { workspaceMessage } from "../workspace-message.ts";

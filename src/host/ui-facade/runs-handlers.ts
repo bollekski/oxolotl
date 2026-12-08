@@ -1,6 +1,7 @@
 // The answers to the requests of the Runs page, the dialog "Compose run" and the editor's state.
 import {
   editorStateRequests,
+  isHostRefusal,
   parseProjectRequest,
   parseRunMergeRequest,
   parseRunNowRequest,
@@ -9,40 +10,40 @@ import {
   parseRunsStartRequest,
   parseSaveEditorState,
   runsRequests,
-} from "../plugin-worker.contract/index.ts";
+} from "../ui-facade.contract/index.ts";
 import { type ComposeStore, check, offer, read } from "./compose.ts";
+import type { UiContext } from "./context.ts";
 import {
   BrokenEditorStateError,
   readEditorState,
   writeEditorState,
 } from "./editor-state.ts";
-import { isHostRefusal, type OrcaWorker } from "./orca.ts";
 import { type RunsOf, startIndexedRun } from "./run.ts";
 import { listRuns, mergeRun } from "./run-list.ts";
 import { type RunStatusSources, readRunNow } from "./run-now.ts";
 import { handleInProject } from "./workspace.ts";
 
-/** What these answers need of the project; main.ts binds it. */
+/** What these answers need of the project; index.ts binds it from ProjectServices. */
 type RunStore = ComposeStore & RunStatusSources & { runsOf: RunsOf };
 
 /** Registers the answers to the requests of runs and of the editor's state. */
-export function handleRunRequests(orca: OrcaWorker, store: RunStore): void {
-  const handle = handleInProject(orca);
+export function handleRunRequests(ui: UiContext, store: RunStore): void {
+  const handle = handleInProject(ui);
 
   handle(runsRequests.runsList, parseProjectRequest, (dir) =>
-    listRuns(orca, dir, store),
+    listRuns(ui, dir, store),
   );
   handle(runsRequests.runsNow, parseRunNowRequest, (dir, { runId }) =>
-    readRunNow(orca.uiState, dir, runId, store),
+    readRunNow(ui.uiState, dir, runId, store),
   );
   handle(runsRequests.runsMerge, parseRunMergeRequest, (dir, { runId }) =>
-    mergeRun(orca, dir, runId, store),
+    mergeRun(ui, dir, runId, store),
   );
   handle(
     runsRequests.runsStart,
     parseRunsStartRequest,
     (dir, { project: _, ...request }) =>
-      startIndexedRun(orca, dir, request, store),
+      startIndexedRun(ui, dir, request, store),
   );
   handle(runsRequests.runsOffer, parseProjectRequest, (dir) =>
     offer(dir, store),
@@ -54,20 +55,20 @@ export function handleRunRequests(orca: OrcaWorker, store: RunStore): void {
     read(dir, id, store),
   );
   handle(editorStateRequests.editorState, parseProjectRequest, (dir) =>
-    editorState(orca, dir),
+    editorState(ui, dir),
   );
   handle(
     editorStateRequests.editorSaveState,
     parseSaveEditorState,
-    (dir, { state }) => saveEditorState(orca, dir, state),
+    (dir, { state }) => saveEditorState(ui, dir, state),
   );
 }
 
-async function editorState(orca: OrcaWorker, projectDir: string) {
+async function editorState(ui: UiContext, projectDir: string) {
   try {
     return {
       kind: "state",
-      state: await readEditorState(orca.uiState, projectDir),
+      state: await readEditorState(ui.uiState, projectDir),
     };
   } catch (error) {
     if (error instanceof BrokenEditorStateError)
@@ -77,12 +78,12 @@ async function editorState(orca: OrcaWorker, projectDir: string) {
 }
 
 async function saveEditorState(
-  orca: OrcaWorker,
+  ui: UiContext,
   projectDir: string,
   state: Parameters<typeof writeEditorState>[2],
 ) {
   try {
-    await writeEditorState(orca.uiState, projectDir, state);
+    await writeEditorState(ui.uiState, projectDir, state);
     return { kind: "saved" };
   } catch (error) {
     if (isHostRefusal(error)) return { kind: "error", cause: error.message };

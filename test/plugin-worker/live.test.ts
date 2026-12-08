@@ -10,11 +10,11 @@ import { createGitRunReports } from "../../src/data/run-reports.git/index.ts";
 import { WorkStoreError } from "../../src/data/work-store.contract/index.ts";
 import { createMarkdownWorkStore } from "../../src/data/work-store.markdown/index.ts";
 import { waitingAgentCount } from "../../src/host/plugin-ui/map/live-model.ts";
-import { handleRequests } from "../../src/host/plugin-worker/handlers.ts";
-import { handleMap } from "../../src/host/plugin-worker/map-handlers.ts";
 import type { ListedAgent } from "../../src/host/plugin-worker/orca.ts";
-import { createSessionTracker } from "../../src/host/plugin-worker/sessions.ts";
-import type { LiveWork } from "../../src/host/plugin-worker.contract/index.ts";
+import { handleRequests } from "../../src/host/ui-facade/handlers.ts";
+import { handleMap } from "../../src/host/ui-facade/map-handlers.ts";
+import { createSessionTracker } from "../../src/host/ui-facade/sessions.ts";
+import type { LiveWork } from "../../src/host/ui-facade.contract/index.ts";
 import type { Workspace } from "../../src/host/workspaces.contract/index.ts";
 import { createBuiltinAgentCatalog } from "../../src/logic/agent-catalog.builtin/index.ts";
 import { createAgentFocus } from "../../src/logic/agent-focus/index.ts";
@@ -95,7 +95,7 @@ function workerWith(options: FakeOrcaHostOptions) {
   };
   const unreadable = (error: unknown): error is Error =>
     error instanceof WorkStoreError;
-  handleRequests(host.worker, {
+  handleRequests(host.views, {
     read: () => Promise.reject(new Error("not read here")),
     watch: () => Promise.reject(new Error("not watched here")),
     locationOf: () => Promise.reject(new Error("not opened here")),
@@ -103,12 +103,12 @@ function workerWith(options: FakeOrcaHostOptions) {
   });
   const agentsChanged = vi.fn();
   const observation = createOrcaSessionObservation(host.orca);
-  handleMap(host.worker, {
+  handleMap(host.views, {
     focusOf: createAgentFocus,
     itemsOf: (projectDir) => workOf(projectDir).status(),
     runsOf,
     unreadable,
-    sessions: createSessionTracker(host.worker, observation),
+    sessions: createSessionTracker(host.views, observation),
     agentsChanged,
     observation,
   });

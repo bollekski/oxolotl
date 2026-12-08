@@ -2,7 +2,7 @@
 // of the comboboxes on the page "Pipelines", in the dialog "Start" and in "Compose run".
 import type { AgentCatalog } from "../../logic/agent-catalog.contract/index.ts";
 import { type Runner, RunnerError } from "../../logic/runner.contract/index.ts";
-import type { AgentOffers } from "../plugin-worker.contract/index.ts";
+import type { AgentOffers } from "../ui-facade.contract/index.ts";
 
 /** The installed agents, each with what the catalog offers for it; the runner's refusal in words. */
 export async function agentOffers(

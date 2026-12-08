@@ -10,7 +10,7 @@ import {
   requests,
   runsRequests,
   type TerminalFocus,
-} from "../../plugin-worker.contract/index.ts";
+} from "../../ui-facade.contract/index.ts";
 import { button, el, loadingNote } from "../element.ts";
 import { frame, texts } from "../frame.ts";
 import { paced } from "../paced.ts";

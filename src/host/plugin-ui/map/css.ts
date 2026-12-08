@@ -1,5 +1,5 @@
 // The CSS of the map (map.ts): `MAP_CSS` once for the page, `pulseCss` for the settings' pulse.
-import type { Pulse } from "../../plugin-worker.contract/index.ts";
+import type { Pulse } from "../../ui-facade.contract/index.ts";
 import { RIDE_MS } from "./camera.ts";
 import { pulsePeriod } from "./model.ts";
 import { GOLD_LO } from "./svg.ts";

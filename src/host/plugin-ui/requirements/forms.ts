@@ -3,7 +3,7 @@ import type {
   ItemStatus,
   WorkItemType,
 } from "../../../logic/work.contract/index.ts";
-import type { TodoAddRequest } from "../../plugin-worker.contract/index.ts";
+import type { TodoAddRequest } from "../../ui-facade.contract/index.ts";
 
 /** The fields of the form "Create todo" as typed; `measures` holds one measure per line. */
 type TodoForm = {

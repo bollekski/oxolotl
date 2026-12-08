@@ -4,11 +4,7 @@
 // "Plugin worker").
 import { randomUUID } from "node:crypto";
 import { existsSync, type FSWatcher, watch } from "node:fs";
-
-/** Watching the work store under `watchId`, or why the worker cannot. */
-type WatchState =
-  | { kind: "watching"; watchId: string }
-  | { kind: "unwatched"; cause: string };
+import type { WatchState, WatchWork } from "../ui-facade.contract/index.ts";
 
 /** A folder outside the work store whose entries `counts` accepts are watched too. */
 export type SettingsFolder = {
@@ -39,9 +35,6 @@ type WorkWatchesOptions = {
   /** How long a watch lasts without renewal. */
   expiryMs: number;
 };
-
-/** Starts watching the work store of `projectDir`, or renews the watch that runs. */
-export type WatchWork = (projectDir: string) => Promise<WatchState>;
 
 type Watch = {
   id: string;

@@ -14,10 +14,10 @@ import {
   parseOperatorRequest,
   parseProjectRequest,
   projectSettingsRequests,
-} from "../plugin-worker.contract/index.ts";
+} from "../ui-facade.contract/index.ts";
 import { WorkspaceNotFoundError } from "../workspaces.contract/index.ts";
 import { operatorPick } from "./agent-settings.ts";
-import type { OrcaWorker } from "./orca.ts";
+import type { UiContext } from "./context.ts";
 import type { IsUnreadableStore } from "./run.ts";
 import type { RunnerOf } from "./run-now.ts";
 import { projectDirOf, workspaceOf } from "./workspace.ts";
@@ -33,24 +33,24 @@ type SettingsStore = {
 };
 
 export function handleProjectSettings(
-  orca: OrcaWorker,
+  ui: UiContext,
   store: SettingsStore,
 ): void {
-  orca.panels.handle(projectSettingsRequests.read, (input) =>
-    readSettings(orca, parseProjectRequest(input), store),
+  ui.handle(projectSettingsRequests.read, (input) =>
+    readSettings(ui, parseProjectRequest(input), store),
   );
-  orca.panels.handle(projectSettingsRequests.launch, (input) =>
-    launchOperator(orca, parseOperatorRequest(input), store),
+  ui.handle(projectSettingsRequests.launch, (input) =>
+    launchOperator(ui, parseOperatorRequest(input), store),
   );
 }
 
 async function readSettings(
-  orca: OrcaWorker,
+  ui: UiContext,
   request: ProjectRequest,
   store: SettingsStore,
 ): Promise<ProjectSettingsAnswer> {
   try {
-    const projectDir = await projectDirOf(orca, request);
+    const projectDir = await projectDirOf(ui, request);
     return { kind: "settings", settings: await store.read(projectDir) };
   } catch (error) {
     if (error instanceof WorkspaceNotFoundError)
@@ -61,19 +61,19 @@ async function readSettings(
 }
 
 async function launchOperator(
-  orca: OrcaWorker,
+  ui: UiContext,
   request: OperatorRequest,
   store: SettingsStore,
 ): Promise<OperatorLaunch> {
   try {
-    const { path } = await workspaceOf(orca.workspaces, request);
+    const { path } = await workspaceOf(ui.workspaces, request);
     const { target } = request;
     if (typeof target !== "number")
-      return await launchSkill(orca, store, path, skillCallOf(target));
+      return await launchSkill(ui, store, path, skillCallOf(target));
     const skill = await openStageSkill(store, path, target);
     return skill === undefined
       ? { kind: "stage-unavailable", stage: target }
-      : await launchSkill(orca, store, path, stageSkillCall(skill));
+      : await launchSkill(ui, store, path, stageSkillCall(skill));
   } catch (error) {
     if (error instanceof WorkspaceNotFoundError)
       return { kind: "no-workspace", problem: error.problem };
@@ -120,7 +120,7 @@ function stageSkillCall(skill: StageSkill): SkillCall {
 
 /**
  * An agent starts a skill the model may not call only from a single typed line of at most about
- * 800 characters; anything else arrives as pasted text (docs/orca-facts.md, "--prompt").
+ * 800 characters; anything else arrives as pasted text.
  */
 const MAX_COMMAND_LENGTH = 800;
 
@@ -129,13 +129,13 @@ function startsAsCommand(prompt: string): boolean {
 }
 
 async function launchSkill(
-  orca: OrcaWorker,
+  ui: UiContext,
   store: SettingsStore,
   workspace: string,
   { skill, argument }: SkillCall,
 ): Promise<OperatorLaunch> {
   const runner = store.runnerOf(workspace);
-  const chosen = await operatorPick(orca.userSettings, runner.defaultAgent);
+  const chosen = await operatorPick(ui, runner.defaultAgent);
   if (chosen.kind === "setting") return chosen;
   const { pick } = chosen;
   const invocation = [store.agents.skillInvocation(pick.agent, skill), argument]

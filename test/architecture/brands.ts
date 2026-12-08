@@ -83,7 +83,7 @@ function misplaced(file: SourceFile, brands: string[]): string[] {
 }
 
 /** Brands spelled by one identifier or by a run of its words: askClaude, OpenAIClient, orca_2. */
-function brandsIn(text: string, brands: string[]): string[] {
+export function brandsIn(text: string, brands: string[]): string[] {
   const names = new Set(
     [...text.matchAll(/[A-Za-z0-9]+/g)].flatMap(([identifier]) =>
       wordRuns(wordsOf(identifier)),

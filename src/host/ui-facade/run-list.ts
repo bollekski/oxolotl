@@ -6,8 +6,8 @@ import {
   LISTED_RUNS,
   type RunMerge,
   type RunsList,
-} from "../plugin-worker.contract/index.ts";
-import type { OrcaWorker } from "./orca.ts";
+} from "../ui-facade.contract/index.ts";
+import type { UiContext } from "./context.ts";
 import {
   brokenRunIndexCause,
   type IsUnreadableStore,
@@ -17,7 +17,7 @@ import {
   runIndexName,
 } from "./run.ts";
 
-/** The work of the project in this folder; main.ts binds it. */
+/** The work of the project in this folder; index.ts binds it from ProjectServices. */
 export type WorkOf = (projectDir: string) => Promise<Work>;
 
 type ListStore = {
@@ -26,11 +26,11 @@ type ListStore = {
 };
 
 export async function listRuns(
-  orca: OrcaWorker,
+  ui: UiContext,
   projectDir: string,
   store: ListStore,
 ): Promise<RunsList> {
-  const index = await readRunIndex(orca.uiState, projectDir);
+  const index = await readRunIndex(ui.uiState, projectDir);
   if (index === null)
     return {
       kind: "error",
@@ -66,7 +66,7 @@ async function titlesOf(
 
 /** Merges the run through `Runs.merge`; a refusal comes back word for word. */
 export async function mergeRun(
-  orca: OrcaWorker,
+  ui: UiContext,
   projectDir: string,
   runId: string,
   store: { runsOf: RunsOf; unreadable: IsUnreadableStore },
@@ -77,9 +77,9 @@ export async function mergeRun(
     const { branch, base } = merged;
     if (merged.outcome === "conflict")
       return { kind: "conflict", branch, base, files: merged.files };
-    await keepMerged(orca, projectDir, runId);
+    await keepMerged(ui, projectDir, runId);
     if (merged.coach.outcome === "refused")
-      orca.log(
+      ui.log(
         `run ${runId} is merged, but no coach session started: ${merged.coach.reason}`,
       );
     return { kind: "merged", branch, base };
@@ -97,14 +97,14 @@ export async function mergeRun(
 
 /** The branch is merged either way, so a failing UI state only goes to the plugin's log. */
 async function keepMerged(
-  orca: OrcaWorker,
+  ui: UiContext,
   projectDir: string,
   runId: string,
 ): Promise<void> {
   try {
-    await markMerged(orca.uiState, projectDir, runId);
+    await markMerged(ui.uiState, projectDir, runId);
   } catch (error) {
-    orca.log(
+    ui.log(
       `run ${runId} is merged, but the UI state did not note it under "${runIndexName(projectDir)}": ${error instanceof Error ? error.message : String(error)}`,
     );
   }

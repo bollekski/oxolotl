@@ -2,6 +2,7 @@ import { contextFile } from "../../cross-cutting/product.model/index.ts";
 import {
   type ContextOpen,
   type ItemOpenRequest,
+  isHostRefusal,
   type MapSettingsAnswer,
   type MapSettingsSaved,
   type ProjectFocused,
@@ -11,71 +12,71 @@ import {
   parseSaveMapSettings,
   requests,
   type SaveMapSettings,
+  type WatchWork,
   type WorkList,
   type WorkWatch,
-} from "../plugin-worker.contract/index.ts";
+} from "../ui-facade.contract/index.ts";
 import { WorkspaceNotFoundError } from "../workspaces.contract/index.ts";
+import type { UiContext } from "./context.ts";
 import {
   BrokenMapSettingsError,
   readMapSettings,
   writeMapSettings,
 } from "./map-settings.ts";
-import { isHostRefusal, type OrcaWorker } from "./orca.ts";
-import type { WatchWork } from "./watch.ts";
 import { inProject, projectDirOf, workspaceOf } from "./workspace.ts";
 
 /** Reads the work list of the project in this folder. */
 type ReadWorkList = (projectDir: string) => Promise<WorkList>;
 
-/** What the worker does with the project's work store; main.ts binds it. */
+/** What the worker does with the project's work store; index.ts binds it from ProjectServices. */
 export type WorkStore = {
   read: ReadWorkList;
   watch: WatchWork;
-  /** Where the user changes the work item or debt with this id: the file Orca's editor opens. */
+  /** Where the user changes the work item or debt with this id: the file the host's editor opens. */
   locationOf(projectDir: string, id: string): Promise<string>;
   /** Whether `locationOf` failed because the project's work cannot be read or knows no such id. */
   unreadable(error: unknown): error is Error;
 };
 
 /** Registers the answers to every request the editor sends. */
-export function handleRequests(orca: OrcaWorker, store: WorkStore): void {
-  orca.panels.handle(
+export function handleRequests(ui: UiContext, store: WorkStore): void {
+  ui.handle(
     requests.workList,
     async (input): Promise<WorkList> =>
-      inProject(orca, parseProjectRequest(input), store.read),
+      inProject(ui, parseProjectRequest(input), store.read),
   );
-  orca.panels.handle(
+  ui.handle(
     requests.workWatch,
     async (input): Promise<WorkWatch> =>
-      inProject(orca, parseProjectRequest(input), async (project) => ({
+      inProject(ui, parseProjectRequest(input), async (project) => ({
         ...(await store.watch(project)),
         project,
       })),
   );
-  orca.panels.handle(requests.projectFocused, async () => focusedProject(orca));
-  orca.panels.handle(requests.contextOpen, async (input) =>
-    openFile(orca, parseProjectRequest(input), contextFile),
+  ui.handle(requests.projectFocused, async () => focusedProject(ui));
+  ui.handle(requests.contextOpen, async (input) =>
+    openFile(ui, parseProjectRequest(input), contextFile),
   );
-  orca.panels.handle(requests.itemOpen, async (input) =>
-    openItem(orca, parseItemOpenRequest(input), store),
+  ui.handle(requests.itemOpen, async (input) =>
+    openItem(ui, parseItemOpenRequest(input), store),
   );
-  orca.panels.handle(requests.mapSettings, async (input) =>
-    mapSettings(orca, parseProjectRequest(input)),
+  ui.handle(requests.mapSettings, async (input) =>
+    mapSettings(ui, parseProjectRequest(input)),
   );
-  orca.panels.handle(requests.mapSaveSettings, async (input) =>
-    saveMapSettings(orca, parseSaveMapSettings(input), store.watch),
+  ui.handle(requests.mapSaveSettings, async (input) =>
+    saveMapSettings(ui, parseSaveMapSettings(input), store.watch),
   );
 }
 
 async function mapSettings(
-  orca: OrcaWorker,
+  ui: UiContext,
   request: ProjectRequest,
 ): Promise<MapSettingsAnswer> {
   try {
-    const projectDir = await projectDirOf(orca, request);
+    const projectDir = await projectDirOf(ui, request);
     return {
       kind: "settings",
-      settings: await readMapSettings(orca.uiState, projectDir),
+      settings: await readMapSettings(ui.uiState, projectDir),
     };
   } catch (error) {
     if (error instanceof WorkspaceNotFoundError)
@@ -87,13 +88,13 @@ async function mapSettings(
 }
 
 async function saveMapSettings(
-  orca: OrcaWorker,
+  ui: UiContext,
   request: SaveMapSettings,
   watch: WatchWork,
 ): Promise<MapSettingsSaved> {
   try {
-    const projectDir = await projectDirOf(orca, request);
-    await writeMapSettings(orca.uiState, projectDir, request.settings);
+    const projectDir = await projectDirOf(ui, request);
+    await writeMapSettings(ui.uiState, projectDir, request.settings);
     await watch(projectDir);
     return { kind: "saved" };
   } catch (error) {
@@ -104,9 +105,9 @@ async function saveMapSettings(
   }
 }
 
-async function focusedProject(orca: OrcaWorker): Promise<ProjectFocused> {
+async function focusedProject(ui: UiContext): Promise<ProjectFocused> {
   try {
-    const { id, path } = await orca.workspaces.focused();
+    const { id, path } = await ui.workspaces.focused();
     return { kind: "focused", project: path, workspace: id };
   } catch (error) {
     if (error instanceof WorkspaceNotFoundError)
@@ -115,16 +116,16 @@ async function focusedProject(orca: OrcaWorker): Promise<ProjectFocused> {
   }
 }
 
-/** Opens the place of the work item or debt in Orca's editor; an unknown id is Orca's refusal. */
+/** Opens the place of the work item or debt in the host's editor; an unknown id is the host's refusal. */
 async function openItem(
-  orca: OrcaWorker,
+  ui: UiContext,
   request: ItemOpenRequest,
   store: WorkStore,
 ): Promise<ContextOpen> {
   let location: string;
   try {
     location = await store.locationOf(
-      await projectDirOf(orca, request),
+      await projectDirOf(ui, request),
       request.id,
     );
   } catch (error) {
@@ -133,21 +134,18 @@ async function openItem(
     if (store.unreadable(error)) return { kind: "error", cause: error.message };
     throw error;
   }
-  return openFile(orca, request, location);
+  return openFile(ui, request, location);
 }
 
-/** Opens `file`, relative to the project folder, in Orca's editor of the project's workspace. */
+/** Opens `file`, relative to the project folder, in the host's editor of the project's workspace. */
 export async function openFile(
-  orca: OrcaWorker,
+  ui: UiContext,
   { project }: ProjectRequest,
   file: string,
 ): Promise<ContextOpen> {
   try {
-    const workspace = await workspaceOf(orca.workspaces, { project });
-    await orca.host.call("editor.open", {
-      workspaceId: workspace.id,
-      path: file,
-    });
+    const workspace = await workspaceOf(ui.workspaces, { project });
+    await ui.workbench.openFile(workspace.id, file);
     return { kind: "opened" };
   } catch (error) {
     if (error instanceof WorkspaceNotFoundError)

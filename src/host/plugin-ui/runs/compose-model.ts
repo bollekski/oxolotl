@@ -14,7 +14,7 @@ import type {
   PipelineCheck,
   RunsCheck,
   StepWorker,
-} from "../../plugin-worker.contract/index.ts";
+} from "../../ui-facade.contract/index.ts";
 import {
   changedSetups,
   effortWithoutModel,

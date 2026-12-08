@@ -7,7 +7,7 @@ import type {
   RunMerge,
   RunNow,
   RunsList,
-} from "../../plugin-worker.contract/index.ts";
+} from "../../ui-facade.contract/index.ts";
 import type { Texts } from "../texts/index.ts";
 
 /** How the page names a state: a tone for its sign. */

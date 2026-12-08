@@ -11,15 +11,15 @@ export type RunWorker = {
   story: string;
   /** The step of the task in the pipeline, such as `build`. */
   step: string;
-  /** The step's agent, such as `claude`. */
+  /** The step's agent, by the name a pipeline role takes. */
   agent: string;
   /** The terminal the worker runs in, for `terminal.focus` and `terminal.peek`. */
   terminal: string;
-  /** Orca's state of that terminal, null while Orca lists no agent in it. */
+  /** The host's state of that terminal, null while the host lists no agent in it. */
   state: AgentState | null;
 };
 
-/** An agent Orca runs in the project's workspace; null where Orca does not name it. */
+/** An agent the host runs in the project's workspace; null where the host does not name it. */
 export type WorkspaceAgent = {
   terminal: string | null;
   title: string | null;

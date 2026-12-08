@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { handleMap } from "../../src/host/plugin-worker/map-handlers.ts";
-import { createSessionTracker } from "../../src/host/plugin-worker/sessions.ts";
-import type { LiveWork } from "../../src/host/plugin-worker.contract/index.ts";
+import { handleMap } from "../../src/host/ui-facade/map-handlers.ts";
+import { createSessionTracker } from "../../src/host/ui-facade/sessions.ts";
+import type { LiveWork } from "../../src/host/ui-facade.contract/index.ts";
 import { createAgentFocus } from "../../src/logic/agent-focus/index.ts";
 import {
   ObservationDeniedError,
@@ -56,12 +56,12 @@ function workerWith(agents: Record<string, ObservedAgent[]>) {
   });
   const fake = fakeObservation(agents);
   const agentsChanged = vi.fn();
-  handleMap(host.worker, {
+  handleMap(host.views, {
     focusOf: createAgentFocus,
     itemsOf: async () => [{ id: story }],
     runsOf: () => Promise.reject(new Error("no run is indexed")),
     unreadable: (error): error is Error => false,
-    sessions: createSessionTracker(host.worker, fake.observation),
+    sessions: createSessionTracker(host.views, fake.observation),
     agentsChanged,
     observation: fake.observation,
   });

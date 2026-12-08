@@ -19,13 +19,13 @@ import type {
   RunsCheck,
   RunsOffer,
   RunsRead,
-} from "../plugin-worker.contract/index.ts";
+} from "../ui-facade.contract/index.ts";
 import { agentOffers } from "./agent-offers.ts";
 import type { IsUnreadableStore } from "./run.ts";
 import type { WorkOf } from "./run-list.ts";
 import type { RunnerOf } from "./run-now.ts";
 
-/** The pipelines of the project in this folder; main.ts binds it. */
+/** The pipelines of the project in this folder; index.ts binds it from ProjectServices. */
 export type PipelinesOf = (projectDir: string) => Pipelines;
 
 export type ComposeStore = {

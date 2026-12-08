@@ -109,12 +109,3 @@ export interface OrcaWorker {
   /** Lands in `orca plugin logs`. */
   log(message: string): void;
 }
-
-/** Orca refused a host call; it says why in `message` and names the reason in `code`. */
-export function isHostRefusal(
-  error: unknown,
-): error is Error & { code: string } {
-  return (
-    error instanceof Error && "code" in error && typeof error.code === "string"
-  );
-}

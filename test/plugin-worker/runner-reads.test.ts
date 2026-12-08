@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createRunnerCache,
   OPEN_COORDINATOR_MS,
-} from "../../src/host/plugin-worker/runner-reads.ts";
+} from "../../src/host/ui-facade/runner-reads.ts";
 import {
   type Runner,
   RunnerError,

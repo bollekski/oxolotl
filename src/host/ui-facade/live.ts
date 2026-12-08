@@ -1,5 +1,5 @@
 // What the map shows live (docs/domain-model.md, "Runs"): the workers that hold a task of the runs
-// the worker started, which its index in the UI state names, and the agents Orca runs in the
+// the worker started, which its index in the UI state names, and the agents the host runs in the
 // project's workspace with the work item each one works on; a peek into a terminal and a way to
 // bring it to the front.
 import type { AgentFocus } from "../../logic/agent-focus.contract/index.ts";
@@ -14,16 +14,18 @@ import {
   type SessionObservation,
   SessionObservationError,
 } from "../../logic/session-observation.contract/index.ts";
-import type {
-  IndexedRun,
-  LiveWork,
-  PeekRequest,
-  TerminalFocus,
-  TerminalPeek,
-  TerminalRequest,
-} from "../plugin-worker.contract/index.ts";
+import {
+  type IndexedRun,
+  isHostRefusal,
+  type LiveWork,
+  type PeekRequest,
+  type TerminalFocus,
+  type TerminalPeek,
+  type TerminalRequest,
+} from "../ui-facade.contract/index.ts";
 import type { Workspace } from "../workspaces.contract/index.ts";
-import { isHostRefusal, type OrcaWorker } from "./orca.ts";
+import { projectWorkspaces } from "../workspaces.contract/index.ts";
+import type { UiContext } from "./context.ts";
 import {
   brokenRunIndexCause,
   type IsUnreadableStore,
@@ -35,7 +37,7 @@ import {
   type SessionRecord,
   type SessionTracker,
 } from "./sessions.ts";
-import { projectAgents, projectWorkspaces } from "./workspace.ts";
+import { projectAgents } from "./workspace.ts";
 
 type LiveWorkers = Extract<LiveWork, { kind: "live" }>["workers"];
 type LiveAgents = Extract<LiveWork, { kind: "live" }>["agents"];
@@ -49,27 +51,27 @@ export type LiveSources = {
   observation: Pick<SessionObservation, "agents">;
 };
 
-/** The workers and agents of the project in `projectDir`, whose Orca workspace is `workspace`. */
+/** The workers and agents of the project in `projectDir`, whose workspace is `workspace`. */
 export async function liveWork(
-  orca: OrcaWorker,
+  ui: UiContext,
   projectDir: string,
   workspace: Workspace,
   sources: LiveSources,
 ): Promise<LiveWork> {
   const [workers, agents] = await Promise.all([
-    workersOf(orca, projectDir, workspace, sources),
-    agentsOf(orca, projectDir, workspace, sources),
+    workersOf(ui, projectDir, workspace, sources),
+    agentsOf(ui, projectDir, workspace, sources),
   ]);
   return { kind: "live", workers, agents };
 }
 
 async function workersOf(
-  orca: OrcaWorker,
+  ui: UiContext,
   projectDir: string,
   workspace: Workspace,
   sources: LiveSources,
 ): Promise<LiveWorkers> {
-  const index = await readRunIndex(orca.uiState, projectDir);
+  const index = await readRunIndex(ui.uiState, projectDir);
   if (index === null)
     return {
       kind: "error",
@@ -77,7 +79,7 @@ async function workersOf(
     };
   if (index.length === 0) return { kind: "workers", workers: [] };
   try {
-    const workspaces = await orca.workspaces.list();
+    const workspaces = await ui.workspaces.list();
     const agents = await projectAgents(
       sources.observation,
       projectWorkspaces(workspaces, workspace),
@@ -132,7 +134,7 @@ function heldTasks(agents: ObservedAgent[]): HeldTask[] {
  * worktree and so in a workspace of its own.
  */
 async function agentsOf(
-  orca: OrcaWorker,
+  ui: UiContext,
   projectDir: string,
   workspace: Workspace,
   { focus, sessions, observation }: LiveSources,
@@ -140,10 +142,10 @@ async function agentsOf(
   try {
     const agents = await observation.agents(workspace.id);
     const elsewhere = await sessionAgents(
-      orca,
+      ui,
       observation,
       workspace,
-      await runningOrNone(orca, sessions, projectDir),
+      await runningOrNone(ui, sessions, projectDir),
     );
     return {
       kind: "agents",
@@ -176,7 +178,7 @@ async function agentsOf(
  * none of the agents here.
  */
 async function runningOrNone(
-  orca: OrcaWorker,
+  ui: UiContext,
   sessions: LiveSources["sessions"],
   projectDir: string,
 ): Promise<SessionRecord[]> {
@@ -191,14 +193,14 @@ async function runningOrNone(
       )
     )
       throw error;
-    orca.log(error.message);
+    ui.log(error.message);
     return [];
   }
 }
 
 /** The agents in the terminals of the sessions that work outside the project's workspace. */
 async function sessionAgents(
-  orca: OrcaWorker,
+  ui: UiContext,
   observation: Pick<SessionObservation, "agents">,
   workspace: Workspace,
   sessions: SessionRecord[],
@@ -207,7 +209,7 @@ async function sessionAgents(
   if (away.length === 0) return [];
   const folders = new Set(away.map((session) => session.folder));
   const terminals = new Set(away.map((session) => session.terminal));
-  const workspaces = await orca.workspaces.list();
+  const workspaces = await ui.workspaces.list();
   const listed = await Promise.all(
     workspaces
       .filter((other) => folders.has(other.path))
@@ -218,7 +220,7 @@ async function sessionAgents(
     .filter(({ terminal }) => terminal !== null && terminals.has(terminal));
 }
 
-/** Brings the terminal's tab to the front in Orca's window. */
+/** Brings the terminal's tab to the front in the host's window. */
 export async function focusTerminal(
   observation: Pick<SessionObservation, "focus">,
   { terminal }: TerminalRequest,

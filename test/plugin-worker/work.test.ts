@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { contextFile } from "../../src/cross-cutting/product.model/index.ts";
 import { buildField, fieldLists } from "../../src/host/plugin-ui/map/model.ts";
 import activate from "../../src/host/plugin-worker/main.ts";
-import type { WorkList } from "../../src/host/plugin-worker.contract/index.ts";
+import type { WorkList } from "../../src/host/ui-facade.contract/index.ts";
 import { fixtureProjects } from "../cli/project.ts";
 import { fakeOrcaHost } from "../fake-orca-host/index.ts";
 import { settingsJson, writeContextFile } from "../settings-file.ts";

@@ -5,25 +5,13 @@ import type {
 import type {
   ProjectRequest,
   WorkspaceProblem,
-} from "../plugin-worker.contract/index.ts";
+} from "../ui-facade.contract/index.ts";
 import {
   type Workspace,
   WorkspaceNotFoundError,
   type Workspaces,
 } from "../workspaces.contract/index.ts";
-import type { OrcaWorker } from "./orca.ts";
-
-/** The project's workspace and any worktrees of the same project. */
-export function projectWorkspaces(
-  workspaces: Workspace[],
-  workspace: Workspace,
-): Workspace[] {
-  return workspaces.filter(
-    (other) =>
-      other.id === workspace.id ||
-      (workspace.projectId != null && other.projectId === workspace.projectId),
-  );
-}
+import type { UiContext } from "./context.ts";
 
 /** The agents of the given project's workspaces, in workspace order. */
 export async function projectAgents(
@@ -59,21 +47,21 @@ async function workspaceAt(
 
 /** The folder of the project the request names, or of the focused workspace. */
 export async function projectDirOf(
-  orca: OrcaWorker,
+  ui: UiContext,
   { project }: ProjectRequest,
 ): Promise<string> {
-  return project ?? (await orca.workspaces.focused()).path;
+  return project ?? (await ui.workspaces.focused()).path;
 }
 
 /** The answer for the project the request means, or why it names no workspace. */
 export async function inProject<Answer>(
-  orca: OrcaWorker,
+  ui: UiContext,
   request: ProjectRequest,
   answer: (projectDir: string) => Promise<Answer>,
 ): Promise<Answer | { kind: "no-workspace"; problem: WorkspaceProblem }> {
   let projectDir: string;
   try {
-    projectDir = await projectDirOf(orca, request);
+    projectDir = await projectDirOf(ui, request);
   } catch (error) {
     if (error instanceof WorkspaceNotFoundError)
       return { kind: "no-workspace", problem: error.problem };
@@ -86,15 +74,15 @@ export async function inProject<Answer>(
  * Registers answers that each get the project the request means; a request that names no
  * workspace is answered with why.
  */
-export function handleInProject(orca: OrcaWorker) {
+export function handleInProject(ui: UiContext) {
   return <Request extends ProjectRequest>(
     name: string,
     parse: (input: unknown) => Request,
     answer: (projectDir: string, request: Request) => Promise<unknown>,
   ): void => {
-    orca.panels.handle(name, async (input) => {
+    ui.handle(name, async (input) => {
       const request = parse(input);
-      return inProject(orca, request, (dir) => answer(dir, request));
+      return inProject(ui, request, (dir) => answer(dir, request));
     });
   };
 }

@@ -1,5 +1,5 @@
 // A fault of the plugin's settings, in words.
-import type { SettingFault } from "../plugin-worker.contract/index.ts";
+import type { SettingFault } from "../ui-facade.contract/index.ts";
 import type { Texts } from "./texts/index.ts";
 
 export function settingFaultText(fault: SettingFault, texts: Texts): string {

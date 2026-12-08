@@ -16,7 +16,7 @@ export const recordContracts = [
   "data/work-store.contract",
   "logic/work.contract",
   "logic/agent-focus.contract",
-  "host/plugin-worker.contract",
+  "host/ui-facade.contract",
 ];
 
 /** The names under which a contract would hand out the file of a record. */
@@ -42,9 +42,8 @@ const locationReaders: Record<string, string> = {
   "logic/work/edit.ts": "drops it before comparing findings",
   "logic/work/add.ts": "drops it before naming findings",
   "host/cli/check.ts": "prints it with a finding",
-  "host/plugin-worker/handlers.ts": "opens it in the user's editor",
-  "host/plugin-worker/requirements-handlers.ts":
-    "opens it in the user's editor",
+  "host/ui-facade/handlers.ts": "opens it in the user's editor",
+  "host/ui-facade/requirements-handlers.ts": "opens it in the user's editor",
 };
 
 const locationPattern = /\blocation\b/;

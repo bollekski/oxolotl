@@ -13,13 +13,14 @@ import {
 import { WorkError } from "../../logic/work.contract/index.ts";
 import type {
   IndexedRun,
+  IsUnreadableStore,
   RunsStarted,
-} from "../plugin-worker.contract/index.ts";
+} from "../ui-facade.contract/index.ts";
 import type { JsonValue, UiState } from "../ui-state.contract/index.ts";
-import type { OrcaWorker } from "./orca.ts";
+import type { UiContext } from "./context.ts";
 import { entryName, updateEntry } from "./storage.ts";
 
-/** The runs of the project in this folder, the contract `run start` of the CLI uses; main.ts binds it. */
+/** The runs of the project in this folder, the contract `run start` of the CLI uses; index.ts binds it from ProjectServices. */
 export type RunsOf = (projectDir: string) => Promise<Runs>;
 
 /** The entry of the UI state that holds the index of runs the worker started in a project. */
@@ -30,14 +31,13 @@ export function runIndexName(projectDir: string): string {
   return entryName(projectDir, runIndexEntry);
 }
 
-/** Whether an error says that the project's files cannot be read; main.ts binds it to the stores. */
-export type IsUnreadableStore = (error: unknown) => error is Error;
+export type { IsUnreadableStore } from "../ui-facade.contract/index.ts";
 
 type StartStore = { runsOf: RunsOf; unreadable: IsUnreadableStore };
 
 /** Starts the runs and adds each to the index; says why when the project, its files or the runner refuse it. */
 export async function startIndexedRun(
-  orca: OrcaWorker,
+  ui: UiContext,
   projectDir: string,
   request: RunRequest,
   store: StartStore,
@@ -57,7 +57,7 @@ export async function startIndexedRun(
     throw error;
   }
   for (const run of started)
-    await indexRun(orca, projectDir, {
+    await indexRun(ui, projectDir, {
       runId: run.runId,
       items: run.stories,
       pipeline: run.pipeline,
@@ -79,23 +79,23 @@ export async function startIndexedRun(
  * only goes to the plugin's log; an index that is no list of runs starts anew, logged as well.
  */
 async function indexRun(
-  orca: OrcaWorker,
+  ui: UiContext,
   projectDir: string,
   run: IndexedRun,
 ): Promise<void> {
   const key = runIndexName(projectDir);
   try {
-    await updateEntry(orca.uiState, projectDir, runIndexEntry, (stored) => {
+    await updateEntry(ui.uiState, projectDir, runIndexEntry, (stored) => {
       const runs = stored === null ? [] : indexedRuns(stored);
       if (runs === null)
-        orca.log(
+        ui.log(
           `the run index under "${key}" is no list of runs, so it starts anew: ${JSON.stringify(stored)}`,
         );
       return [...(runs ?? []), run];
     });
   } catch (error) {
-    orca.log(
-      `run ${run.runId} of ${run.items.join(", ")} started, but Orca's storage did not keep it under "${key}": ${error instanceof Error ? error.message : String(error)}`,
+    ui.log(
+      `run ${run.runId} of ${run.items.join(", ")} started, but ${ui.uiState.place} did not keep it under "${key}": ${error instanceof Error ? error.message : String(error)}`,
     );
   }
 }

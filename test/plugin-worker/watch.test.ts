@@ -6,7 +6,7 @@ import activate from "../../src/host/plugin-worker/main.ts";
 import type {
   WorkList,
   WorkWatch,
-} from "../../src/host/plugin-worker.contract/index.ts";
+} from "../../src/host/ui-facade.contract/index.ts";
 import { gitProject, removeProject } from "../cli/project.ts";
 import { type FakeOrcaHost, fakeOrcaHost } from "../fake-orca-host/index.ts";
 import { settingsJson, writeContextFile } from "../settings-file.ts";

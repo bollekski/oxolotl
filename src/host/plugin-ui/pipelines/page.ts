@@ -13,7 +13,7 @@ import {
   pipelineRequests,
   type SetupsSaved,
   type StepSetup,
-} from "../../plugin-worker.contract/index.ts";
+} from "../../ui-facade.contract/index.ts";
 import { button, el, loadingNote } from "../element.ts";
 import { frame, messageOf, texts } from "../frame.ts";
 import { agentLogo } from "../map/agent-logo.ts";

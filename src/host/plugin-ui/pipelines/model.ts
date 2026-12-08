@@ -6,7 +6,7 @@ import type {
   AgentSetup,
   EditablePipeline,
   SaveSetupsRequest,
-} from "../../plugin-worker.contract/index.ts";
+} from "../../ui-facade.contract/index.ts";
 
 type Usable = Extract<EditablePipeline, { kind: "usable" }>;
 

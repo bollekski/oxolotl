@@ -1,7 +1,7 @@
 // The SVG parts of the map (map.ts): stars, the goal, the constellation's rings, the pulse and
 // the glide between layouts. Every function builds nodes from what it is given and holds no state.
 import type { Delivery } from "../../../logic/work.contract/index.ts";
-import type { Pulse } from "../../plugin-worker.contract/index.ts";
+import type { Pulse } from "../../ui-facade.contract/index.ts";
 import { texts } from "../frame.ts";
 import { agentLogo } from "./agent-logo.ts";
 import { type Badge, doorLogos } from "./live-model.ts";

@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { DEFAULT_MAP_SETTINGS } from "../../src/host/plugin-worker.contract/index.ts";
+import { DEFAULT_MAP_SETTINGS } from "../../src/host/ui-facade.contract/index.ts";
 
 class Element {
   constructor(tag: string) {

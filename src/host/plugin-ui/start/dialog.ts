@@ -10,7 +10,7 @@ import {
   type StartSettings,
   startRequests,
   type WorkspaceProblem,
-} from "../../plugin-worker.contract/index.ts";
+} from "../../ui-facade.contract/index.ts";
 import { button, el } from "../element.ts";
 import { frame, messageOf, texts } from "../frame.ts";
 import { settingFaultText } from "../setting-fault.ts";
