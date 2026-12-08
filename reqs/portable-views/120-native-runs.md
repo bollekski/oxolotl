@@ -2,6 +2,7 @@
 type: story
 blocked_by: [portable-views/090-herdr-host, exchangeable-runner/080-runner-herdr]
 review: required
+built: e8b3933ea9e4817ba52cf7f413911c5547b58fda
 ---
 # The herdr app shows the runs natively
 
