@@ -139,6 +139,8 @@ export const WATCH_RENEWAL_MS = 60_000;
 /** What the worker posts to the editor on its own. */
 export const events = {
   workChanged: "work.changed",
+  /** One or more agents changed state; ask `work.live`. */
+  agentStateChanged: "agent-state.changed",
   /** An agent moved to another work item, or its place became unclear or clear again; ask `work.live`. */
   focusChanged: "focus.changed",
 } as const;

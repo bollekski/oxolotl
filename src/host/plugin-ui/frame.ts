@@ -7,8 +7,6 @@ type EditorTypography = { readonly fontSize: number };
 /** The part of Orca's frame API this editor uses (`orca plugin types`, orca/frame). */
 export type OrcaFrame = {
   readonly locale: string;
-  /** Hears an event of Orca; `agent.status.changed` needs the approval to read agents. */
-  on(event: "agent.status.changed", handler: () => void): { dispose(): void };
   /** The focused workspace or its terminals changed; a new subscriber hears the current one first. */
   on(
     event: "workspace.changed",

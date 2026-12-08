@@ -1,6 +1,6 @@
 // What the map hears live (harvested from the predecessor's map): the workers of runs and the agents
 // of the workspace from `work.live` and the single sessions from `sessions.list`, asked again after
-// Orca reports an agent's state, the worker reports a move of an agent, a single session of this
+// the worker reports an agent's state or move, a single session of this
 // project that started or ended, or a change of its work store, and the page shows again.
 import {
   events,
@@ -103,7 +103,7 @@ export function followLive(
     if ((payload as { project: string }).project === project.project) heard();
   };
   const subscriptions = [
-    frame.on("agent.status.changed", heard),
+    frame.plugin.on(events.agentStateChanged, heard),
     frame.plugin.on(events.focusChanged, heard),
     frame.plugin.on(sessionsChanged, heardOfProject),
     // A run that advances changes its items, and its new tasks bring new workers.

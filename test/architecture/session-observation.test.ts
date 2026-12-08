@@ -5,28 +5,25 @@ import { listSourceFiles, toPosix } from "./imports.ts";
 
 // Story exchangeable-runner/100: only the Orca implementation of the session observation reads
 // Orca's agents and terminals or hears its agent events; map, live view, single sessions and
-// status bar go through `logic/session-observation.contract`. The editor frames under
-// `host/plugin-ui/` are views: they reach a host through the UI facade of feature portable-views
-// (ADR-0014), so this check leaves them out.
+// status bar go through `logic/session-observation.contract`.
 
 const src = join(import.meta.dirname, "../../src");
-const adapter = "logic/runner.orca/";
-const views = "host/plugin-ui/";
+const adapter = "logic/runner.orca/session-observation.ts";
 
 const hostReads =
-  /\bcall\(\s*["'`](agents\.list|terminal\.(?:list|read|focus))["'`]/g;
-const agentEvents = /\bon\(\s*["'`](agent\.[\w.]+)["'`]/g;
+  /\bcall\s*\(\s*["'`](agents\.list|terminal\.(?:list|read|focus))["'`]/g;
+const agentEvents = /\bon\s*\(\s*["'`](agent\.[\w.]+)["'`]/g;
 
 type Source = { path: string; text: string };
 
 /** One message per host read or agent event subscription outside the Orca implementation. */
 function observationOutsideAdapter(sources: Source[]): string[] {
   return sources
-    .filter(({ path }) => !path.startsWith(adapter) && !path.startsWith(views))
+    .filter(({ path }) => path !== adapter)
     .flatMap(({ path, text }) =>
       [...text.matchAll(hostReads), ...text.matchAll(agentEvents)].map(
         ([, name]) =>
-          `src/${path}: uses "${name}" outside the Orca implementation. Allowed: logic/session-observation.contract, which src/${adapter} implements.`,
+          `src/${path}: uses "${name}" outside src/${adapter}. Use logic/session-observation.contract.`,
       ),
     );
 }
@@ -51,6 +48,14 @@ orca.events.on("agent.status.changed", heard);
 orca.hooks.on("agent.tool.after", heard);`,
         },
         {
+          path: "host/plugin-ui/map/live.ts",
+          text: `frame.on("agent.status.changed", heard);`,
+        },
+        {
+          path: "logic/runner.orca/index.ts",
+          text: `orca.host.call("terminal.list", {});`,
+        },
+        {
           path: "logic/runner.orca/session-observation.ts",
           text: `orca.host.call("terminal.focus", {});`,
         },
@@ -62,6 +67,12 @@ orca.hooks.on("agent.tool.after", heard);`,
       expect.stringMatching(/: uses "terminal\.read"/),
       expect.stringMatching(/: uses "agent\.status\.changed"/),
       expect.stringMatching(/: uses "agent\.tool\.after"/),
+      expect.stringMatching(
+        /^src\/host\/plugin-ui\/map\/live\.ts: uses "agent\.status\.changed"/,
+      ),
+      expect.stringMatching(
+        /^src\/logic\/runner\.orca\/index\.ts: uses "terminal\.list"/,
+      ),
     ]);
   });
 });

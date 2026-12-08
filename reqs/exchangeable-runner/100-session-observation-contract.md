@@ -22,8 +22,8 @@ second runner can feed them.
 
 ## Acceptance criteria
 - [x] The map, the live view, the list of single sessions and the status bar show the same agents, states, tasks, badges, ended sessions and running run as before; their existing tests pass unchanged in their assertions
-  - evidence: npm run verify passes at 8279dcb: test/plugin-worker/live.test.ts, status-bar.test.ts, start.test.ts and open-command.test.ts pass with only their setup wiring changed (git diff of test/ touches no assertion)
+  - evidence: npm run verify passed all 1446 tests. Existing assertions in map-live, live, start, status-bar, and open-command still pass. The open map refreshes its waiting count through the worker event.
 - [x] Only the Orca implementation of the contract calls `agents.list`, `terminal.list`, `terminal.read` or `terminal.focus` or subscribes to agent events; an architecture test checks it
-  - evidence: test/architecture/session-observation.test.ts: src/ calls agents.list, terminal.list/read/focus and subscribes to agent.* events only in src/logic/runner.orca/ (editor frames under src/host/plugin-ui/ are views, left to portable-views per ADR-0014)
+  - evidence: test/architecture/session-observation.test.ts scans all of src/ and allows the listed host calls and agent subscriptions only in logic/runner.orca/session-observation.ts. It rejects a direct editor subscription and a terminal call in a sibling adapter file.
 - [x] A fake implementation of the contract drives the live view in a test
-  - evidence: test/plugin-worker/live-observation.test.ts: a fake SessionObservation feeds work.live (agents, state change, tool call placing the badge), terminal.peek and terminal.focus without any agents.list call to the host
+  - evidence: test/plugin-worker/live-observation.test.ts supplies a fake SessionObservation to work.live, including the tool call that places an agent at the story, and verifies terminal preview and focus through the fake.

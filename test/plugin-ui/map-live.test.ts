@@ -1,6 +1,7 @@
 // How often the map asks the worker. Orca admits 120 requests per 10 s from all editors of the
 // plugin together: src/host/plugin-ui/map/live.ts against the frames of the fake Orca host.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import activate from "../../src/host/plugin-worker/main.ts";
 import {
   type AgentState,
   events,
@@ -13,8 +14,7 @@ let host: FakeOrcaHost;
 beforeEach(() => {
   vi.useFakeTimers();
   host = fakeOrcaHost();
-  // The worker hears the agents as well, whether or not a map is open.
-  host.orca.events.on("agent.status.changed", () => {});
+  activate(host.orca);
   host.orca.panels.handle(requests.workLive, async () => ({}));
   host.orca.panels.handle(startRequests.sessionsList, async () => ({}));
   vi.stubGlobal("document", {
@@ -92,6 +92,18 @@ describe("the map of several open editors", () => {
     await busyAgents(20_000);
 
     expect(editors.flatMap((editor) => editor.refused)).toEqual([]);
+  });
+
+  it("posts once for a burst of agent changes", async () => {
+    for (let change = 0; change < 300; change++) {
+      await host.emit("agent.status.changed", { state: "working" });
+    }
+
+    await vi.advanceTimersByTimeAsync(250);
+
+    expect(host.posts).toEqual([
+      { event: events.agentStateChanged, payload: {} },
+    ]);
   });
 
   it("asks nothing while it is out of sight, and catches up once it shows", async () => {

@@ -92,6 +92,8 @@ import {
 
 /** How long a burst of changes, such as a branch switch, stays quiet before the editor hears it. */
 const QUIET_MS = 100;
+/** Collects bursts of state changes within Orca's shared panel post budget. */
+const AGENT_STATE_POST_MS = 250;
 /** How often the status bar checks for changes that send no event, such as a tab closing. */
 const STATUS_EVERY_MS = 5_000;
 /** How often the worker asks whether the single sessions' terminals are still open. */
@@ -101,6 +103,14 @@ export default function activate(host: OrcaWorker): void {
   const orca = withLoggedRequestFailures(host);
   const runnerCache = createRunnerCache(runnerOf);
   const observation = createOrcaSessionObservation(host);
+  let agentStatePost: ReturnType<typeof setTimeout> | undefined;
+  observation.onStateChange(() => {
+    if (agentStatePost !== undefined) return;
+    agentStatePost = setTimeout(() => {
+      agentStatePost = undefined;
+      orca.panels.post(events.agentStateChanged, {});
+    }, AGENT_STATE_POST_MS).unref();
+  });
   const sessions = createSessionTracker(orca, observation);
   const pipelinesOf = (projectDir: string) =>
     createPipelines(createJsonProjectSettings({ projectDir }));
