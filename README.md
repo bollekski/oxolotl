@@ -71,6 +71,9 @@ With GitHub as the issue tracker, sign in before setup:
 gh auth login
 ```
 
+With GitHub as the issue tracker, oxolotl reads its token from `GITHUB_TOKEN`, or, when that is
+unset, by calling `gh auth token`.
+
 ## Pipelines
 
 A pipeline says which agents work on an item and in which order: who builds it, who checks

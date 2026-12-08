@@ -1,0 +1,23 @@
+---
+type: story
+blocked_by: [catalog-review/010-skill-consent, exchangeable-runner, portable-views]
+---
+# Release the reviewed fixes and report them in Orca's review issue
+
+## Goal
+Orca's plugin directory re-scans a new version that carries the fixes of its review and lists
+oxolotl.
+
+## Context
+- Review: https://github.com/bollekski/oxolotl/issues/1. The directory indexer re-scans on a new
+  version tag.
+- Waits for the herdr work, since `main` carries it (decision of the user, 2026-12-08).
+- The tag's commit must carry `build/editor.ts` built from that commit's sources
+  (`docs/orca-facts.md`, "Panels"; story `release-1/050-publish/040-catalog-entry`).
+- Write the issue comment in the voice the user approved for the first reply: first person,
+  friendly, short.
+
+## Acceptance criteria
+- [ ] A version tag after `v0.1.2` exists, its commit carries the fixes and a `build/editor.ts` built from its sources
+- [ ] The issue has a comment that names, per finding, the commit and the files that fix it
+- [ ] The plugin directory shows the new version, or the issue names what still blocks it
