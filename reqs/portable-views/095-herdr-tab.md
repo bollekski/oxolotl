@@ -2,8 +2,7 @@
 type: story
 blocked_by: [portable-views/090-herdr-host]
 review: required
-built: d6ae85a3da595e46eb7c41b09c70cca41ce602d3
-changes: f7e3921 review-opus
+built: 4ca1b0f4c94df6009890e9932bfd040c71d328df
 ---
 # The herdr app opens oxolotl as a tab of its own
 
@@ -35,5 +34,5 @@ open instead of a second one.
   - evidence: builder's herdr-app check (app 0.1.20, passed); docs/herdr-facts.md "oxolotl's tab" (line 231) records finding the tab through panes() mod/tab and spaces() tab ids
 - [x] Each view of stories 100 to 130 (map, requirements, runs, pipelines, settings, start dialog) has its own module in the mod, reached from the view switch and showing its loading and error state through the shared module; `docs/herdr-facts.md` records which gpui-kit elements serve text input, selects and scrolling and whether the mod can load oxolotl's view models
   - evidence: mod/views/index.js maps map, list, runs, settings, pipelines and start to their own modules, reached through main.js pick(); states through load.js Loading and ui.js; docs/herdr-facts.md "What the views can build on" (line 257); test/herdr-app/pane.test.ts "the pane's views" passed
-- [ ] `docs/live-check/portable-views-095-herdr-tab.md` lists the click steps for opening, reopening and a second space
-  - unmet: docs/live-check/portable-views-095-herdr-tab.md exists in no commit (git log --all is empty for the path, also not in d6ae85a); no other file under docs/live-check/ lists opening, reopening and a second space
+- [x] `docs/live-check/portable-views-095-herdr-tab.md` lists the click steps for opening, reopening and a second space
+  - evidence: docs/live-check/portable-views-095-herdr-tab.md: steps 1 (open), 2 (reopen) and 3 (second space), in English and German; not run live by the builder

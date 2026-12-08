@@ -2,8 +2,7 @@
 type: story
 blocked_by: [portable-views/090-herdr-host, exchangeable-runner/080-runner-herdr]
 review: required
-built: 860bc7b099e089ea02d5299a8224dce2725a0fa7
-changes: f7e3921 review-opus
+built: 4ca1b0f4c94df6009890e9932bfd040c71d328df
 ---
 # The herdr app shows the map with its live view natively
 
@@ -24,8 +23,8 @@ the same content and actions as in Orca's editor.
 - [x] Choosing an agent focuses its terminal in the herdr app
   - evidence: views/map.js:124-140 focusTerminal sends terminal.focus from the agent row (:442), the badge (:378), T and 1-9 (:468-477); fef501f measured terminal.focus through the pane's server switching to the session's tab (docs/herdr-facts.md line 211); the map's own click was not sent live
 - [x] Pan, zoom and selection work with mouse and keyboard as in the HTML map
-  - evidence: test/herdr-app/map-view.test.ts "the field" and "the camera" (passed at f7e3921); mouse in views/map-field.js:48-58, keys in views/map.js:457-479; not sent live
+  - evidence: test/herdr-app/map-view.test.ts "the field" (arrows, handed back at the edge) and "the camera"; mouse in views/map-field.js, keys in views/map.js mapKey; not sent live
 - [x] The view shows loading, empty, error and content, each reachable for the live check, and is operable by keyboard
-  - evidence: builder saw loading, empty, error and content live in app 0.1.21 with the fixtures of the live check; Enter reloads in views/map.js:446-451; the keyboard trap on leaving the map is a finding in the run file
+  - evidence: builder saw loading, empty, error and content live in app 0.1.21 with the fixtures of the live check; Enter reloads (views/map.js key); left and right leave the map once no star lies on that side (test/herdr-app/map-view.test.ts "takes an arrow only while a star lies on that side"); not sent live
 - [x] `docs/live-check/portable-views-100-native-map.md` lists the click steps in both languages and in a light and a dark theme
-  - evidence: docs/live-check/portable-views-100-native-map.md: English, Deutsch, light and dark (section "Themes and width")
+  - evidence: docs/live-check/portable-views-100-native-map.md: English, Deutsch, light and dark (section "Themes and width"); step 3 describes leaving the map with left and right
