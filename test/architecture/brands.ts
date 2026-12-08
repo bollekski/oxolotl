@@ -9,6 +9,7 @@ import { display, listSourceFiles, toPosix } from "./imports.ts";
 /** Products and vendors oxolotl binds or may bind; add one before its first adapter. */
 export const vendorBrands = [
   "orca",
+  "herdr",
   "claude",
   "anthropic",
   "codex",

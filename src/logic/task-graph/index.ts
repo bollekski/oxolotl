@@ -42,6 +42,9 @@ type TaskGraphSettings = {
 // A change can arrive between the fresh read and the runner's wait subscription.
 const waitRescanMs = 1000;
 
+/** The session a worker took a task in, and the brief that was its first prompt. */
+export type WorkerSession = { session: string; brief: string };
+
 export type TaskGraph = RunFacade & {
   /**
    * The worker session of each requested task a worker took, keyed by task ID, also after the task
@@ -50,7 +53,7 @@ export type TaskGraph = RunFacade & {
   workerSessions(
     runId: string,
     taskIds: string[],
-  ): Promise<Map<string, string>>;
+  ): Promise<Map<string, WorkerSession>>;
 };
 
 export function createTaskGraph({
@@ -355,11 +358,11 @@ function noHeldTask(session: string): RunnerError {
 function workerSessions(
   run: StoredRun,
   taskIds: string[],
-): Map<string, string> {
-  const found = new Map<string, string>();
+): Map<string, WorkerSession> {
+  const found = new Map<string, WorkerSession>();
   for (const task of run.tasks) {
     if (taskIds.includes(task.taskId) && task.session !== null)
-      found.set(task.taskId, task.session);
+      found.set(task.taskId, { session: task.session, brief: task.brief });
   }
   return found;
 }

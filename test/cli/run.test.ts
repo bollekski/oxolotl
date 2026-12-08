@@ -150,12 +150,12 @@ describe("run advance --json", () => {
 });
 
 describe("run advance", () => {
-  it("exits 1 naming the missing runner session outside an Orca terminal and adds no task", () => {
+  it("exits 1 naming both runners outside a runner's terminal and adds no task", () => {
     const log = freshLog();
     const result = runAdvance(log, ["030-unmet"], runOfUnmet, "outside");
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(
-      "This command runs in no runner session: ORCA_TERMINAL_HANDLE is not set",
+      "This terminal belongs to no runner: neither HC_TERMINAL_ID (a terminal of the herdr app) nor ORCA_TERMINAL_HANDLE (an Orca terminal) is set.",
     );
     expect(existsSync(log)).toBe(false);
   });

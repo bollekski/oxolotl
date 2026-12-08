@@ -59,6 +59,8 @@ export type SessionPrompt = {
 export interface AgentSession {
   /** Oldest first. */
   readonly prompts: readonly SessionPrompt[];
+  /** When the agent wrote its newest record that names a time, epoch ms; undefined when none does. */
+  readonly lastAt: number | undefined;
   /** Tokens and cost from the record `start` on, up to the turn that spans `end` (epoch ms). */
   usage(start: number, end: number | undefined): TokenUsage;
   /**
@@ -75,6 +77,8 @@ export interface AgentSessions {
    * session file cannot be read or parsed.
    */
   find(search: SessionSearch): AsyncIterable<AgentSession>;
+  /** The folders where `find` looks for the sessions of the search. */
+  folders(search: SessionSearch): string[];
 }
 
 export interface AgentCatalog {

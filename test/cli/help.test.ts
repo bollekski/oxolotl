@@ -36,6 +36,14 @@ describe("--help", () => {
     },
   );
 
+  it("--help, which holds every command's summary, names no runner product", () => {
+    expect(
+      run("--help")
+        .stdout.split("\n")
+        .filter((line) => /orca|herdr/i.test(line)),
+    ).toEqual([]);
+  });
+
   it("<command> --help prints only that command", () => {
     const result = run("status", "--help");
     expect(result.status).toBe(0);

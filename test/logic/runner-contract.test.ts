@@ -7,6 +7,7 @@ import { createBuiltinAgentCatalog } from "../../src/logic/agent-catalog.builtin
 import { createOrcaRunner } from "../../src/logic/runner.orca/index.ts";
 import { createTaskGraph } from "../../src/logic/task-graph/index.ts";
 import { FakeAgentSessions } from "./fake-agent-sessions.ts";
+import { herdrRunnerOver } from "./herdr-runner.ts";
 import { type RunnerSubject, runnerContract } from "./runner-contract.ts";
 
 // Runs the contract suite of the run facade against every runner adapter in src/logic/runner.* and
@@ -49,6 +50,25 @@ const subjects: Record<string, () => Promise<RunnerSubject>> = {
           return await act();
         } finally {
           process.env.ORCA_TERMINAL_HANDLE = before;
+        }
+      },
+    };
+  },
+  "runner.herdr": async () => {
+    const dir = await folder();
+    process.env.FAKE_HC_LOG = join(dir, "calls.jsonl");
+    process.env.FAKE_HC_STATE = join(dir, "state.json");
+    process.env.HC_TERMINAL_ID = "t_coordinator";
+    return {
+      runner: herdrRunnerOver(dir),
+      coordinator: "t_coordinator",
+      inSession: async (session, act) => {
+        const before = process.env.HC_TERMINAL_ID;
+        process.env.HC_TERMINAL_ID = session;
+        try {
+          return await act();
+        } finally {
+          process.env.HC_TERMINAL_ID = before;
         }
       },
     };

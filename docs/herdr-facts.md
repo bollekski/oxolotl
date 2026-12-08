@@ -17,6 +17,10 @@ re-measure before building on it after an update. herdr's terminal program (TUI)
 - `herdr-app do space.new --name spike-w1 --folder <path> --focus false` answered
   `{"space": "sp…", "tab": "tb…", "terminal": "t7"}` and opened a shell `t7` in the space's
   first tab without showing the space. `herdr-app ls` lists the space with its `folder`. (hc 0.1.23, app 0.1.20, 2026-12-07)
+- `herdr-app ls` lists each open space with `id`, `name`, `folder`, `machine`, `active` and its
+  `tabs` (`id`, `name`, `terminals`); the shell `space.new` opened carries the labels
+  `herdr.space` and `herdr.tab` of its space and tab, which `hc get` shows. (hc 0.1.23, app
+  0.1.20, 2026-12-08)
 - `herdr-app do space.close --id <space> --confirmed true` closes it without asking and ends its
   terminals. (hc 0.1.23, app 0.1.20, 2026-12-07)
 
@@ -88,6 +92,16 @@ re-measure before building on it after an update. herdr's terminal program (TUI)
   command again; terminals kept running"}}`. The terminal kept its pid. A new `hc events`
   started again with a full snapshot and `seq` counted from 0, so recovery is: reconnect, read
   the snapshot, compare. (hc 0.1.23, app 0.1.20, 2026-12-07)
+
+- `hc wait --children any <t>` for a terminal without children answered at once, exit 0:
+  `{"children":[],"ended":true,"reason":"children","terminal":"t14",…}`. Without a terminal
+  named and outside any terminal it failed with exit 7, `{"error":{"kind":"needs_target",
+  "message":"whose children?"}}`. (hc 0.1.23, app 0.1.20, 2026-12-08)
+- `hc get <t> --json` of an unknown address failed with exit 3, `{"error":{"kind":"not_found",
+  "message":"no terminal \"t999\"","hint":"see `hc ls --all`"}}`. A finished terminal keeps
+  answering with `state: "finished"`, `reason` (`killed`, `exited`), `exit_code` or
+  `signal`, `created_ms`, `finished_ms`, `cwd`, `argv` and `labels` until `hc rm`. (hc 0.1.23,
+  app 0.1.20, 2026-12-08)
 
 ## What hc types into a parent agent
 

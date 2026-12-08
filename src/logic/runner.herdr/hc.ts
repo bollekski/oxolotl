@@ -1,0 +1,99 @@
+import { execFile } from "node:child_process";
+import { RunnerError } from "../runner.contract/index.ts";
+
+// herdr-core's CLI `hc` (docs/herdr-facts.md). Every call answers JSON; a refusal answers
+// `{"error": {"kind", "message", "hint"}}` with a non-zero exit code.
+
+/** Calls `hc` with the arguments and answers its parsed JSON. */
+export type Hc = (args: string[]) => Promise<unknown>;
+
+/** hc refused the call; `kind` is hc's own name for the reason, such as `not_found`. */
+export class HcRefusal extends RunnerError {
+  readonly exitCode: number | null;
+
+  constructor(kind: string, exitCode: number | null, message: string) {
+    super(kind, message);
+    this.name = "HcRefusal";
+    this.exitCode = exitCode;
+  }
+}
+
+export function hcCli(cli: string): Hc {
+  return (args) =>
+    new Promise((resolve, reject) => {
+      execFile(
+        cli,
+        args,
+        { maxBuffer: 16 * 1024 * 1024 },
+        (error, stdout, stderr) => {
+          try {
+            resolve(answerOf(cli, args, error, stdout, stderr));
+          } catch (failure) {
+            reject(failure);
+          }
+        },
+      );
+    });
+}
+
+function answerOf(
+  cli: string,
+  args: string[],
+  error: (Error & { code?: unknown }) | null,
+  stdout: string,
+  stderr: string,
+): unknown {
+  const command = `hc ${args[0] ?? ""}`.trim();
+  if (error !== null && error.code === "ENOENT") {
+    throw new RunnerError(
+      "runner_unavailable",
+      `herdr-core's CLI ${cli} was not found. Run the command in a terminal of the herdr app, where ${cli} is on PATH.`,
+      { cause: error },
+    );
+  }
+  const answer = parsed(stdout);
+  const refusal = isRecord(answer) ? answer.error : undefined;
+  if (isRecord(refusal) && typeof refusal.kind === "string") {
+    const exitCode = typeof error?.code === "number" ? error.code : null;
+    const hint = typeof refusal.hint === "string" ? ` (${refusal.hint})` : "";
+    throw new HcRefusal(
+      refusal.kind,
+      exitCode,
+      `${command} failed with ${refusal.kind}: ${String(refusal.message)}${hint}`,
+    );
+  }
+  if (error === null && answer !== undefined) return answer;
+  throw new RunnerError(
+    "runner_answer_unreadable",
+    `${command} answered no JSON${error === null ? "" : ` (${error.message})`}: ${stderr.trim() || stdout.trim()}. Check that ${cli} is herdr-core's CLI; docs/herdr-facts.md names the measured answers.`,
+  );
+}
+
+function parsed(stdout: string): unknown {
+  try {
+    return JSON.parse(stdout);
+  } catch {
+    return undefined;
+  }
+}
+
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** The string at the key of hc's answer; throws when the answer changed. */
+export function stringAt(
+  answer: unknown,
+  key: string,
+  command: string,
+): string {
+  const value = isRecord(answer) ? answer[key] : undefined;
+  if (typeof value !== "string") throw changedAnswer(command, key);
+  return value;
+}
+
+export function changedAnswer(command: string, key: string): Error {
+  return new Error(
+    `hc ${command} answered without ${key}. Its answer changed; measure it again for docs/herdr-facts.md.`,
+  );
+}

@@ -18,7 +18,10 @@ export type SessionAgent = "claude" | "codex";
 type SessionEntry = Record<string, unknown>;
 
 export function agentSessions(agent: SessionAgent): AgentSessions {
-  return { find: (search) => findSessions(agent, search) };
+  return {
+    find: (search) => findSessions(agent, search),
+    folders: (search) => sessionFolders(agent, search),
+  };
 }
 
 async function* findSessions(
@@ -49,12 +52,21 @@ function sessionOf(
     prompts: entries.flatMap((entry, index) =>
       promptOf(agent, entry, index, checkout),
     ),
+    lastAt: lastTimeOf(entries),
     usage: (start, end) =>
       agent === "claude"
         ? claudeUsage(entries, start, end)
         : codexUsage(entries, start, end),
     typedMessages: (from, to) => typedMessages(agent, entries.slice(from, to)),
   };
+}
+
+function lastTimeOf(entries: SessionEntry[]): number | undefined {
+  for (let index = entries.length - 1; index >= 0; index--) {
+    const time = timestamp(entries[index]?.timestamp);
+    if (time !== undefined) return time;
+  }
+  return undefined;
 }
 
 function sessionFolders(agent: SessionAgent, search: SessionSearch): string[] {

@@ -30,6 +30,20 @@ describe("layers (ADR-0008)", () => {
     ]);
   });
 
+  it("rejects a runner or agent catalog implementation imported outside the composition roots, also in the Orca host binding", () => {
+    expect(fixture("runner-bindings-outside-root")).toEqual([
+      expect.stringMatching(
+        /host\/cli\/messages\.ts: import "\.\.\/\.\.\/logic\/agent-catalog\.builtin\/index\.ts" imports the implementation logic\/agent-catalog\.builtin outside a composition root/,
+      ),
+      expect.stringMatching(
+        /host\/plugin-worker\/live\.ts: import "\.\.\/\.\.\/logic\/runner\.orca\/index\.ts" imports the implementation logic\/runner\.orca outside a composition root/,
+      ),
+      expect.stringMatching(
+        /logic\/pipeline\/index\.ts: import "\.\.\/runner\.herdr\/index\.ts" imports the implementation logic\/runner\.herdr outside a composition root/,
+      ),
+    ]);
+  });
+
   it("rejects an import that bypasses index.ts", () => {
     expect(fixture("bypass-index")).toEqual([
       expect.stringMatching(

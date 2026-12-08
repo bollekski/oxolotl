@@ -82,7 +82,7 @@ describe("task graph", () => {
       graph().finishTask({ outcome: "completed", summary: "s", result: "r" }),
     );
     expect(await graph().workerSessions(runId, [build, "task_2"])).toEqual(
-      new Map([[build, worker]]),
+      new Map([[build, { session: worker, brief: "Build it." }]]),
     );
   });
 
@@ -112,7 +112,7 @@ describe("task graph", () => {
           worker: null,
         },
       ],
-      sessions: { task_1: "session_1" },
+      sessions: { task_1: { session: "session_1", brief: "Build it." } },
     });
   });
 
@@ -153,7 +153,7 @@ describe("task graph", () => {
     );
     expect(sessions.launches).toHaveLength(1);
     expect(await graph().workerSessions(runId, ["task_1"])).toEqual(
-      new Map([["task_1", "session_1"]]),
+      new Map([["task_1", { session: "session_1", brief: "Build it." }]]),
     );
   });
 

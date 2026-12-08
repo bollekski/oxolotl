@@ -1,0 +1,189 @@
+import { constants } from "node:fs";
+import { access } from "node:fs/promises";
+import { delimiter, join } from "node:path";
+import type { AgentCatalog } from "../agent-catalog.contract/index.ts";
+import type {
+  AgentLaunch,
+  Measured,
+  RunFacade,
+  Runner,
+  StartedAgent,
+  UserMessage,
+} from "../runner.contract/index.ts";
+import { startedAgents } from "./agent-command.ts";
+import { hcCli } from "./hc.ts";
+import {
+  createHerdrSessions as createSessions,
+  defaultAgent,
+  type HerdrSessions,
+  ownSession,
+  stateOf,
+} from "./sessions.ts";
+import {
+  executionOf,
+  messagesOf,
+  type WorkerSession,
+} from "./task-execution.ts";
+
+// The herdr desktop app as a runner that only supervises agents, through herdr-core's CLI `hc`
+// (docs/herdr-facts.md, docs/components.md "runner.herdr"): it starts agents in terminals of the
+// core, and the shared task graph keeps the run's tasks in the run store.
+
+type HerdrSessionSettings = {
+  /** herdr-core's CLI, `hc` on PATH in a terminal of the app. */
+  cli: string;
+  /** The project's repository, where new worktrees branch off. */
+  repoDir: string;
+  /** The folder new worktrees go into. */
+  worktreesDir: string;
+  agents: AgentCatalog;
+};
+
+/** herdr's agent sessions, for the shared task graph and the runner. */
+export function createHerdrSessions({
+  cli,
+  ...settings
+}: HerdrSessionSettings): HerdrSessions {
+  return createSessions({ hc: hcCli(cli), ...settings });
+}
+
+/** The task graph that carries the runs over the sessions, and the worker session of each task. */
+export type RunGraph = RunFacade & {
+  workerSessions(
+    runId: string,
+    taskIds: string[],
+  ): Promise<Map<string, WorkerSession>>;
+};
+
+type HerdrRunnerSettings = {
+  sessions: HerdrSessions;
+  graph: RunGraph;
+  agents: AgentCatalog;
+};
+
+export function createHerdrRunner({
+  sessions,
+  graph,
+  agents,
+}: HerdrRunnerSettings): Runner {
+  const launch = (request: AgentLaunch) => launchAgent(sessions, request);
+  return {
+    create: graph.create,
+    runOf: graph.runOf,
+    runsOf: graph.runsOf,
+    tasksOf: graph.tasksOf,
+    addTasks: graph.addTasks,
+    readyTasks: graph.readyTasks,
+    startWorker: graph.startWorker,
+    waitForWorkers: graph.waitForWorkers,
+    finishTask: graph.finishTask,
+    askCoordinator: graph.askCoordinator,
+    answerQuestion: graph.answerQuestion,
+    ownSession,
+    coordinatorClosed: async (handle) =>
+      stateOf(handle, await sessions.terminal(handle)).kind === "ended",
+    taskExecutions: (runId, taskIds) =>
+      perWorker(graph, sessions, runId, taskIds, (worker, terminal) =>
+        executionOf(agents, worker, terminal),
+      ),
+    userMessages: (runId, taskIds) =>
+      userMessages(graph, sessions, agents, runId, taskIds),
+    launchAgent: launch,
+    launchAgentInWorktree: async ({ item, base, ...launchRequest }) => {
+      const worktree = await sessions.createWorktree({ item, base });
+      const started = await launch({
+        ...launchRequest,
+        workspace: worktree.path,
+      });
+      return { ...started, worktree };
+    },
+    installedAgents,
+    startCoordinator: async ({ worktree, brief, agent, model, effort }) =>
+      launch({ workspace: worktree, prompt: brief, agent, model, effort }),
+    defaultAgent,
+  };
+}
+
+async function launchAgent(
+  sessions: HerdrSessions,
+  { workspace, agent, model, effort, prompt }: AgentLaunch,
+): Promise<StartedAgent> {
+  const handle = await sessions.launch(
+    { workspace, agent, model, effort, prompt },
+    "own",
+  );
+  return { handle };
+}
+
+async function perWorker<Value>(
+  graph: RunGraph,
+  sessions: HerdrSessions,
+  runId: string,
+  taskIds: string[],
+  read: (
+    worker: WorkerSession,
+    terminal: Record<string, unknown> | null,
+  ) => Promise<Value>,
+): Promise<Map<string, Value>> {
+  const found = new Map<string, Value>();
+  for (const [taskId, worker] of await graph.workerSessions(runId, taskIds)) {
+    found.set(
+      taskId,
+      await read(worker, await sessions.terminal(worker.session)),
+    );
+  }
+  return found;
+}
+
+async function userMessages(
+  graph: RunGraph,
+  sessions: HerdrSessions,
+  agents: AgentCatalog,
+  runId: string,
+  taskIds: string[],
+): Promise<Map<string, Measured<UserMessage[]>>> {
+  const read = await perWorker(
+    graph,
+    sessions,
+    runId,
+    taskIds,
+    (worker, terminal) => messagesOf(agents, worker, terminal),
+  );
+  return new Map(
+    taskIds.map((taskId) => [
+      taskId,
+      read.get(taskId) ?? { unavailable: "no worker took the task" },
+    ]),
+  );
+}
+
+/** The agents herdr starts for oxolotl whose program PATH finds, as the core gets PATH from oxo. */
+async function installedAgents(): Promise<string[]> {
+  const folders = (process.env.PATH ?? "").split(delimiter).filter(Boolean);
+  const found: string[] = [];
+  for (const agent of startedAgents) {
+    if (await onPath(agent, folders)) found.push(agent);
+  }
+  return found;
+}
+
+async function onPath(program: string, folders: string[]): Promise<boolean> {
+  for (const folder of folders) {
+    try {
+      await access(join(folder, program), constants.X_OK);
+      return true;
+    } catch (error) {
+      if (!isAbsent(error)) throw error;
+    }
+  }
+  return false;
+}
+
+/** A PATH folder may be missing, hold no such program, or hold one this user cannot run. */
+function isAbsent(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    "code" in error &&
+    ["ENOENT", "ENOTDIR", "EACCES"].includes(String(error.code))
+  );
+}

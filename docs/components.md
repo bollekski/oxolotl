@@ -8,7 +8,7 @@ downwards, to CrossCutting, or sideways within a layer without forming a cycle (
     Host    cli · cli-invocation · composition · editor-marker · plugin-worker · plugin-ui · read hooks
      ↓
     Logic   pipeline ──→ work, runner        (side references, ADR-0008)
-            runner.orca ──→ agent-catalog.contract
+            runner.orca, runner.herdr ──→ agent-catalog.contract, agent-sessions.contract
             work · stages · agent-catalog.builtin · agent-focus · migration.rqm · session-observation.contract
      ↓
     Data    work-store.markdown · work-store.github · document-store.markdown · project-settings.json
@@ -242,6 +242,31 @@ Every brief of a run or a single agent session tells its agent to call the CLI (
   command as the plugin's with its own runtime. A fix round that `run advance` adds therefore
   calls the CLI the way the run's coordinator called it.
 
+## Runner of a CLI call
+
+The CLI's composition root picks the runner from the terminal it runs in: `HC_TERMINAL_ID` set
+means a terminal of the herdr app (`runner.herdr` over `task-graph` and `run-store.json`),
+`ORCA_TERMINAL_HANDLE` set an Orca terminal (`runner.orca`); herdr goes first, as a herdr
+terminal opened inside Orca inherits Orca's variables. Elsewhere every runner call refuses with
+`no_runner`, naming both: a run start exits 1, `oxo init` skips the agent pointers. The plugin
+worker always binds `runner.orca`. Tests run as in an Orca terminal (`vitest.config.ts`); a
+test of another runner sets the variables itself.
+
+### Adding a runner
+
+1. Add its vendor to `vendorBrands` in `test/architecture/brands.ts`, and write what it was
+   measured to do into `docs/<runner>-facts.md`.
+2. Create `src/logic/runner.<runner>/`. A runner with a task graph of its own implements
+   `runner.contract` by forwarding; one that only supervises agents implements
+   `agent-sessions.contract` and leaves the run facade to `task-graph`, as `runner.herdr` does.
+   Read usage and user messages through `agent-catalog.contract`, never by an agent's name.
+3. Give the adapter a fake of the runner's CLI under `test/` and register it in
+   `test/logic/runner-contract.test.ts`; the coverage test there fails until it is.
+4. Teach `runnerFor` in `src/host/cli/main.ts` the variable that names the runner's terminal,
+   and extend the refusal `no_runner` so it names the new runner too.
+5. Keep product names out of `oxo --help` (`test/cli/help.test.ts`) and import the adapter only
+   from a composition root (`test/architecture/layers.test.ts`).
+
 ## Agent adapter
 
 The agent adapter of the domain model is split by purpose: mapping steps and the coordinator to
@@ -273,7 +298,7 @@ ADR-0014); only the agent catalog is built in part, and the builder's story may 
 | `agent-catalog.contract` | Logic | What oxolotl knows of the agents it starts: skill folders, models, skill syntax, reading usage and user messages from an agent's session files (built, `agent-catalog.builtin`), and setting up oxolotl's own hooks in each agent (read hook, agent activity; still to come) |
 | `session-observation.contract` | Logic | The agents and terminals of a host and their states, for the map, the live view, the single sessions and the status bar: agents and open terminals of a workspace, a terminal's newest lines, focus a terminal, hear state changes and tool calls (built, `runner.orca`) |
 | `runner.orca` | Logic | Orca as runner with a task graph of its own: forwards the run facade to Orca's runs, tasks and coordinator wake-ups; implements session observation through Orca's host API (built) |
-| `runner.herdr` | Logic | The herdr desktop app as runner that only supervises agents, through herdr-core (`hc`): starts terminals and agents in a space and tab as children of the coordinator's terminal, reads their screen, sends text, waits for the children's news; implements session observation through its events and `hc` reads. `herdr` joins `vendorBrands` before it |
+| `runner.herdr` | Logic | The herdr desktop app as runner that only supervises agents, through herdr-core (`hc`): `createHerdrSessions` implements `agent-sessions.contract` (a worktree by plain git under `~/.herdr/worktrees/<repo>/`; a worker as `hc run --no-notify` child of the coordinator's terminal, the coordinator and single sessions with `--no-parent`, each in a tab of its own in the space of the starting terminal, labelled `oxo.agent`, `oxo.model`, `oxo.effort`; states from `hc get`; waiting through `hc wait --children any`), and `createHerdrRunner` answers the run facade through the shared `task-graph` the composition root wires over these sessions. Usage and user messages of a task come from the session file of its worker, found by the agent catalog in the terminal's folder since its start, whose first prompt is the task's brief; `hc`'s own text (`<hc …>` tags) does not count as typed. Starts claude and codex. Session observation for the map is still to come (built in part) |
 | `ui-facade` | Host | The request handlers of today's `plugin-worker` without a product name; runs in Orca's plugin worker and in `oxo ui` alike and reaches the host only through the host contracts |
 | transport | Host | How views send requests and receive events: Orca's plugin channel (`plugin.request`, `panels.post`) and HTTP on loopback with a token, served by `oxo ui` |
 | host contracts | Host | `workspaces`, `ui-state`, `settings` and the optional `navigation` and `status`; each reports whether the host has it. Orca implementations: workspaces from Orca's workspace API, UI state in `orca.storage`, settings from the plugin settings, navigation through `terminal.focus` and `editor.open`, status through `statusBar.update`. A file implementation keeps UI state per project folder and settings in one file in the user's folders for a host without storage |

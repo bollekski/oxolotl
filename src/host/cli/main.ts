@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Composition root of the CLI.
+import { execFileSync } from "node:child_process";
 import { readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import {
@@ -11,6 +12,7 @@ import {
   configDir,
   contextFile,
   formerContextFile,
+  name as productName,
 } from "../../cross-cutting/product.model/index.ts";
 import { projectStages } from "../../cross-cutting/stage.model/index.ts";
 import { createMarkdownDocumentStore } from "../../data/document-store.markdown/index.ts";
@@ -26,6 +28,7 @@ import {
 } from "../../data/project-settings.json/index.ts";
 import type { RunReports } from "../../data/run-reports.contract/index.ts";
 import { createGitRunReports } from "../../data/run-reports.git/index.ts";
+import { createJsonRunStore } from "../../data/run-store.json/index.ts";
 import {
   checkGitHubConnection,
   githubDefaultBranch,
@@ -42,15 +45,22 @@ import {
   type RunRequest,
   type Runs,
 } from "../../logic/pipeline.contract/index.ts";
-import type {
-  RunFacade,
-  TaskOutcome,
+import {
+  type RunFacade,
+  type Runner,
+  RunnerError,
+  type TaskOutcome,
 } from "../../logic/runner.contract/index.ts";
+import {
+  createHerdrRunner,
+  createHerdrSessions,
+} from "../../logic/runner.herdr/index.ts";
 import { createOrcaRunner } from "../../logic/runner.orca/index.ts";
 import { createScale } from "../../logic/scale/index.ts";
 import type { Scale } from "../../logic/scale.contract/index.ts";
 import { createStages } from "../../logic/stages/index.ts";
 import type { Stages } from "../../logic/stages.contract/index.ts";
+import { createTaskGraph } from "../../logic/task-graph/index.ts";
 import { deliveriesToClose } from "../../logic/work/index.ts";
 import type {
   VerdictLinePrefix,
@@ -432,7 +442,7 @@ const commands: Record<string, Command> = {
     },
   },
   evolve: {
-    summary: `Starts a coach session in the project's folder with the brief ${coachBriefFile}, through the runner's default agent. Refused while the setting evolution is off, and while a candidate or proposal waits for the user's answer; a proposal whose canary runs waits for measures, not for an answer. Run it in an Orca terminal.`,
+    summary: `Starts a coach session in the project's folder with the brief ${coachBriefFile}, through the runner's default agent. Refused while the setting evolution is off, and while a candidate or proposal waits for the user's answer; a proposal whose canary runs waits for measures, not for an answer. Run it in a terminal of a runner.`,
     synopsis: "[--json]",
     options: [],
     positionals: 0,
@@ -447,7 +457,7 @@ const commands: Record<string, Command> = {
   },
   messages: {
     summary:
-      "The messages the user typed into the session of every task of the item's runs, each with its time: from the task's start up to the next task in the same session or the session's end, read live from the runner and written nowhere. A task whose session the runner cannot read names the reason. Run it in an Orca terminal.",
+      "The messages the user typed into the session of every task of the item's runs, each with its time: from the task's start up to the next task in the same session or the session's end, read live from the runner and written nowhere. A task whose session the runner cannot read names the reason. Run it in a terminal of a runner.",
     synopsis: "<id> [--json]",
     options: [],
     positionals: 1,
@@ -794,7 +804,7 @@ const commands: Record<string, Command> = {
   },
   "run start": {
     summary:
-      'Starts a run of stories, bugs, todos and debts, worked in the order given: a worktree on a branch of its own (--no-worktree: the current checkout), a run, the tasks of the pipeline (--pipeline, default "default"), and their coordinator. Every item gets every step of the pipeline; --step, repeated, takes only the steps named. An item that gets a verify step gets review: required; one without a build step must be built. The run adds no step the pipeline does not list. --model and --effort, each <step>=<value> and repeatable, set a step\'s model and effort for this run. --parallel starts a run with a worktree of its own per group of items that no blocked_by connects, so independent items run in parallel. Run it in an Orca terminal.',
+      'Starts a run of stories, bugs, todos and debts, worked in the order given: a worktree on a branch of its own (--no-worktree: the current checkout), a run, the tasks of the pipeline (--pipeline, default "default"), and their coordinator. Every item gets every step of the pipeline; --step, repeated, takes only the steps named. An item that gets a verify step gets review: required; one without a build step must be built. The run adds no step the pipeline does not list. --model and --effort, each <step>=<value> and repeatable, set a step\'s model and effort for this run. --parallel starts a run with a worktree of its own per group of items that no blocked_by connects, so independent items run in parallel. Run it in a terminal of a runner.',
     synopsis:
       "<id>... [--pipeline <name>] [--step <step>]... [--model <step>=<model>]... [--effort <step>=<effort>]... [--no-worktree | --parallel] [--json]",
     options: ["pipeline", "step", "model", "effort", "no-worktree", "parallel"],
@@ -1313,10 +1323,83 @@ async function workIn(projectDir: string): Promise<Work> {
 /** What oxolotl knows of the agents it starts. */
 const agentCatalog = createBuiltinAgentCatalog();
 
-function runnerFor(dir: string) {
+/**
+ * The runner of the terminal the CLI runs in: herdr-core and Orca each name their terminal to every
+ * process in it (docs/herdr-facts.md, "Address and environment"; docs/orca-facts.md). A herdr
+ * terminal opened inside an Orca terminal inherits Orca's variables, so herdr's goes first.
+ */
+function runnerFor(dir: string): Runner {
+  if (isSet(process.env.HC_TERMINAL_ID)) return herdrRunner(dir);
   // In an Orca terminal the shim `orca` is on PATH (docs/orca-facts.md, "Plugin worker").
-  return createOrcaRunner({ cli: "orca", repoDir: dir, agents: agentCatalog });
+  if (isSet(process.env.ORCA_TERMINAL_HANDLE))
+    return createOrcaRunner({
+      cli: "orca",
+      repoDir: dir,
+      agents: agentCatalog,
+    });
+  return absentRunner;
 }
+
+// herdr keeps no task graph, so the shared one carries the runs over herdr's sessions.
+function herdrRunner(dir: string): Runner {
+  const sessions = createHerdrSessions({
+    cli: "hc",
+    repoDir: dir,
+    worktreesDir: join(homedir(), ".herdr", "worktrees", basename(dir)),
+    agents: agentCatalog,
+  });
+  const graph = createTaskGraph({
+    sessions,
+    store: createJsonRunStore({ dir: runStoreDir(dir) }),
+  });
+  return createHerdrRunner({ sessions, graph, agents: agentCatalog });
+}
+
+function isSet(value: string | undefined): value is string {
+  return value !== undefined && value !== "";
+}
+
+/** Shared by the project and every worktree of its runs (docs/components.md, "run-store"). */
+function runStoreDir(dir: string): string {
+  const common = execFileSync(
+    "git",
+    ["rev-parse", "--path-format=absolute", "--git-common-dir"],
+    { cwd: dir, encoding: "utf8" },
+  ).trim();
+  return join(common, productName, "runs");
+}
+
+const noRunner = () =>
+  new RunnerError(
+    "no_runner",
+    `This terminal belongs to no runner: neither HC_TERMINAL_ID (a terminal of the herdr app) nor ORCA_TERMINAL_HANDLE (an Orca terminal) is set. Run ${cliName} in a terminal of the herdr app or of Orca.`,
+  );
+
+/** Outside any runner's terminal every runner call refuses, naming the runners there are. */
+const absentRunner: Runner = {
+  create: () => Promise.reject(noRunner()),
+  runOf: () => Promise.reject(noRunner()),
+  coordinatorClosed: () => Promise.reject(noRunner()),
+  runsOf: () => Promise.reject(noRunner()),
+  tasksOf: () => Promise.reject(noRunner()),
+  taskExecutions: () => Promise.reject(noRunner()),
+  userMessages: () => Promise.reject(noRunner()),
+  ownSession: () => {
+    throw noRunner();
+  },
+  addTasks: () => Promise.reject(noRunner()),
+  readyTasks: () => Promise.reject(noRunner()),
+  startWorker: () => Promise.reject(noRunner()),
+  waitForWorkers: () => Promise.reject(noRunner()),
+  finishTask: () => Promise.reject(noRunner()),
+  askCoordinator: () => Promise.reject(noRunner()),
+  answerQuestion: () => Promise.reject(noRunner()),
+  launchAgent: () => Promise.reject(noRunner()),
+  launchAgentInWorktree: () => Promise.reject(noRunner()),
+  installedAgents: () => Promise.reject(noRunner()),
+  startCoordinator: () => Promise.reject(noRunner()),
+  defaultAgent: "claude",
+};
 
 /** The runner of the project around the working directory, for the task commands of a run. */
 function ownRunner() {

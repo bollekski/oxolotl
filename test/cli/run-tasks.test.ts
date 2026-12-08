@@ -202,10 +202,12 @@ describe("task commands of a run", () => {
     );
   });
 
-  it("exit 1 naming the missing runner session outside an Orca terminal", () => {
+  it("exit 1 naming both runners outside a runner's terminal", () => {
     const result = oxo(["wait", "run_1"], { ORCA_TERMINAL_HANDLE: "" });
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain("runs in no runner session");
+    expect(result.stderr).toContain(
+      "Run oxo in a terminal of the herdr app or of Orca.",
+    );
   });
 
   it.each([

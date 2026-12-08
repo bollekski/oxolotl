@@ -1,0 +1,75 @@
+#!/usr/bin/env node
+// A fake of herdr-core's CLI `hc` for tests (docs/herdr-facts.md): its terminals live in the JSON
+// file FAKE_HC_STATE, every call is appended to FAKE_HC_LOG. A test changes a terminal's state by
+// writing the file; `wait` answers at once, as hc does when no child is working.
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+
+const [command, ...rest] = process.argv.slice(2);
+const statePath = process.env.FAKE_HC_STATE;
+const log = process.env.FAKE_HC_LOG;
+if (log) appendFileSync(log, `${JSON.stringify({ args: process.argv.slice(2), from: process.env.HC_TERMINAL_ID ?? null })}\n`);
+const state = statePath && existsSync(statePath)
+  ? JSON.parse(readFileSync(statePath, "utf8"))
+  : { next: 1, terminals: {} };
+const save = () => writeFileSync(statePath, JSON.stringify(state, null, 2));
+const answer = (value) => process.stdout.write(`${JSON.stringify(value)}\n`);
+const refuse = (kind, message, code) => {
+  answer({ error: { kind, message, hint: "see `hc ls --all`" } });
+  process.exit(code);
+};
+
+switch (command) {
+  case "run": {
+    const split = rest.indexOf("--");
+    const options = rest.slice(0, split);
+    const argv = rest.slice(split + 1);
+    const labels = {};
+    let cwd = process.cwd();
+    for (let index = 0; index < options.length; index++) {
+      if (options[index] === "--label") {
+        const [key, ...value] = options[++index].split("=");
+        labels[key] = value.join("=");
+      }
+      if (options[index] === "--cwd") cwd = options[++index];
+    }
+    const address = `t${state.next++}`;
+    state.terminals[address] = {
+      address,
+      argv,
+      cwd,
+      labels,
+      created_ms: Date.parse(process.env.FAKE_HC_NOW ?? new Date().toISOString()),
+      parent: options.includes("--no-parent") ? null : (process.env.HC_TERMINAL_ID ?? null),
+      state: "live",
+      status: { state: "working" },
+      turn: 1,
+      sent: [],
+    };
+    save();
+    answer({ address, agent: argv[0], cwd, state: "live", turn: 0 });
+    break;
+  }
+  case "get": {
+    const terminal = state.terminals[rest[0]];
+    if (terminal === undefined) refuse("not_found", `no terminal "${rest[0]}"`, 3);
+    answer(terminal);
+    break;
+  }
+  case "send": {
+    const terminal = state.terminals[rest[0]];
+    if (terminal === undefined) refuse("not_found", `no terminal "${rest[0]}"`, 3);
+    terminal.sent.push(rest[1]);
+    terminal.status = { state: "working" };
+    save();
+    answer({ sent: rest[0] });
+    break;
+  }
+  case "wait": {
+    if (process.env.FAKE_HC_WAIT_UNAVAILABLE)
+      refuse("unavailable", "the core restarted while this ran (an update?)", 5);
+    answer({ children: [], reason: "children", terminal: process.env.HC_TERMINAL_ID ?? null });
+    break;
+  }
+  default:
+    refuse("unknown_command", `fake hc knows no command ${command}`, 2);
+}
