@@ -2,7 +2,7 @@
 type: story
 blocked_by: [portable-views/090-herdr-host, exchangeable-runner/080-runner-herdr]
 review: required
-built: 33c83abf51ac5f8d4504dd9544bbd658b996aa47
+built: e9aa6910e32d062a983b9108670f143c6cd31a24
 ---
 # The herdr app shows the form views natively: pipelines, settings and start dialog
 
