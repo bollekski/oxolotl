@@ -65,8 +65,16 @@ switch (command) {
     break;
   }
   case "wait": {
-    if (process.env.FAKE_HC_WAIT_UNAVAILABLE)
+    if (process.env.FAKE_HC_WAIT_UNAVAILABLE) {
+      const terminal = state.terminals[process.env.FAKE_HC_WAIT_UNAVAILABLE];
+      Object.assign(terminal, { state: "finished", exit_code: 0 });
+      save();
       refuse("unavailable", "the core restarted while this ran (an update?)", 5);
+    }
+    if (process.env.FAKE_HC_WAIT_ANSWER) {
+      answer(JSON.parse(process.env.FAKE_HC_WAIT_ANSWER));
+      break;
+    }
     answer({ children: [], reason: "children", terminal: process.env.HC_TERMINAL_ID ?? null });
     break;
   }

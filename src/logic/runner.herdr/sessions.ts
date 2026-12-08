@@ -217,22 +217,29 @@ export function stateOf(
     return { kind: "ended", reason: `herdr-core knows no terminal ${session}` };
   if (terminal.state === "finished")
     return { kind: "ended", reason: endOf(terminal) };
-  const turn = typeof terminal.turn === "number" ? terminal.turn : 0;
-  const status = isRecord(terminal.status) ? terminal.status : null;
-  switch (status?.state) {
-    case undefined:
+  if (terminal.state !== "live")
+    throw changedAnswer(
+      "get",
+      `a known terminal state (got ${String(terminal.state)})`,
+    );
+  const { status, turn } = terminal;
+  if (status === undefined || status === null) return { kind: "working" };
+  if (!isRecord(status)) throw changedAnswer("get", "an agent status");
+  switch (status.state) {
     case "working":
       return { kind: "working" };
     case "done":
     case "idle":
+      if (typeof turn !== "number") throw changedAnswer("get", "a turn number");
       return turn === 0 ? { kind: "working" } : { kind: "idle", turn };
     case "blocked":
     case "error":
+      if (typeof turn !== "number") throw changedAnswer("get", "a turn number");
       return { kind: "blocked", turn, reason: reasonOf(status) };
     default:
       throw changedAnswer(
         "get",
-        `a known status.state (got ${String(status?.state)})`,
+        `a known status.state (got ${String(status.state)})`,
       );
   }
 }
@@ -284,9 +291,11 @@ async function waitForNews(
 }
 
 function heardNews(answer: unknown): boolean {
-  return (
-    isRecord(answer) &&
-    Array.isArray(answer.children) &&
-    answer.children.length > 0
-  );
+  if (isRecord(answer)) {
+    if (answer.reason === "message") return true;
+    if (answer.reason === "timeout") return false;
+    if (answer.reason === "children" && Array.isArray(answer.children))
+      return answer.children.length > 0;
+  }
+  throw changedAnswer("wait", "a message, a timeout or a children array");
 }

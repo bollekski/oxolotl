@@ -416,11 +416,36 @@ describe("herdr runner", () => {
 
   it("reads the states afresh when the core restarted during the wait", async () => {
     const { runner, runId } = await startedRun();
-    process.env.FAKE_HC_WAIT_UNAVAILABLE = "1";
-    await changeTerminal("t1", { state: "finished", exit_code: 0 });
+    process.env.FAKE_HC_WAIT_UNAVAILABLE = "t1";
     expect(await runner.waitForWorkers(runId, 1500)).toEqual([
       expect.objectContaining({ kind: "failed", taskId: "task_1" }),
     ]);
+  });
+
+  it("reports an unexpected terminal state to the waiting coordinator", async () => {
+    const { runner, runId } = await startedRun();
+    await changeTerminal("t1", { state: "unknown" });
+    await expect(runner.waitForWorkers(runId, 1500)).rejects.toThrow(
+      "hc get answered without a known terminal state (got unknown)",
+    );
+  });
+
+  it.each([
+    ["timeout", { reason: "timeout" }, []],
+    [
+      "unrecognized reply",
+      { reason: "children" },
+      "hc wait answered without a message, a timeout or a children array",
+    ],
+  ] as const)("handles a wait %s", async (_, answer, result) => {
+    const { runner, runId } = await startedRun();
+    process.env.FAKE_HC_WAIT_ANSWER = JSON.stringify(answer);
+    const wait = runner.waitForWorkers(runId, 1000);
+    if (typeof result === "string") {
+      await expect(wait).rejects.toThrow(result);
+    } else {
+      expect(await wait).toEqual(result);
+    }
   });
 
   it.each([
