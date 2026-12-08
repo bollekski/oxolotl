@@ -24,6 +24,7 @@ import {
   type Hc,
   type HcLines,
   HcRefusal,
+  hcCli,
 } from "../../src/logic/runner.herdr/index.ts";
 import { silentAgentActivity } from "../fake-agent-activity.ts";
 
@@ -482,6 +483,42 @@ describe("oxo ui with the herdr app as host (story portable-views/090)", () => {
       'hc get t2 answered without an agent status record (got "working"). Its answer changed; measure it again for docs/herdr-facts.md.',
     );
   });
+
+  it.each([
+    [
+      '{"error":{"kind":"not_found","message":"no terminal \\"t99\\""}}',
+      3,
+      'hc read t99 --json --lines 5 failed with not_found: no terminal "t99"',
+    ],
+    [
+      '{"error":"no terminal t99"}',
+      1,
+      "hc read t99 --json --lines 5 failed: no terminal t99",
+    ],
+  ])(
+    "shows hc's refusal %s of a terminal read with the command it refused",
+    async (answer, exit, cause) => {
+      const bin = await mkdtemp(join(tmpdir(), "oxolotl-hc-"));
+      const stub = join(bin, "hc");
+      await writeFile(
+        stub,
+        `#!/bin/sh\nprintf '%s' '${answer}'\nexit ${exit}\n`,
+        {
+          mode: 0o755,
+        },
+      );
+      try {
+        const { clis } = fakeClis();
+        const { facade } = facadeOver({ ...clis, hc: hcCli(stub) });
+
+        await expect(
+          facade.answer(requests.terminalPeek, { terminal: "t99", lines: 5 }),
+        ).resolves.toEqual({ kind: "error", cause });
+      } finally {
+        await rm(bin, { recursive: true, force: true });
+      }
+    },
+  );
 
   it("tells after a restart of herdr-core which agents changed meanwhile", async () => {
     const snapshot = (seq: number, terminals: Record<string, unknown>[]) =>

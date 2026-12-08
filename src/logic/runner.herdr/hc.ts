@@ -81,12 +81,17 @@ function answerOf(
   stdout: string,
   stderr: string,
 ): unknown {
-  const command = `hc ${args[0] ?? ""}`.trim();
+  // The program and prompt after `--` of `hc run` stay out of the message.
+  const shown = args.includes("--") ? args.slice(0, args.indexOf("--")) : args;
+  const command = ["hc", ...shown].join(" ");
   if (error !== null && error.code === "ENOENT") throw notFound(cli, error);
   const answer = parsed(stdout);
   const refusal = isRecord(answer) ? answer.error : undefined;
+  const exitCode = typeof error?.code === "number" ? error.code : null;
+  // A refusal that names no kind says only why.
+  if (typeof refusal === "string")
+    throw new HcRefusal("refused", exitCode, `${command} failed: ${refusal}`);
   if (isRecord(refusal) && typeof refusal.kind === "string") {
-    const exitCode = typeof error?.code === "number" ? error.code : null;
     const hint = typeof refusal.hint === "string" ? ` (${refusal.hint})` : "";
     throw new HcRefusal(
       refusal.kind,

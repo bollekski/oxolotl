@@ -53,7 +53,7 @@ export function createHerdrSessions({
   return createSessions({ hc: hcCli(cli), ...settings });
 }
 
-export { type Hc, type HcLines, HcRefusal } from "./hc.ts";
+export { type Hc, type HcLines, HcRefusal, hcCli } from "./hc.ts";
 
 /**
  * The agents and terminals of the herdr app's spaces; without `hc` and `hcLines` it calls
