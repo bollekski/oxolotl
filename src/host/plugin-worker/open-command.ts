@@ -2,16 +2,16 @@
 // workspace and creates the workspace's marker file first when it lacks one
 // (docs/orca-facts.md, "Plugin worker").
 import { editorMarker } from "../../cross-cutting/product.model/index.ts";
+import type { RunStatus } from "../ui-facade.contract/index.ts";
 import { WorkspaceNotFoundError } from "../workspaces.contract/index.ts";
 import type { OrcaWorker } from "./orca.ts";
-import type { StatusBar } from "./status-bar.ts";
 
 /** The command's id in `contributes.commands`, which the status-bar item names. */
 export const OPEN_COMMAND_ID = "open";
 
 /** What the command needs besides Orca. */
 type OpenCommandDependencies = {
-  statusBar: StatusBar;
+  statusBar: RunStatus;
   /** Creates the empty marker file in the project folder unless it exists. */
   ensureMarker(projectDir: string): Promise<void>;
 };

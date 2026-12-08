@@ -18,6 +18,7 @@ import {
   type IndexedRun,
   isHostRefusal,
   type LiveWork,
+  type Navigation,
   type PeekRequest,
   type TerminalFocus,
   type TerminalPeek,
@@ -25,7 +26,7 @@ import {
 } from "../ui-facade.contract/index.ts";
 import type { Workspace } from "../workspaces.contract/index.ts";
 import { projectWorkspaces } from "../workspaces.contract/index.ts";
-import type { UiContext } from "./context.ts";
+import { type UiContext, withoutNavigation } from "./context.ts";
 import {
   brokenRunIndexCause,
   type IsUnreadableStore,
@@ -222,15 +223,20 @@ async function sessionAgents(
 
 /** Brings the terminal's tab to the front in the host's window. */
 export async function focusTerminal(
-  observation: Pick<SessionObservation, "focus">,
+  navigation: Navigation | null,
   { terminal }: TerminalRequest,
 ): Promise<TerminalFocus> {
+  if (navigation === null)
+    return {
+      kind: "error",
+      cause: withoutNavigation("Switch to the agent's terminal yourself."),
+    };
   try {
-    return (await observation.focus(terminal))
+    return (await navigation.focusTerminal(terminal))
       ? { kind: "focused" }
       : { kind: "not-focused" };
   } catch (error) {
-    if (error instanceof SessionObservationError)
+    if (error instanceof SessionObservationError || isHostRefusal(error))
       return { kind: "error", cause: error.message };
     throw error;
   }

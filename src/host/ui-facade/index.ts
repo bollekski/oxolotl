@@ -1,10 +1,13 @@
 // The UI facade (ui-facade.contract): every request and event of the views, answered from the
 // host contracts and the project's services alone, so any host that carries the views can serve it.
 import { ScaleError } from "../../logic/scale.contract/index.ts";
+import type { SessionObservation } from "../../logic/session-observation.contract/index.ts";
 import { StagesError } from "../../logic/stages.contract/index.ts";
 import {
   events,
+  type HostCapabilities,
   type ProjectServices,
+  type RunStatus,
   requests,
   type UiFacade,
   type ViewHost,
@@ -16,13 +19,16 @@ import { handleMap } from "./map-handlers.ts";
 import { handlePipelineRequests } from "./pipelines-handlers.ts";
 import { handleProjectSettings } from "./project-settings.ts";
 import { handleRequirementRequests } from "./requirements-handlers.ts";
+import { readRunIndex } from "./run.ts";
 import { createRunnerCache } from "./runner-reads.ts";
 import { handleRunRequests } from "./runs-handlers.ts";
 import { createSessionTracker } from "./sessions.ts";
 import { handleStartRequests } from "./start-handlers.ts";
+import { absentStatus, createRunStatus } from "./status.ts";
 
 export { BrokenMapSettingsError, readMapSettings } from "./map-settings.ts";
 export { readRunIndex } from "./run.ts";
+export { createRunStatus, type RunIndexOf } from "./status.ts";
 
 /** Collects a burst of agents' state changes into one event, within the host's budget of posts. */
 const AGENT_STATE_POST_MS = 250;
@@ -39,7 +45,8 @@ export function createUiFacade(
     uiState: host.uiState,
     userSettings: host.userSettings,
     agentSettings: host.agentSettings,
-    workbench: host.workbench,
+    navigation: host.navigation,
+    status: host.status,
     post: (event, payload) => host.post(event, payload),
     log: (message) => host.log(message),
     readLog: () => host.readLog(),
@@ -54,6 +61,7 @@ export function createUiFacade(
   postAgentStateChanges(ui, services);
   const sessions = createSessionTracker(ui, services.observation);
   handleAll(ui, services, sessions);
+  ui.handle(requests.hostCapabilities, async () => capabilitiesOf(host));
   return {
     requests: [...answers.keys()],
     async answer(name, input) {
@@ -65,7 +73,26 @@ export function createUiFacade(
       return answer(input);
     },
     sweepSessions: () => sessions.sweep(),
+    status: statusOf(host, services.observation),
   };
+}
+
+function capabilitiesOf(host: ViewHost): HostCapabilities {
+  return { navigation: host.navigation !== null, status: host.status !== null };
+}
+
+/** The host's status over the runs the views started; nothing on a host without one. */
+function statusOf(host: ViewHost, observation: SessionObservation): RunStatus {
+  if (host.status === null) return absentStatus;
+  return createRunStatus(
+    {
+      workspaces: host.workspaces,
+      observation,
+      runIndexOf: (projectDir) => readRunIndex(host.uiState, projectDir),
+      log: (message) => host.log(message),
+    },
+    host.status,
+  );
 }
 
 function postAgentStateChanges(

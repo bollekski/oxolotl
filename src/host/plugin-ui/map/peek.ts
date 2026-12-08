@@ -1,8 +1,9 @@
 // The peek of the map (harvested from the predecessor's map): a read-only overlay with the newest
 // lines of an agent's terminal, read again every two seconds while it is open and in sight. It
 // follows the end of the output unless the user scrolled up; "To terminal" brings the tab to the
-// front.
+// front where the host can.
 import { requests, type TerminalPeek } from "../../ui-facade.contract/index.ts";
+import { canNavigate } from "../capabilities.ts";
 import { button, el } from "../element.ts";
 import { frame, texts } from "../frame.ts";
 import { seen } from "../sight.ts";
@@ -105,7 +106,7 @@ function openOn(parts: Parts, target: PeekTarget, restore: () => void): void {
     agentLogo(target.agent, 16),
     el("span", "k-peek-title", title),
   );
-  parts.toTerminal.hidden = false;
+  parts.toTerminal.hidden = !canNavigate();
   show(parts, { kind: "loading" });
   if (parts.box.parentNode !== parts.host.frame)
     parts.host.frame.append(parts.box);

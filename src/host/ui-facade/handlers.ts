@@ -17,7 +17,7 @@ import {
   type WorkWatch,
 } from "../ui-facade.contract/index.ts";
 import { WorkspaceNotFoundError } from "../workspaces.contract/index.ts";
-import type { UiContext } from "./context.ts";
+import { type UiContext, withoutNavigation } from "./context.ts";
 import {
   BrokenMapSettingsError,
   readMapSettings,
@@ -144,8 +144,13 @@ export async function openFile(
   file: string,
 ): Promise<ContextOpen> {
   try {
+    if (ui.navigation === null)
+      return {
+        kind: "error",
+        cause: withoutNavigation(`Open ${file} in your editor.`),
+      };
     const workspace = await workspaceOf(ui.workspaces, { project });
-    await ui.workbench.openFile(workspace.id, file);
+    await ui.navigation.openFile(workspace.id, file);
     return { kind: "opened" };
   } catch (error) {
     if (error instanceof WorkspaceNotFoundError)

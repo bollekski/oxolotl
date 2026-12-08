@@ -51,7 +51,7 @@ export function handleMap(ui: UiContext, store: MapStore): void {
     live(ui, parseProjectRequest(input), { ...store, focus }),
   );
   ui.handle(requests.terminalFocus, async (input) =>
-    focusTerminal(store.observation, parseTerminalRequest(input)),
+    focusTerminal(ui.navigation, parseTerminalRequest(input)),
   );
   ui.handle(requests.terminalPeek, async (input) =>
     peekTerminal(store.observation, parsePeekRequest(input)),

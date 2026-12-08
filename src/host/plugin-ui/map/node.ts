@@ -1,7 +1,7 @@
 // The node panel of the map (map.ts): the selected star's kind, id, title, state, delivery and
 // what it waits for or frees, with "Open" for its file and, for an open or built story, bug or
 // todo, "Start", which opens the dialog "Start". For a star an agent works
-// at, its badge with "Peek" and "Show terminal". It shows why "Open" or "Show terminal" failed
+// at, its badge with "Peek" and, where the host brings terminals to the front, "Show terminal". It shows why "Open" or "Show terminal" failed
 // until another star shows.
 import type { ItemStatus } from "../../../logic/work.contract/index.ts";
 import {
@@ -9,6 +9,7 @@ import {
   type ProjectRequest,
   requests,
 } from "../../ui-facade.contract/index.ts";
+import { canNavigate } from "../capabilities.ts";
 import { button, el } from "../element.ts";
 import { frame, texts } from "../frame.ts";
 import type { StartTarget } from "../start/model.ts";
@@ -103,7 +104,8 @@ export function createNodePanel(host: NodeHost): NodePanel {
       texts.map.node.terminal,
     );
     show.title = texts.map.node.terminalHint;
-    return [line, el("div", "k-node-actions", peek, show)];
+    const jumps = canNavigate() ? [show] : [];
+    return [line, el("div", "k-node-actions", peek, ...jumps)];
   }
 
   async function openFile(item: ItemStatus): Promise<void> {

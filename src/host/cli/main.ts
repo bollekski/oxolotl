@@ -86,6 +86,7 @@ import {
   missingSkills,
   removeRetiredSkills,
 } from "../project-skills/index.ts";
+import type { LocalUi } from "../ui-composition/index.ts";
 import { parseAddRequest, renderAddJson, renderAddLine } from "./add.ts";
 import {
   HookSettingsError,
@@ -1055,6 +1056,43 @@ const commands: Record<string, Command> = {
       return { output, exitCode: 0 };
     },
   },
+  ui: {
+    summary:
+      'Serves the views\' requests and events of the project over HTTP on loopback until stopped, for a program whose views reach them by address and token; prints both (docs/cli-json.md, "ui").',
+    synopsis: "[--json]",
+    options: [],
+    positionals: 0,
+    run: async ({ texts, options }) => {
+      const dir = projectRootOf(process.cwd());
+      // Listening before the address shows, so a client that stops the server at once stops it cleanly.
+      const stopped = stopRequested();
+      // Loaded here only: the facade would slow every other command's start.
+      const { serveLocalUi } = await import("../ui-composition/index.ts");
+      const served = await serveLocalUi({
+        projectDir: dir,
+        folders: {
+          platform: process.platform,
+          home: homedir(),
+          env: process.env,
+        },
+        agents: agentCatalog,
+        runnerOf: runnerFor,
+        cli: ownInvocation,
+        writeLog: (line) => process.stderr.write(`${line}\n`),
+        port: 0,
+      });
+      process.stdout.write(
+        options.json
+          ? renderUiJson(served)
+          : texts.uiServing(dir, served.address, served.token),
+      );
+      await stopped;
+      await served.close();
+      // The facade's watches of the work store and of the agents' activity have no stop: ending
+      // the process ends them.
+      process.exit(0);
+    },
+  },
   migrate: {
     summary:
       "Lifts a project from the earlier rqm format. Needs a committed tree and does not commit: review the diff, run check, commit. --dry-run lists the changes and writes nothing.",
@@ -1299,6 +1337,19 @@ function packageVersion(): string {
     throw new Error(`${manifestUrl.pathname} has no string field version`);
   }
   return version;
+}
+
+/** What `ui --json` prints once the server listens (docs/cli-json.md, "ui"). */
+function renderUiJson({ address, token }: LocalUi): string {
+  return `${JSON.stringify({ schemaVersion: 1, address, token })}\n`;
+}
+
+/** Resolves when the user or the parent process stops the command. */
+function stopRequested(): Promise<void> {
+  return new Promise((resolve) => {
+    process.once("SIGINT", () => resolve());
+    process.once("SIGTERM", () => resolve());
+  });
 }
 
 export async function runCli(

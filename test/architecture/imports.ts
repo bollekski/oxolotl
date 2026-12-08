@@ -45,6 +45,9 @@ const compositionRoots = [
   "host/cli/main.ts",
   "host/plugin-worker/main.ts",
   "host/composition/index.ts",
+  "host/ui-composition/index.ts",
+  "host/ui-composition/ui-services.ts",
+  "host/ui-composition/local-ui.ts",
   "host/activity-hook/index.ts",
 ];
 

@@ -21,7 +21,7 @@ import {
 } from "../ui-facade.contract/index.ts";
 import { WorkspaceNotFoundError } from "../workspaces.contract/index.ts";
 import { agentPick, capturePrompt } from "./agent-settings.ts";
-import type { UiContext } from "./context.ts";
+import { type UiContext, withoutNavigation } from "./context.ts";
 import { openFile } from "./handlers.ts";
 import type { IsUnreadableStore } from "./run.ts";
 import { projectDirOf, workspaceOf } from "./workspace.ts";
@@ -222,7 +222,12 @@ async function capture(
 /** Opens the host's source control view, or closes it while it is open. */
 async function showSourceControl(ui: UiContext): Promise<ActionAnswer> {
   try {
-    await ui.workbench.toggleSourceControl();
+    if (ui.navigation === null)
+      return {
+        kind: "refused",
+        cause: withoutNavigation("Open the source control of your editor."),
+      };
+    await ui.navigation.toggleSourceControl();
     return { kind: "done" };
   } catch (error) {
     if (isHostRefusal(error)) return { kind: "refused", cause: error.message };

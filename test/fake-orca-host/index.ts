@@ -12,6 +12,7 @@ import type { UiContext } from "../../src/host/ui-facade/context.ts";
 import type { JsonValue } from "../../src/host/ui-state.contract/index.ts";
 import type { Workspace } from "../../src/host/workspaces.contract/index.ts";
 import type { FocusedContext } from "../../src/host/workspaces.orca/index.ts";
+import { createOrcaSessionObservation } from "../../src/logic/runner.orca/index.ts";
 
 // A stand-in for the Orca host a plugin talks to: it answers the host calls the worker makes from
 // the workspaces it is given, plays the editor's plugin.request, and opens editor frames that
@@ -268,7 +269,7 @@ function hostWith(
     orca,
     worker,
     views: {
-      ...viewHostOf(worker),
+      ...viewHostOf(worker, createOrcaSessionObservation(orca)),
       handle: (name, answer) => void worker.panels.handle(name, answer),
     },
     calls,

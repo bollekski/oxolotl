@@ -1,12 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createUiFacade } from "../../src/host/ui-facade/index.ts";
 import {
+  type HostCapabilities,
   type LiveWork,
   type ProjectServices,
   projectSettingsRequests,
   type RunsStarted,
   requests,
   runsRequests,
+  type StatusView,
+  type TerminalFocus,
   type ViewHost,
 } from "../../src/host/ui-facade.contract/index.ts";
 import type { JsonValue } from "../../src/host/ui-state.contract/index.ts";
@@ -78,7 +81,8 @@ function fakeHost(): ViewHost {
     },
     userSettings: { get: async () => undefined },
     agentSettings: { builder: { model: "builderModel", effort: null } },
-    workbench: untouched("workbench"),
+    navigation: null,
+    status: null,
     post: () => {},
     log: (message) => {
       throw new Error(`the facade logged: ${message}`);
@@ -260,5 +264,90 @@ describe("UI facade composed from fakes (story portable-views/050)", () => {
     await expect(
       facade.answer(projectSettingsRequests.read, {}),
     ).rejects.toThrow('A request needs {"project": <absolute folder> | null}');
+  });
+});
+
+describe("a host without optional capabilities (story portable-views/080)", () => {
+  /** An observation that fails the test on any read, and keeps its listeners for the test to call. */
+  function watchedObservation() {
+    const listeners: (() => void)[] = [];
+    const observation: SessionObservation = {
+      ...fakeObservation(),
+      agents: vi.fn(fakeObservation().agents),
+      terminals: vi.fn(fakeObservation().terminals),
+      onStateChange: (listener) =>
+        void listeners.push(() =>
+          listener({
+            terminal: "term-worker",
+            workspace: workspace.id,
+            state: "done",
+          }),
+        ),
+    };
+    return {
+      observation,
+      changeStates: () => {
+        for (const listener of listeners) listener();
+      },
+    };
+  }
+
+  it("reports neither capability and refuses to focus a terminal", async () => {
+    const facade = createUiFacade(fakeHost(), fakeServices(fakeRuns([])));
+
+    expect(await facade.answer(requests.hostCapabilities, {})).toEqual({
+      navigation: false,
+      status: false,
+    } satisfies HostCapabilities);
+    expect(
+      await facade.answer(requests.terminalFocus, { terminal: "term-worker" }),
+    ).toEqual({
+      kind: "error",
+      cause:
+        "The program that shows these views cannot open files or bring terminals to the front. Switch to the agent's terminal yourself.",
+    } satisfies TerminalFocus);
+  });
+
+  it("updates no status: it reads no terminal and agent for it, also after agents change state", async () => {
+    vi.useFakeTimers();
+    try {
+      const { observation, changeStates } = watchedObservation();
+      const facade = createUiFacade(
+        fakeHost(),
+        Object.assign(fakeServices(fakeRuns([])), { observation }),
+      );
+
+      await facade.status.refresh();
+      await facade.status.showFailure("No workspace is focused.");
+      await facade.status.clearFailure();
+      changeStates();
+      await vi.advanceTimersByTimeAsync(1_000);
+
+      expect(observation.terminals).not.toHaveBeenCalled();
+      expect(observation.agents).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("with the capability status shows the run the status picks", async () => {
+    const shown: StatusView[] = [];
+    const host: ViewHost = {
+      ...fakeHost(),
+      status: { show: async (view) => void shown.push(view) },
+    };
+    const facade = createUiFacade(host, fakeServices(fakeRuns([])));
+
+    await facade.status.refresh();
+    await facade.status.showFailure("No workspace is focused.");
+
+    expect(await facade.answer(requests.hostCapabilities, {})).toEqual({
+      navigation: false,
+      status: true,
+    } satisfies HostCapabilities);
+    expect(shown).toEqual([
+      { kind: "run", run: null },
+      { kind: "failure", message: "No workspace is focused." },
+    ]);
   });
 });

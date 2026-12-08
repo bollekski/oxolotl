@@ -36,6 +36,18 @@ export interface UiFacade {
   answer(name: string, input: unknown): Promise<unknown>;
   /** Asks whether the single sessions' terminals are still open; never rejects. */
   sweepSessions(): Promise<void>;
+  /** What the host's status shows; does nothing on a host without the capability status. */
+  readonly status: RunStatus;
+}
+
+/** The running run the host's status shows, or a failure in its place. */
+export interface RunStatus {
+  /** Reads the host and shows what changed. Never rejects. */
+  refresh(): Promise<void>;
+  /** Shows `message`, a cause and the next step, instead of the run until `clearFailure`. Never rejects. */
+  showFailure(message: string): Promise<void>;
+  /** Shows the run again. Never rejects. */
+  clearFailure(): Promise<void>;
 }
 
 /** What the facade uses of the program that shows the views. */
@@ -45,7 +57,10 @@ export type ViewHost = {
   readonly userSettings: UserSettings;
   /** The agents the user setting `agent` may name, each with the keys of its settings. */
   readonly agentSettings: AgentSettingKeys;
-  readonly workbench: Workbench;
+  /** Optional capability: brings a terminal to the front and opens files and views of the host; null where the host cannot. */
+  readonly navigation: Navigation | null;
+  /** Optional capability: shows the running run outside the views, such as in a status bar; null where the host cannot. */
+  readonly status: StatusDisplay | null;
   /** Sends an event to every open view; fire and forget. */
   post(event: string, payload: JsonValue): void;
   /** Writes a line to the host's log, which a view shows on `plugin.log`. */
@@ -60,11 +75,27 @@ export type AgentSettingKeys = Readonly<
 >;
 
 /** What the host shows around the views. Refuses with an error that `isHostRefusal` accepts. */
-export interface Workbench {
+export interface Navigation {
+  /** Brings the terminal to the front; false when it did not come to the front, as when another focus won. */
+  focusTerminal(terminal: string): Promise<boolean>;
   /** Opens `path`, relative to the workspace's folder, in the host's editor of that workspace. */
   openFile(workspaceId: string, path: string): Promise<void>;
   /** Opens the host's source control view, or closes it while it is open. */
   toggleSourceControl(): Promise<void>;
+}
+
+/** The run that runs now: its items, and the title of the task a worker holds, null while none does. */
+export type RunningRun = { items: string[]; worked: string | null };
+
+/** What the host's status shows: the running run, null while none runs, or why a step failed. */
+export type StatusView =
+  | { kind: "run"; run: RunningRun | null }
+  | { kind: "failure"; message: string };
+
+/** Where the host shows its status. */
+export interface StatusDisplay {
+  /** Shows `view`; rejects when the host refused or cannot show it. */
+  show(view: StatusView): Promise<void>;
 }
 
 /** Whether an error says that the project's files cannot be read, in words for the user. */

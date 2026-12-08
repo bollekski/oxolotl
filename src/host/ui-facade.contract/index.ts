@@ -146,6 +146,17 @@ export const events = {
   focusChanged: "focus.changed",
 } as const;
 
+/**
+ * `host.capabilities`: the optional capabilities of the host that shows the views. A view hides
+ * each control that needs a missing one.
+ */
+export type HostCapabilities = {
+  /** The host brings an agent's terminal to the front and opens files in its editor. */
+  navigation: boolean;
+  /** The host shows the running run in a status of its own, such as a status bar. */
+  status: boolean;
+};
+
 /** `item.open`: the work item or debt to open in the host's editor, by its id. */
 export type ItemOpenRequest = ProjectRequest & { id: string };
 
@@ -185,6 +196,7 @@ export const requests = {
   workLive: "work.live",
   terminalFocus: "terminal.focus",
   terminalPeek: "terminal.peek",
+  hostCapabilities: "host.capabilities",
 } as const;
 
 /** Parses the input of `map.saveSettings`; throws naming what is wrong. */

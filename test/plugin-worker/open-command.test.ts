@@ -10,7 +10,6 @@ import {
 } from "../../src/host/plugin-worker/open-command.ts";
 import {
   barItem,
-  createStatusBar,
   failedItem,
 } from "../../src/host/plugin-worker/status-bar.ts";
 import { createOrcaSessionObservation } from "../../src/logic/runner.orca/index.ts";
@@ -18,7 +17,7 @@ import {
   type FakeOrcaHostOptions,
   fakeOrcaHost,
 } from "../fake-orca-host/index.ts";
-import { runIndexOf } from "./run-index.ts";
+import { createStatusBar, runIndexOf } from "./run-index.ts";
 
 let project: string;
 

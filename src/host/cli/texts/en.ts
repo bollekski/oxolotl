@@ -131,6 +131,7 @@ export type Texts = {
   runWorkerStarted: (taskId: string) => string;
   /** `run wait` heard nothing before its timeout. */
   runWaitTimedOut: (runId: string) => string;
+  uiServing: (project: string, address: string, token: string) => string;
   /** `run wait`: one line per piece of news. */
   runWorkerEvent: (event: WorkerEvent) => string;
   /** `run complete` or `run fail` reported the task. */
@@ -323,6 +324,8 @@ export const en: Texts = {
     `finished ${story}: end report ${file} in ${commit}`,
   runReadyNone: (runId) => `no task of ${runId} is ready`,
   runWorkerStarted: (taskId) => `started a worker on ${taskId}`,
+  uiServing: (project, address, token) =>
+    `Serving the views of ${project} at ${address} until stopped (Ctrl+C).\nToken: ${token}\n`,
   runWaitTimedOut: (runId) =>
     `no news of the workers of ${runId} yet; run wait again`,
   runWorkerEvent: (event) => {

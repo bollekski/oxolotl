@@ -1323,6 +1323,30 @@ item's tasks without verification have completed, or with `stopped` after the us
 work at a decision point. Run it in the run's checkout. The JSON fields are the same as
 for `run defer` and describe the item that ended.
 
+## ui
+
+`oxo ui --json` serves the views' requests and events of the project in the current folder over
+HTTP on loopback until it gets SIGINT or SIGTERM, and prints one line once it listens: the
+address and the token every request carries as `Authorization: Bearer <token>`. A request
+without the token, or with another, gets 401. The port is free and new on each start, the token
+too.
+
+```json
+{ "schemaVersion": 1, "address": "http://127.0.0.1:41234", "token": "0dJ2…" }
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schemaVersion` | integer | Version of this output, currently 1. |
+| `address` | string | `http://127.0.0.1:<port>`: the server listens on the loopback interface only. |
+| `token` | string | 43 characters of base64url, 256 random bits. |
+
+The HTTP side is internal to oxolotl and its hosts, like the requests and events between editor
+and worker, and unversioned: `POST <address>/requests/<name>` with the request's input as JSON
+body answers the facade's answer as JSON; `GET <address>/events` keeps one connection open and
+sends each event of the facade as `event: <name>` and `data: <payload as JSON>`
+(`docs/components.md`, `ui-server`).
+
 ## migrate
 
 `oxo migrate [--dry-run] --json` lifts a project from the earlier rqm format into the format

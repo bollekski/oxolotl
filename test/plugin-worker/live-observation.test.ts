@@ -53,12 +53,22 @@ function workerWith(agents: Record<string, ObservedAgent[]>) {
   const fake = fakeObservation(agents);
   const agentsChanged = vi.fn();
   const activity = fakeAgentActivity();
-  handleMap(host.views, {
+  // The terminal's focus is the host's navigation; here it asks the fake.
+  const views = {
+    ...host.views,
+    navigation: {
+      focusTerminal: (terminal: string) => fake.observation.focus(terminal),
+      openFile: () => Promise.reject(new Error("the scenario opens no file")),
+      toggleSourceControl: () =>
+        Promise.reject(new Error("the scenario opens no view")),
+    },
+  };
+  handleMap(views, {
     focusOf: createAgentFocus,
     itemsOf: async () => [{ id: story }],
     runsOf: () => Promise.reject(new Error("no run is indexed")),
     unreadable: (error): error is Error => false,
-    sessions: createSessionTracker(host.views, fake.observation),
+    sessions: createSessionTracker(views, fake.observation),
     agentsChanged,
     observation: fake.observation,
     activity,

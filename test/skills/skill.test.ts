@@ -95,6 +95,7 @@ describe("skills/oxolotl/SKILL.md", () => {
       "run answer",
       "run defer",
       "run finish",
+      "ui",
       "migrate",
     ]);
   });

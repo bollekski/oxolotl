@@ -5,7 +5,6 @@ import type { ListedAgent } from "../../src/host/plugin-worker/orca.ts";
 import {
   BAR_TEXT_MAX,
   barItem,
-  createStatusBar,
   failedItem,
 } from "../../src/host/plugin-worker/status-bar.ts";
 import type { Workspace } from "../../src/host/workspaces.contract/index.ts";
@@ -14,7 +13,7 @@ import {
   type FakeOrcaHostOptions,
   fakeOrcaHost,
 } from "../fake-orca-host/index.ts";
-import { runIndexOf } from "./run-index.ts";
+import { createStatusBar, runIndexOf } from "./run-index.ts";
 
 vi.mock("node:child_process", { spy: true });
 
@@ -64,6 +63,18 @@ function updates(host: ReturnType<typeof fakeOrcaHost>) {
     .filter((call) => call.method === "statusBar.update")
     .map((call) => call.params);
 }
+
+describe("Orca as the host of the views (story portable-views/080)", () => {
+  it("reports both optional capabilities, so every jump to a terminal and the status bar stay", async () => {
+    const host = hostWithRun();
+    activate(host.orca);
+
+    expect(await host.request("host.capabilities", {})).toEqual({
+      navigation: true,
+      status: true,
+    });
+  });
+});
 
 describe("barItem", () => {
   it("shows the product name while no run works", () => {
