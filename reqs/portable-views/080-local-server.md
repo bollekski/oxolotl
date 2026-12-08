@@ -3,6 +3,7 @@ type: story
 blocked_by: [portable-views/050-ui-facade]
 review: required
 built: b4eb100ec6fea8d64aed097dfe2f83cc5eaef2a9
+verified: 9aba36cb1b047aa380dcf6373d312e01276e8893 review-codex
 ---
 # `oxo ui` serves the UI facade on loopback, as a host without optional capabilities
 
