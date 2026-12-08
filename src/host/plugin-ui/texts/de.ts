@@ -106,6 +106,23 @@ export const de: Texts = {
     titlesUnreadable: (cause) => `Titel nicht gelesen: ${cause}`,
     actionFailed: (action) => `${action} fehlgeschlagen`,
   },
+  nativeRuns: {
+    unreadable: "Status nicht lesbar",
+    unknown: (run: string) =>
+      `Der Runner kennt den Lauf ${run} nicht mehr. Der Zustand seiner Aufgaben fehlt.`,
+    statusFailed: (cause: string) =>
+      `Der Laufstatus ist nicht lesbar: ${cause} Die Ansicht versucht es in 5 s erneut.`,
+    tasksOrder: "Arbeitspunkt · Schritt, in der Reihenfolge des Laufplans.",
+    runHint: "Runner-ID",
+    terminalNotFocused:
+      "Das Terminal der Koordination ist nicht im Vordergrund. Versuche es erneut.",
+    runnerAnswered: (code: string, cause: string) =>
+      `Der Runner meldet ${code}: ${cause}`,
+    earlier: (title: string) => `${title} nach vorn verschieben`,
+    later: (title: string) => `${title} nach hinten verschieben`,
+    on: (label: string) => `${label}: an`,
+    off: (label: string) => `${label}: aus`,
+  },
   compose: {
     open: "Lauf zusammenstellen",
     title: "Lauf zusammenstellen",
