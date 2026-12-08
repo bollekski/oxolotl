@@ -4,12 +4,11 @@
   "palette": [
     {
       "title": "oxolotl",
-      "command": "pane.split",
+      "command": "mod.open",
       "args": {
-        "direction": "right",
-        "mod": "oxolotl"
+        "name": "oxolotl"
       },
-      "words": "oxo map list runs settings work"
+      "words": "oxo map list runs settings pipelines start work"
     }
   ]
 }

@@ -739,6 +739,9 @@ export const en = {
     failed: "The pane ran into an unexpected error.",
     failedNext: "Try again; the detail below names the cause.",
     pending: `This view is not drawn in this pane yet; a later version of ${name} brings it here.`,
+    loadingView: "Loading this view …",
+    viewFailed: "This view could not read its data.",
+    viewFailedNext: "Try again; the detail below names the cause.",
   },
   /** Orca's names of the agents it starts, as the map shows them; a name it does not know stands as it is. */
   agentName: (agent: string): string => AGENT_NAMES.get(agent) ?? agent,

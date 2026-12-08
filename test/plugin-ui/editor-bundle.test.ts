@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
-import config from "../../rolldown.config.ts";
+import { editorBundle as config } from "../../rolldown.config.ts";
 
 describe("the editor Orca loads", () => {
   it("is the bundle of the editor's source", async () => {

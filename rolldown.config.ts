@@ -3,12 +3,18 @@
 // the 89 modules of src/host/plugin-ui took 1.7 s per new frame, the bundle about 0.1 s
 // (docs/orca-facts.md, "Panels"). Orca loads an editor entry only as .ts or .tsx, so the bundle
 // carries that extension; it holds plain JavaScript, which Orca's transpiler passes through.
-import { readFileSync } from "node:fs";
+//
+// Bundles each file of src/host/plugin-ui/native/ for the herdr app's mod, which loads JavaScript
+// only: the text modules and the views' models (docs/herdr-facts.md, "oxolotl's tab").
+import { readdirSync, readFileSync } from "node:fs";
+import { basename } from "node:path";
 import { defineConfig } from "rolldown";
 
 const logo = readFileSync(new URL("./docs/brand/logo.png", import.meta.url));
 
-export default defineConfig({
+const bridge = "src/host/plugin-ui/native";
+
+export const editorBundle = defineConfig({
   input: "src/host/plugin-ui/editor.ts",
   transform: {
     define: {
@@ -24,3 +30,20 @@ export default defineConfig({
       "// Built by `npm run build:editor` from src/host/plugin-ui/editor.ts. Do not edit.",
   },
 });
+
+export const bridgeBundle = defineConfig({
+  input: Object.fromEntries(
+    readdirSync(bridge)
+      .filter((file) => file.endsWith(".ts"))
+      .map((file) => [basename(file, ".ts"), `${bridge}/${file}`]),
+  ),
+  output: {
+    dir: "build/herdr-mod",
+    format: "esm",
+    entryFileNames: "[name].js",
+    chunkFileNames: "shared-[hash].js",
+    banner: `// Built by \`npm run build:editor\` from ${bridge}/. Do not edit.`,
+  },
+});
+
+export default [editorBundle, bridgeBundle];

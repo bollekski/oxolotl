@@ -195,7 +195,8 @@ space of a scratch project, on 2026-12-08.
   app 0.1.20, 2026-12-08)
 - `"palette": [{"title": "oxolotl", "command": "pane.split", "args": {"direction": "right", "mod":
   "oxolotl"}}]` in `mod.json` passed `herdr-app check`; the palette lists mod entries under the
-  group "Mod". Choosing the entry by hand was not measured. (hc 0.1.23, app 0.1.20, 2026-12-08)
+  group "Mod". Choosing the entry by hand was not measured. Since story portable-views/095 the
+  entry opens a tab instead ("oxolotl's tab"). (hc 0.1.23, app 0.1.20, 2026-12-08)
 - `herdr-app do oxolotl.runs` answered `{"ok": true}` and the shown copy got `runs` from
   `nextCommand()`. (hc 0.1.23, app 0.1.20, 2026-12-08)
 - From the mod, `hc(["run", "--bg", "--json", "--no-parent", "--cwd", <project>, "--", "env",
@@ -217,6 +218,57 @@ space of a scratch project, on 2026-12-08.
 - `herdr-app check` writes `jsconfig.json` and `gpui-kit.d.ts` into the checked mod's folder. A mod
   whose `init` waits on `nextCommand()` passes the check with the warning "a reload stranded script
   tasks that will never settle". (app 0.1.20, 2026-12-08)
+
+## oxolotl's tab
+
+Measured with a throwaway mod `oxo-tab-spike` and then oxolotl's mod, installed by `oxo init` and
+opened in spaces of two scratch projects, on 2026-12-08 (hc 0.1.23, app 0.1.20). `herdr-app do
+mod.open` stood in for choosing the palette entry, which runs the same command.
+
+- A palette entry runs one fixed command (`AGENTS.md` of the app, "palette"), so it cannot find an
+  open tab itself. The entry `{"command": "mod.open", "args": {"name": "oxolotl"}}` opens the mod
+  as an overlay; that copy gets `props().overlay` (`"mod-oxolotl"`), finds or opens the tab with
+  `run(…)` and closes itself with `closeOverlay(props().overlay)`. `herdr-app status` listed no
+  overlay afterwards.
+- How the open tab is found: `panes()` lists the panes of every space, a mod pane with `mod`
+  (the mod's folder name) and `tab`; the ids in `tab` are the `id`s of `spaces()[…].tabs`. A
+  pane with `mod: "oxolotl"` in a tab of the shown space is the open tab; `run("tab.select",
+  {id})` showed it, and `herdr-app ls` still listed one oxolotl tab in that space.
+- `run("tab.new", {space, name: "oxolotl", mod: "oxolotl", props: {space}})` opened a tab named
+  "oxolotl" whose only pane is the mod, with the window's whole width and height below the tab
+  bar, and showed it. In another space the same entry opened that space's own tab, connected to
+  its own project.
+- In the overlay's `init`, `focused()` named the space and tab under the overlay. In the new tab's
+  `init`, `focused()` still named the previous tab, so the tab's copy takes its space from
+  `props().space`.
+- A copy's tasks may end with its overlay: a write after `closeOverlay` was lost once; the mod
+  runs `tab.select` or `tab.new` before it closes the overlay.
+- `herdr-app check` passed for the mod with the palette entry `mod.open`.
+
+### What the views can build on
+
+- Text input: `InputState.new({placeholder, value})` + `Input.new(state)` (one line),
+  `TextareaState` + `Textarea` (several lines), `NumberInput`, all from `gpui-base`, unstyled;
+  the states take the keyboard with `focus()` and give it back with `blur()`. `Input` and
+  `Textarea` rendered in the spike's shot as their placeholders.
+- Selects: `Select.new(id)` with `.open(bool)`, `.on_open_change`, `.track_focus`,
+  `.content_focus_handle` and a `Popup.new(id, trigger)` whose `.content(list)` you draw;
+  `Combobox` is the same with a text input. The select holds no options or value of its own.
+  The trigger rendered in the shot; choosing by click was not measured.
+- Scrolling: `.overflow_y_scrollbar()` on a box with a height (a `h(120)` box of 40 rows showed
+  the first rows), `ScrollHandle` (`gpui-base`) with `.track_scroll` to scroll from code,
+  `Scrollbar.vertical(id)` beside a plain `overflow_y_scroll()` area, and `v_virtual_list` /
+  `list` / `uniform_list` for long lists, which need a definite height (`gpui-kit.d.ts`).
+- View models: rolldown bundles of `src/host/plugin-ui/pipelines/model.ts` and
+  `requirements/model.ts` (ES modules without imports) loaded in the mod with `import * as …
+  from "./pipelines-model.js"`; `withAgent(null)` answered `{agent: null, model: null, effort:
+  null}`. `npm run build:editor` bundles each file of `src/host/plugin-ui/native/` into
+  `build/herdr-mod/`, and `oxo init` copies them to the mod's `bridge/`; the text modules come
+  the same way, functions included, which JSON could not carry.
+- The facade's events do not reach the mod: the app's `fetch` answers `status`, `ok`, `url`,
+  `text()` and `json()` only and reads no stream (`gpui-kit.d.ts`, `ShellFetchResponse`; read,
+  not measured), and its `WebSocket` client finds no WebSocket in `oxo ui`. A view asks again
+  on a `cx.timer` where its HTML view waits for an event.
 
 ## oxolotl's host binding
 
