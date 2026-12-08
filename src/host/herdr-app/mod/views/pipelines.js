@@ -106,8 +106,7 @@ export class PipelinesView {
         .id("pipelines")
         .track_focus(this.handle)
         .gap(12)
-        // As in the HTML page, the action stays in every state: a project without a pipeline file
-        // answers an error.
+        // As in the HTML page, the action stays above every state.
         .child(h_flex().justify_end().child(this.create(f, x)))
         .child(operatorFeedback(t, x, this.operator.state))
         .child(

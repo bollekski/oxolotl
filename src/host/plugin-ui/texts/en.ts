@@ -93,7 +93,6 @@ export const en = {
     reset: "Discard changes",
     saved: (files: string[]) => `Saved to ${files.join(", ")}.`,
     saveFailed: "Not saved",
-    // The herdr app's pane (story portable-views/130-native-forms).
     emptyWhy:
       "A pipeline names the steps a run takes and who works each. The operator creates one; it shows here.",
   },

@@ -503,6 +503,51 @@ describe("Settings accordion", () => {
     expect(model().value).toBe("");
   });
 
+  // Story portable-views/130-native-forms: why nothing is there, what will appear, the action.
+  it("explains a project without a pipeline and offers to create one", async () => {
+    const request = vi.fn(async (method: string) => {
+      if (method === "project.settings")
+        return {
+          kind: "settings",
+          settings: { ...configuredSettings, gates: [] },
+        };
+      if (method === "pipelines.setups")
+        return {
+          kind: "pipelines",
+          pipelines: [],
+          agents: { kind: "agents", agents: [] },
+          defaultAgent: "codex",
+        };
+      throw new Error(`Unexpected request ${method}`);
+    });
+    vi.stubGlobal("orca", { locale: "en", plugin: { request } });
+    const { mountSettings } = await import(
+      "../../src/host/plugin-ui/settings/page.ts"
+    );
+    const { mountPipelines } = await import(
+      "../../src/host/plugin-ui/pipelines/page.ts"
+    );
+    const settings = new Element("div");
+    await mountSettings(
+      settings as unknown as HTMLElement,
+      { project: "/project" },
+      "pipelines",
+      vi.fn(),
+    ).reload();
+    const page = new Element("div");
+    mountPipelines(page as unknown as HTMLElement, {
+      project: "/project",
+    }).reload();
+
+    const why =
+      "A pipeline names the steps a run takes and who works each. The operator creates one; it shows here.";
+    for (const root of [settings, page])
+      await vi.waitFor(() => {
+        expect(root.text).toContain(`No pipelines configured.${why}`);
+        expect(root.text).toContain("Create pipeline");
+      });
+  });
+
   it("shows the setup action and defaults for an uninitialized project", async () => {
     const request = vi.fn(async (method: string) => {
       if (method === "project.settings")

@@ -2,11 +2,6 @@
 
 Story portable-views/130-native-forms: Pipelines, Settings and Start in oxolotl's pane.
 
-## Known gaps before you start
-
-- Pipelines has no empty state: a project without a pipeline file answers an error, as in the
-  HTML page. The error names the cause, and **Create pipeline** stays above it.
-
 ## Fixture
 
 Copy `test/fixtures/run` with its hidden files to a disposable folder, run `git init` there and
@@ -47,6 +42,19 @@ Starte die App mit `LC_ALL=de_DE.UTF-8`.
    erscheinen, die Eingaben bleiben.
 6. **Tastatur.** Wie im englischen Schritt 6.
 
+## Empty pipelines
+
+1. **herdr app.** Move `.oxolotl/pipelines/` of the fixture away and open **Pipelines**. Under
+   **Create pipeline** the view shows **No pipelines configured.** and says that a pipeline names
+   the steps of a run and that the operator creates one. In German: **Keine Pipelines
+   festgelegt.** Write `{` into a restored `default.json`: **Pipelines unreadable** with the
+   cause. Restore the file: the form returns without a reload.
+2. **Orca.** Copy `test/fixtures/pipelines` to a disposable folder, delete
+   `.oxolotl/pipelines/` there and run
+   `orca plugin open local.oxolotl --editor <folder>/plugin.oxo`. Open **Settings**, then
+   **Pipelines**: the same two texts and **Create pipeline**, in English and German, light and
+   dark.
+
 ## Themes and width
 
 Repeat steps 1 to 3 with **Graphite** (dark) and **Paper** (light). Split the tab until the
@@ -57,7 +65,7 @@ pane is about 320 px wide: everything wraps and scrolls vertically only.
 | View | Empty | Error | Loading |
 | --- | --- | --- | --- |
 | Settings | move `.oxolotl/oxolotl.json` away: **Set up this project** | write `{` into that file: the cause and **Read again** | FIFO in place of that file |
-| Pipelines | none, see above | move `.oxolotl/pipelines/` away, or put a file in its place | FIFO in place of `.oxolotl/pipelines/default.json` |
+| Pipelines | move `.oxolotl/pipelines/` away: **No pipelines configured.** | put a file in place of `.oxolotl/pipelines/`, or write `{` into `default.json` | FIFO in place of `.oxolotl/pipelines/default.json` |
 | Start | open **Start** without an entry: **No entry to start** | write `{` into the UI state file, then start on an entry | FIFO in place of the UI state file |
 
 Restore every file after its check. Reopen the oxolotl tab before a loading or empty check, so
@@ -68,6 +76,10 @@ For a loading state, move the file aside and run `mkfifo <file>`, open the view,
 spinner, then `cat <saved file> > <file>` and move the saved file back.
 
 ## What was checked without a person
+
+The empty state, the error of a broken pipeline file and the return to content were seen in
+screenshots in a second herdr-app 0.1.21 instance, in English and dark. The Orca step and the
+German text of the empty state were not seen live.
 
 herdr-app 0.1.21 with hc 0.1.23 on 2026-12-08, in an isolated instance with its own core under
 `xvfb-run`. Clicks cannot be injected, so a temporary command in the installed copy of the mod

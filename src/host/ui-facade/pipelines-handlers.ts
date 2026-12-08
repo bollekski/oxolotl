@@ -4,6 +4,7 @@ import type { AgentCatalog } from "../../logic/agent-catalog.contract/index.ts";
 import {
   everyStep,
   type Fix,
+  MissingPipelinesError,
   type Pipeline,
   PipelineError,
   type Pipelines,
@@ -58,8 +59,10 @@ async function setupsOf(
   try {
     names = await pipelines.names();
   } catch (error) {
-    if (store.unreadable(error)) return { kind: "error", cause: error.message };
-    throw error;
+    if (error instanceof MissingPipelinesError) names = [];
+    else if (store.unreadable(error))
+      return { kind: "error", cause: error.message };
+    else throw error;
   }
   const [loaded, agents] = await Promise.all([
     Promise.all(names.map((name) => loadedOf(pipelines, name))),

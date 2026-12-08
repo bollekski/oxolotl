@@ -1,9 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
+import {
+  type ProjectSettings,
+  ProjectSettingsError,
+} from "../../src/data/project-settings.contract/index.ts";
 import { createUiFacade } from "../../src/host/ui-facade/index.ts";
 import {
   type HostCapabilities,
   type LiveWork,
   type ProjectServices,
+  pipelineRequests,
   projectSettingsRequests,
   type RunsStarted,
   requests,
@@ -15,11 +20,13 @@ import {
 import type { JsonValue } from "../../src/host/ui-state.contract/index.ts";
 import type { Workspace } from "../../src/host/workspaces.contract/index.ts";
 import type { AgentFocus } from "../../src/logic/agent-focus.contract/index.ts";
+import { createPipelines } from "../../src/logic/pipeline/index.ts";
 import type {
   KnownRun,
   RunRequest,
   Runs,
 } from "../../src/logic/pipeline.contract/index.ts";
+import type { Runner } from "../../src/logic/runner.contract/index.ts";
 import type {
   ObservedAgent,
   SessionObservation,
@@ -264,6 +271,49 @@ describe("UI facade composed from fakes (story portable-views/050)", () => {
     await expect(
       facade.answer(projectSettingsRequests.read, {}),
     ).rejects.toThrow('A request needs {"project": <absolute folder> | null}');
+  });
+});
+
+// Story portable-views/130-native-forms: the empty state of the views "Pipelines".
+describe("the pipelines of a project", () => {
+  function answerWith(pipelines: ProjectSettings["pipelines"]) {
+    const settings: ProjectSettings = {
+      ...untouched<ProjectSettings>("settings"),
+      pipelines,
+    };
+    const runner: Runner = {
+      ...untouched<Runner>("runner"),
+      defaultAgent: "builder",
+      installedAgents: async () => [],
+    };
+    const services = Object.assign(fakeServices(fakeRuns([])), {
+      pipelinesOf: () => createPipelines(settings),
+      runnerOf: () => runner,
+      unreadable: (error: unknown): error is Error =>
+        error instanceof ProjectSettingsError,
+    });
+    const facade = createUiFacade(fakeHost(), services);
+    return facade.answer(pipelineRequests.pipelinesSetups, { project });
+  }
+
+  it("answers a project without a pipeline file as empty", async () => {
+    expect(await answerWith(async () => [])).toEqual({
+      kind: "pipelines",
+      pipelines: [],
+      agents: { kind: "agents", agents: [] },
+      defaultAgent: "builder",
+    });
+  });
+
+  it("answers a broken pipeline file as an error", async () => {
+    const broken = async () => {
+      throw new ProjectSettingsError("default.json: invalid JSON");
+    };
+
+    expect(await answerWith(broken)).toEqual({
+      kind: "error",
+      cause: "default.json: invalid JSON",
+    });
   });
 });
 

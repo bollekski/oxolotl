@@ -51,7 +51,10 @@ export type AgentOffers =
   | { kind: "agents"; agents: AgentOffer[] }
   | { kind: "error"; cause: string };
 
-/** `pipelines.setups`: every pipeline of the project and the installed agents. */
+/**
+ * `pipelines.setups`: every pipeline of the project, none for a project without a pipeline file,
+ * and the installed agents.
+ */
 export type PipelinesSetups =
   | {
       kind: "pipelines";

@@ -54,6 +54,14 @@ type Note =
   | { kind: "failed"; cause: string }
   | null;
 
+/** The empty state: why there is no pipeline and what will appear; the caller offers the action. */
+export function noPipelinesNotes(): HTMLElement[] {
+  return [
+    el("p", "a-note settings-empty", texts.settings.noPipelines),
+    el("p", "a-note", texts.pipelines.emptyWhy),
+  ];
+}
+
 /** Mounts the pipeline editor into the Settings section. */
 export function mountPipelines(
   root: HTMLElement,
@@ -125,10 +133,14 @@ export function mountPipelines(
 
   function draw(): void {
     if (loaded === null) return;
+    if (loaded.pipelines.length === 0) {
+      content.replaceChildren(...noPipelinesNotes());
+      return;
+    }
     const pipeline = loaded.pipelines.find((p) => p.name === chosen);
     if (pipeline === undefined)
       throw new Error(
-        "pipelines page: pipelines.setups answered no pipeline, though a project without one answers an error; a bug in src/host/plugin-worker/pipelines-handlers.ts, report it",
+        "pipelines page: the chosen pipeline is none of those pipelines.setups answered; a bug in src/host/plugin-ui/pipelines/page.ts, report it",
       );
     content.replaceChildren(
       el(

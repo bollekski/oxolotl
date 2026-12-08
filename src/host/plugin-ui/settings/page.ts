@@ -8,7 +8,7 @@ import { button, el } from "../element.ts";
 import { frame, messageOf, texts } from "../frame.ts";
 import { logo } from "../logo.ts";
 import { svg } from "../map/svg.ts";
-import { mountPipelines } from "../pipelines/page.ts";
+import { mountPipelines, noPipelinesNotes } from "../pipelines/page.ts";
 import { workspaceMessage } from "../workspace-message.ts";
 import { operatorActions } from "./operator.ts";
 
@@ -113,7 +113,7 @@ export function mountSettings(
   const noPipelines = el(
     "div",
     "settings-pipeline",
-    el("p", "a-note settings-empty", s.noPipelines),
+    ...noPipelinesNotes(),
     el("div", "a-head", operator.action("new-pipeline", s.createPipeline)),
   );
   panels.pipelines.panel.append(pipelineRoot, noPipelines);
