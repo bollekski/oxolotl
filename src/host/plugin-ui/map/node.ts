@@ -9,7 +9,7 @@ import {
   type ProjectRequest,
   requests,
 } from "../../ui-facade.contract/index.ts";
-import { canNavigate } from "../capabilities.ts";
+import { showWithNavigation } from "../capabilities.ts";
 import { button, el } from "../element.ts";
 import { frame, texts } from "../frame.ts";
 import type { StartTarget } from "../start/model.ts";
@@ -104,8 +104,8 @@ export function createNodePanel(host: NodeHost): NodePanel {
       texts.map.node.terminal,
     );
     show.title = texts.map.node.terminalHint;
-    const jumps = canNavigate() ? [show] : [];
-    return [line, el("div", "k-node-actions", peek, ...jumps)];
+    showWithNavigation(show);
+    return [line, el("div", "k-node-actions", peek, show)];
   }
 
   async function openFile(item: ItemStatus): Promise<void> {

@@ -44,8 +44,8 @@ afterEach(async () => {
 
 type Served = { schemaVersion: number; address: string; token: string };
 
-/** Starts `oxo ui` with `args` and resolves with the first line it prints. */
-async function serve(args: string[]): Promise<string> {
+/** Starts `oxo ui` and waits for its startup output. */
+async function serve(args: string[], lineCount = 1): Promise<string> {
   const child = spawn("node", [cli, "ui", ...args], {
     cwd: project,
     env: {
@@ -68,7 +68,7 @@ async function serve(args: string[]): Promise<string> {
   return new Promise((resolve, reject) => {
     child.stdout.on("data", (chunk: Buffer) => {
       stdout += chunk.toString();
-      if (stdout.includes("\n")) resolve(stdout);
+      if (stdout.split("\n").length > lineCount) resolve(stdout);
     });
     child.on("exit", (code) =>
       reject(new Error(`oxo ui exited with ${code}: ${stderr}`)),
@@ -111,11 +111,11 @@ describe("oxo ui", () => {
   });
 
   it("prints address and token for people without --json", async () => {
-    const printed = await serve([]);
+    const printed = await serve([], 2);
 
     expect(printed).toMatch(
       new RegExp(
-        `^Serving the views of ${project} at http://127\\.0\\.0\\.1:\\d+ until stopped \\(Ctrl\\+C\\)\\.\\n`,
+        `^Serving the views of ${project} at http://127\\.0\\.0\\.1:\\d+ until stopped \\(Ctrl\\+C\\)\\.\\nToken: [A-Za-z0-9_-]{43}\\n$`,
       ),
     );
   });
@@ -190,6 +190,35 @@ describe("oxo ui", () => {
       error: expect.stringMatching(
         /answers no request work\.unknown\. Send one of .*work\.live/,
       ),
+    });
+  });
+
+  it("serves the current project when selected implicitly and refuses another folder", async () => {
+    const at = await served();
+
+    const implicit = await answer(at, "work.list", { project: null });
+    const explicit = await answer(at, "work.list", { project });
+    const other = await ask(at, "work.list", { project: outside });
+
+    expect(implicit).toEqual(explicit);
+    expect(other.status).toBe(400);
+    expect(await other.json()).toEqual({
+      error: `This server serves ${project}. Send that folder or null as the project.`,
+    });
+  });
+
+  it("returns 413 before closing the connection when a request body is too large", async () => {
+    const at = await served();
+
+    const response = await ask(
+      at,
+      "host.capabilities",
+      "a".repeat(1024 * 1024),
+    );
+
+    expect(response.status).toBe(413);
+    expect(await response.json()).toEqual({
+      error: expect.stringContaining("larger than 1048576 bytes"),
     });
   });
 

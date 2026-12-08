@@ -1,6 +1,7 @@
 // Story portable-views/080: the map's node panel and its peek offer "Show terminal" and "To
 // terminal" only where the host reports the capability navigation (`host.capabilities`), against
 // a stand-in DOM and the editor frame of a host that answers the request.
+import { setImmediate } from "node:timers/promises";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { HostCapabilities } from "../../src/host/ui-facade.contract/index.ts";
 import type { ItemStatus } from "../../src/logic/work.contract/index.ts";
@@ -65,26 +66,24 @@ function buttons(root: FakeElement): string[] {
     .map((node) => node.textContent);
 }
 
-/** An editor of a host that answers `host.capabilities` with `capabilities`. */
-async function editorOf(capabilities: HostCapabilities) {
+/** Holds the host's reply until the view has opened. */
+async function editor() {
+  const { promise, resolve } = Promise.withResolvers<HostCapabilities>();
   vi.stubGlobal("orca", {
     locale: "en",
     plugin: {
       request: async (name: string) => {
         if (name !== "host.capabilities")
           throw new Error(`the scenario sends no ${name}`);
-        return capabilities;
+        return promise;
       },
     },
   });
   vi.resetModules();
-  const { hostCapabilities } = await import(
-    "../../src/host/plugin-ui/capabilities.ts"
-  );
-  await hostCapabilities();
   return {
     node: await import("../../src/host/plugin-ui/map/node.ts"),
     peek: await import("../../src/host/plugin-ui/map/peek.ts"),
+    reportCapabilities: resolve,
   };
 }
 
@@ -144,7 +143,7 @@ describe("the map's jumps to an agent's terminal", () => {
   ])(
     "on a host with %j the node panel of a star with an agent at work offers %j",
     async (capabilities, offered) => {
-      const { node } = await editorOf(capabilities);
+      const { node, reportCapabilities } = await editor();
       const frame = new FakeElement();
       const panel = node.createNodePanel({
         project: { project: "/project" },
@@ -174,6 +173,9 @@ describe("the map's jumps to an agent's terminal", () => {
       const actions = Array.from(frame.descendants()).filter(
         (node) => node.className === "k-node-actions",
       )[0];
+      expect(buttons(actions as FakeElement)).toEqual(["Peek"]);
+      reportCapabilities(capabilities);
+      await setImmediate();
       expect(buttons(actions as FakeElement)).toEqual(offered);
     },
   );
@@ -184,7 +186,7 @@ describe("the map's jumps to an agent's terminal", () => {
   ])(
     "on a host with %j the live view's peek offers %j",
     async (capabilities, offered) => {
-      const { peek } = await editorOf(capabilities);
+      const { peek, reportCapabilities } = await editor();
       const frame = new FakeElement();
       vi.stubGlobal("window", { setTimeout: () => 0, clearTimeout: () => {} });
 
@@ -195,6 +197,9 @@ describe("the map's jumps to an agent's terminal", () => {
           () => {},
         );
 
+      expect(buttons(frame)).toEqual(["Close"]);
+      reportCapabilities(capabilities);
+      await setImmediate();
       expect(buttons(frame)).toEqual(offered);
     },
   );

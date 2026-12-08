@@ -1346,6 +1346,7 @@ and worker, and unversioned: `POST <address>/requests/<name>` with the request's
 body answers the facade's answer as JSON; `GET <address>/events` keeps one connection open and
 sends each event of the facade as `event: <name>` and `data: <payload as JSON>`
 (`docs/components.md`, `ui-server`).
+For a request that takes a project, send `null` or the project path from `project.focused`.
 
 ## migrate
 

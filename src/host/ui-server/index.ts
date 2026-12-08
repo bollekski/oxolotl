@@ -72,6 +72,7 @@ export type ServedUi = {
 type ServeOptions = {
   facade: UiFacade;
   events: EventChannel;
+  projectDir: string;
   /** The secret every request carries as `Authorization: Bearer <token>`. */
   token: string;
   /** The port to listen on; 0 lets the system pick a free one. */
@@ -80,19 +81,15 @@ type ServeOptions = {
 
 /** Listens on loopback and answers the facade's requests and events for clients with the token. */
 export async function serveUi({
-  facade,
-  events,
-  token,
   port,
+  ...options
 }: ServeOptions): Promise<ServedUi> {
   const server = createServer((request, response) => {
-    void route(request, response, { facade, events, token }).catch(
-      (error: unknown) => {
-        if (!response.headersSent)
-          send(response, 500, { error: messageOf(error) });
-        else response.end();
-      },
-    );
+    void route(request, response, options).catch((error: unknown) => {
+      if (!response.headersSent)
+        send(response, 500, { error: messageOf(error) });
+      else response.end();
+    });
   });
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
@@ -115,7 +112,7 @@ export async function serveUi({
 async function route(
   request: IncomingMessage,
   response: ServerResponse,
-  { facade, events, token }: Omit<ServeOptions, "port">,
+  { facade, events, projectDir, token }: Omit<ServeOptions, "port">,
 ): Promise<void> {
   if (!carriesToken(request, token)) {
     send(response, 401, {
@@ -134,6 +131,7 @@ async function route(
     if (request.method !== "POST") return refuseMethod(response, "POST");
     await answer(
       facade,
+      projectDir,
       decodeURIComponent(path.slice(REQUESTS_PATH.length)),
       request,
       response,
@@ -147,6 +145,7 @@ async function route(
 
 async function answer(
   facade: UiFacade,
+  projectDir: string,
   name: string,
   request: IncomingMessage,
   response: ServerResponse,
@@ -159,6 +158,7 @@ async function answer(
   }
   const body = await readBody(request);
   if (body.kind === "too-large") {
+    response.setHeader("connection", "close");
     send(response, 413, {
       error: `The request body is larger than ${MAX_BODY_BYTES} bytes. Send the request's input only.`,
     });
@@ -170,6 +170,18 @@ async function answer(
   } catch (error) {
     send(response, 400, {
       error: `The request body is no JSON: ${messageOf(error)}. Send the request's input as JSON.`,
+    });
+    return;
+  }
+  if (
+    typeof input === "object" &&
+    input !== null &&
+    "project" in input &&
+    typeof input.project === "string" &&
+    input.project !== projectDir
+  ) {
+    send(response, 400, {
+      error: `This server serves ${projectDir}. Send that folder or null as the project.`,
     });
     return;
   }
@@ -198,7 +210,7 @@ async function readBody(
 ): Promise<{ kind: "text"; text: string } | { kind: "too-large" }> {
   const chunks: Buffer[] = [];
   let size = 0;
-  for await (const chunk of request) {
+  for await (const chunk of request.iterator({ destroyOnReturn: false })) {
     size += (chunk as Buffer).length;
     if (size > MAX_BODY_BYTES) return { kind: "too-large" };
     chunks.push(chunk as Buffer);

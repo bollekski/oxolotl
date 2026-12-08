@@ -11,9 +11,8 @@ import type {
   MapSettings,
   ProjectRequest,
 } from "../../ui-facade.contract/index.ts";
-import { hostCapabilities } from "../capabilities.ts";
 import { el } from "../element.ts";
-import { messageOf, texts } from "../frame.ts";
+import { texts } from "../frame.ts";
 import { redrawOnChange } from "../redraw.ts";
 import type { StartTarget } from "../start/model.ts";
 import { workspaceMessage } from "../workspace-message.ts";
@@ -142,10 +141,6 @@ type MountedMap = {
 
 /** Mounts the map into `root` and draws the field of the level shown last. */
 export function mountMap(root: HTMLElement, init: MapInit): MountedMap {
-  // Asked before any star is chosen: the node panel and the peek offer "Show terminal" by it.
-  void hostCapabilities().catch((error: unknown) =>
-    console.error(messageOf(error)),
-  );
   const view = createView(root, init);
   watchField(view);
   // A run touches the work store often without changing what the field shows.

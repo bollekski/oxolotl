@@ -68,7 +68,13 @@ export async function serveLocalUi(
     readLog: async () => lines.join("\n"),
   });
   const token = randomBytes(32).toString("base64url");
-  const served = await serveUi({ facade, events, token, port: settings.port });
+  const served = await serveUi({
+    facade,
+    events,
+    projectDir: settings.projectDir,
+    token,
+    port: settings.port,
+  });
   const sweep = setInterval(
     () => void facade.sweepSessions(),
     SESSIONS_EVERY_MS,

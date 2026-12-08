@@ -24,14 +24,14 @@ controls that need a missing one.
 
 ## Acceptance criteria
 - [x] `oxo ui` in a project listens on loopback only and prints its address and token; `--json` gives both, as documented in `docs/cli-json.md`
-  - evidence: test/cli/ui.test.ts 'listens on loopback only and prints its address and token, as JSON with --json' checks http://127.0.0.1:<port> and the token; 'prints address and token for people without --json' checks the text; the JSON is documented in docs/cli-json.md, section ui.
+  - evidence: test/cli/ui.test.ts checks the loopback address and token in the startup JSON and human-readable output. ui-server binds 127.0.0.1 and docs/cli-json.md documents the JSON.
 - [x] A request with the token answers like the facade in Orca's worker: `work.live` and a run start work, and the run appears in `oxo`'s run list
-  - evidence: test/cli/ui.test.ts 'answers like the facade in a host's worker' runs the built oxo ui with the fake Orca CLI as runner: work.live answers live, runs.start starts a run, and runs.list, the run list of oxo's Runs view, lists that run. The CLI has no command that lists runs, so the run list is taken to be the facade's runs.list.
+  - evidence: test/cli/ui.test.ts sends authenticated work.live and runs.start requests through the built CLI and checks the new run in runs.list. It also checks that the server accepts only its own project.
 - [x] A request without the token or with a wrong one is refused with 401; a test checks it
-  - evidence: test/cli/ui.test.ts 'refuses a request with %s token with 401' checks no token, a wrong token and a token without Bearer, for a request and for the event stream.
+  - evidence: test/cli/ui.test.ts checks HTTP 401 for missing, wrong and bare tokens on both a facade request and the event stream.
 - [x] Events of the facade reach a client that keeps one connection open
-  - evidence: test/cli/ui.test.ts 'sends the facade's events to a client that keeps one connection open' reads two work.changed events over one GET /events connection after work.watch.
+  - evidence: test/cli/ui.test.ts receives two work.changed events on one open GET /events connection after work.watch.
 - [x] In Orca, the status bar and every jump to an agent's terminal work as before
-  - evidence: Orca's worker binds navigation and status (src/host/plugin-worker/main.ts). test/plugin-worker/status-bar.test.ts checks that host.capabilities answers both. Its status-bar cases and open-command.test.ts keep their assertions over the moved status logic. test/plugin-ui/map-jump.test.ts shows 'Show terminal' and 'To terminal' when navigation is present. Not checked live in Orca; the steps are in docs/live-check/portable-views-080-local-server.md.
+  - evidence: test/plugin-worker/status-bar.test.ts and open-command.test.ts exercise the status bar and its click through the Orca adapter. live.test.ts verifies the terminal.focus host call. test/plugin-ui/map-jump.test.ts checks that both jumps appear when the Orca capability arrives after opening. The live Orca UI was not exercised; steps are in docs/live-check/portable-views-080-local-server.md.
 - [x] With a host that reports neither capability, the map and the live view show no jump control and the facade updates no status; a test checks both
-  - evidence: test/ui-facade/compose.test.ts 'a host without optional capabilities' answers host.capabilities as false/false and refuses terminal.focus. It also reads no terminal or agent for a status, not even after state changes. test/plugin-ui/map-jump.test.ts shows no jump control in the node panel or the peek when navigation is false.
+  - evidence: test/plugin-ui/map-jump.test.ts checks that the node panel and live peek hide both jumps when navigation is absent. test/ui-facade/compose.test.ts checks false capabilities, refused terminal focus and no status reads even after an agent state change.
