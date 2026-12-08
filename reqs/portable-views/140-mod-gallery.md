@@ -2,8 +2,7 @@
 type: story
 blocked_by: [portable-views/090-herdr-host, portable-views/100-native-map, portable-views/110-native-requirements, portable-views/120-native-runs, portable-views/130-native-forms, exchangeable-runner/080-runner-herdr]
 review: required
-built: 4882efd6edb243e55db0d36e4ac1ac7ffd96807d
-changes: f7e3921 review-opus
+built: 8cdf12863d72f0f59e2b92127ac0a83bde7c8467
 ---
 # The herdr app's mod gallery lists oxolotl
 
@@ -27,7 +26,7 @@ add it, and ends with the oxolotl pane of story 090 connected to their project.
 
 ## Acceptance criteria
 - [x] The mod folder carries a `RECIPE.md` in the gallery's order and a `preview.png` of the map shot with `herdr-app shot`
-  - evidence: RECIPE.md and preview.png at the repository root with mods/oxolotl/ (gallery entry measured in docs/herdr-facts.md "Publishing a mod"); test/herdr-app/gallery.test.ts passes at f7e3921 and checks the order # Name, image, What you see, How it behaves, Built from, Watch out.
+  - evidence: RECIPE.md and preview.png at the repository root with mods/oxolotl/ (gallery entry measured in docs/herdr-facts.md "Publishing a mod"); test/herdr-app/gallery.test.ts checks the order of the recipe and the setup note in English and German; herdr-app check passed on mods/oxolotl.
 - [x] Following the recipe in a herdr app terminal of a project without oxolotl ends with the oxolotl pane connected to that project, and `herdr-app check` passes for the mod
   - evidence: Builder's live run in a second app instance (app 0.1.21, hc 0.1.23) from a fresh repository: npm install -g of the build's tarball, oxo init, herdr-app check passed, the tab read "Connected to oxo ui" (docs/live-check/portable-views-140-mod-gallery.md). The released npm package was not used, as it has no herdr pane yet.
 - [x] The README lists the herdr app under "Supported hosts" and has an install section for it next to Orca's, without ranking or comparing them
