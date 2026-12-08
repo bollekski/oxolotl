@@ -98,6 +98,12 @@ re-measure before building on it after an update. herdr's terminal program (TUI)
   `blocked` within a second of the restart. The new stream's snapshot carried
   `status: {"state": "blocked"}`, and no `status` event for it followed: a change in the gap
   shows only in the snapshot. (hc 0.1.23, app 0.1.20, 2026-12-08)
+- A program that printed `\033]7501;state=error\033\\` in an own core made `hc get` answer
+  `status: {"state": "error"}` with `status_ms` and `turn: 1`, and `hc ls` list it with
+  `status: "error"`: `hc ls` carries the state as a string, `hc get` and the snapshot of
+  `hc events` as a record. oxolotl reads `error` as `blocked` (`runner.herdr/status.ts`); after
+  `hc server restart` and the switch from `working` to `error` in the gap, the observation
+  reported the agent `blocked` and listed the other agent unchanged. (hc 0.1.23, 2026-12-08)
 
 - `hc wait --children any <t>` for a terminal without children answered at once, exit 0:
   `{"children":[],"ended":true,"reason":"children","terminal":"t14",…}`. Without a terminal

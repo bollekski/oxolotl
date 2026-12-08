@@ -219,12 +219,12 @@ export function stateOf(
   const read = terminalStatusOf(terminal, "get");
   if (read.kind === "finished")
     return { kind: "ended", reason: endOf(terminal) };
-  if (read.status === null || read.status === "working")
+  if (read.agent === null || read.agent.status === "working")
     return { kind: "working" };
   const { turn } = terminal;
   if (typeof turn !== "number") throw changedAnswer("get", "a turn number");
-  if (read.status === "blocked")
-    return { kind: "blocked", turn, reason: reasonOf(read.reported) };
+  if (read.agent.status === "blocked")
+    return { kind: "blocked", turn, reason: reasonOf(read.agent.reported) };
   return turn === 0 ? { kind: "working" } : { kind: "idle", turn };
 }
 

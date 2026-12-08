@@ -16,6 +16,11 @@ import {
   HcRefusal,
   isRecord,
 } from "./hc.ts";
+import {
+  type AgentStatus,
+  reportedStatusOf,
+  terminalStatusOf,
+} from "./status.ts";
 
 /** The label herdr-core gives each terminal of a space: the space's id. */
 const spaceLabel = "herdr.space";
@@ -107,7 +112,7 @@ async function agentIn(
   }
   if (!isRecord(terminal))
     throw changedAnswer(`get ${address}`, "a terminal record");
-  const state = stateOf(terminal);
+  const state = stateOf(terminal, `get ${address}`);
   if (state === null) return null;
   if (typeof terminal.status_ms !== "number")
     throw changedAnswer(`get ${address}`, "status_ms");
@@ -125,33 +130,25 @@ async function agentIn(
 }
 
 /**
- * The agent's state in a terminal record of `hc get` or of the snapshot of `hc events`; null
- * when the terminal finished or its program reports no status.
+ * The agent's state in a terminal record of `hc get` or of the snapshot of `hc events`, which
+ * `command` names; null when the terminal finished or its program reports no status.
  */
-function stateOf(terminal: Record<string, unknown>): ObservedState | null {
-  if (terminal.state === "finished") return null;
-  const status = isRecord(terminal.status) ? terminal.status.state : undefined;
-  return status === null || status === undefined ? null : observedState(status);
+function stateOf(
+  terminal: Record<string, unknown>,
+  command: string,
+): ObservedState | null {
+  const read = terminalStatusOf(terminal, command);
+  return read.kind === "live" && read.agent !== null
+    ? observedState(read.agent.status)
+    : null;
 }
 
 /**
  * herdr's status of an agent: `blocked` asks the user; `done` ended a turn the user has not
  * looked at, `idle` one they have.
  */
-function observedState(status: unknown): ObservedState {
-  switch (status) {
-    case "working":
-    case "blocked":
-    case "done":
-      return status;
-    case "idle":
-      return "done";
-    default:
-      throw changedAnswer(
-        "get or events",
-        `a known agent status (got ${JSON.stringify(status)})`,
-      );
-  }
+function observedState(status: AgentStatus): ObservedState {
+  return status === "idle" ? "done" : status;
 }
 
 async function readLines(
@@ -234,15 +231,17 @@ async function deliver(
   }
   const event = news.params;
   if (!isRecord(event) || event.type !== "status") return;
-  const data = isRecord(event.data) ? event.data.status : undefined;
-  const status = isRecord(data) ? data.state : undefined;
+  const reported = reportedStatusOf(
+    isRecord(event.data) ? event.data.status : undefined,
+    "events",
+  );
   // A program that reports no status, such as a shell, is no agent.
-  if (status === null || status === undefined) return;
+  if (reported === null) return;
   if (typeof event.terminal !== "string")
     throw changedAnswer("events", "the terminal of a status event");
   const terminal = event.terminal;
   const workspace = await spaceOfTerminal(hc, known, terminal);
-  const state = observedState(status);
+  const state = observedState(reported.status);
   known.terminals?.set(terminal, { space: workspace, state });
   await tell(listeners, { terminal, workspace, state });
 }
@@ -262,7 +261,7 @@ function snapshotOf(terminals: unknown[]): Map<string, KnownTerminal> {
       );
     snapshot.set(terminal.address, {
       space: spaceOf(terminal),
-      state: stateOf(terminal),
+      state: stateOf(terminal, "events"),
     });
   }
   return snapshot;

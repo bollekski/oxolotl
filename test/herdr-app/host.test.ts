@@ -73,10 +73,16 @@ type FakeOptions = {
   streams?: string[][];
   /** The spaces `herdr-app ls` lists after the project's space. */
   otherSpaces?: Record<string, unknown>[];
+  /** Records `hc get` answers in place of the usual ones. */
+  records?: Record<string, Record<string, unknown>>;
 };
 
 /** The fakes of the two CLIs: each answers by its arguments, and every call is kept. */
-function fakeClis({ streams = [], otherSpaces }: FakeOptions = {}) {
+function fakeClis({
+  streams = [],
+  otherSpaces,
+  records: changed = {},
+}: FakeOptions = {}) {
   const calls: { app: Call[]; hc: Call[] } = { app: [], hc: [] };
   const app = async (args: string[]): Promise<unknown> => {
     calls.app.push(args);
@@ -116,6 +122,7 @@ function fakeClis({ streams = [], otherSpaces }: FakeOptions = {}) {
       finished_ms: 1_900,
       labels: { "herdr.space": "sp-shop" },
     },
+    ...changed,
   };
   const hc = async (args: string[]): Promise<unknown> => {
     calls.hc.push(args);
@@ -403,6 +410,79 @@ describe("oxo ui with the herdr app as host (story portable-views/090)", () => {
     );
   });
 
+  it("keeps serving the project when another space's repository moves between git's two reads", async () => {
+    const moving = await mkdtemp(join(tmpdir(), "oxolotl-moving-repo-"));
+    execFileSync("git", ["init", "--quiet", "-b", "main"], { cwd: moving });
+    // A git on PATH that moves that repository away right before its branch is read.
+    const bin = await mkdtemp(join(tmpdir(), "oxolotl-git-"));
+    const realGit = execFileSync("sh", ["-c", "command -v git"], {
+      encoding: "utf8",
+    }).trim();
+    await writeFile(
+      join(bin, "git"),
+      `#!/bin/sh\nif [ "$1" = "-C" ] && [ "$2" = "${moving}" ] && [ "$3" = "branch" ]; then mv "${moving}" "${moving}-moved"; fi\nexec "${realGit}" "$@"\n`,
+      { mode: 0o755 },
+    );
+    const path = process.env.PATH;
+    process.env.PATH = `${bin}:${path}`;
+    try {
+      const { facade } = facadeOver(
+        fakeClis({
+          otherSpaces: [
+            { id: "sp-moving", name: "moving", folder: moving, machine: null },
+          ],
+        }).clis,
+      );
+
+      await expect(
+        facade.answer(requests.workLive, { project: repo }),
+      ).resolves.toMatchObject({
+        agents: {
+          kind: "agents",
+          agents: [{ terminal: "t2" }, { terminal: "t3" }],
+        },
+      });
+    } finally {
+      process.env.PATH = path;
+      await rm(bin, { recursive: true, force: true });
+      await rm(`${moving}-moved`, { recursive: true, force: true });
+      await rm(moving, { recursive: true, force: true });
+    }
+  });
+
+  it("shows an agent that reports an error as blocked beside the other agents", async () => {
+    const { facade } = facadeOver(
+      fakeClis({ records: { t2: record("t2", "error", "builds the cart") } })
+        .clis,
+    );
+
+    await expect(
+      facade.answer(requests.workLive, { project: repo }),
+    ).resolves.toMatchObject({
+      agents: {
+        kind: "agents",
+        agents: [
+          { terminal: "t2", state: "blocked" },
+          { terminal: "t3", state: "done" },
+        ],
+      },
+    });
+  });
+
+  it("refuses an agent status it does not know, naming hc's command", async () => {
+    const { facade } = facadeOver(
+      fakeClis({
+        records: { t2: { ...record("t2", null), status: "working" } },
+      }).clis,
+    );
+
+    await expect(
+      facade.answer(requests.workLive, { project: repo }),
+    ).rejects.toThrow(
+      'hc get t2 answered without an agent status record (got "working"). Its answer changed; measure it again for docs/herdr-facts.md.',
+    );
+  });
+
   it("tells after a restart of herdr-core which agents changed meanwhile", async () => {
     const snapshot = (seq: number, terminals: Record<string, unknown>[]) =>
       JSON.stringify({ channel: null, seq, terminals });
@@ -442,6 +522,55 @@ describe("oxo ui with the herdr app as host (story portable-views/090)", () => {
         { terminal: "t6", workspace: "sp-shop", state: "done" },
       ]);
     expect(failures).toEqual([]);
+  });
+
+  it("tells after a restart of herdr-core that an agent reported an error, as blocked", async () => {
+    const snapshot = (seq: number, terminals: Record<string, unknown>[]) =>
+      JSON.stringify({ channel: null, seq, terminals });
+    const { clis } = fakeClis({
+      streams: [
+        [snapshot(40, [record("t2", "working"), record("t3", "working")])],
+        [snapshot(0, [record("t2", "error"), record("t3", "done")])],
+      ],
+    });
+    const { host, failures } = facadeOver(clis);
+    const heard: unknown[] = [];
+
+    host.observation.onStateChange((change) => {
+      heard.push(change);
+    });
+
+    await expect
+      .poll(() => heard, { timeout: 3_000 })
+      .toEqual([
+        { terminal: "t2", workspace: "sp-shop", state: "blocked" },
+        { terminal: "t3", workspace: "sp-shop", state: "done" },
+      ]);
+    expect(failures).toEqual([]);
+  });
+
+  it("reports a snapshot of herdr-core with an unknown agent status instead of calling the agent finished", async () => {
+    const snapshot = (seq: number, terminals: Record<string, unknown>[]) =>
+      JSON.stringify({ channel: null, seq, terminals });
+    const { clis } = fakeClis({
+      streams: [
+        [snapshot(40, [record("t2", "working")])],
+        [snapshot(0, [{ ...record("t2", null), status: "working" }])],
+      ],
+    });
+    const { host, failures } = facadeOver(clis);
+    const heard: unknown[] = [];
+
+    host.observation.onStateChange((change) => {
+      heard.push(change);
+    });
+
+    await expect
+      .poll(() => failures.map((error) => String(error)), { timeout: 3_000 })
+      .toEqual([
+        'Error: hc events answered without an agent status record (got "working"). Its answer changed; measure it again for docs/herdr-facts.md.',
+      ]);
+    expect(heard).toEqual([]);
   });
 
   it("tells the views when herdr-core reports an agent's new state", async () => {

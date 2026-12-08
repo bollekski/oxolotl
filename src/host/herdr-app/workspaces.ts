@@ -73,7 +73,7 @@ async function workspaceOf({
 /**
  * The repository's root, branch and shared git folder, which its worktrees have in common; null
  * for a folder outside any repository and for a folder that was moved or deleted while its space
- * stayed open.
+ * stayed open, before or between git's two reads.
  */
 async function repositoryOf(
   folder: string,
@@ -92,24 +92,30 @@ async function repositoryOf(
     ).stdout;
   } catch (error) {
     if (outsideRepository(error) || (await vanished(folder))) return null;
-    throw new Error(
-      `git cannot read the repository of the space folder ${folder}: ${error instanceof Error ? error.message : String(error)}. Check the folder of that space in the herdr app.`,
-      { cause: error },
-    );
+    throw unreadable(folder, error);
   }
   const [path, projectId] = said.trim().split("\n");
   if (path === undefined || projectId === undefined)
     throw new Error(
       `git rev-parse in ${folder} named no root and git folder: ${said}. Check the git on PATH.`,
     );
-  const { stdout } = await exec("git", [
-    "-C",
-    path,
-    "branch",
-    "--show-current",
-  ]);
-  const branch = stdout.trim();
+  let branch: string;
+  try {
+    branch = (
+      await exec("git", ["-C", path, "branch", "--show-current"])
+    ).stdout.trim();
+  } catch (error) {
+    if (await vanished(path)) return null;
+    throw unreadable(path, error);
+  }
   return { path, branch: branch === "" ? null : branch, projectId };
+}
+
+function unreadable(folder: string, error: unknown): Error {
+  return new Error(
+    `git cannot read the repository of the space folder ${folder}: ${error instanceof Error ? error.message : String(error)}. Check the folder of that space in the herdr app.`,
+    { cause: error },
+  );
 }
 
 async function vanished(folder: string): Promise<boolean> {
