@@ -13,6 +13,7 @@ import {
   update,
 } from "../bridge/list.js";
 import { Loading } from "../load.js";
+import { messageOf } from "../message.js";
 import { emptyNote, stateOf } from "../ui.js";
 import { controls, listButton } from "./list-controls.js";
 import {
@@ -96,7 +97,7 @@ export class ListView {
         project: null,
       });
     } catch (error) {
-      details = { kind: "error", cause: message(error) };
+      details = { kind: "error", cause: messageOf(error) };
     }
     this.change({ kind: "detailed", details }, cx);
   }
@@ -295,7 +296,7 @@ export class ListView {
         ? this.text.requirements.native.unexpectedAction(answer.kind)
         : cause;
     } catch (error) {
-      return message(error);
+      return messageOf(error);
     }
   }
 
@@ -351,8 +352,4 @@ export class ListView {
     this.select(rows[index].id, cx);
     this.scroll.scroll_to_item(index);
   }
-}
-
-function message(error) {
-  return error instanceof Error ? error.message : String(error);
 }

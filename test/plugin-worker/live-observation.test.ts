@@ -29,7 +29,12 @@ function fakeObservation(agents: Record<string, ObservedAgent[]>) {
         throw new Error(`the fake knows no workspace ${workspace}`);
       return listed;
     },
-    terminals: async () => ({ terminals: [], truncated: false }),
+    terminals: async (workspace) => ({
+      terminals: (agents[workspace] ?? []).flatMap(({ terminal }) =>
+        terminal === null ? [] : [terminal],
+      ),
+      truncated: false,
+    }),
     read: async (terminal, lines) => {
       if (terminal === "term_denied")
         throw new ObservationDeniedError("not approved");
@@ -46,10 +51,18 @@ function fakeObservation(agents: Record<string, ObservedAgent[]>) {
   };
 }
 
-function workerWith(agents: Record<string, ObservedAgent[]>) {
-  const host = fakeOrcaHost({
-    workspaces: [{ id: "ws-1", path: project, name: "p", branch: "main" }],
-  });
+const mainWorkspace = {
+  id: "ws-1",
+  path: project,
+  name: "p",
+  branch: "main",
+};
+
+function workerWith(
+  agents: Record<string, ObservedAgent[]>,
+  workspaces = [mainWorkspace],
+) {
+  const host = fakeOrcaHost({ workspaces });
   const fake = fakeObservation(agents);
   const agentsChanged = vi.fn();
   const activity = fakeAgentActivity();
@@ -63,17 +76,18 @@ function workerWith(agents: Record<string, ObservedAgent[]>) {
         Promise.reject(new Error("the scenario opens no view")),
     },
   };
+  const sessions = createSessionTracker(views, fake.observation);
   handleMap(views, {
     focusOf: createAgentFocus,
     itemsOf: async () => [{ id: story }],
     runsOf: () => Promise.reject(new Error("no run is indexed")),
     unreadable: (error): error is Error => false,
-    sessions: createSessionTracker(views, fake.observation),
+    sessions,
     agentsChanged,
     observation: fake.observation,
     activity,
   });
-  return { host, fake, activity, agentsChanged };
+  return { host, fake, activity, agentsChanged, sessions };
 }
 
 const agent: ObservedAgent = {
@@ -123,6 +137,26 @@ describe("the live view on a fake session observation", () => {
     } satisfies LiveWork);
     expect(agentsChanged).toHaveBeenCalledOnce();
     expect(host.calls.map(({ method }) => method)).not.toContain("agents.list");
+  });
+
+  it("shows the agent of a session in another workspace of the project's folder", async () => {
+    const { host, sessions } = workerWith(
+      { "ws-1": [], "ws-2": [agent, { ...agent, terminal: "term_other" }] },
+      [mainWorkspace, { ...mainWorkspace, id: "ws-2", name: "second" }],
+    );
+    await sessions.record(project, {
+      terminal: "term_1",
+      item: story,
+      agent: "agent-a",
+      model: null,
+      effort: null,
+      started: "2026-12-08T00:00:00.000Z",
+      folder: project,
+    });
+
+    expect(await host.request("work.live", { project })).toMatchObject({
+      agents: { kind: "agents", agents: [{ terminal: "term_1" }] },
+    });
   });
 
   it.each([

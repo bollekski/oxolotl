@@ -2,8 +2,7 @@
 type: story
 blocked_by: [portable-views/090-herdr-host, exchangeable-runner/080-runner-herdr]
 review: required
-built: e9aa6910e32d062a983b9108670f143c6cd31a24
-changes: f7e3921 review-opus
+built: 8cdf12863d72f0f59e2b92127ac0a83bde7c8467
 ---
 # The herdr app shows the form views natively: pipelines, settings and start dialog
 
@@ -29,7 +28,7 @@ pane, with the same content and actions as in Orca's editor.
 - [x] The section "Appearance" does not show: theme and language come from the herdr app
   - evidence: test/herdr-app/settings-view.test.ts "has no group Appearance" passes at f7e3921.
 - [x] Starting a single session with agent, model and effort opens the agent in a new terminal of the space
-  - evidence: Checked at f7e3921: views/start.js sends session.launch; sessions.ts ownSpace takes herdr.space or the served oxo.space, so the session opens as a tab of the space; test/herdr-app/start-view.test.ts passes; builder's live start with a stand-in agent.
+  - evidence: views/start.js sends session.launch; sessions.ts takes herdr.space or the served oxo.space, so the session opens as a tab of the space; test/plugin-worker/start.test.ts keeps a session that another workspace of its folder lists; test/herdr-app/start-view.test.ts passes. Builder's earlier live start used a stand-in agent; no live start was repeated after the fix.
 - [x] A failed start shows the error with the next step and keeps the inputs
   - evidence: Checked at f7e3921: start.js start() keeps the form and calls form.fail with the cause; test/herdr-app/start-view.test.ts passes; builder saw Not started with cause and next step.
 - [x] Each of the three views shows loading, empty, error and content, each reachable for the live check, and is operable by keyboard

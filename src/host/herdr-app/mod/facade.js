@@ -3,6 +3,8 @@
 // no stream, so the facade's events (`GET /events`) do not reach the mod; a view asks again on a
 // `cx.timer` where its HTML view waits for an event (docs/herdr-facts.md, "oxolotl's tab").
 
+import { messageOf } from "./message.js";
+
 /** A request the facade refused or could not answer; `detail` names the request and the cause. */
 export class FacadeFault extends Error {
   constructor(request, detail) {
@@ -51,8 +53,4 @@ export function facadeClient({ address, token }, fetch) {
       return answer;
     },
   };
-}
-
-function messageOf(error) {
-  return error instanceof Error ? error.message : String(error);
 }

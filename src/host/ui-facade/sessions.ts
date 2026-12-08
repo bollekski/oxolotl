@@ -130,8 +130,9 @@ export function createSessionTracker(
 }
 
 /**
- * The sessions whose terminal is listed, and the terminals listed no more. A workspace the host does
- * not list now may come back, and a cut list proves no terminal closed.
+ * The sessions whose terminal is listed, and the terminals listed no more. Several workspaces may
+ * share a folder, so a terminal is gone once none of them lists it. A folder the host lists no
+ * workspace for may come back, and a cut list proves no terminal closed.
  */
 async function sortByTerminal(
   ui: UiContext,
@@ -140,23 +141,25 @@ async function sortByTerminal(
 ): Promise<{ listed: SessionRecord[]; closed: Set<string> }> {
   const workspaces = await ui.workspaces.list();
   const folders = new Set(sessions.map((session) => session.folder));
-  const terminals = new Map(
-    await Promise.all(
-      workspaces
-        .filter((workspace) => folders.has(workspace.path))
-        .map(
-          async ({ id, path }) =>
-            [path, await observation.terminals(id)] as const,
-        ),
-    ),
+  const lists = await Promise.all(
+    workspaces
+      .filter((workspace) => folders.has(workspace.path))
+      .map(async ({ id, path }) => ({
+        path,
+        ...(await observation.terminals(id)),
+      })),
   );
   const listed: SessionRecord[] = [];
   const closed = new Set<string>();
   for (const session of sessions) {
-    const answer = terminals.get(session.folder);
-    if (answer === undefined) continue;
-    if (answer.terminals.includes(session.terminal)) listed.push(session);
-    else if (answer.truncated) listed.push(session);
+    const here = lists.filter((list) => list.path === session.folder);
+    if (here.length === 0) continue;
+    if (
+      here.some(
+        (list) => list.truncated || list.terminals.includes(session.terminal),
+      )
+    )
+      listed.push(session);
     else closed.add(session.terminal);
   }
   return { listed, closed };

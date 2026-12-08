@@ -2,6 +2,8 @@
 // fetch reads no event stream (facade.js), so a view asks on `cx.timer` where its HTML view
 // waits for a file event, and redraws only when the answer differs from what it shows.
 
+import { messageOf } from "../message.js";
+
 /** How often a form view asks the facade again while it is open. */
 export const REFRESH_MS = 5000;
 
@@ -18,7 +20,7 @@ export async function refresh(loading, ask, isEmpty) {
   } catch (error) {
     next = {
       kind: "error",
-      detail: error instanceof Error ? error.message : String(error),
+      detail: messageOf(error),
     };
   }
   if (JSON.stringify(next) === JSON.stringify(loading.state)) return false;

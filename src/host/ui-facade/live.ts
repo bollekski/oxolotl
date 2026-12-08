@@ -131,8 +131,8 @@ function heldTasks(agents: ObservedAgent[]): HeldTask[] {
 }
 
 /**
- * The agents of the project's workspace, and those of its single sessions, which may work in a
- * worktree and so in a workspace of its own.
+ * The agents of the project's workspace, and those of its single sessions, which may work in
+ * another workspace: of a worktree, or of the same folder.
  */
 async function agentsOf(
   ui: UiContext,
@@ -199,21 +199,23 @@ async function runningOrNone(
   }
 }
 
-/** The agents in the terminals of the sessions that work outside the project's workspace. */
+/**
+ * The agents in the terminals of the sessions that the project's workspace does not report: those in
+ * another workspace of its folder or of a session's folder.
+ */
 async function sessionAgents(
   ui: UiContext,
   observation: Pick<SessionObservation, "agents">,
   workspace: Workspace,
   sessions: SessionRecord[],
 ): Promise<ObservedAgent[]> {
-  const away = sessions.filter((session) => session.folder !== workspace.path);
-  if (away.length === 0) return [];
-  const folders = new Set(away.map((session) => session.folder));
-  const terminals = new Set(away.map((session) => session.terminal));
+  if (sessions.length === 0) return [];
+  const folders = new Set(sessions.map((session) => session.folder));
+  const terminals = new Set(sessions.map((session) => session.terminal));
   const workspaces = await ui.workspaces.list();
   const listed = await Promise.all(
     workspaces
-      .filter((other) => folders.has(other.path))
+      .filter((other) => other.id !== workspace.id && folders.has(other.path))
       .map(({ id }) => observation.agents(id)),
   );
   return listed

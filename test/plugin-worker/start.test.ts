@@ -291,6 +291,26 @@ describe("session.launch and sessions.list", () => {
     });
   });
 
+  it("keeps a session while one of several workspaces of its folder lists its terminal", async () => {
+    workspaces.push({
+      id: "ws-second",
+      path: `${project}/worktree`,
+      name: "second",
+      branch: "session/x",
+    });
+    const { host } = workerWith({
+      openTerminals: {
+        "ws-session": { ids: ["term_session_1"] },
+        "ws-second": { ids: ["term_other"] },
+      },
+    });
+    await launch(host);
+
+    expect(await list(host)).toMatchObject({
+      sessions: [{ terminal: "term_session_1" }],
+    });
+  });
+
   it("answers no session while Orca lists its workspace no more, and keeps it", async () => {
     const { host } = workerWith();
     await launch(host);

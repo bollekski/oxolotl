@@ -693,6 +693,13 @@ export const de: Texts = {
     map: "Karte",
     list: "Liste",
   },
+  setupNote: {
+    title: `${name} ist noch nicht installiert`,
+    run: "Führe in einem Terminal dieser App im Ordner deines Projekts aus:",
+    install: `npm install -g ${name}`,
+    init: `${cliName} init`,
+    open: `Öffne danach „${name}“ in der Befehlspalette.`,
+  },
   pane: {
     starting: `${cliName} ui wird für dieses Projekt gestartet …`,
     connecting: `Verbindung zu ${cliName} ui wird aufgebaut …`,

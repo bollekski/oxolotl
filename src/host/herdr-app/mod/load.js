@@ -1,5 +1,7 @@
 // What a view shows of the data it asked for: one of the four states of .claude/rules/ui.md.
 
+import { messageOf } from "./message.js";
+
 /** Holds a view's data: `state` is loading, empty, error (with the cause) or content. */
 export class Loading {
   constructor() {
@@ -18,7 +20,7 @@ export class Loading {
     } catch (error) {
       this.state = {
         kind: "error",
-        detail: error instanceof Error ? error.message : String(error),
+        detail: messageOf(error),
       };
     }
   }

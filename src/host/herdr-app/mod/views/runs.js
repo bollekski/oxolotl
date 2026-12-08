@@ -1,4 +1,5 @@
 // Run index, status polling and actions. The data and decisions come from the HTML Runs model.
+
 import { h_flex, v_flex } from "gpui-base";
 import { div } from "gpui-kit";
 import {
@@ -14,16 +15,10 @@ import {
 } from "../bridge/runs.js";
 import { texts } from "../bridge/texts.js";
 import { Loading } from "../load.js";
+import { messageOf } from "../message.js";
 import { emptyNote, errorNote, loadingNote, stateOf } from "../ui.js";
 import { RunComposition } from "./runs-compose.js";
-import {
-  action,
-  actions,
-  card,
-  causeOf,
-  hint,
-  toneColor,
-} from "./runs-controls.js";
+import { action, actions, card, hint, toneColor } from "./runs-controls.js";
 
 const project = { project: null };
 const POLL_MS = 5_000;
@@ -151,7 +146,7 @@ export class RunsView {
             cause: workspaceCause(status.problem, this.texts),
           };
       } catch (error) {
-        status = { kind: "unreadable", cause: causeOf(error) };
+        status = { kind: "unreadable", cause: messageOf(error) };
       } finally {
         this.reading.delete(key);
       }
@@ -185,7 +180,7 @@ export class RunsView {
           try {
             note = await send();
           } catch (error) {
-            note = this.failure(title, causeOf(error));
+            note = this.failure(title, messageOf(error));
           }
           if (this.selected === runId) this.note = note;
           this.refresh(cx);
