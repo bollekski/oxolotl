@@ -52,8 +52,8 @@ printf '%s\n' '---' 'type: bug' 'blocked_by: [checkout/payment/card]' '---' '# F
 4. Select **Pay by card** and click **Start / Starten**.
    The Start view opens for this story.
 5. Select a row and press Enter, or click **Open / Öffnen**. The entry's file opens. Open and the
-   captures Idea, Bug and Debt need the `herdr.space` label on the pane's `oxo ui` server; until
-   that fix is in, report their result as pending.
+   captures Idea, Bug and Debt work through the `oxo.space` label that the pane sets on its
+   `oxo ui` server itself; label nothing by hand.
 
 ## Error and retry / Fehler und erneut lesen
 

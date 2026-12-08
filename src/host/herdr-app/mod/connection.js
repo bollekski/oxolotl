@@ -15,7 +15,7 @@ export const serverLabels = {
  * The label that names the space a server serves, which runner.herdr reads. The app's own
  * `herdr.space` would give the server a tab in the space.
  */
-const SPACE_LABEL = "oxo.space";
+export const spaceLabel = "oxo.space";
 
 /** How often and how long the pane waits for a started server's address: about 20 s. */
 const ADDRESS_ATTEMPTS = 80;
@@ -57,7 +57,8 @@ export async function projectOf(space, exec) {
 
 /**
  * The server of `project` in `space`, found or started: its terminal, address and token, after it
- * answered. `starting` hears that none ran and the pane starts one.
+ * answered. `starting` hears that none ran and the pane starts one; `serving` hears the server's
+ * terminal as soon as it is known, so a pane that goes before the answer can still end it.
  */
 export async function connect({
   project,
@@ -67,19 +68,29 @@ export async function connect({
   fetch,
   pause,
   starting,
+  serving,
 }) {
   const labels = [
     `${serverLabels.project}=${project}`,
-    `${SPACE_LABEL}=${space}`,
+    `${spaceLabel}=${space}`,
   ].flatMap((label) => ["--label", label]);
   let [terminal] = await servingTerminals(hc, labels);
   if (terminal === undefined) {
     starting();
     terminal = await startServer(hc, project, labels, launch);
   }
+  serving(terminal);
   const server = await announced(hc, terminal, pause);
   await askServer(fetch, server);
   return server;
+}
+
+/**
+ * Ends the server in `terminal` when its pane goes, since closing a space leaves it running; null
+ * while the pane knows none. `terminal.kill` of `run` still goes out while the app quits.
+ */
+export function stopServer(terminal, run) {
+  if (terminal !== null) run("terminal.kill", { terminal });
 }
 
 async function servingTerminals(hc, labels) {

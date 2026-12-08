@@ -13,6 +13,7 @@ import {
   serverLabels as modServerLabels,
   PaneFault,
   projectOf,
+  stopServer,
 } from "../../src/host/herdr-app/mod/connection.js";
 import { modName as modOwnName } from "../../src/host/herdr-app/mod/opening.js";
 import {
@@ -219,6 +220,7 @@ function connectWith(
   options: { launch?: typeof launch | null } = {},
 ) {
   const heard: string[] = [];
+  const served: string[] = [];
   const connection = connect({
     project,
     space: "sp-shop",
@@ -227,8 +229,9 @@ function connectWith(
     fetch,
     pause: async () => {},
     starting: () => heard.push("starting"),
+    serving: (terminal) => served.push(terminal),
   });
-  return { connection, heard };
+  return { connection, heard, served };
 }
 
 describe("connect", () => {
@@ -336,6 +339,25 @@ describe("connect", () => {
     const failure = await start().connection.catch((error: unknown) => error);
     expect(failure).toBeInstanceOf(PaneFault);
     expect(failure).toMatchObject({ kind: fault.kind, detail: fault.detail });
+  });
+
+  // A pane closed while the address is still awaited must know which server to end.
+  it("names the server's terminal before the server answers", async () => {
+    const { connection, served } = connectWith(
+      fakeHc({}, Number.POSITIVE_INFINITY).hc,
+      answering().fetch,
+    );
+    await expect(connection).rejects.toBeInstanceOf(PaneFault);
+    expect(served).toEqual(["t9"]);
+  });
+
+  it.each([
+    ["t4", [["terminal.kill", { terminal: "t4" }]]],
+    [null, []],
+  ])("ends the server %s of a closing pane", (terminal, expected) => {
+    const ran: unknown[] = [];
+    stopServer(terminal, (name, args) => ran.push([name, args]));
+    expect(ran).toEqual(expected);
   });
 
   it("names the same labels as the host binding", () => {

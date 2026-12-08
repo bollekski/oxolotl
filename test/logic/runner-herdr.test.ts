@@ -2,6 +2,8 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+// The pane's mod sets the label the runner reads; the fixture takes the mod's name for it.
+import { spaceLabel } from "../../src/host/herdr-app/mod/connection.js";
 import {
   RunnerError,
   type RunPlan,
@@ -284,7 +286,7 @@ describe("herdr runner", () => {
       join(dir, "hc.json"),
       JSON.stringify({
         next: 1,
-        terminals: { t_coordinator: { labels: { "oxo.space": "sp_1" } } },
+        terminals: { t_coordinator: { labels: { [spaceLabel]: "sp_1" } } },
       }),
     );
     await herdrRunnerOver(dir).launchAgent({
