@@ -21,7 +21,14 @@ export {
   toggleStepsAll,
   typeSetup,
 } from "../runs/compose-model.ts";
-export { mergeNote, once, pageView, selection } from "../runs/model.ts";
+export {
+  deviates,
+  loud,
+  mergeNote,
+  once,
+  pageView,
+  selection,
+} from "../runs/model.ts";
 
 type Listed = Extract<RunsList, { kind: "runs" }>;
 

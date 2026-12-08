@@ -8,8 +8,25 @@ import {
   requirementRequests,
   trimmedText,
 } from "../bridge/list.js";
-import { frame, loadingNote, radius, space, textField, type } from "../ui.js";
-import { controls, listButton, quiet } from "./list-controls.js";
+import {
+  action,
+  failureBox,
+  frame,
+  gap,
+  hint,
+  inset,
+  line,
+  lineTitle,
+  loadingNote,
+  mark,
+  quietAction,
+  radius,
+  region,
+  space,
+  textField,
+  toolbar,
+  type,
+} from "../ui.js";
 
 /** The deepest level that still indents an entry of the removal list. */
 const MAX_REMOVAL_DEPTH = 3;
@@ -106,64 +123,66 @@ export function removeForm(x, row, items) {
   };
 }
 
+/** A form of the list as a decision area: its fields, what it removes, and one primary action. */
 export function renderForm(t, x, dialog, submit, close) {
-  const { title, description, fields, actions, aside, busy, error } = dialog;
-  return v_flex()
+  const { title, description, fields, busy, error } = dialog;
+  const box = region(t)
     .id("list-dialog")
-    .w_full()
-    .min_w(frame.flexible)
-    .bg(t.surface)
-    .border_1()
-    .border_color(t.border)
-    .rounded(radius.lg)
-    .p(space.md)
-    .gap(space.sm)
-    .child(div().text_size(type.title).font_semibold().child(title))
-    .child(quiet(t, description))
-    .children(fields.map((entry) => renderField(t, entry)))
-    .when(dialog.confirm === true, (el) =>
-      el
-        .children(dialog.entries.map((entry) => removalEntry(t, x, entry)))
-        .child(quiet(t, dialog.hint)),
-    )
-    .when(error !== null, (el) =>
-      el.child(
-        v_flex()
-          .gap(space.xs)
-          .child(div().text_color(t.blocked).child(dialog.failed))
-          .child(quiet(t, error)),
-      ),
-    )
-    .when(busy, (el) => el.child(loadingNote(t, x.requirements.native.pending)))
     .child(
-      controls([
-        listButton(t, "list-dialog-cancel", dialog.cancel, close, {
-          disabled: busy,
-        }),
-        ...actions.map(({ label, request }, index) =>
-          listButton(
-            t,
-            `list-dialog-send-${index}`,
-            label,
-            (cx) => submit(request(), cx),
-            {
-              primary: index === 0 && !dialog.confirm,
-              disabled: busy || request() === null,
-            },
-          ),
-        ),
-        ...(aside === undefined
-          ? []
-          : [
-              listButton(t, "list-dialog-aside", aside.label, aside.press, {
-                disabled: busy,
-              }),
-            ]),
-      ]),
+      inset(
+        div().text_size(type.title).font_semibold().child(title),
+        hint(t, description),
+        ...fields.map((entry) => renderField(t, entry)),
+      ),
     );
+  if (dialog.confirm === true)
+    box
+      .child(
+        // A line pads its lead by `space.xs`; this adds the rest to the inset's leading edge.
+        v_flex()
+          .pl(space.sm)
+          .children(
+            dialog.entries.map((entry, index) =>
+              removalEntry(t, x, entry, index),
+            ),
+          ),
+      )
+      .child(inset(hint(t, dialog.hint)));
+  if (error !== null) box.child(inset(failureBox(t, dialog.failed, error)));
+  if (busy) box.child(inset(loadingNote(t, x.requirements.native.pending)));
+  return box.child(inset(toolbar(...formActions(t, dialog, submit, close))));
 }
 
-function renderField(t, { label, state, hint, multiline }) {
+/** The aside at the leading edge, then Cancel and the form's actions at the trailing edge. */
+function formActions(t, dialog, submit, close) {
+  const { busy, aside } = dialog;
+  return [
+    aside === undefined
+      ? null
+      : quietAction(t, {
+          id: "list-dialog-aside",
+          label: aside.label,
+          run: aside.press,
+          disabled: busy,
+        }),
+    gap(),
+    action(t, "list-dialog-cancel", dialog.cancel, close, { disabled: busy }),
+    ...dialog.actions.map(({ label, request }, index) =>
+      action(
+        t,
+        `list-dialog-send-${index}`,
+        label,
+        (cx) => submit(request(), cx),
+        {
+          primary: index === 0 && !dialog.confirm,
+          disabled: busy || request() === null,
+        },
+      ),
+    ),
+  ];
+}
+
+function renderField(t, { label, state, hint: note, multiline }) {
   const input = multiline
     ? Textarea.new(state)
         .w_full()
@@ -171,18 +190,24 @@ function renderField(t, { label, state, hint, multiline }) {
         .px(space.sm)
         .rounded(radius.md)
         .border_1()
-        .border_color(t.border)
+        .border_color(t.input)
+        .bg(t.surface)
     : textField(t, state);
   return v_flex()
     .gap(space.xs)
-    .child(label)
+    .child(hint(t, label))
     .child(input.tab_stop(true))
-    .when(hint !== undefined, (el) => el.child(quiet(t, hint)));
+    .when(note !== undefined, (el) => el.child(hint(t, note)));
 }
 
-function removalEntry(t, x, entry) {
-  return v_flex()
-    .pl(Math.min(MAX_REMOVAL_DEPTH, entry.depth) * space.md)
-    .child(`${x.kinds[entry.type]} · ${entry.title}`)
-    .child(quiet(t, entry.id));
+function removalEntry(t, x, entry, index) {
+  return line(t, `list-dialog-entry-${index}`, {
+    depth: Math.min(MAX_REMOVAL_DEPTH, entry.depth),
+    selected: false,
+    lead: [],
+    title: lineTitle(t, entry.title, { strong: false, quiet: false }),
+    after: [mark(t, x.kinds[entry.type])],
+    trailing: [mark(t, entry.id)],
+    select: null,
+  });
 }

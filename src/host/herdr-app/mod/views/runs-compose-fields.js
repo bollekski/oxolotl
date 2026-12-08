@@ -1,4 +1,5 @@
-// Offer, ordered selection, pipeline, parameters and preconditions of the native composition.
+// Offer, ordered selection, pipeline, parameters and preconditions of the native composition:
+// each a framed region of one-line rows, as in the dialog "Compose run" of the HTML view.
 import { h_flex, v_flex } from "gpui-base";
 import { div } from "gpui-kit";
 import {
@@ -9,26 +10,34 @@ import {
   toggleStepsAll,
   typeSetup,
 } from "../bridge/runs.js";
-import { frame, loadingNote, space } from "../ui.js";
 import {
-  action,
-  actions,
-  card,
+  chip,
+  control,
+  foldLane,
+  frame,
   hint,
+  icon,
+  inset,
   labeledField,
+  line,
+  lineTitle,
+  loadingNote,
+  mark,
+  quietAction,
+  region,
+  regionHead,
+  space,
+  stateSign,
+  textField,
+  tick,
   toneColor,
-} from "./runs-controls.js";
+} from "../ui.js";
 
 export function compositionFields(t, x, view, draft, composition, wide) {
   const ui = {
     t,
     x,
     draft,
-    press: (id, label, run, options) =>
-      action(t, id, label, run, {
-        ...options,
-        disabled: draft.busy || options?.disabled === true,
-      }),
     update: (next, cx) => composition.change(draft, next, cx),
     choosePipeline: (name, cx) => composition.selectPipeline(draft, name, cx),
     read: (entry, cx) => composition.read(draft, entry, cx),
@@ -52,58 +61,96 @@ export function compositionFields(t, x, view, draft, composition, wide) {
     .child(right.flex_1());
 }
 
+/** A small button with only a glyph, named in its tooltip; disabled while a start waits. */
+function glyphButton(ui, id, glyph, label, run) {
+  return control(ui.t, {
+    id,
+    label,
+    run,
+    glyph,
+    variant: "icon",
+    compact: true,
+    disabled: ui.draft.busy,
+  });
+}
+
+/** A row that switches with a click, its box at the lead, its hint below. */
+function switchLine(ui, id, { label, on, set, note }) {
+  const { t, draft } = ui;
+  return v_flex()
+    .child(
+      line(t, id, {
+        depth: 0,
+        selected: false,
+        lead: [foldLane(t, `${id}-fold`, null), tick(t, on ? "all" : "none")],
+        title: lineTitle(t, label, { strong: false, quiet: false }),
+        after: [],
+        trailing: [],
+        select: draft.busy ? null : set,
+      }),
+    )
+    .child(inset(hint(t, note)));
+}
+
 function offers(ui, view) {
-  const { t, x, draft, press, update, read } = ui;
+  const { t, x, draft, update, read } = ui;
   const c = x.compose;
-  const box = card(t, c.offerLabel).child(
-    labeledField(t, "runs-search", c.searchLabel, draft.search),
+  const box = region(t).child(
+    inset(
+      textField(t, draft.search)
+        .id("runs-search")
+        .accessibility_label(c.searchLabel),
+    ),
   );
-  if (view.offerNote !== null) {
-    box.child(hint(t, view.offerNote.text));
-    if (view.offerNote.clear)
-      box.child(
-        actions().child(
-          press("runs-clear-search", c.clearSearch, () => {
-            draft.query = "";
-            draft.search.set_value("");
-            draft.search.focus();
-          }),
-        ),
-      );
-  }
+  if (view.offerNote !== null)
+    box.child(
+      inset(
+        hint(t, view.offerNote.text),
+        view.offerNote.clear
+          ? quietAction(t, {
+              id: "runs-clear-search",
+              label: c.clearSearch,
+              run: () => {
+                draft.query = "";
+                draft.search.set_value("");
+                draft.search.focus();
+              },
+            })
+          : null,
+      ),
+    );
   for (const { name, count, offers } of view.groups) {
-    box.child(div().font_semibold().child(`${name} · ${count}`));
-    for (const entry of offers) {
-      const prefix =
-        entry.chosen === "all" ? "☑" : entry.chosen === "some" ? "◩" : "☐";
-      const label = `${prefix} ${entry.title} · ${entry.id}`;
-      const row = actions().child(
-        press(
-          `runs-offer:${entry.id}`,
-          label,
-          (cx) => update(toggleOffer(draft.compose, entry.ids), cx),
-          { selected: entry.chosen !== "none" },
-        ),
-      );
-      if (entry.kind !== "parent")
-        row.child(
-          press(`runs-read:${entry.id}`, c.read.open(entry.title), (cx) =>
-            read(entry, cx),
-          ),
-        );
+    box.child(regionHead(t, name, count, null));
+    for (const entry of offers)
       box.child(
-        v_flex()
-          .when(entry.kind === "child", (el) => el.pl(space.sm))
-          .child(row)
-          .when(entry.mark !== null, (el) =>
-            el.child(
-              div()
-                .text_color(toneColor(t, entry.mark.tone))
-                .child(entry.mark.text),
-            ),
-          ),
+        line(t, `runs-offer:${entry.id}`, {
+          depth: entry.kind === "child" ? 1 : 0,
+          selected: entry.chosen !== "none",
+          lead: [tick(t, entry.chosen)],
+          title: lineTitle(t, entry.title, {
+            strong: entry.kind === "parent",
+            quiet: false,
+          }),
+          after: [mark(t, entry.id)],
+          trailing: [
+            entry.mark === null
+              ? null
+              : mark(t, entry.mark.text, toneColor(t, entry.mark.tone)),
+            entry.kind === "parent"
+              ? null
+              : glyphButton(
+                  ui,
+                  `runs-read:${entry.id}`,
+                  "file-text",
+                  c.read.open(entry.title),
+                  (cx) => read(entry, cx),
+                ),
+          ].filter((part) => part !== null),
+          select: draft.busy
+            ? null
+            : (cx) => update(toggleOffer(draft.compose, entry.ids), cx),
+        }),
       );
-    }
   }
   return box;
 }
@@ -113,89 +160,117 @@ function toggled(x, label, selected) {
 }
 
 function picked(ui, pick, index, length) {
-  const { t, x, draft, press, update } = ui;
+  const { t, x, draft, update } = ui;
   const c = x.compose;
   const changeOrder = (to, cx) =>
     update({ ...draft.compose, ids: move(draft.compose.ids, index, to) }, cx);
+  const chips = pick.chips.map(({ step, on }) =>
+    chip(t, {
+      id: `runs-pick:${pick.id}:${step}`,
+      label: step,
+      count: null,
+      selected: on,
+      hint: `${c.chipLabel(step, pick.title)}: ${toggled(x, step, on)}`,
+      run: (cx) => update(toggleStep(draft.compose, step, pick.id), cx),
+    }),
+  );
+  const moves = [
+    index > 0
+      ? glyphButton(
+          ui,
+          `runs-earlier:${pick.id}`,
+          "arrow-up",
+          x.nativeRuns.earlier(pick.title),
+          (cx) => changeOrder(index - 1, cx),
+        )
+      : null,
+    index < length - 1
+      ? glyphButton(
+          ui,
+          `runs-later:${pick.id}`,
+          "arrow-down",
+          x.nativeRuns.later(pick.title),
+          (cx) => changeOrder(index + 1, cx),
+        )
+      : null,
+    glyphButton(ui, `runs-remove:${pick.id}`, "x", c.remove(pick.title), (cx) =>
+      update(toggle(draft.compose, pick.id), cx),
+    ),
+  ].filter((part) => part !== null);
   return v_flex()
-    .gap(space.xs)
-    .child(div().child(`${pick.pos} · ${pick.title} · ${pick.id}`))
-    .when(pick.mark !== null, (el) => el.child(hint(t, pick.mark)))
+    .child(
+      line(t, `runs-picked:${pick.id}`, {
+        depth: 0,
+        selected: false,
+        lead: [
+          div()
+            .w(frame.compact)
+            .flex_none()
+            .text_color(t.muted)
+            .child(String(pick.pos)),
+        ],
+        title: lineTitle(t, pick.title, { strong: false, quiet: false }),
+        after: [mark(t, pick.id)],
+        trailing: [
+          ...(pick.mark === null ? [] : [mark(t, pick.mark)]),
+          ...chips,
+          ...moves,
+        ],
+        select: null,
+      }),
+    )
     .when(pick.why !== null, (el) =>
-      el.child(div().text_color(t.blocked).child(pick.why)),
-    )
-    .child(
-      actions().children(
-        pick.chips.map(({ step, on }) =>
-          press(
-            `runs-pick:${pick.id}:${step}`,
-            toggled(x, step, on),
-            (cx) => update(toggleStep(draft.compose, step, pick.id), cx),
-            { selected: on },
-          ).tooltip(c.chipLabel(step, pick.title)),
-        ),
-      ),
-    )
-    .child(
-      actions()
-        .when(index > 0, (el) =>
-          el.child(
-            press(
-              `runs-earlier:${pick.id}`,
-              x.nativeRuns.earlier(pick.title),
-              (cx) => changeOrder(index - 1, cx),
-            ),
-          ),
-        )
-        .when(index < length - 1, (el) =>
-          el.child(
-            press(
-              `runs-later:${pick.id}`,
-              x.nativeRuns.later(pick.title),
-              (cx) => changeOrder(index + 1, cx),
-            ),
-          ),
-        )
-        .child(
-          press(`runs-remove:${pick.id}`, c.remove(pick.title), (cx) =>
-            update(toggle(draft.compose, pick.id), cx),
-          ),
-        ),
+      el.child(inset(div().text_color(t.blocked).child(pick.why))),
     );
 }
 
 function picks(ui, view) {
-  const { t, x, draft, press, update } = ui;
+  const { t, x, draft, update } = ui;
   const c = x.compose;
-  const box = card(t, `${c.picksTitle} · ${view.picks.length}`);
+  const box = region(t).child(
+    regionHead(t, c.picksTitle, view.picks.length, null),
+  );
   if (view.dropped !== null) {
     box.child(
-      actions().child(
-        press("runs-dropped", view.dropped.text, () => {
-          draft.showDropped = !draft.showDropped;
+      inset(
+        quietAction(t, {
+          id: "runs-dropped",
+          label: view.dropped.text,
+          glyph: draft.showDropped ? "chevron-down" : "chevron-right",
+          run: () => {
+            draft.showDropped = !draft.showDropped;
+          },
         }),
+        ...(draft.showDropped ? view.dropped.ids.map((id) => hint(t, id)) : []),
       ),
     );
-    if (draft.showDropped)
-      box.children(view.dropped.ids.map((id) => hint(t, id)));
   }
   if (view.picks.length === 0)
-    return box.child(hint(t, `${c.noPicksTitle} ${c.noPicksHint}`));
+    return box.child(
+      inset(div().child(c.noPicksTitle), hint(t, c.noPicksHint)),
+    );
   if (view.stepButtons.length > 0)
-    box
-      .child(hint(t, c.stepsPerItem))
-      .child(
-        actions().children(
-          view.stepButtons.map(({ key, steps, label, action, all }) =>
-            press(
-              `runs-steps:${key}`,
-              label,
-              (cx) => update(toggleStepsAll(draft.compose, steps), cx),
-              { selected: all },
-            ).tooltip(action),
+    box.child(
+      inset(
+        h_flex()
+          .flex_wrap()
+          .items_center()
+          .gap(space.sm)
+          .child(hint(t, c.stepsPerItem))
+          .children(
+            view.stepButtons.map(({ key, steps, label, action, all }) =>
+              chip(t, {
+                id: `runs-steps:${key}`,
+                label,
+                count: null,
+                selected: all,
+                hint: action,
+                run: (cx) => update(toggleStepsAll(draft.compose, steps), cx),
+              }),
+            ),
           ),
-        ),
-      );
+      ),
+    );
   return box.children(
     view.picks.map((entry, index) =>
       picked(ui, entry, index, view.picks.length),
@@ -204,179 +279,248 @@ function picks(ui, view) {
 }
 
 function pipeline(ui, view) {
-  const { t, x, draft, press, update, choosePipeline } = ui;
+  const { t, x, draft, update, choosePipeline } = ui;
   const c = x.compose;
   const { worktree, parallel, pipeline } = draft.compose;
-  return card(t, c.pipelineTitle)
+  const choosable = draft.offer.pipelines.length > 0 && !draft.busy;
+  const box = region(t)
+    .child(regionHead(t, c.pipelineTitle, null, null))
     .child(
-      actions().child(
-        press(
-          "runs-pipeline",
-          pipeline === ""
-            ? c.pipelineLabel
-            : `${c.pipelineLabel} · ${pipeline}`,
-          () => {
-            draft.showPipelines = !draft.showPipelines;
-          },
-          { disabled: draft.offer.pipelines.length === 0 },
-        ),
-      ),
-    )
-    .when(draft.showPipelines, (el) =>
-      el.child(
-        actions().children(
-          draft.offer.pipelines.map((name) =>
-            press(
-              `runs-pipeline:${name}`,
-              name,
-              (cx) => choosePipeline(name, cx),
-              { selected: name === pipeline },
-            ),
-          ),
-        ),
-      ),
-    )
-    .when(view.steps.length > 0, (el) => el.child(hint(t, c.steps(view.steps))))
-    .child(
-      actions().child(
-        press(
-          "runs-worktree",
-          toggled(x, c.worktree, worktree),
-          (cx) => update({ ...draft.compose, worktree: !worktree }, cx),
-          { selected: worktree },
-        ),
-      ),
-    )
-    .child(hint(t, c.worktreeHint))
-    .when(worktree, (el) =>
-      el
-        .child(
-          actions().child(
-            press(
-              "runs-parallel",
-              toggled(x, c.parallel, parallel),
-              (cx) => update({ ...draft.compose, parallel: !parallel }, cx),
-              { selected: parallel },
-            ),
-          ),
-        )
-        .child(hint(t, c.parallelHint)),
+      line(t, "runs-pipeline", {
+        depth: 0,
+        selected: false,
+        lead: [
+          foldLane(t, "runs-pipeline-fold", {
+            open: draft.showPipelines,
+            run: null,
+            hint: c.pipelineLabel,
+          }),
+          icon("workflow", t.muted),
+        ],
+        title: lineTitle(t, c.pipelineLabel, { strong: false, quiet: false }),
+        after: [],
+        trailing: pipeline === "" ? [] : [mark(t, pipeline)],
+        select: choosable
+          ? () => {
+              draft.showPipelines = !draft.showPipelines;
+            }
+          : null,
+      }),
     );
+  if (draft.showPipelines)
+    box.children(
+      draft.offer.pipelines.map((name) =>
+        line(t, `runs-pipeline:${name}`, {
+          depth: 1,
+          selected: name === pipeline,
+          lead: [],
+          title: lineTitle(t, name, { strong: false, quiet: false }),
+          after: [],
+          trailing: [],
+          select: (cx) => choosePipeline(name, cx),
+        }),
+      ),
+    );
+  if (view.steps.length > 0) box.child(inset(hint(t, c.steps(view.steps))));
+  box.child(
+    switchLine(ui, "runs-worktree", {
+      label: c.worktree,
+      on: worktree,
+      note: c.worktreeHint,
+      set: (cx) => update({ ...draft.compose, worktree: !worktree }, cx),
+    }),
+  );
+  if (worktree)
+    box.child(
+      switchLine(ui, "runs-parallel", {
+        label: c.parallel,
+        on: parallel,
+        note: c.parallelHint,
+        set: (cx) => update({ ...draft.compose, parallel: !parallel }, cx),
+      }),
+    );
+  return box;
 }
 
 function setupField(ui, row, field, label, options) {
-  const { t, x, draft, press, update } = ui;
+  const { t, x, draft } = ui;
   const key = `setup:${row.id}:${field}`;
   const input = draft.fields.get(key);
-  const control = labeledField(t, key, label, input);
-  if (options.length === 0) return control;
+  const text = textField(t, input).id(key).accessibility_label(label).flex_1();
   const expanded = draft.setupOptions === key;
-  return control
-    .child(
-      actions().child(
-        press(
+  // As the HTML view's combobox: the field, and an arrow beside it that shows the runner's offers.
+  const toggleOffers =
+    options.length === 0
+      ? null
+      : glyphButton(
+          ui,
           `${key}:options`,
+          expanded ? "chevron-up" : "chevron-down",
           expanded ? x.compose.collapse : x.start.showOptions(label),
           () => {
             draft.setupOptions = expanded ? null : key;
           },
-        ),
-      ),
+        );
+  return v_flex()
+    .gap(space.xxs)
+    .flex_1()
+    .min_w(frame.cell)
+    .child(hint(t, label))
+    .child(
+      h_flex()
+        .items_center()
+        .gap(space.xs)
+        .child(text)
+        .when(toggleOffers !== null, (el) => el.child(toggleOffers)),
     )
     .when(expanded, (el) =>
       el.child(
-        actions().children(
-          options.map((value) =>
-            press(`${key}:${value}`, value, (cx) => {
-              draft.setupOptions = null;
-              input.set_value(value);
-              update(
-                typeSetup(draft.compose, row.id, {
-                  model: row.model,
-                  effort: row.effort,
-                  [field]: value,
-                }),
-                cx,
-              );
-            }),
+        h_flex()
+          .flex_wrap()
+          .gap(space.xs)
+          .children(
+            options.map((value) =>
+              chip(t, {
+                id: `${key}:${value}`,
+                label: value,
+                count: null,
+                selected: input.value() === value,
+                run: (cx) => {
+                  draft.setupOptions = null;
+                  input.set_value(value);
+                  update(
+                    typeSetup(draft.compose, row.id, {
+                      model: row.model,
+                      effort: row.effort,
+                      [field]: value,
+                    }),
+                    cx,
+                  );
+                },
+              }),
+            ),
           ),
-        ),
       ),
     );
 }
 
 function parameters(ui, view) {
-  const { t, x, draft, press, toggleParams } = ui;
+  const { t, x, draft, toggleParams } = ui;
   const c = x.compose;
-  const box = card(t, c.paramsTitle).child(
-    actions().child(
-      press(
-        "runs-params",
-        draft.showParams
-          ? `${c.collapse} · ${c.paramsTitle}`
-          : `${c.change} · ${c.paramsTitle}`,
-        toggleParams,
-      ),
-    ),
+  const summary = view.tags.length === 0 ? c.noTags : view.tags.join(" · ");
+  const box = region(t).child(
+    line(t, "runs-params", {
+      depth: 0,
+      selected: false,
+      lead: [
+        foldLane(t, "runs-params-fold", {
+          open: draft.showParams,
+          run: null,
+          hint: draft.showParams ? c.collapse : c.change,
+        }),
+        icon("settings", t.muted),
+      ],
+      title: lineTitle(t, c.paramsTitle, { strong: true, quiet: false }),
+      after: [],
+      trailing: draft.showParams ? [] : [mark(t, summary)],
+      select: draft.busy ? null : toggleParams,
+    }),
   );
-  if (!draft.showParams)
-    return box.child(
-      hint(t, view.tags.length === 0 ? c.noTags : view.tags.join(" · ")),
-    );
-  box.child(labeledField(t, "runs-max", c.max, draft.fields.get("max")));
-  if (view.setups.length === 0) return box;
-  return box
-    .child(hint(t, c.setupsTitle))
-    .child(hint(t, c.setupsHint))
-    .children(
-      view.setups.map((row) =>
-        v_flex()
-          .gap(space.xs)
-          .child(
-            div().child(
-              `${row.kind === "fix" ? x.start.fixStep(row.id) : row.id} · ${x.agentName(row.agent)}`,
+  if (!draft.showParams) return box;
+  const fields = inset(
+    labeledField(t, "runs-max", c.max, draft.fields.get("max")),
+  );
+  if (view.setups.length > 0)
+    fields
+      .child(div().font_semibold().child(c.setupsTitle))
+      .child(hint(t, c.setupsHint))
+      .children(
+        view.setups.map((row) =>
+          v_flex()
+            .gap(space.xs)
+            .child(
+              div().child(
+                `${row.kind === "fix" ? x.start.fixStep(row.id) : row.id} · ${x.agentName(row.agent)}`,
+              ),
+            )
+            .child(
+              // As the HTML view's grid: model and effort side by side, stacked on a narrow pane.
+              h_flex()
+                .flex_wrap()
+                .items_start()
+                .gap(space.sm)
+                .child(
+                  setupField(ui, row, "model", x.start.modelLabel, row.models),
+                )
+                .child(
+                  row.efforts === null
+                    ? v_flex()
+                        .flex_1()
+                        .min_w(frame.cell)
+                        .child(
+                          hint(t, x.start.noEffort(x.agentName(row.agent))),
+                        )
+                    : setupField(
+                        ui,
+                        row,
+                        "effort",
+                        x.start.effortLabel,
+                        row.efforts,
+                      ),
+                ),
             ),
-          )
-          .child(setupField(ui, row, "model", x.start.modelLabel, row.models))
-          .child(
-            row.efforts === null
-              ? hint(t, x.start.noEffort(x.agentName(row.agent)))
-              : setupField(ui, row, "effort", x.start.effortLabel, row.efforts),
-          ),
-      ),
-    );
+        ),
+      );
+  return box.child(fields);
 }
 
 function preconditions(ui, pre) {
-  const { t, x, draft, press } = ui;
+  const { t, x, draft } = ui;
   const c = x.compose;
   if (pre.kind === "none") return div();
-  const box = card(t, c.preTitle);
-  if (pre.kind === "checking") return box.child(loadingNote(t, c.checking));
+  const box = region(t).child(regionHead(t, c.preTitle, null, null));
+  if (pre.kind === "checking")
+    return box.child(inset(loadingNote(t, c.checking)));
   if (pre.kind === "bad")
-    return box.child(div().text_color(t.blocked).child(pre.text));
+    return box.child(inset(div().text_color(t.blocked).child(pre.text)));
   if (pre.metText !== null)
     box.child(
-      actions().child(
-        press(
-          "runs-met",
-          `${draft.showMet ? c.preHide : c.preShow} · ${pre.metText}`,
-          () => {
-            draft.showMet = !draft.showMet;
-          },
+      inset(
+        h_flex().child(
+          quietAction(t, {
+            id: "runs-met",
+            label: `${draft.showMet ? c.preHide : c.preShow} · ${pre.metText}`,
+            glyph: draft.showMet ? "chevron-down" : "chevron-right",
+            run: () => {
+              draft.showMet = !draft.showMet;
+            },
+          }),
         ),
       ),
     );
   const rows = draft.showMet ? [...pre.missing, ...pre.met] : pre.missing;
   return box.children(
-    rows.map(({ label, ok, reason }) =>
+    rows.map(({ label, ok, reason }, index) =>
       v_flex()
         .child(
-          div()
-            .text_color(ok ? t.done : t.blocked)
-            .child(label),
+          line(t, `runs-pre:${index}`, {
+            depth: 0,
+            selected: false,
+            lead: [
+              stateSign(
+                t,
+                `runs-pre-sign:${index}`,
+                ok ? "success" : "danger",
+                ok ? c.preOk : c.preMissing,
+              ),
+            ],
+            title: lineTitle(t, label, { strong: false, quiet: false }),
+            after: [],
+            trailing: [mark(t, ok ? c.preOk : c.preMissing)],
+            select: null,
+          }),
         )
-        .when(reason !== null, (el) => el.child(hint(t, reason))),
+        .when(reason !== null, (el) => el.child(inset(hint(t, reason)))),
     ),
   );
 }

@@ -9,20 +9,33 @@ import {
   gateRows,
   groupLabel,
   groupSummaries,
+  pipelineSummary,
   projectFacts,
   settingsGroups,
   settingsOf,
   stageRows,
 } from "../bridge/settings.js";
 import { Loading } from "../load.js";
-import { frame, icon, radius, space, stateOf, type } from "../ui.js";
+import {
+  column,
+  disclosure,
+  failureBox,
+  formButton,
+  frame,
+  hint,
+  icon,
+  pageHead,
+  region,
+  space,
+  stateOf,
+} from "../ui.js";
 import { REFRESH_MS, refresh } from "./form-data.js";
 import { KeyCursor } from "./form-keys.js";
-import { failureBox, formButton, hint } from "./forms.js";
 import { OperatorLaunches } from "./operator.js";
 
 export class SettingsView {
   constructor(pane) {
+    this.pane = pane;
     this.facade = pane.facade;
     this.data = new Loading();
     this.cursor = new KeyCursor();
@@ -60,25 +73,30 @@ export class SettingsView {
     const s = x.settings;
     this.cursor.begin();
     const f = { t, cursor: this.cursor, leave: () => this.handle.focus() };
+    const kind = this.data.state.kind;
+    // Empty and content draw their own column under a page head; loading and error get one here.
+    const framed = kind === "loading" || kind === "error" ? column : (el) => el;
     return v_flex()
       .id("settings")
       .track_focus(this.handle)
       .gap(space.md)
       .child(
-        stateOf(t, this.data, {
-          loading: s.loading,
-          error: {
-            title: s.error,
-            next: s.errorNext,
-            retry: {
-              id: "settings-retry",
-              label: s.retry,
-              run: (cx) => this.load(cx),
+        framed(
+          stateOf(t, this.data, {
+            loading: s.loading,
+            error: {
+              title: s.error,
+              next: s.errorNext,
+              retry: {
+                id: "settings-retry",
+                label: s.retry,
+                run: (cx) => this.load(cx),
+              },
             },
-          },
-          empty: (settings) => this.notSetUp(f, x, settings),
-          content: (settings) => this.groups(f, x, settings),
-        }),
+            empty: (settings) => this.notSetUp(f, x, settings),
+            content: (settings) => this.groups(f, x, settings),
+          }),
+        ),
       );
   }
 
@@ -86,33 +104,29 @@ export class SettingsView {
   notSetUp(f, x, settings) {
     const { t } = f;
     const s = x.settings;
-    return v_flex()
-      .gap(space.md)
-      .child(div().text_size(type.title).font_semibold().child(s.empty))
-      .child(div().text_color(t.muted).child(s.uninitialized))
-      .child(facts(t, projectFacts(settings, x)))
-      .child(this.actions(f, x))
-      .child(this.feedback(t, x));
+    return column(
+      pageHead(s.empty),
+      div().text_color(t.muted).child(s.uninitialized),
+      facts(t, projectFacts(settings, x)),
+      h_flex().child(this.setup(f, x, true)),
+      this.feedback(t, x),
+    );
   }
 
   groups(f, x, settings) {
     const { t } = f;
     const summary = groupSummaries(settings, x);
-    return v_flex()
-      .gap(space.md)
-      .child(this.actions(f, x))
-      .child(this.feedback(t, x))
-      .child(
-        v_flex()
-          .rounded(radius.lg)
-          .border_1()
-          .border_color(t.border)
-          .children(
-            settingsGroups.map((group, index) =>
-              this.group(f, x, settings, group, summary[group], index === 0),
-            ),
+    return column(
+      pageHead(x.settings.tab, this.setup(f, x, false)),
+      this.feedback(t, x),
+      region(t)
+        .children(
+          settingsGroups.map((group, index) =>
+            this.group(f, x, settings, group, summary[group], index === 0),
           ),
-      );
+        )
+        .child(this.pipelines(f, x, settings)),
+    );
   }
 
   group(f, x, settings, group, summary, first) {
@@ -123,28 +137,18 @@ export class SettingsView {
       this.open = expanded ? null : group;
     };
     const lit = cursor.place({ id, kind: "action", run });
-    const header = v_flex()
-      .id(id)
-      .px(space.md)
-      .py(space.sm)
-      .gap(space.xxs)
-      .cursor_default()
-      .when(expanded, (el) => el.bg(t.selected))
-      .when(lit, (el) => el.border_2().border_color(t.accent))
-      .hover((style) => style.bg(t.hover))
-      .on_click((_event, cx) => {
+    const header = disclosure(t, id, {
+      glyph: groupGlyphs[group],
+      label: groupLabel(group, x),
+      summary,
+      open: expanded,
+      lit,
+      run: () => {
         f.leave();
         cursor.point(id);
         run();
-        cx.notify();
-      })
-      .child(
-        h_flex()
-          .gap(space.sm)
-          .child(icon(expanded ? "chevron-down" : "chevron-right", t.muted))
-          .child(div().font_semibold().child(groupLabel(group, x))),
-      )
-      .child(div().text_size(type.meta).text_color(t.muted).child(summary));
+      },
+    });
     return v_flex()
       .when(!first, (el) => el.border_t_1().border_color(t.border))
       .child(header)
@@ -253,25 +257,37 @@ export class SettingsView {
       );
   }
 
-  actions(f, x) {
-    return h_flex()
-      .gap(space.sm)
-      .flex_wrap()
-      .child(this.setup(f, x))
+  /** The last header: Pipelines is a view of its own, so its header leads there. */
+  pipelines(f, x, settings) {
+    const { t, cursor } = f;
+    const id = "settings-pipelines";
+    const run = (cx) => this.pane.show("pipelines", cx);
+    const lit = cursor.place({ id, kind: "action", run });
+    return div()
+      .border_t_1()
+      .border_color(t.border)
       .child(
-        formButton(f, {
-          id: "settings-pipelines",
+        disclosure(t, id, {
+          glyph: "workflow",
           label: x.pipelines.tab,
-          run: (cx) => this.pane.show("pipelines", cx),
+          summary: pipelineSummary(settings, x),
+          open: false,
+          lit,
+          run: (cx) => {
+            f.leave();
+            cursor.point(id);
+            run(cx);
+          },
         }),
       );
   }
 
-  setup(f, x) {
+  /** The operator's setup: the primary action of the empty state, a default one beside the title. */
+  setup(f, x, main) {
     return formButton(f, {
       id: "settings-setup",
       label: x.settings.setup,
-      main: true,
+      main,
       disabled: this.operator.starting,
       run: (cx) => this.operator.launch("setup", x, cx),
     });
@@ -305,19 +321,32 @@ export function operatorFeedback(t, x, state) {
   }
 }
 
+const groupGlyphs = {
+  project: "folder",
+  stages: "list-ordered",
+  gates: "shield-check",
+  skills: "code-xml",
+};
+
 function notSetUp(settings) {
   return !settings.initialized;
 }
 
+/** Backend, size and risk side by side in equal columns, a hairline between them. */
 function facts(t, rows) {
   return h_flex()
-    .flex_wrap()
-    .gap(space.lg)
+    .w_full()
+    .gap(space.sm)
     .children(
-      rows.map(([label, value]) =>
+      rows.map(([label, value], index) =>
         v_flex()
-          .gap(space.xxs)
-          .child(div().text_size(type.meta).text_color(t.muted).child(label))
+          .flex_1()
+          .min_w(frame.flexible)
+          .gap(space.xs)
+          .when(index > 0, (el) =>
+            el.pl(space.sm).border_l_1().border_color(t.border),
+          )
+          .child(hint(t, label))
           .child(div().font_semibold().child(value)),
       ),
     );

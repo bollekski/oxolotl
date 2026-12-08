@@ -69,6 +69,16 @@ export function groupSummaries(
   };
 }
 
+/** The line the header "Pipelines" shows: how many pipelines carry a merge gate. */
+export function pipelineSummary(
+  settings: ProjectSettingsView,
+  texts: Texts,
+): string {
+  return texts.settings.pipelineCount(
+    settings.gates.filter((gate) => gate.kind === "merge").length,
+  );
+}
+
 /** The name of each group's header. */
 export function groupLabel(group: SettingsGroup, texts: Texts): string {
   return {

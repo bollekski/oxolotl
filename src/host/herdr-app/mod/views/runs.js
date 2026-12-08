@@ -3,6 +3,8 @@
 import { h_flex, v_flex } from "gpui-base";
 import { div } from "gpui-kit";
 import {
+  deviates,
+  loud,
   mergeNote,
   needsStatus,
   once,
@@ -17,16 +19,28 @@ import { texts } from "../bridge/texts.js";
 import { Loading } from "../load.js";
 import { messageOf } from "../message.js";
 import {
+  action,
+  actions,
   emptyNote,
   errorNote,
   frame,
+  gap,
+  hint,
+  icon,
+  line,
+  lineTitle,
   loadingNote,
-  radius,
+  mark,
+  region,
+  regionHead,
   space,
   stateOf,
+  stateSign,
+  toneColor,
+  toolbar,
+  type,
 } from "../ui.js";
 import { RunComposition } from "./runs-compose.js";
-import { action, actions, card, hint, toneColor } from "./runs-controls.js";
 
 const project = { project: null };
 const POLL_MS = 5_000;
@@ -252,18 +266,39 @@ export class RunsView {
   }
 
   runIndex(t, x) {
-    return stateOf(t, this.data, {
-      loading: x.runs.loading,
-      error: {
-        title: x.runs.errorTitle,
-        next: x.pane.viewFailedNext,
-        retry: null,
-      },
-      empty: () => this.empty(t, x),
-      content: (answer) => this.content(t, x, answer),
-    }).when(this.data.state.kind === "error", (el) =>
-      el.child(actions().child(this.retry(t, x))),
-    );
+    const count =
+      this.data.state.kind === "content" && this.data.state.data.kind === "runs"
+        ? this.data.state.data.runs.length
+        : null;
+    return v_flex()
+      .gap(space.md)
+      .child(
+        toolbar(
+          div().text_size(type.title).font_semibold().child(x.runs.title),
+          count === null ? null : hint(t, String(count)),
+          gap(),
+          this.composeButton(t, x),
+        ),
+      )
+      .child(
+        stateOf(t, this.data, {
+          loading: x.runs.loading,
+          error: {
+            title: x.runs.errorTitle,
+            next: x.pane.viewFailedNext,
+            retry: null,
+          },
+          empty: () =>
+            emptyNote(t, {
+              title: x.runs.emptyTitle,
+              why: x.runs.emptyHint,
+              action: null,
+            }),
+          content: (answer) => this.content(t, x, answer),
+        }).when(this.data.state.kind === "error", (el) =>
+          el.child(actions(this.retry(t, x))),
+        ),
+      );
   }
 
   retry(t, x) {
@@ -280,14 +315,6 @@ export class RunsView {
     );
   }
 
-  empty(t, x) {
-    return emptyNote(t, {
-      title: x.runs.emptyTitle,
-      why: x.runs.emptyHint,
-      action: null,
-    }).child(actions().child(this.composeButton(t, x)));
-  }
-
   content(t, x, answer) {
     if (answer.kind === "no-workspace")
       return errorNote(t, {
@@ -295,55 +322,94 @@ export class RunsView {
         detail: workspaceCause(answer.problem, x),
         next: x.pane.viewFailedNext,
         retry: null,
-      }).child(actions().child(this.retry(t, x)));
+      }).child(actions(this.retry(t, x)));
     const view = pageView(answer, nativeTexts(x), this.statuses);
     const chosen = selection(view, this.selected);
+    this.order = view.rows.map(({ runId }) => runId);
     const row = view.rows.find(({ runId }) => runId === chosen);
-    const split = this.wide ? h_flex().items_start() : v_flex();
-    const list = card(t, `${x.runs.title} · ${view.rows.length}`).children(
-      view.rows.map((entry) =>
-        action(
-          t,
-          `runs-row:${entry.runId}`,
-          `${entry.title} · ${entry.state} · ${entry.start}`,
-          () => this.choose(entry.runId),
-          { selected: entry.runId === chosen },
-        )
-          .w_full()
-          .tooltip(entry.tooltip),
-      ),
+    const list = region(t).children(
+      view.rows.map((entry) => this.runLine(t, entry, entry.runId === chosen)),
     );
+    const split = this.wide ? h_flex().items_start() : v_flex();
     return v_flex()
       .gap(space.md)
-      .child(actions().child(this.composeButton(t, x)))
       .when(view.notice !== null, (el) => el.child(hint(t, view.notice)))
       .child(
         split
-          .gap(space.md)
+          .gap(space.lg)
           .child(this.wide ? list.w(frame.runIndex).flex_none() : list)
           .child(this.detail(t, x, row).min_w(frame.flexible).flex_1()),
       );
   }
 
+  /** A run of the list: its sign, title, and its state when it runs or failed, else its start. */
+  runLine(t, entry, selected) {
+    const id = `runs-row:${entry.runId}`;
+    const trailing =
+      entry.kind === "ready" && loud(entry.tone)
+        ? mark(t, entry.state, toneColor(t, entry.tone))
+        : mark(t, entry.start);
+    return line(t, id, {
+      depth: 0,
+      selected,
+      lead: [runSign(t, `${id}:sign`, entry)],
+      title: lineTitle(t, entry.title, { strong: selected, quiet: false }),
+      after: [],
+      trailing: [trailing],
+      select: () => this.choose(entry.runId),
+    }).tooltip(entry.tooltip);
+  }
+
   detail(t, x, row) {
-    const head = card(t, row.title)
+    const head = h_flex()
+      .flex_wrap()
+      .items_center()
+      .gap(space.md)
       .child(
-        div()
-          .text_color(row.kind === "ready" ? toneColor(t, row.tone) : t.muted)
-          .child(row.state),
+        v_flex()
+          .flex_1()
+          .min_w(frame.excerpt)
+          .gap(space.xxs)
+          .child(
+            h_flex()
+              .gap(space.sm)
+              .items_center()
+              .child(runSign(t, "runs-detail-sign", row))
+              .child(
+                div()
+                  .min_w(frame.flexible)
+                  .truncate()
+                  .text_size(type.title)
+                  .font_semibold()
+                  .child(row.title),
+              )
+              .when(row.kind === "ready", (el) =>
+                el.child(
+                  mark(
+                    t,
+                    row.state,
+                    loud(row.tone) ? toneColor(t, row.tone) : null,
+                  ),
+                ),
+              ),
+          )
+          .child(hint(t, x.runs.started(row.start))),
       )
-      .child(hint(t, x.runs.started(row.start)));
+      .when(row.kind === "ready", (el) =>
+        el.child(this.runActions(t, x.runs, row.detail)),
+      );
+    const main = v_flex().gap(space.md).child(head);
     if (row.kind === "loading")
-      return head.child(loadingNote(t, x.runs.loadingTasks));
+      return main.child(
+        region(t).p(space.lg).child(loadingNote(t, x.runs.loadingTasks)),
+      );
     const { detail, runId } = row;
-    return head
-      .child(this.runActions(t, x.runs, detail))
-      .children(
-        detail.facts.map(({ label, value, hint: description }) =>
-          div()
-            .child(`${label} · ${value}`)
-            .when(description !== "", (el) => el.child(hint(t, description))),
-        ),
+    return main
+      .child(
+        h_flex()
+          .flex_wrap()
+          .gap(space.lg)
+          .children(detail.facts.map((fact) => factLine(t, fact))),
       )
       .when(detail.merge === "close-terminal", (el) =>
         el.child(hint(t, x.runs.closeToMerge)),
@@ -351,6 +417,7 @@ export class RunsView {
       .when(this.note !== null && this.selected === runId, (el) =>
         el.child(this.actionNote(t, x)),
       )
+      .when(detail.notice !== null, (el) => el.child(hint(t, detail.notice)))
       .child(this.tasks(t, x, detail));
   }
 
@@ -399,24 +466,47 @@ export class RunsView {
       : div().text_color(t.done).child(title);
   }
 
-  tasks(t, x, { tasks, notice }) {
-    return card(t, `${x.runs.tasksTitle} · ${tasks.length}`)
-      .child(hint(t, x.nativeRuns.tasksOrder))
-      .when(notice !== null, (el) => el.child(hint(t, notice)))
-      .when(notice === null && tasks.length === 0, (el) =>
-        el.child(hint(t, x.runs.noTasks)),
+  /** The run's tasks in the order it planned them: place, sign, item and step, and a state that deviates. */
+  tasks(t, x, { runId, tasks }) {
+    return region(t)
+      .child(regionHead(t, x.runs.tasksTitle, tasks.length, x.runs.tasksOrder))
+      .when(tasks.length === 0, (el) =>
+        el.child(div().p(space.md).child(hint(t, x.runs.noTasks))),
       )
       .children(
-        tasks.map((task) =>
-          v_flex()
-            .p(space.xs)
-            .rounded(radius.sm)
-            .bg(t.surface)
-            .child(div().child(`${task.pos} · ${task.label}`))
-            .when(task.title !== null, (el) => el.child(hint(t, task.title)))
-            .child(div().text_color(toneColor(t, task.tone)).child(task.state)),
-        ),
+        tasks.map((task) => {
+          const id = `runs-task:${runId}:${task.pos}`;
+          return line(t, id, {
+            depth: 0,
+            selected: false,
+            lead: [
+              div()
+                .w(frame.compact)
+                .flex_none()
+                .text_size(type.meta)
+                .text_color(t.muted)
+                .child(String(task.pos)),
+              stateSign(t, `${id}:sign`, task.tone, task.state),
+            ],
+            title: lineTitle(t, task.label, { strong: false, quiet: false }),
+            after: task.title === null ? [] : [hint(t, task.title).truncate()],
+            trailing: deviates(task.tone)
+              ? [mark(t, task.state, toneColor(t, task.tone))]
+              : [],
+            select: null,
+          });
+        }),
       );
+  }
+
+  /** Arrows move the selection through the list of runs. */
+  step(delta) {
+    const order = this.order ?? [];
+    if (order.length === 0) return false;
+    const at = order.indexOf(this.selected);
+    const next = Math.min(order.length - 1, Math.max(0, at + delta));
+    this.choose(order[next]);
+    return true;
   }
 
   key(event, cx) {
@@ -425,9 +515,35 @@ export class RunsView {
       else window.focus_next();
       return true;
     }
-    if (this.compose.opened) return this.compose.key(event, cx);
+    if (this.compose.opened) return this.compose.key(event);
+    if (event.key === "down" || event.key === "up") {
+      if (!this.step(event.key === "down" ? 1 : -1)) return false;
+      cx.notify();
+      return true;
+    }
     if (event.key !== "enter" || this.data.state.kind !== "error") return false;
     this.refresh(cx);
     return true;
   }
+}
+
+/** A run's state as its sign, or a spinner while its status is read. */
+function runSign(t, id, row) {
+  if (row.kind === "ready") return stateSign(t, id, row.tone, row.state);
+  return div()
+    .id(id)
+    .tooltip(row.state)
+    .child(icon("loader-circle", t.muted).spin(900));
+}
+
+/** One fact on one line: label, value and its hint beside it. */
+function factLine(t, { label, value, hint: description }) {
+  return h_flex()
+    .flex_wrap()
+    .items_center()
+    .gap(space.xs)
+    .min_w(frame.flexible)
+    .child(hint(t, label))
+    .child(div().child(value))
+    .when(description !== "", (el) => el.child(hint(t, description)));
 }

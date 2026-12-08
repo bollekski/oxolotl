@@ -13,9 +13,21 @@ import {
   workspaceCause,
 } from "../bridge/runs.js";
 import { messageOf } from "../message.js";
-import { errorNote, frame, loadingNote, space } from "../ui.js";
+import {
+  action,
+  actions,
+  errorNote,
+  frame,
+  gap,
+  hint,
+  loadingNote,
+  pageHead,
+  quietAction,
+  space,
+  toolbar,
+  type,
+} from "../ui.js";
 import { compositionFields } from "./runs-compose-fields.js";
-import { action, actions, card, hint } from "./runs-controls.js";
 
 const project = { project: null };
 const CHECK_DELAY_MS = 150;
@@ -303,13 +315,21 @@ export class RunComposition {
 
   render(t, x, wide) {
     const draft = this.draft;
-    const c = x.compose;
-    const body = v_flex().gap(space.md).min_w(frame.flexible);
     if (draft.reading !== null) return this.reader(t, x, draft);
-    body.child(div().font_semibold().child(c.title));
-    if (draft.offer === null) body.child(loadingNote(t, c.loading));
-    else if (draft.offer.kind === "error")
-      body
+    const c = x.compose;
+    const cancel = action(t, "runs-cancel", c.cancel, () => this.close(), {
+      disabled: draft.busy,
+    });
+    const body = v_flex()
+      .gap(space.md)
+      .min_w(frame.flexible)
+      .child(pageHead(c.title));
+    if (draft.offer === null)
+      return body
+        .child(loadingNote(t, c.loading))
+        .child(toolbar(gap(), cancel));
+    if (draft.offer.kind === "error")
+      return body
         .child(
           errorNote(t, {
             title: c.offerErrorTitle,
@@ -319,46 +339,41 @@ export class RunComposition {
           }),
         )
         .child(
-          actions().child(
+          toolbar(
+            gap(),
+            cancel,
             action(t, "runs-offer-retry", x.pane.retry, (cx) =>
               this.loadOffer(draft, cx),
             ),
           ),
         );
-    else {
-      const view = this.view(draft);
-      body.child(compositionFields(t, x, view, draft, this, wide));
+    const view = this.view(draft);
+    body.child(compositionFields(t, x, view, draft, this, wide));
+    if (draft.result !== null)
       body.child(
+        errorNote(t, {
+          title: c.errorTitle,
+          detail: draft.result,
+          next: x.start.retryStart,
+          retry: null,
+        }),
+      );
+    return body.child(
+      toolbar(
         div()
+          .min_w(frame.flexible)
+          .text_size(type.meta)
           .text_color(view.footBad ? t.blocked : t.muted)
           .child(view.foot),
-      );
-      if (draft.result !== null)
-        body.child(
-          errorNote(t, {
-            title: c.errorTitle,
-            detail: draft.result,
-            next: x.start.retryStart,
-            retry: null,
-          }),
-        );
-      body.child(
-        actions().child(
-          action(
-            t,
-            "runs-start",
-            draft.busy ? c.starting : c.start,
-            (cx) => this.start(draft, cx),
-            { primary: true, disabled: draft.busy || !view.canStart },
-          ),
+        gap(),
+        cancel,
+        action(
+          t,
+          "runs-start",
+          draft.busy ? c.starting : c.start,
+          (cx) => this.start(draft, cx),
+          { primary: true, disabled: draft.busy || !view.canStart },
         ),
-      );
-    }
-    return body.child(
-      actions().child(
-        action(t, "runs-cancel", c.cancel, () => this.close(), {
-          disabled: draft.busy,
-        }),
       ),
     );
   }
@@ -367,11 +382,17 @@ export class RunComposition {
     const r = x.compose.read;
     const reading = draft.reading;
     const answer = reading.answer;
-    const pane = card(t, r.region(reading.title)).child(
-      actions().child(
-        action(t, "runs-reader-back", r.back, () => this.closeReader(draft)),
-      ),
-    );
+    const back = quietAction(t, {
+      id: "runs-reader-back",
+      label: r.back,
+      glyph: "chevron-left",
+      run: () => this.closeReader(draft),
+    });
+    const pane = v_flex()
+      .gap(space.md)
+      .min_w(frame.flexible)
+      .child(toolbar(back))
+      .child(pageHead(r.region(reading.title)));
     if (answer === null) return pane.child(loadingNote(t, r.loading));
     if (answer.kind === "error")
       return pane

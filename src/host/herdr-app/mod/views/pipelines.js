@@ -8,19 +8,25 @@ import { div } from "gpui-kit";
 import { PipelinesForm, pipelinesOf } from "../bridge/pipelines.js";
 import { Loading } from "../load.js";
 import { messageOf } from "../message.js";
-import { space, stateOf } from "../ui.js";
-import { REFRESH_MS, refresh } from "./form-data.js";
-import { KeyCursor } from "./form-keys.js";
 import {
-  card,
   closedText,
+  column,
   failureBox,
   formButton,
   formChoice,
   formText,
+  frame,
   hint,
+  icon,
+  inset,
+  pageHead,
+  region,
+  space,
+  stateOf,
   watchText,
-} from "./forms.js";
+} from "../ui.js";
+import { REFRESH_MS, refresh } from "./form-data.js";
+import { KeyCursor } from "./form-keys.js";
 import { OperatorLaunches } from "./operator.js";
 import { operatorFeedback } from "./settings.js";
 
@@ -102,15 +108,14 @@ export class PipelinesView {
     const s = x.pipelines;
     this.cursor.begin();
     const f = { t, cursor: this.cursor, leave: () => this.handle.focus() };
-    return (
-      v_flex()
-        .id("pipelines")
-        .track_focus(this.handle)
-        .gap(space.md)
-        // As in the HTML page, the action stays above every state.
-        .child(h_flex().justify_end().child(this.create(f, x)))
-        .child(operatorFeedback(t, x, this.operator.state))
-        .child(
+    // As in the HTML page, the action stays above every state.
+    return v_flex()
+      .id("pipelines")
+      .track_focus(this.handle)
+      .child(
+        column(
+          pageHead(s.title, this.create(f, x)),
+          operatorFeedback(t, x, this.operator.state),
           stateOf(t, this.data, {
             loading: s.loading,
             error: {
@@ -125,8 +130,8 @@ export class PipelinesView {
             empty: () => this.none(t, x),
             content: () => this.editor(f, x),
           }),
-        )
-    );
+        ),
+      );
   }
 
   /** The empty state: the project has no pipeline yet; the operator creates one. */
@@ -154,36 +159,36 @@ export class PipelinesView {
       value: name,
       label: name,
     }));
-    return v_flex()
-      .gap(space.md)
-      .child(
-        formChoice(f, {
-          id: "pipelines-choose",
-          label: s.pipelineLabel,
-          value: pipeline.name,
-          options: names,
-          pick: (name) => {
-            this.form.choose(name);
-            this.syncFields();
-          },
-        }),
-      )
-      .child(
-        pipeline.kind === "unusable"
-          ? failureBox(t, s.unusable, pipeline.cause)
-          : this.usable(f, x, pipeline),
-      );
+    const choice = formChoice(f, {
+      id: "pipelines-choose",
+      label: s.pipelineLabel,
+      value: pipeline.name,
+      options: names,
+      pick: (name) => {
+        this.form.choose(name);
+        this.syncFields();
+      },
+    });
+    const box = region(t).child(
+      inset(choice).border_b_1().border_color(t.border),
+    );
+    if (pipeline.kind === "unusable")
+      return box.child(inset(failureBox(t, s.unusable, pipeline.cause)));
+    return this.usable(f, x, pipeline, box);
   }
 
-  usable(f, x, pipeline) {
+  usable(f, x, pipeline, box) {
     const { t } = f;
     const s = x.pipelines;
     const agents = this.form.loaded.agents;
-    return v_flex()
-      .gap(space.md)
-      .child(hint(t, s.pipelineFile(pipeline.pipelineFile)))
-      .when(agents.kind === "error", (el) =>
-        el.child(failureBox(t, s.agentsFailed, agents.cause)),
+    return box
+      .child(
+        inset(
+          hint(t, s.pipelineFile(pipeline.pipelineFile)),
+          agents.kind === "error"
+            ? failureBox(t, s.agentsFailed, agents.cause)
+            : null,
+        ),
       )
       .children(
         this.form
@@ -208,31 +213,58 @@ export class PipelinesView {
           x,
         )
       : closedText(t, s.effortLabel, s.noEffort(x.agentName(row.shownAgent)));
-    return card(
-      t,
-      div().font_semibold().child(row.name),
-      formChoice(f, {
-        id: `${id}-agent`,
-        label: s.agentLabel,
-        value: row.setup.agent ?? "",
-        options: this.form.agentOptions(row.setup, x),
-        pick: (agent) => {
-          this.form.pickAgent(pipeline, row.key, agent === "" ? null : agent);
-          this.syncFields();
-        },
-      }),
-      this.setupField(
-        f,
-        pipeline,
-        row,
-        "model",
-        s.modelLabel,
-        row.offer?.models ?? [],
-        x,
-      ),
-      effort,
-      ...row.source.map((line) => hint(t, line)),
+    const agent = formChoice(f, {
+      id: `${id}-agent`,
+      label: s.agentLabel,
+      value: row.setup.agent ?? "",
+      options: this.form.agentOptions(row.setup, x),
+      pick: (agent) => {
+        this.form.pickAgent(pipeline, row.key, agent === "" ? null : agent);
+        this.syncFields();
+      },
+    });
+    const model = this.setupField(
+      f,
+      pipeline,
+      row,
+      "model",
+      s.modelLabel,
+      row.offer?.models ?? [],
+      x,
     );
+    // As the HTML page's grid: name, agent, model and effort side by side, stacked on a narrow pane.
+    const cell = (child) => v_flex().flex_1().min_w(frame.cell).child(child);
+    return v_flex()
+      .gap(space.xs)
+      .px(space.md)
+      .py(space.md)
+      .border_t_1()
+      .border_color(t.border)
+      .child(
+        h_flex()
+          .flex_wrap()
+          .items_start()
+          .gap(space.sm)
+          .child(
+            h_flex()
+              .w(frame.crumb)
+              .min_h(frame.regular)
+              .flex_none()
+              .gap(space.sm)
+              .items_center()
+              .child(
+                icon(
+                  row.key === "coordinator" ? "network" : "workflow",
+                  t.muted,
+                ),
+              )
+              .child(div().font_semibold().truncate().child(row.name)),
+          )
+          .child(cell(agent))
+          .child(cell(model))
+          .child(cell(effort)),
+      )
+      .children(row.source.map((line) => hint(t, line)));
   }
 
   /** Model or effort: free text, and the runner's offers for the agent as a list below. */
@@ -269,6 +301,10 @@ export class PipelinesView {
     const note = this.form.note;
     return v_flex()
       .gap(space.sm)
+      .px(space.md)
+      .py(space.md)
+      .border_t_1()
+      .border_color(t.border)
       .child(
         h_flex()
           .gap(space.sm)

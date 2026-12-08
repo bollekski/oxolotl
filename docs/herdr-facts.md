@@ -183,6 +183,16 @@ opened by `herdr-app do tab.new --space <id> --name oxo-map --mod oxo-spike --pr
   `on_window_mouse_move` / `on_window_mouse_up` for drags (`gpui-kit.d.ts`, `AGENTS.md` of the app). (hc 0.1.23, app 0.1.20, 2026-12-07)
 - `herdr-app shot` renders the window's frame even when it is covered or minimized (`herdr-app
   --skill`); it shows the shown tab, so the mod's tab had to be shown for the shot. (hc 0.1.23, app 0.1.20, 2026-12-07)
+- `font_semibold()` and `font_bold()` on a mod's text drew the same glyphs as regular weight:
+  a line title with either looked like its regular neighbour at 2x zoom of the shot. Weight
+  cannot carry hierarchy in a mod; size, color and spacing can. (app 0.1.21 on Xvfb, 2026-12-08)
+- On Xvfb, `herdr-app shot` returned the last painted frame: after a mod's async load the shot
+  still showed the loading state until the pointer moved over the window (`xdotool
+  mousemove_relative 1 1`). A click right after a pointer move was lost; about 300 ms between
+  them worked. (app 0.1.21, 2026-12-08)
+- `herdr-app do app.theme --name paper` (or `graphite`) switched the theme only once
+  `appearance` in `settings.json` matched it (`"light"` for Paper, `"dark"` for Graphite);
+  the app picked up the edited file without a restart. (app 0.1.21, 2026-12-08)
 
 ## oxolotl's pane
 

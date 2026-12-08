@@ -31,6 +31,18 @@
 import { Button, h_flex, Input, Popup, Select, v_flex } from "gpui-base";
 import { div, svg } from "gpui-kit";
 
+export {
+  closedText,
+  failureBox,
+  formArea,
+  formButton,
+  formChoice,
+  formSwitch,
+  formText,
+  labelled,
+  watchText,
+} from "./ui-forms.js";
+
 export const space = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
 export const type = { meta: 12, body: 14, title: 16 };
 export const radius = { sm: 4, md: 6, lg: 8 };
@@ -44,6 +56,16 @@ export const frame = {
   excerpt: 64,
   list: 424,
   runIndex: 260,
+  /** A line of a tree or flat list, as tall as a row of oxolotl's panel in Orca. */
+  line: space.xxl + space.sm,
+  /** The narrowest cell of a form row that sets its fields side by side. */
+  cell: space.xxl * 5,
+  /** The search field of a toolbar. */
+  search: 240,
+  /** The reading column of a page such as Settings, as wide as its HTML view's. */
+  column: 760,
+  /** The square tile that carries a group's glyph. */
+  tile: space.xl + space.xs,
 };
 
 /** A Lucide glyph, tinted by the caller's theme role. */
@@ -99,6 +121,460 @@ export function badge(t, label, tone = null) {
     .bg(tone === null ? t.raised : `${tone}26`)
     .text_color(tone ?? t.muted)
     .child(String(label));
+}
+
+/** A box on the surface with its rows: a group of a form or a run. */
+export function card(t, ...children) {
+  return v_flex()
+    .min_w(frame.flexible)
+    .gap(space.md)
+    .p(space.md)
+    .rounded(radius.lg)
+    .border_1()
+    .border_color(t.border)
+    .bg(t.surface)
+    .children(children);
+}
+
+/** A card whose first row is its title. */
+export function titledCard(t, title) {
+  return card(t, div().font_semibold().child(title));
+}
+
+/** A quiet line: a caption, a hint below a control or a fact of a row. */
+export function hint(t, text) {
+  return div()
+    .min_w(frame.flexible)
+    .text_size(type.meta)
+    .text_color(t.muted)
+    .child(text);
+}
+
+/** A row of actions that wraps on narrow panes. */
+export function actions(...children) {
+  return h_flex()
+    .flex_wrap()
+    .items_center()
+    .gap(space.sm)
+    .min_w(frame.flexible)
+    .children(children);
+}
+
+/** A default button, or the primary one of its area; its focus, keys and disabled state come from gpui-base. */
+export function action(t, id, label, run, options = {}) {
+  const { primary = false, selected = false, disabled = false, hint } = options;
+  return control(t, {
+    id,
+    label,
+    run,
+    selected,
+    disabled,
+    hint,
+    variant: primary ? "primary" : "default",
+  });
+}
+
+/** The theme color of a view model's tone. */
+export function toneColor(t, tone) {
+  switch (tone) {
+    case "danger":
+      return t.blocked;
+    case "warning":
+      return t.working;
+    case "success":
+      return t.done;
+    case "accent":
+      return t.accent;
+    default:
+      return t.muted;
+  }
+}
+
+/** A text field below its label. */
+export function labeledField(t, id, label, input) {
+  return v_flex()
+    .gap(space.xxs)
+    .min_w(frame.flexible)
+    .child(hint(t, label))
+    .child(textField(t, input).id(id).accessibility_label(label));
+}
+
+/** A Lucide glyph that names itself in a tooltip; `id` makes the tooltip reachable. */
+export function namedIcon(id, name, color, label) {
+  return div().id(id).flex_none().tooltip(label).child(icon(name, color));
+}
+
+/** One row of controls that wraps on narrow panes; `gap()` pushes what follows to the trailing edge. */
+export function toolbar(...children) {
+  return h_flex()
+    .w_full()
+    .min_w(frame.flexible)
+    .flex_wrap()
+    .items_center()
+    .gap(space.sm)
+    .children(children.filter((child) => child !== null));
+}
+
+/** The flexible gap of a toolbar or row. */
+export function gap() {
+  return div().flex_1().min_w(frame.flexible);
+}
+
+/**
+ * A segmented choice: one silhouette whose selected segment keeps a raised surface.
+ * `items` are {id, label, count (null: none), selected, run}; a `lit` item is the keyboard cursor.
+ */
+export function segments(t, items) {
+  return h_flex()
+    .flex_none()
+    .gap(space.xxs)
+    .children(
+      items.map(({ id, label, count, selected, run, hint = label, lit }) =>
+        Button.new(id)
+          .selected(selected)
+          .tab_stop(true)
+          .accessibility_label(hint)
+          .h(frame.compact + space.xs)
+          .px(space.sm)
+          .flex()
+          .items_center()
+          .gap(space.sm)
+          .rounded(radius.md)
+          .cursor_default()
+          .text_color(selected ? t.foreground : t.muted)
+          .when(selected, (el) => el.bg(t.raised).font_semibold())
+          .hover((style) => style.bg(t.hover))
+          .focus((style) => style.border_1().border_color(t.accent))
+          .when(lit === true, (el) => el.border_2().border_color(t.accent))
+          .tooltip(hint)
+          .on_click((_event, cx) => {
+            run(cx);
+            cx.notify();
+          })
+          .child(label)
+          .when(count !== null, (el) => el.child(countText(t, count))),
+      ),
+    );
+}
+
+/** A number beside a label: small, muted and aligned in tabular figures. */
+function countText(t, count) {
+  return div()
+    .text_size(type.meta)
+    .font_normal()
+    .text_color(t.muted)
+    .child(String(count));
+}
+
+/** A filter chip: a pill with its label and count (null: none); the pressed chip takes the foreground's fill. */
+export function chip(
+  t,
+  { id, label, count, selected, run, hint = label, glyph },
+) {
+  const foreground = selected ? t.background : t.foreground;
+  return Button.new(id)
+    .selected(selected)
+    .tab_stop(true)
+    .accessibility_label(hint)
+    .flex_none()
+    .h(frame.compact + space.xs)
+    .px(space.md)
+    .flex()
+    .items_center()
+    .gap(space.xs)
+    .rounded_full()
+    .border_1()
+    .border_color(selected ? t.foreground : t.border)
+    .text_color(foreground)
+    .cursor_default()
+    .when(selected, (el) => el.bg(t.foreground))
+    .when(!selected, (el) => el.hover((style) => style.bg(t.hover)))
+    .focus((style) => style.border_color(t.accent))
+    .tooltip(hint)
+    .on_click((_event, cx) => {
+      cx.stop_propagation();
+      run(cx);
+      cx.notify();
+    })
+    .when(glyph !== undefined, (el) => el.child(icon(glyph, foreground)))
+    .child(label)
+    .when(count !== null, (el) =>
+      el.child(
+        div()
+          .text_size(type.meta)
+          .text_color(selected ? t.background : t.muted)
+          .child(String(count)),
+      ),
+    );
+}
+
+/** A framed region: hairline, rounded corners and the raised surface of a list or tree. */
+export function region(t) {
+  return v_flex()
+    .w_full()
+    .min_w(frame.flexible)
+    .rounded(radius.lg)
+    .border_1()
+    .border_color(t.border)
+    .bg(t.surface)
+    .overflow_hidden();
+}
+
+/**
+ * One line of a tree or list in fixed lanes: `lead` (fold, icons) at the indent of `depth`, the
+ * title, `after` beside the title, and `trailing` at the trailing edge. A click selects it; a line
+ * whose `select` is null only shows.
+ */
+export function line(
+  t,
+  id,
+  { depth, selected, lead, title, after, trailing, select },
+) {
+  // The title takes the surplus; on a narrow pane the trailing part wraps below it rather than
+  // squeezing it away.
+  return h_flex()
+    .id(id)
+    .w_full()
+    .min_w(frame.flexible)
+    .min_h(frame.line)
+    .flex_none()
+    .flex_wrap()
+    .items_center()
+    .gap(space.sm)
+    .py(space.xs)
+    .pl(space.xs + depth * space.xl)
+    .pr(space.md)
+    .cursor_default()
+    .when(selected, (el) => el.bg(t.selected))
+    .when(select !== null, (el) =>
+      el
+        .when(!selected, (row) => row.hover((style) => style.bg(t.hover)))
+        .on_click((_event, cx) => {
+          select(cx);
+          cx.notify();
+        }),
+    )
+    .children(lead)
+    .child(
+      h_flex()
+        .flex_1()
+        .min_w(frame.excerpt)
+        .items_center()
+        .gap(space.sm)
+        .child(title)
+        .children(after),
+    )
+    .when(trailing.length > 0, (el) =>
+      el.child(
+        h_flex()
+          .ml_auto()
+          .flex_wrap()
+          .justify_end()
+          .items_center()
+          .gap(space.xs)
+          .children(trailing),
+      ),
+    );
+}
+
+/** The fold lane of a line: a chevron that folds, an inert one, or room kept empty (null). */
+export function foldLane(t, id, fold) {
+  const lane = h_flex()
+    .flex_none()
+    .size(frame.compact)
+    .items_center()
+    .justify_center()
+    .rounded(radius.sm);
+  if (fold === null) return lane;
+  const glyph = icon(fold.open ? "chevron-down" : "chevron-right", t.muted);
+  if (fold.run === null) return lane.child(glyph);
+  return lane
+    .id(id)
+    .cursor_default()
+    .tooltip(fold.hint)
+    .hover((style) => style.bg(t.hover))
+    .on_click((_event, cx) => {
+      fold.run(cx);
+      cx.notify();
+    })
+    .child(glyph);
+}
+
+/** A title in a line: truncated, semibold when `strong`, muted when `quiet`. */
+export function lineTitle(t, text, { strong, quiet }) {
+  return div()
+    .flex_shrink(1)
+    .min_w(frame.flexible)
+    .truncate()
+    .when(strong, (el) => el.font_semibold())
+    .text_color(quiet ? t.muted : t.foreground)
+    .child(text);
+}
+
+/** A small text at the trailing edge of a line, muted or in a state's color, semibold then. */
+export function mark(t, text, tone = null) {
+  return div()
+    .max_w(frame.crumb)
+    .truncate()
+    .text_size(type.meta)
+    .text_color(tone ?? t.muted)
+    .when(tone !== null, (el) => el.font_semibold())
+    .child(text);
+}
+
+/** A quiet text action of a selected line or a toolbar. */
+export function quietAction(
+  t,
+  { id, label, run, hint = label, disabled = false, glyph },
+) {
+  return control(t, {
+    id,
+    label,
+    run,
+    hint,
+    disabled,
+    glyph,
+    variant: "ghost",
+    compact: true,
+  });
+}
+
+/** A view model's state as a glyph in its tone, named in a tooltip: running, done, waiting, failed or idle. */
+export function stateSign(t, id, tone, label) {
+  const [glyph, color] = {
+    accent: ["contrast", t.accent],
+    success: ["circle-check", t.done],
+    warning: ["circle-dashed", t.working],
+    danger: ["circle-filled", t.blocked],
+    neutral: ["circle", t.muted],
+  }[tone];
+  return namedIcon(id, glyph, color, label);
+}
+
+/** The head of a framed region: its name, a count beside it and a hint below (each null: none). */
+export function regionHead(t, name, count, note) {
+  return v_flex()
+    .gap(space.xxs)
+    .px(space.md)
+    .py(space.sm)
+    .border_b_1()
+    .border_color(t.border)
+    .child(
+      h_flex()
+        .gap(space.sm)
+        .items_center()
+        .child(div().font_semibold().child(name))
+        .when(count !== null, (el) => el.child(countText(t, count))),
+    )
+    .when(note !== null, (el) => el.child(hint(t, note)));
+}
+
+/** A check box's glyph for a choice that is chosen ("all"), partly chosen ("some") or not ("none"). */
+export function tick(t, chosen) {
+  const [glyph, color] = {
+    all: ["square-check", t.accent],
+    some: ["square-minus", t.accent],
+    none: ["square", t.muted],
+  }[chosen];
+  return icon(glyph, color);
+}
+
+/** Padded content inside a framed region, below its lines: a hint, a field or a note. */
+export function inset(...children) {
+  return v_flex()
+    .gap(space.sm)
+    .px(space.md)
+    .py(space.sm)
+    .min_w(frame.flexible)
+    .children(children.filter((child) => child !== null));
+}
+
+/** A page's reading column, centered in a wide pane and as wide as the pane in a narrow one. */
+export function column(...children) {
+  return h_flex()
+    .w_full()
+    .justify_center()
+    .child(
+      v_flex()
+        .w_full()
+        .max_w(frame.column)
+        .min_w(frame.flexible)
+        .gap(space.lg)
+        .children(children.filter((child) => child !== null)),
+    );
+}
+
+/** A page's title with its actions at the trailing edge; they wrap below it on a narrow pane. */
+export function pageHead(title, ...trailing) {
+  return h_flex()
+    .flex_wrap()
+    .items_center()
+    .gap(space.md)
+    .child(
+      div()
+        .flex_1()
+        .min_w(frame.flexible)
+        .text_size(type.title)
+        .font_semibold()
+        .child(title),
+    )
+    .children(trailing);
+}
+
+/** A group's glyph on a hairline tile. */
+export function tile(t, glyph) {
+  return h_flex()
+    .flex_none()
+    .size(frame.tile)
+    .items_center()
+    .justify_center()
+    .rounded(radius.md)
+    .border_1()
+    .border_color(t.border)
+    .bg(t.raised)
+    .child(icon(glyph, t.foreground));
+}
+
+/**
+ * The header of a group that opens in place or leads to a page: its tile, name, summary at the
+ * trailing edge and a chevron. `lit` is the keyboard cursor.
+ */
+export function disclosure(t, id, { glyph, label, summary, open, lit, run }) {
+  return h_flex()
+    .id(id)
+    .w_full()
+    .min_w(frame.flexible)
+    .min_h(frame.line + space.lg)
+    .flex_wrap()
+    .items_center()
+    .gap(space.md)
+    .px(space.md)
+    .py(space.sm)
+    .cursor_default()
+    .when(open, (el) => el.bg(t.selected))
+    .when(lit, (el) => el.border_1().border_color(t.accent))
+    .hover((style) => style.bg(t.hover))
+    .on_click((_event, cx) => {
+      run(cx);
+      cx.notify();
+    })
+    .child(tile(t, glyph))
+    .child(div().flex_none().font_semibold().child(label))
+    .child(
+      h_flex()
+        .flex_1()
+        .min_w(frame.excerpt)
+        .justify_end()
+        .child(
+          div()
+            .min_w(frame.flexible)
+            .text_size(type.meta)
+            .text_color(t.muted)
+            .truncate()
+            .child(summary),
+        ),
+    )
+    .child(icon(open ? "chevron-down" : "chevron-right", t.muted));
 }
 
 /** The loading state: a spinner and what is being loaded. */
@@ -231,6 +707,8 @@ export function control(
     )
     .tooltip(hint)
     .on_click((_event, cx) => {
+      // A button inside a clickable line acts alone; the line keeps its own click.
+      cx.stop_propagation();
       run(cx);
       cx.notify();
     })

@@ -23,26 +23,33 @@ import { texts } from "../bridge/texts.js";
 import { Loading } from "../load.js";
 import { messageOf } from "../message.js";
 import {
-  frame,
-  icon,
-  loadingNote,
-  radius,
-  space,
-  stateOf,
-  type,
-} from "../ui.js";
-import { KeyCursor } from "./form-keys.js";
-import {
-  card,
+  column,
   failureBox,
+  foldLane,
   formArea,
   formButton,
   formChoice,
   formSwitch,
   formText,
+  frame,
+  gap,
   hint,
+  inset,
+  line,
+  lineTitle,
+  loadingNote,
+  pageHead,
+  region,
+  regionHead,
+  segments,
+  space,
+  stateOf,
+  stateSign,
+  toolbar,
+  type,
   watchText,
-} from "./forms.js";
+} from "../ui.js";
+import { KeyCursor } from "./form-keys.js";
 import { OperatorLaunches } from "./operator.js";
 import { operatorFeedback } from "./settings.js";
 
@@ -261,11 +268,7 @@ export class StartView {
             empty: () => div(),
             content: () => this.dialog(f, x),
           });
-    return v_flex()
-      .id("start")
-      .track_focus(this.handle)
-      .gap(space.md)
-      .child(body);
+    return v_flex().id("start").track_focus(this.handle).child(column(body));
   }
 
   /** The empty state: no entry handed over yet; the map and the list hand one over. */
@@ -302,21 +305,20 @@ export class StartView {
   started(f, x) {
     const { t } = f;
     const { text, runId, memory } = this.notice;
-    return card(
-      t,
-      div().child(text),
-      ...(memory === null ? [] : [hint(t, memory)]),
-      ...(runId === null
-        ? []
-        : [
-            h_flex().child(
+    return region(t).child(
+      inset(
+        div().child(text),
+        memory === null ? null : hint(t, memory),
+        runId === null
+          ? null
+          : h_flex().child(
               formButton(f, {
                 id: "start-to-runs",
                 label: x.start.toRuns,
                 run: (cx) => this.pane.show("runs", cx),
               }),
             ),
-          ]),
+      ),
     );
   }
 
@@ -329,22 +331,16 @@ export class StartView {
     return v_flex()
       .gap(space.md)
       .child(
-        div()
-          .text_color(t.muted)
-          .child(`${form.target.id} · ${form.target.title}`),
+        v_flex()
+          .gap(space.xxs)
+          .child(pageHead(s.title))
+          .child(
+            div()
+              .text_color(t.muted)
+              .child(`${form.target.id} · ${form.target.title}`),
+          ),
       )
-      .child(
-        formChoice(f, {
-          id: "start-mode",
-          label: s.modeLabel,
-          value: view.mode,
-          options: view.modes.map((mode) => ({
-            value: mode,
-            label: s.modes[mode],
-          })),
-          pick: (mode, cx) => this.change({ ...form.draft, mode }, cx),
-        }),
-      )
+      .child(this.modes(f, x, view))
       .child(
         h_flex()
           .gap(space.sm)
@@ -379,6 +375,35 @@ export class StartView {
         ),
       )
       .child(this.foot(f, x, view));
+  }
+
+  /** Session or pipeline as one segmented choice, as the draft's mode switch. */
+  modes(f, x, view) {
+    const { t, cursor } = f;
+    const s = x.start;
+    return h_flex().child(
+      segments(
+        t,
+        view.modes.map((mode) => {
+          const id = `start-mode-${mode}`;
+          const run = (cx) => this.change({ ...this.form.draft, mode }, cx);
+          const lit = cursor.place({ id, kind: "action", run });
+          return {
+            id,
+            label: s.modes[mode],
+            count: null,
+            selected: view.mode === mode,
+            hint: `${s.modeLabel}: ${s.modes[mode]}`,
+            lit,
+            run: (cx) => {
+              f.leave();
+              cursor.point(id);
+              run(cx);
+            },
+          };
+        }),
+      ),
+    );
   }
 
   pipelineSection(f, x, view) {
@@ -428,9 +453,8 @@ export class StartView {
     const { t } = f;
     const s = x.start;
     if (pipeline.coordinator === null) return hint(t, s.unusable);
-    return v_flex()
-      .gap(space.sm)
-      .child(div().text_size(type.meta).text_color(t.muted).child(s.stepsLabel))
+    return region(t)
+      .child(regionHead(t, s.stepsLabel, null, null))
       .child(
         this.role(
           f,
@@ -471,12 +495,13 @@ export class StartView {
     };
     const lit = cursor.place({ id, kind: "action", run: expand });
     const summary = `${x.agentName(row.agent)} · ${s.setup(nonEmpty(row.model), nonEmpty(row.effort))}`;
-    const head = h_flex()
-      .gap(space.sm)
-      .items_center()
-      .child(
+    const head = line(t, id, {
+      depth: 0,
+      selected: open,
+      lead: [
+        foldLane(t, `${id}-fold`, { open, run: null, hint: name }),
         on === null
-          ? div().w(space.lg)
+          ? div().size(space.lg).flex_none()
           : formSwitch(f, {
               id: `start-step-${row.id}`,
               label: "",
@@ -484,32 +509,16 @@ export class StartView {
               set: (value, cx) =>
                 this.change(pickStep(form.draft, row.id, value), cx),
             }),
-      )
-      .child(
-        v_flex()
-          .id(id)
-          .flex_1()
-          .min_w(frame.flexible)
-          .px(space.sm)
-          .py(space.xxs)
-          .rounded(radius.md)
-          .cursor_default()
-          .when(lit, (el) => el.border_2().border_color(t.accent))
-          .hover((style) => style.bg(t.hover))
-          .on_click((_event, cx) => {
-            f.leave();
-            cursor.point(id);
-            expand();
-            cx.notify();
-          })
-          .child(
-            h_flex()
-              .gap(space.sm)
-              .child(icon(open ? "chevron-down" : "chevron-right", t.muted))
-              .child(div().font_semibold().truncate().child(name)),
-          )
-          .child(hint(t, summary)),
-      );
+      ],
+      title: lineTitle(t, name, { strong: true, quiet: on === false }),
+      after: [],
+      trailing: [hint(t, summary)],
+      select: () => {
+        f.leave();
+        cursor.point(id);
+        expand();
+      },
+    }).when(lit, (el) => el.border_2().border_color(t.accent));
     if (!open) return head;
     const agentOptions = [
       ...agents.map((agent) => ({ value: agent, label: x.agentName(agent) })),
@@ -522,15 +531,19 @@ export class StartView {
             },
           ]),
     ];
+    const cell = (child) => v_flex().flex_1().min_w(frame.cell).child(child);
     return v_flex()
-      .gap(space.sm)
       .child(head)
       .child(
-        div()
-          .pl(space.xl)
+        h_flex()
+          .flex_wrap()
+          .items_start()
+          .gap(space.sm)
+          .px(space.md)
+          .pb(space.md)
+          .pl(space.xxl + space.xl)
           .child(
-            card(
-              t,
+            cell(
               formChoice(f, {
                 id: `${id}-agent`,
                 label: s.agentLabel,
@@ -539,11 +552,19 @@ export class StartView {
                 pick: (agent, cx) =>
                   this.change(pickRoleAgent(form.draft, row.id, agent), cx),
               }),
+            ),
+          )
+          .child(
+            cell(
               formText(f, {
                 id: `start-role:${row.id}-model`,
                 label: s.modelLabel,
                 state: this.fields.get(`role:${row.id}:model`),
               }),
+            ),
+          )
+          .child(
+            cell(
               row.efforts === null
                 ? hint(t, s.noEffort(x.agentName(row.agent)))
                 : formText(f, {
@@ -575,23 +596,34 @@ export class StartView {
       case "error":
         return failureBox(t, s.checksFailed, checks.cause);
       case "list":
-        return v_flex()
-          .gap(space.sm)
+        if (checks.missing.length === 0) return div();
+        return region(t)
           .children(
-            checks.missing.map(({ label, reason }) =>
-              h_flex()
-                .gap(space.sm)
-                .child(icon("x", t.blocked))
+            checks.missing.map(({ label, reason }, index) =>
+              v_flex()
                 .child(
-                  v_flex()
-                    .min_w(frame.flexible)
-                    .child(div().child(label))
-                    .child(hint(t, reason)),
-                ),
+                  line(t, `start-check-${index}`, {
+                    depth: 0,
+                    selected: false,
+                    lead: [
+                      stateSign(
+                        t,
+                        `start-check-sign-${index}`,
+                        "danger",
+                        label,
+                      ),
+                    ],
+                    title: lineTitle(t, label, { strong: false, quiet: false }),
+                    after: [],
+                    trailing: [],
+                    select: null,
+                  }),
+                )
+                .child(inset(hint(t, reason))),
             ),
           )
-          .when(checks.met > 0 && checks.missing.length > 0, (el) =>
-            el.child(hint(t, s.met(checks.met))),
+          .when(checks.met > 0, (el) =>
+            el.child(inset(hint(t, s.met(checks.met)))),
           );
     }
   }
@@ -672,36 +704,27 @@ export class StartView {
     const { t } = f;
     const s = x.start;
     const busy = this.form.busy;
-    return v_flex()
-      .gap(space.sm)
-      .child(
-        div()
-          .text_size(type.meta)
-          .text_color(t.muted)
-          .child(busy ? s.starting : (view.lock ?? "")),
-      )
-      .child(
-        h_flex()
-          .gap(space.sm)
-          .justify_end()
-          .child(
-            formButton(f, {
-              id: "start-cancel",
-              label: s.cancel,
-              disabled: busy,
-              run: () => this.cancel(),
-            }),
-          )
-          .child(
-            formButton(f, {
-              id: "start-go",
-              label: busy ? s.starting : s.go[view.mode],
-              main: true,
-              disabled: busy || view.start === null,
-              run: (cx) => this.start(x, cx),
-            }),
-          ),
-      );
+    return toolbar(
+      div()
+        .min_w(frame.flexible)
+        .text_size(type.meta)
+        .text_color(t.muted)
+        .child(busy ? s.starting : (view.lock ?? "")),
+      gap(),
+      formButton(f, {
+        id: "start-cancel",
+        label: s.cancel,
+        disabled: busy,
+        run: () => this.cancel(),
+      }),
+      formButton(f, {
+        id: "start-go",
+        label: busy ? s.starting : s.go[view.mode],
+        main: true,
+        disabled: busy || view.start === null,
+        run: (cx) => this.start(x, cx),
+      }),
+    );
   }
 
   cancel() {

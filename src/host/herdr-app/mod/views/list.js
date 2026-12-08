@@ -14,8 +14,7 @@ import {
 } from "../bridge/list.js";
 import { Loading } from "../load.js";
 import { messageOf } from "../message.js";
-import { emptyNote, frame, space, stateOf } from "../ui.js";
-import { controls, listButton } from "./list-controls.js";
+import { action, actions, emptyNote, frame, space, stateOf } from "../ui.js";
 import {
   captureForm,
   moveForm,
@@ -41,14 +40,20 @@ export class ListView {
   }
 
   show(cx) {
-    if (this.search !== undefined) return;
+    if (this.handle !== undefined) return;
     this.handle = cx.focus_handle();
     this.tree = cx.focus_handle();
     this.scroll = ScrollHandle.new();
-    // render supplies the language before the first request starts.
+    // render supplies the language before the first request starts, and the search its placeholder.
     cx.timer.after(0, (next) => this.refresh(next));
     cx.timer.every(DETAILS_EVERY_MS, (next) => this.refresh(next));
-    this.search = InputState.new();
+  }
+
+  /** Makes the search field, once the texts give its placeholder. */
+  watchSearch() {
+    this.search = InputState.new({
+      placeholder: this.text.requirements.search,
+    });
     this.search.on("change", (_event, next) => {
       this.change({ kind: "query", query: this.search.value() }, next);
     });
@@ -62,6 +67,7 @@ export class ListView {
 
   refresh(cx) {
     if (this.refreshing || this.text === undefined) return;
+    if (this.search === undefined) this.watchSearch();
     this.refreshing = true;
     cx.spawn(async (next) => {
       try {
@@ -112,6 +118,8 @@ export class ListView {
     this.text = x;
     const view = v_flex()
       .id("list-view")
+      .flex_1()
+      .min_h(frame.flexible)
       .w_full()
       .min_w(frame.flexible)
       .track_focus(this.handle);
@@ -141,11 +149,13 @@ export class ListView {
       .child(page)
       .when(this.load.state.kind === "error", (el) =>
         el.child(
-          controls([
-            listButton(t, "list-retry", x.workStates.retry, (cx) =>
-              this.retry(cx),
-            ),
-          ]),
+          actions(
+            ...[
+              action(t, "list-retry", x.workStates.retry, (cx) =>
+                this.retry(cx),
+              ),
+            ],
+          ),
         ),
       );
   }
@@ -170,15 +180,17 @@ export class ListView {
       .gap(space.sm)
       .child(note)
       .child(
-        controls([
-          listButton(
-            t,
-            "list-empty-action",
-            label,
-            (cx) => this.emptyAction(setup, cx),
-            { primary: true, disabled: this.action !== null },
-          ),
-        ]),
+        actions(
+          ...[
+            action(
+              t,
+              "list-empty-action",
+              label,
+              (cx) => this.emptyAction(setup, cx),
+              { primary: true, disabled: this.action !== null },
+            ),
+          ],
+        ),
       )
       .when(this.action !== null, (el) => el.child(x.settings.starting))
       .when(this.lastError !== null, (el) =>

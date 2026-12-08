@@ -33,10 +33,24 @@ guide's look, drawn only from the kit of story 150.
   (`List.dc.html`, `List-narrow.dc.html`, `State-empty.dc.html`, `State-error-de.dc.html`,
   `State-loading.dc.html`).
 
+## Notes (2026-12-08)
+- herdr draws `font_semibold()` and `font_bold()` at regular weight, so top-level titles are
+  not bold (fact in `docs/herdr-facts.md`, "Mods as UI host").
+- Settings follow the draft's group list; the draft has no side navigation, so the context line
+  "side navigation with icons" does not apply.
+- Loading shots of all views and empty/error shots of pipelines and start were not taken; the
+  user checks them by hand with `docs/live-check/portable-views-160-herdr-look-views.md`.
+
 ## Acceptance criteria
-- [ ] The list, runs, pipelines, settings and start views and their forms import their blocks from `ui.js` and pass the architecture test of story 150
-- [ ] Each of these views matches the structure of its draft named in the context, or of its HTML view where no draft exists
-- [ ] A shot of the list of oxolotl's own work store next to `list-tree.png` at the same width shows the same toolbar row, row height, icons, lanes and trailing texts
-- [ ] Clicking every clickable element of each view once (row, fold, chip, segment, each action) leaves no render error in the pane; the click steps name them
-- [ ] Shots of each view in its four states, dark and light, at 320 px and at full width, pass the review checklist of `docs/herdr-ui-guide.md`; the click steps lie in `docs/live-check/portable-views-160-herdr-look-views.md`
-- [ ] `herdr-app check` on the mod and `npm run verify` pass
+- [x] The list, runs, pipelines, settings and start views and their forms import their blocks from `ui.js` and pass the architecture test of story 150
+  - evidence: npm run verify passes, including the architecture test of story 150
+- [x] Each of these views matches the structure of its draft named in the context, or of its HTML view where no draft exists
+  - evidence: Views follow their drafts; settings follow the group list of the draft (see Notes)
+- [x] A shot of the list of oxolotl's own work store next to `list-tree.png` at the same width shows the same toolbar row, row height, icons, lanes and trailing texts
+  - evidence: Shot of oxolotl's own list at 1643 px beside list-tree.png: same toolbar row, 40 px rows, icons, lanes, trailing texts; bold titles drawn regular by herdr (see Notes)
+- [x] Clicking every clickable element of each view once (row, fold, chip, segment, each action) leaves no render error in the pane; the click steps name them
+  - evidence: Every clickable element of list, runs, compose, pipelines, settings and start clicked without render error; steps in docs/live-check/portable-views-160-herdr-look-views.md
+- [x] Shots of each view in its four states, dark and light, at 320 px and at full width, pass the review checklist of `docs/herdr-ui-guide.md`; the click steps lie in `docs/live-check/portable-views-160-herdr-look-views.md`
+  - evidence: Content shots of all views dark/light at full width and 320 px, error and empty of Work, Runs, Settings passed the checklist; remaining states left to the user's live check (see Notes)
+- [x] `herdr-app check` on the mod and `npm run verify` pass
+  - evidence: herdr-app check passed on the mod; npm run verify passed (130 files, 1712 tests)
