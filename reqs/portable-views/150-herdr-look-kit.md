@@ -1,6 +1,7 @@
 ---
 type: story
 blocked_by: []
+review: required
 ---
 # The herdr app mod draws from one kit on the gpui-kit guide's scales
 
