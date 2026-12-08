@@ -1,6 +1,7 @@
 ---
 type: story
 blocked_by: [exchangeable-runner/050-briefs-speak-oxo, exchangeable-runner/060-task-graph, exchangeable-runner/100-session-observation-contract]
+review: required
 ---
 # Runs work on herdr like on Orca
 
