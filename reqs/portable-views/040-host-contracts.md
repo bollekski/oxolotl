@@ -18,8 +18,8 @@ with an Orca implementation, so a second host can supply its own.
 
 ## Acceptance criteria
 - [x] In Orca, stored map settings, editor state, single sessions and plugin settings of an existing install show as before
-  - evidence: test/plugin-worker/stored-state.test.ts: map settings and editor state under map.settings:<project>, single sessions under sessions:<project> and plugin settings of an existing install answer as before; existing worker tests (map-settings, editor-state, start, runs, requirements) pass with unchanged assertions
+  - evidence: test/plugin-worker/stored-state.test.ts reads legacy map.settings and sessions keys and plugin settings through activate; map-settings.test.ts checks the existing error response for invalid stored settings.
 - [x] Only the Orca implementations call `workspace.list`, `workspace.readContext`, `orca.storage` or the plugin settings; an architecture test checks it
-  - evidence: test/architecture/host-contracts.test.ts: workspace.list, workspace.readContext, storage and plugin settings appear only in src/host/workspaces.orca, ui-state.orca and user-settings.orca
+  - evidence: test/architecture/host-contracts.test.ts scans src for Orca workspace, storage and settings access outside the corresponding adapters and rejects method aliases, bracket access and destructuring in regression cases.
 - [x] A file implementation keeps UI state per project folder in the user's state folder and settings in the user's config file (spec "Decisions"), and a value across a restart; a test checks both with a temporary home folder
-  - evidence: test/host-contracts/user-folders.test.ts: ui-state.json keeps a value per project folder under <tmp home>/.local/state/oxolotl/ across a new instance, user-settings.json reads <tmp home>/.config/oxolotl/settings.json after a new instance
+  - evidence: test/host-contracts/user-folders.test.ts verifies project isolation, both files under a temporary home, persistence across new adapter instances, XDG overrides and concurrent writes by separate instances.
