@@ -324,8 +324,19 @@ measured.
   the folder to `mods/` without the recipe and preview, renames it when the name is taken,
   merges `keys.json` and runs `herdr-app check`. When the files do not work on the user's
   version, it builds the mod from the recipe.
-- Not read: whether the gallery finds a mod folder nested deeper than the repository root, and
-  how it names a mod whose folder is called otherwise than the mod.
+- Measured on herdr.dev/mods and the listed repositories on 2026-12-08: a gallery entry is a
+  folder with `RECIPE.md`, `preview.png` and `mods/<name>/`, not the mod's folder itself. All 100
+  sampled entries at a repository root had `mods/<name>/`. The gallery finds an entry in a nested
+  folder too and names its page after the path: `<owner>/<repo>` for the root,
+  `<owner>/<repo>--<folder>--<folder>` below it (`ezjones/repodash--herdr-app`). The entry's name
+  does not follow the mod's folder.
+- So oxolotl's entry is the repository root: `RECIPE.md`, `preview.png` and `mods/oxolotl/`, which
+  holds a note naming the install commands and passes `herdr-app check` (app 0.1.21). The pane's
+  source stays in `src/host/herdr-app/mod/`; copied alone it would not load, as `oxo init` adds
+  `bridge/` and `launch.js`.
+- A terminal of the app does not get the app's `HERDR_APP_HOME`, so `oxo init` there installs the
+  mod under `~/.config/herdr-app` (second instance with its own home, app 0.1.21, hc 0.1.23,
+  2026-12-08).
 - herdr's terminal program (TUI) lists plugins differently (topic `herdr-plugin`, manifest
   `herdr-plugin.toml`); out of scope like the TUI itself.
 

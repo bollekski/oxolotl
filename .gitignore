@@ -9,6 +9,7 @@ deploy/
 *.png
 !docs/brand/*.png
 !docs/media/*.png
+!/preview.png
 *.jpeg
 !docs/brand/*.jpeg# Local links to skills/ for agents working on this repo; plugin Git trees cannot hold symlinks.
 .agents/skills/

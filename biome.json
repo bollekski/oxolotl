@@ -7,6 +7,7 @@
   },
   "files": {
     "includes": [
+      "mods/**",
       "src/**",
       "test/**",
       "!test/fixtures/**/*.md",
