@@ -278,6 +278,26 @@ describe("herdr runner", () => {
     expect(call?.slice(-2)).toEqual(["claude", "Coordinate."]);
   });
 
+  // The server of the views stays out of the app's tabs, so it names its space in a label of its own.
+  it("starts a session in the space a server outside the app's tabs serves", async () => {
+    await writeFile(
+      join(dir, "hc.json"),
+      JSON.stringify({
+        next: 1,
+        terminals: { t_coordinator: { labels: { "oxo.space": "sp_1" } } },
+      }),
+    );
+    await herdrRunnerOver(dir).launchAgent({
+      workspace: workdir,
+      agent: null,
+      model: null,
+      effort: null,
+      prompt: "Shape it.",
+    });
+    const [call] = await runCalls();
+    expect(call).toContain("herdr.space=sp_1");
+  });
+
   it("refuses an agent it cannot start", async () => {
     const runner = herdrRunnerOver(dir);
     const { runId, tasks } = await runner.create(plan);

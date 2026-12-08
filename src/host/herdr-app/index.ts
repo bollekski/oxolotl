@@ -1,7 +1,7 @@
 // The herdr desktop app as a host of oxolotl's views (docs/herdr-facts.md). `oxo init` in a
 // terminal of the app installs the mod under mod/, whose pane shows the views; `oxo ui` in a
 // terminal of herdr-core names its project, address and token in its terminal's labels, where
-// that pane finds it (mod/connection.js).
+// the pane of the space it serves finds it (mod/connection.js).
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { cp, rm, writeFile } from "node:fs/promises";

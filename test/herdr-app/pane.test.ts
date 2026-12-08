@@ -141,6 +141,15 @@ type Terminal = {
   text?: string;
 };
 
+/** The `--label k=v` pairs of an hc call. */
+function labelsIn(args: string[]): [string, string][] {
+  return args.flatMap((arg, at) => {
+    if (args[at - 1] !== "--label") return [];
+    const [key = "", value = ""] = arg.split(/=(.*)/);
+    return [[key, value] as [string, string]];
+  });
+}
+
 /** A fake of hc as the mod calls it: terminals by address, each get advancing `announceAfter`. */
 function fakeHc(terminals: Record<string, Terminal>, announceAfter = 0) {
   const calls: string[][] = [];
@@ -154,11 +163,13 @@ function fakeHc(terminals: Record<string, Terminal>, announceAfter = 0) {
     });
     switch (args[0]) {
       case "ls": {
-        const [key, value] = (args[2] ?? "").split(/=(.*)/);
+        const wanted = labelsIn(args);
         return ok({
           terminals: Object.entries(terminals)
             .filter(
-              ([, t]) => t.state === "live" && t.labels[key ?? ""] === value,
+              ([, t]) =>
+                t.state === "live" &&
+                wanted.every(([key, value]) => t.labels[key] === value),
             )
             .map(([address]) => ({ address })),
         });
@@ -166,7 +177,7 @@ function fakeHc(terminals: Record<string, Terminal>, announceAfter = 0) {
       case "run":
         terminals.t9 = {
           state: "live",
-          labels: { [serverLabels.project]: project },
+          labels: Object.fromEntries(labelsIn(args)),
         };
         return ok({ address: "t9", state: "live" });
       case "get": {
@@ -185,7 +196,9 @@ function fakeHc(terminals: Record<string, Terminal>, announceAfter = 0) {
   return { hc, calls };
 }
 
+/** The labels of a running server of the project in the pane's space. */
 const served = {
+  "oxo.space": "sp-shop",
   [serverLabels.project]: project,
   [serverLabels.address]: "http://127.0.0.1:4100",
   [serverLabels.token]: "secret",
@@ -208,6 +221,7 @@ function connectWith(
   const heard: string[] = [];
   const connection = connect({
     project,
+    space: "sp-shop",
     launch: options.launch === undefined ? launch : options.launch,
     hc,
     fetch,
@@ -218,7 +232,7 @@ function connectWith(
 }
 
 describe("connect", () => {
-  it("finds the project's server by its label and asks it with the token", async () => {
+  it("finds the space's server of the project by its labels and asks it with the token", async () => {
     const { hc, calls } = fakeHc({
       t4: { state: "live", labels: { ...served } },
     });
@@ -241,8 +255,12 @@ describe("connect", () => {
     ]);
   });
 
-  it("starts the server in the project when none serves it and waits for its labels", async () => {
-    const { hc, calls } = fakeHc({}, 3);
+  // The server's runner starts terminals in the space of the server's own terminal.
+  it("starts the server in the project and the space when none serves them there and waits for its labels", async () => {
+    const { hc, calls } = fakeHc(
+      { t4: { state: "live", labels: { ...served, "oxo.space": "sp-web" } } },
+      3,
+    );
     const { connection, heard } = connectWith(hc, answering().fetch);
 
     await expect(connection).resolves.toMatchObject({ terminal: "t9" });
@@ -256,6 +274,8 @@ describe("connect", () => {
       project,
       "--label",
       "oxo.ui=/home/u/work/shop",
+      "--label",
+      "oxo.space=sp-shop",
       "--",
       "env",
       "ELECTRON_RUN_AS_NODE=1",

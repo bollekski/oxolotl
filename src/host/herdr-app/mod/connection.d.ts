@@ -37,6 +37,7 @@ export type Server = { terminal: string; address: string; token: string };
 
 export function connect(settings: {
   project: string;
+  space: string;
   launch: { argv: string[]; env: Record<string, string> } | null;
   hc: (args: string[]) => Promise<ExecResult>;
   fetch: (
