@@ -9,8 +9,11 @@
 // FAKE_ORCA_AGENTS holds the ids "agent installed" answers, comma separated.
 // FAKE_ORCA_MAIL holds the messages "orchestration check" answers on its first call, as JSON
 // [{id, type, from, subject, body, payload}].
+// FAKE_ORCA_STATE names a JSON file that keeps runs, tasks, workers and mail across calls
+// (run-state.mjs); the commands it knows then answer from it instead of the variables above.
 import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { statefulResult } from "./run-state.mjs";
 
 const log = process.env.FAKE_ORCA_LOG;
 if (!log) {
@@ -44,6 +47,20 @@ if (failing === command) {
     JSON.stringify({ ok: false, error: { code, message: `fake ${command} refused` } }),
   );
   process.exit(1);
+}
+
+const statePath = process.env.FAKE_ORCA_STATE;
+const stateful =
+  statePath === undefined
+    ? undefined
+    : statefulResult(statePath, command, option, stdin, process.env.ORCA_TERMINAL_HANDLE ?? null);
+if (stateful !== undefined) {
+  if (stateful.error !== undefined) {
+    process.stdout.write(JSON.stringify({ ok: false, error: stateful.error }));
+    process.exit(1);
+  }
+  process.stdout.write(JSON.stringify({ ok: true, result: stateful }));
+  process.exit(0);
 }
 
 const taskNumber =

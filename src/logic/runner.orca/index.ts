@@ -8,6 +8,7 @@ import {
   type CreatedTask,
   type FinishedTask,
   type Measured,
+  objectiveLists,
   type PlannedTask,
   type QuestionAnswer,
   type ReadyTask,
@@ -777,18 +778,12 @@ async function* runIdsListing(
       ...(cursor === null ? [] : ["--cursor", cursor]),
     ]);
     for (const run of arrayAt(result, "runs", command)) {
-      if (lists(stringAt(run, ["objective"], command), item)) {
+      if (objectiveLists(stringAt(run, ["objective"], command), item)) {
         yield stringAt(run, ["id"], command);
       }
     }
     cursor = nextCursorOf(result, command);
   } while (cursor !== null);
-}
-
-/** Whether the ids before the objective's colon include the item's. */
-function lists(objective: string, item: string): boolean {
-  const end = objective.indexOf(": ");
-  return end !== -1 && objective.slice(0, end).split(" ").includes(item);
 }
 
 /** The cursor of the next page; absent or null on the last page. */

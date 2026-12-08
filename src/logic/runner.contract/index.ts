@@ -37,6 +37,14 @@ export type RunPlan = {
   tasks: PlannedTask[];
 };
 
+/**
+ * Whether a run's objective lists the item's id among the ids before its colon (RunPlan.objective).
+ */
+export function objectiveLists(objective: string, item: string): boolean {
+  const end = objective.indexOf(": ");
+  return end !== -1 && objective.slice(0, end).split(" ").includes(item);
+}
+
 /** A task of the plan as the runner created it. */
 export type CreatedTask = { key: string; taskId: string };
 
@@ -291,6 +299,26 @@ export interface Runner {
   /** The agent the runner starts for a role that names none. */
   readonly defaultAgent: string;
 }
+
+/**
+ * The task commands of a run, as coordinator and workers call them through `oxo run`. A runner
+ * with a task graph of its own forwards them; for a runner that only supervises agents the shared
+ * task graph answers them. Both pass the same contract tests.
+ */
+export type RunFacade = Pick<
+  Runner,
+  | "create"
+  | "runOf"
+  | "runsOf"
+  | "tasksOf"
+  | "addTasks"
+  | "readyTasks"
+  | "startWorker"
+  | "waitForWorkers"
+  | "finishTask"
+  | "askCoordinator"
+  | "answerQuestion"
+>;
 
 /** The runner refused a step and named the reason with a code of its own. */
 export class RunnerError extends Error {
