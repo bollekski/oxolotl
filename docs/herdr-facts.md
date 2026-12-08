@@ -335,3 +335,19 @@ Measured with oxolotl's mod in a second app instance (`HERDR_APP_HOME` set to a 
 - An agent stand-in in a tab (`herdr-app do tab.new --argv '["sh", …]'` printing OSC 7501 states) plus
   the activity hook run with its `HC_TERMINAL_ID` and `{"tool_input": {"command": "oxo show <id>"}}`
   placed its badge on the star; a changed state showed on the map within one poll.
+
+## Native requirements list
+
+Measured with herdr-app 0.1.20 in an isolated `HERDR_APP_HOME` and a scratch project installed with
+`oxo init` on 2026-12-08. Pointing `XDG_CONFIG_HOME/herdr-app` to the same test app home let the
+server, launched by herdr-core, find the test application's socket.
+
+- The list polls `work.list` and `requirements.details` every five seconds once opened. Moving a
+  malformed requirement out of the scratch Work Store brought the tree back. A successful response
+  with `kind: "error"` displayed as an error, including the path and parser message.
+- gpui-base's `Button.new(id)` took focus with Tab. A list-local focus handle and key handler let
+  Left and Right fold the tree before the pane could switch views. A retained input's `submit`
+  event created a todo and renamed its file through the same requests as the HTML view.
+- At roughly 320 px of list body width the German status and progress lines wrapped, and the
+  controls stayed inside the pane. In Look, the **Appearance** selection sets which half of the
+  theme is visible. `app.theme {name: "paper"}` sets the light half for the layout.

@@ -450,6 +450,18 @@ export const de: Texts = {
     debt: "Schuld",
   },
   requirements: {
+    native: {
+      emptyWhy:
+        "Epics, Features, Stories und Bugs erscheinen hier, sobald Einträge im Work Store liegen.",
+      unreadableNext:
+        "Behebe die angezeigte Ursache und lies den Work Store erneut.",
+      noWorkspace: "Das Projekt hat keinen Space in der App.",
+      unexpectedAction: (kind: string) =>
+        `Die Aktion meldet „${kind}“. Prüfe die Projekteinstellungen.`,
+      open: "Öffnen",
+      dueFormat: "JJJJ-MM-TT",
+      pending: "Wird gesendet …",
+    },
     tabsLabel: "Einträge",
     tabs: { tree: "Baum", todos: "Todos", debts: "Schulden" },
     search: "Suchen  /",
