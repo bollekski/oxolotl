@@ -11,6 +11,17 @@ labeled and edges a reader can follow.
 ## Context
 - Today (shot 2026-12-08, oxolotl's own work store): nodes are unlabeled dots, edges cross in a
   tangle, and the graph uses a third of the pane while the rest stays empty.
+- Target look (user, 2026-12-08): the pane comes close to oxolotl's panel in Orca. Shots of that
+  panel, dark theme: `map-project.png` (project, vertical), `map-feature-horizontal.png` (a feature,
+  horizontal) and `map-epic-vertical.png` (an epic, vertical) in
+  `docs/designs/portable-views/orca-reference/`. Where these shots and `docs/herdr-ui-guide.md` differ, the shots
+  win; the guide still gives the scales.
+- What these shots show and the mod lacks (herdr shot 2026-12-08): the title block (kind in small
+  caps, title at display size, "x of y done · n next"); the root as a filled circle with a Lucide
+  flag inside a glowing ring; nodes as rings whose fill and halo tell the state; dashed curved
+  edges, the edges of next work highlighted in the accent; labels under every node, truncated with
+  "…"; agent badges ("2 agents") on the node an agent works on; the agents panel at the lower
+  leading corner; the graph spread over the whole pane.
 - The HTML map lays out and draws nodes in `src/host/plugin-ui/map/world.ts`, `node.ts` and
   `svg.ts`; the mod's map lives in `src/host/herdr-app/mod/views/map.js`, `map-state.js` and
   `map-field.js`, its view model in `src/host/plugin-ui/native/map.ts`.
@@ -22,6 +33,7 @@ labeled and edges a reader can follow.
   authoritative where the draft is silent.
 
 ## Acceptance criteria
+- [ ] Shots of the map of oxolotl's own work store at project and feature level, next to `map-project.png` and `map-feature-horizontal.png` at the same width, show the same title block, node shapes, edge style, labels and agent badges
 - [ ] Every node shows what the HTML map's node shows for the same item (id, title, state)
 - [ ] For the same work store the mod places nodes in the same layers and order as the HTML map
 - [ ] The map fills the pane's width and height and fits the whole graph on opening
