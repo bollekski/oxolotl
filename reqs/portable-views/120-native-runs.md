@@ -15,9 +15,14 @@ actions as in Orca's editor.
   allows, its view model; only the rendering is new.
 - Design: the HTML view `src/host/plugin-ui/runs/` is authoritative for structure, states and texts; the look comes
   from the herdr app's theme and shipped mods (feature spec).
+- Cut change of 2026-12-08: the HTML runs view shows no report; the report stays with oxo show.
 
 ## Acceptance criteria
-- [ ] The run list and a run's detail with its report show as in the HTML view
-- [ ] Composing and starting a run from the view starts it on the herdr runner; it appears in `oxo`'s run list
-- [ ] The view shows loading, empty, error and content, each reachable for the live check, and is operable by keyboard
-- [ ] `docs/live-check/portable-views-120-native-runs.md` lists the click steps in both languages and in a light and a dark theme
+- [x] The run list and a run's detail show as in the HTML view
+  - evidence: herdr-app shot content-final.png and german-paper.png show the indexed run, state, time, pipeline, checkout, runner ID, and ordered tasks using the HTML Runs model.
+- [x] Composing and starting a run from the view starts it on the herdr runner; it appears in `oxo`'s run list
+  - evidence: Composed Ready story and started run_25fe04f9 through the native view. The facade index lists the run with coordinator t3, and oxo run ready run_25fe04f9 --json returned task_1 (010-ready build) from the Herdr run store.
+- [x] The view shows loading, empty, error and content, each reachable for the live check, and is operable by keyboard
+  - evidence: herdr-app 0.1.20 shots loading.png, empty-final.png, error.png and content-final.png show all four states. Tab and Enter opened and selected in Compose, and Escape returned from the reader and the composition. narrow.png shows the stacked layout.
+- [x] `docs/live-check/portable-views-120-native-runs.md` lists the click steps in both languages and in a light and a dark theme
+  - evidence: docs/live-check/portable-views-120-native-runs.md documents the English and German checks with Graphite and Paper, and the loading and error fixtures.

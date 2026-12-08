@@ -319,3 +319,22 @@ measured.
   how it names a mod whose folder is called otherwise than the mod.
 - herdr's terminal program (TUI) lists plugins differently (topic `herdr-plugin`, manifest
   `herdr-plugin.toml`); out of scope like the TUI itself.
+
+## Native Runs
+
+Measured in an isolated app 0.1.20 with hc 0.1.23 on 2026-12-08. The fixture and click steps
+are in [the Runs live check](live-check/portable-views-120-native-runs.md).
+
+- GPUI buttons with a tab stop accept focus and keyboard activation. The Runs view calls
+  `window.focus_next()` and `window.focus_prev()` on Tab and Shift+Tab when its pane gets the
+  key. In the fixture, Tab and Enter opened the composition and selected an offered story.
+- A FIFO at the fresh fixture’s UI-state path kept `runs.list` pending long enough to shoot
+  the loading state. Feeding it an empty document showed the empty state. A non-list
+  `entries.runs` showed the error, and restoring the correct file restored the run on the next poll.
+- The composition started `run_25fe04f9` with a coordinator terminal and the build and verify
+  tasks. It appeared in the view and `oxo run ready run_25fe04f9 --json` returned the build
+  task. The UI switched to stacked list and detail at a pane width of about 324 px.
+- The scaffold starts the UI server in a terminal without a `herdr.space` label. A run started
+  there gets a coordinator without a space. The app answered success to `agent.focus` while
+  leaving the current tab in front. With the fixture coordinator assigned a space and tab and
+  the app reopened, **Show terminal** brought that tab forward.

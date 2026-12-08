@@ -165,6 +165,23 @@ export const en = {
     titlesUnreadable: (cause: string) => `Titles not read: ${cause}`,
     actionFailed: (action: string) => `${action} failed`,
   },
+  nativeRuns: {
+    unreadable: "Status unreadable",
+    unknown: (run: string) =>
+      `The runner no longer knows run ${run}, so the state of its tasks is gone.`,
+    statusFailed: (cause: string) =>
+      `The run status could not be read: ${cause} The view tries again in 5 s.`,
+    tasksOrder: "Work item · step, in the order the run was planned.",
+    runHint: "Runner ID",
+    terminalNotFocused:
+      "The coordinator’s terminal did not come to the front. Try again.",
+    runnerAnswered: (code: string, cause: string) =>
+      `The runner answered ${code}: ${cause}`,
+    earlier: (title: string) => `Move ${title} earlier`,
+    later: (title: string) => `Move ${title} later`,
+    on: (label: string) => `${label}: on`,
+    off: (label: string) => `${label}: off`,
+  },
   compose: {
     open: "Compose run",
     title: "Compose run",
