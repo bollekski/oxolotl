@@ -134,13 +134,18 @@ function entry(t, x, view, row, selected, filtered) {
     .pr(space.sm)
     .py(space.xs)
     .when(selected, (el) => el.bg(t.selected));
-  const label = listButton(
-    t,
-    `list-select-${row.id}`,
-    div().w_full().min_w(frame.flexible).text_left().child(row.title),
-    (cx) => view.select(row.id, cx),
-    { selected },
-  );
+  const label = div()
+    .id(`list-select-${row.id}`)
+    .w_full()
+    .min_w(frame.flexible)
+    .truncate()
+    .cursor_default()
+    .when(selected, (el) => el.font_semibold())
+    .on_click((_event, cx) => {
+      view.select(row.id, cx);
+      cx.notify();
+    })
+    .child(row.title);
   block.child(label).child(quiet(t, rowFacts(row, x)));
   if (selected)
     block
@@ -292,7 +297,7 @@ function renderFindings(t, x, view, findings) {
         return listButton(
           t,
           `list-finding-${index}`,
-          quiet(t, text),
+          text,
           (cx) => view.act("open", id, requirementRequests.open, { id }, cx),
           { disabled: view.action !== null },
         );

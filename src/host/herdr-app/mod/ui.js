@@ -188,6 +188,10 @@ export function control(
     hint = label,
   },
 ) {
+  if (typeof label !== "string" || typeof hint !== "string")
+    throw new Error(
+      `ui.js control "${id}": label and hint must be text, since gpui-base's accessibility_label takes only a string; draw a richer row as its own element`,
+    );
   const primary = variant === "primary";
   const bordered = variant === "default";
   const iconOnly = variant === "icon";
