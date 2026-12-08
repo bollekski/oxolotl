@@ -24,7 +24,8 @@ which holds the values of Orca's and the mo themes, light and dark.
   user which story waits for which draft, and stop.
 - Where a feature's spec names another source as authoritative for a view, that source wins over
   the draft.
-- The draft fixes structure, states and texts. The look comes from the host: Orca's components
-  (`.claude/rules/ui.md`) or the herdr app's guide (`.claude/rules/ui-herdr-app.md`).
+- The draft fixes structure, states, texts and look. In Orca the look comes from Orca's
+  components (`.claude/rules/ui.md`); the herdr app mod redraws the same look with its kit
+  (`.claude/rules/ui-herdr-app.md`).
 
 <!-- rules-ok: dublette — format.md holds the format of every project, this rule only oxolotl's UI drafts -->

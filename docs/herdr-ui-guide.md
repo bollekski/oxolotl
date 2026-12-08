@@ -1,6 +1,7 @@
 # The look of the herdr app mod
 
-What `.claude/rules/ui-herdr-app.md` asks of the look, in full. Condensed from the gpui-kit design
+How the herdr app mod draws the look of the drafts that `.claude/rules/ui-herdr-app.md` names as its
+target; where this file and a draft differ, the draft wins. Condensed from the gpui-kit design
 guide (https://gpui-kit.com/docs/design-guides, v0.12.0, read on 2026-12-08) and mapped to what a
 herdr mod can call. The guide is the source; this file holds only what applies to oxolotl's mod.
 The guide's tail (overlays, motion, copy) was read only as a summary.
