@@ -20,10 +20,17 @@ pane, with the same content and actions as in Orca's editor.
   from the herdr app's theme and shipped mods (feature spec).
 
 ## Acceptance criteria
-- [ ] The project's pipelines and their steps show as in the HTML view, and a change made in the view is written to the project's pipeline files like the HTML view does
-- [ ] Project and agent settings show and change as in the HTML view and hold after a restart of the app
-- [ ] The section "Appearance" does not show: theme and language come from the herdr app
-- [ ] Starting a single session with agent, model and effort opens the agent in a new terminal of the space
-- [ ] A failed start shows the error with the next step and keeps the inputs
+- [x] The project's pipelines and their steps show as in the HTML view, and a change made in the view is written to the project's pipeline files like the HTML view does
+  - evidence: test/herdr-app/pipelines-view.test.ts; live in an isolated herdr-app 0.1.21: coordinator and steps shown, a saved model written to .oxolotl/steps/build.md
+- [x] Project and agent settings show and change as in the HTML view and hold after a restart of the app
+  - evidence: test/herdr-app/settings-view.test.ts; live: project groups shown, the saved agent model still shown after an app restart; operator actions that change settings not run live
+- [x] The section "Appearance" does not show: theme and language come from the herdr app
+  - evidence: test/herdr-app/settings-view.test.ts "has no group Appearance"; live screenshots of the settings view in German and English
+- [x] Starting a single session with agent, model and effort opens the agent in a new terminal of the space
+  - evidence: live: session started from the view with agent claude, model opus, effort high (local stand-in agent) in a new tab of the space; terminal labelled herdr.space; test/herdr-app/start-view.test.ts
+- [x] A failed start shows the error with the next step and keeps the inputs
+  - evidence: live: with the server ended, Not started showed cause and next step and kept all inputs; test/herdr-app/start-view.test.ts
 - [ ] Each of the three views shows loading, empty, error and content, each reachable for the live check, and is operable by keyboard
-- [ ] `docs/live-check/portable-views-130-native-forms.md` lists the click steps of the three views in both languages and in a light and a dark theme
+  - unmet: Pipelines has no reachable empty state: pipelines.setups answers an error for a project without a pipeline file, as in the HTML page. Loading states have steps in the live check but were not seen; keyboard is unit-tested (test/herdr-app/form-keys.test.ts) but not pressed in the app. Content and error of all three views and the empty states of Settings and Start were seen live.
+- [x] `docs/live-check/portable-views-130-native-forms.md` lists the click steps of the three views in both languages and in a light and a dark theme
+  - evidence: docs/live-check/portable-views-130-native-forms.md
