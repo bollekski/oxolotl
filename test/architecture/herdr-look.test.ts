@@ -7,13 +7,31 @@ const views = "src/host/herdr-app/mod/views";
 const lengthMethod =
   /^(?:[hw]|(?:min_|max_)?(?:h|w|size)|(?:gap|border)(?:_[btlrxy])?|[mp][btlrxy]?|inset|left|right|top|bottom|flex_basis|line_height|text_size|rounded(?:_[btlr]|_[bt][lr])?)$/;
 
-function isNumberLiteral(node: ESTree.Argument): boolean {
-  if (node.type === "UnaryExpression" && ["+", "-"].includes(node.operator))
-    return (
-      node.argument.type === "Literal" &&
-      typeof node.argument.value === "number"
-    );
-  return node.type === "Literal" && typeof node.value === "number";
+/** The number literals that reach a call's argument as its value, as a branch or as a term of a sum. */
+function passedLiterals(node: ESTree.Node): ESTree.Node[] {
+  switch (node.type) {
+    case "Literal":
+      return typeof node.value === "number" ? [node] : [];
+    case "UnaryExpression":
+      return ["+", "-"].includes(node.operator)
+        ? passedLiterals(node.argument)
+        : [];
+    case "ParenthesizedExpression":
+      return passedLiterals(node.expression);
+    case "ConditionalExpression":
+      return [
+        ...passedLiterals(node.consequent),
+        ...passedLiterals(node.alternate),
+      ];
+    case "LogicalExpression":
+      return [...passedLiterals(node.left), ...passedLiterals(node.right)];
+    case "BinaryExpression":
+      return ["+", "-"].includes(node.operator)
+        ? [...passedLiterals(node.left), ...passedLiterals(node.right)]
+        : [];
+    default:
+      return [];
+  }
 }
 
 function literalLengths(file: string, source: string): string[] {
@@ -34,7 +52,7 @@ function literalLengths(file: string, source: string): string[] {
             ? property.value
             : null;
       if (typeof method !== "string" || !lengthMethod.test(method)) return;
-      for (const arg of args.filter(isNumberLiteral)) {
+      for (const arg of args.flatMap(passedLiterals)) {
         const line = source.slice(0, arg.start).split("\n").length;
         violations.push(
           `${file}:${line}: ${method}() takes a number literal. Use a named length from ui.js.`,
@@ -45,17 +63,27 @@ function literalLengths(file: string, source: string): string[] {
   return violations;
 }
 
-it("reports the file and literal line of an unscaled Herdr length", () => {
-  expect(
-    literalLengths(
-      "view.js",
-      "div().w(\n -3).rounded(radius.sm).text_size(12);",
-    ),
-  ).toEqual([
-    "view.js:2: text_size() takes a number literal. Use a named length from ui.js.",
-    "view.js:2: w() takes a number literal. Use a named length from ui.js.",
-  ]);
-});
+it.each([
+  [
+    "div().w(\n -3).rounded(radius.sm).text_size(12);",
+    [
+      "view.js:2: text_size() takes a number literal. Use a named length from ui.js.",
+      "view.js:2: w() takes a number literal. Use a named length from ui.js.",
+    ],
+  ],
+  [
+    "div()\n.pl(child ? 8 : space.sm)\n.mt(space.sm + 2)\n.size(r * 2)\n.left(x - w / 2);",
+    [
+      "view.js:3: mt() takes a number literal. Use a named length from ui.js.",
+      "view.js:2: pl() takes a number literal. Use a named length from ui.js.",
+    ],
+  ],
+])(
+  "reports the file and literal line of an unscaled Herdr length in %j",
+  (source, violations) => {
+    expect(literalLengths("view.js", source)).toEqual(violations);
+  },
+);
 
 it("takes Herdr view lengths from named values", () => {
   const files = readdirSync(views, {

@@ -93,7 +93,7 @@ function offers(ui, view) {
         );
       box.child(
         v_flex()
-          .pl(entry.kind === "child" ? 8 : 0)
+          .when(entry.kind === "child", (el) => el.pl(space.sm))
           .child(row)
           .when(entry.mark !== null, (el) =>
             el.child(

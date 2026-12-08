@@ -9,6 +9,9 @@ import {
 import { frame, loadingNote, radius, space, textField } from "../ui.js";
 import { controls, listButton, quiet } from "./list-controls.js";
 
+/** The deepest tree level that still indents a row; deeper rows line up with it. */
+const MAX_INDENT_DEPTH = 4;
+
 export function renderList(t, x, view, model) {
   const r = x.requirements;
   const { list, tabs, filtered } = model;
@@ -120,13 +123,14 @@ function listRows(t, x, view, list, filtered) {
 
 function entry(t, x, view, row, selected, filtered) {
   const isTree = "type" in row;
+  const depth = isTree ? Math.min(row.depth, MAX_INDENT_DEPTH) : 0;
   const block = v_flex()
     .id(`list-entry-${row.id}`)
     .w_full()
     .min_w(frame.flexible)
     .gap(space.xs)
     .rounded(radius.md)
-    .pl(8 + (isTree ? Math.min(row.depth, 4) * 12 : 0))
+    .pl(space.sm + depth * space.md)
     .pr(space.sm)
     .py(space.xs)
     .when(selected, (el) => el.bg(t.selected));

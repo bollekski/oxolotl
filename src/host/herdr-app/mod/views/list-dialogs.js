@@ -11,6 +11,9 @@ import {
 import { frame, loadingNote, radius, space, textField, type } from "../ui.js";
 import { controls, listButton, quiet } from "./list-controls.js";
 
+/** The deepest level that still indents an entry of the removal list. */
+const MAX_REMOVAL_DEPTH = 3;
+
 const field = (label, state, hint) => ({ label, state, hint });
 
 export function captureForm(x, openTodo) {
@@ -179,7 +182,7 @@ function renderField(t, { label, state, hint, multiline }) {
 
 function removalEntry(t, x, entry) {
   return v_flex()
-    .pl(Math.min(3, entry.depth) * 12)
+    .pl(Math.min(MAX_REMOVAL_DEPTH, entry.depth) * space.md)
     .child(`${x.kinds[entry.type]} · ${entry.title}`)
     .child(quiet(t, entry.id));
 }

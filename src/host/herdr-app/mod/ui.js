@@ -33,17 +33,17 @@ import { div, svg } from "gpui-kit";
 
 export const space = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
 export const type = { meta: 12, body: 14, title: 16 };
-export const radius = { sm: space.xs, md: space.sm - space.xxs, lg: space.sm };
+export const radius = { sm: 4, md: 6, lg: 8 };
 export const frame = {
   compact: space.xl,
   regular: space.xxl,
   flexible: 0,
-  wideHead: space.xxl * 20,
-  crumb: space.xxl * 4,
-  message: space.xxl * 13 + space.xl,
-  excerpt: space.xxl * 2,
-  list: space.xxl * 13 + space.sm,
-  runIndex: space.xxl * 8 + space.xs,
+  wideHead: 640,
+  crumb: 128,
+  message: 440,
+  excerpt: 64,
+  list: 424,
+  runIndex: 260,
 };
 
 /** A Lucide glyph, tinted by the caller's theme role. */
@@ -210,7 +210,7 @@ export function control(
     .gap(space.xs)
     .items_center()
     .justify_center()
-    .rounded(variant === "ghost" && compact ? radius.md - space.xxs : radius.md)
+    .rounded(variant === "ghost" && compact ? radius.sm : radius.md)
     .text_color(foreground)
     .cursor_default()
     .when(selected || bordered, (el) =>
