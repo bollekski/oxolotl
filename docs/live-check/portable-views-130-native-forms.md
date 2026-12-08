@@ -4,10 +4,6 @@ Story portable-views/130-native-forms: Pipelines, Settings and Start in oxolotl'
 
 ## Known gaps before you start
 
-- The server the pane starts carries no `herdr.space` label yet, so a started session does not
-  appear as a tab of the space. Check step 4 again once that fix is in.
-- Start on an entry of the Map or the List may do nothing: both call `pane.startAt` without the
-  `cx` that `main.js` needs (found by reading the code, not clicked).
 - Pipelines has no empty state: a project without a pipeline file answers an error, as in the
   HTML page. The error names the cause, and **Create pipeline** stays above it.
 
@@ -81,4 +77,6 @@ called the views' own methods.
   320 px; a saved model in the step file and after an app restart; a started session
   (`claude --model opus --effort high`, a local stand-in, no agent service); the failed start;
   the empty states of Settings and Start; the error states of all three views.
-- Not checked live: the three loading states, mouse, keyboard, and Start from the Map or List.
+- After merging the fix of the server's space label: the List's own start method opened the
+  dialog, and the started session appeared as a new tab of the space.
+- Not checked live: the three loading states, mouse, keyboard, and Start from the Map.
