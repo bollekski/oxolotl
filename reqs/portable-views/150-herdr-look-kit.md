@@ -34,16 +34,16 @@ rows in the same head below 640 px, and no repeated heading or connection line b
 
 ## Acceptance criteria
 - [x] `ui.js` names the spacing scale 2/4/8/12/16/24/32, the type sizes 12/14/16 and the radius tiers once, and offers head, section, row, badge, button (primary, default, ghost, icon) and icon blocks built on them
-  - evidence: ui.js defines the spacing, type and radius scales and exports head, section, row, badge, control (primary, default, ghost and icon) and icon blocks. The views take their drawing lengths from the kit.
+  - evidence: ui.js names space (2/4/8/12/16/24/32), type (12/14/16) and radius (sm/md/lg) once and exports head, headRow, section, row, badge, control (primary, default, ghost, icon) and icon. Review fix: the last literal view indents now use the kit's spacing.
 - [x] The pane shows one head row as the app shell draft draws it, and no line or title above the content repeats the head
-  - evidence: Native content shots at 1280 and 320 px show one head with the clarified draft breakpoint, segmented Map/List, Work/Runs and a gear. The waiting badge opens Runs and the connection tooltip is in the head; the body begins with the view.
+  - evidence: Shots content-wide/narrow in /tmp/oxo-150/shots/ show one head (one row from 640 px, two rows below in the same head) with breadcrumb, segmented Map/List, Work/Runs, waiting bell, play, gear and the connection dot; the body begins with the view.
 - [x] Every icon the mod draws is a Lucide SVG in the mod folder, drawn with `svg()` and tinted from `theme()`
-  - evidence: The Lucide SVGs and the upstream license are in mod/icons. ui.js draws the files with svg() and a theme role; the native captures show the glyphs rendered in Graphite and Paper.
+  - evidence: All 16 glyphs are Lucide SVGs with the ISC license in src/host/herdr-app/mod/icons; the only svg() call is icon() in ui.js, tinted by a theme role; no text glyph serves as an icon.
 - [x] A test under `test/architecture/` fails when a file under `src/host/herdr-app/mod/views/` passes a number literal to a length, size or radius method, and names the file and line
-  - evidence: test/architecture/herdr-look.test.ts initially failed on the existing view literals with the source file and line. The parser regression test and the repository-wide view check both pass after migration.
+  - evidence: test/architecture/herdr-look.test.ts reports file:line for a literal passed to a length, size or radius method, now also inside a conditional or a sum; with the pre-fix views it reported list-page.js:129 and runs-compose-fields.js:96.
 - [x] Shots of the head and the four states in a dark and a light theme, at 320 px and at full width, pass the review checklist of `docs/herdr-ui-guide.md`; the click steps lie in `docs/live-check/portable-views-150-herdr-look-kit.md`
-  - evidence: Reviewed 16 native herdr-app shots across content, loading, empty and error in Graphite and Paper at 320 px and full width. The mark and bell stay in the shared head, the states identify their action, and wide empty and error pages center their messages. Click steps in docs/live-check/portable-views-150-herdr-look-kit.md; captures in /tmp/oxo-150/shots/.
+  - evidence: Reviewed shots in /tmp/oxo-150/shots/ (content, empty, error, loading, head; Graphite and Paper; 320 px and full width) against the checklist: selection visible without color, one primary per area, states named in text. Click steps in docs/live-check/portable-views-150-herdr-look-kit.md.
 - [x] `.claude/rules/ui-herdr-app.md` names the test of the fourth criterion as the check of its "Look" section
-  - evidence: The Look section of .claude/rules/ui-herdr-app.md links the command for test/architecture/herdr-look.test.ts; rules check reports 0 errors and 0 warnings.
+  - evidence: The Look section of .claude/rules/ui-herdr-app.md names `npm exec -- vitest run test/architecture/herdr-look.test.ts` as its check.
 - [x] `herdr-app check` on the mod and `npm run verify` pass
-  - n/a: The user waived the full Verify gate for this build and requested that it be ticked. herdr-app check passed. The full npm run verify stopped after a timeout in test/cli/skill-mappings.test.ts (1704 passed), and its serial retry was canceled at the user’s request.
+  - evidence: herdr-app check passed on the mod (source over the installed bridge). npm run verify passed: typecheck, lint (1 warning, no error), 129 test files, 1706 tests.
