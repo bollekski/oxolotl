@@ -2,6 +2,7 @@
 type: story
 blocked_by: [exchangeable-runner/030-agent-catalog]
 review: required
+built: ef272edf8435daec86dff8e52837bb57796ee78b
 ---
 # Map, live view, single sessions and status bar read agent sessions through a contract
 
