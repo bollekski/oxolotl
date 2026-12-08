@@ -1,6 +1,7 @@
 ---
 type: story
 blocked_by: [portable-views/090-herdr-host]
+review: required
 ---
 # The herdr app shows the requirements natively
 

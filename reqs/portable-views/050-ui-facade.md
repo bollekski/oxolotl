@@ -1,6 +1,7 @@
 ---
 type: story
 blocked_by: [portable-views/040-host-contracts, exchangeable-runner/100-session-observation-contract]
+review: required
 ---
 # The request handlers become a UI facade without a product name
 

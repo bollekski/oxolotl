@@ -1,6 +1,7 @@
 ---
 type: story
 blocked_by: [portable-views/050-ui-facade]
+review: required
 ---
 # `oxo ui` serves the UI facade on loopback, as a host without optional capabilities
 

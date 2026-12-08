@@ -1,6 +1,7 @@
 ---
 type: story
 blocked_by: [portable-views/090-herdr-host, portable-views/100-native-map, portable-views/110-native-requirements, portable-views/120-native-runs, portable-views/130-native-forms, exchangeable-runner/080-runner-herdr]
+review: required
 ---
 # The herdr app's mod gallery lists oxolotl
 

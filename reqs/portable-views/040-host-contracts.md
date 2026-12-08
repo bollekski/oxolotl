@@ -1,5 +1,6 @@
 ---
 type: story
+review: required
 ---
 # Workspaces, UI state and settings sit behind host contracts
 

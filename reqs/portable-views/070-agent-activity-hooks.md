@@ -1,6 +1,7 @@
 ---
 type: story
 blocked_by: [portable-views/050-ui-facade, exchangeable-runner/030-agent-catalog]
+review: required
 ---
 # The map's focus badges come from oxolotl's own agent hooks
 
