@@ -3,6 +3,7 @@ type: story
 blocked_by: []
 review: required
 built: 16fc230fb812e51b5cf1152114cf75db95fb561e
+verified: 1707827119811e72e9d979f0ccceb473df417b06 review
 ---
 # The herdr app mod draws from one kit on the gpui-kit guide's scales
 
