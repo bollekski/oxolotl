@@ -135,11 +135,17 @@ export default class OxolotlPane extends View {
   }
 
   key(event, cx) {
-    if (event.key === "right") this.pick(stepped(this.view, 1), cx);
+    // The shown view hears a key first, so the map's stars and the requirements tree take the
+    // arrows; left and right switch views only when the view leaves them.
+    if (
+      this.state.kind === "connected" &&
+      this.state.shown[this.view].key(event, cx)
+    ) {
+      // handled by the view
+    } else if (event.key === "right") this.pick(stepped(this.view, 1), cx);
     else if (event.key === "left") this.pick(stepped(this.view, -1), cx);
-    else if (this.state.kind === "connected") {
-      if (!this.state.shown[this.view].key(event, cx)) return;
-    } else if (event.key === "enter") this.retry(cx);
+    else if (this.state.kind !== "connected" && event.key === "enter")
+      this.retry(cx);
     else return;
     cx.stop_propagation();
     cx.notify();
