@@ -3,6 +3,7 @@ type: story
 blocked_by: [portable-views/090-herdr-host, exchangeable-runner/080-runner-herdr]
 review: required
 built: 4ca1b0f4c94df6009890e9932bfd040c71d328df
+verified: eb07e00 review-sonnet
 ---
 # The herdr app shows the map with its live view natively
 
@@ -19,12 +20,12 @@ the same content and actions as in Orca's editor.
 
 ## Acceptance criteria
 - [x] With a run on the herdr app, the map shows its agents, their states and focus badges, and updates within the interval of Orca's map
-  - evidence: test/herdr-app/map-view.test.ts "the agents" (npx vitest run of map-view, tab, pane, host and runner-herdr tests at f7e3921: 103 passed); views/map.js:53 polls every LIVE_EVERY_MS = 2000 ms; live with an agent stand-in (docs/herdr-facts.md "The native map": badge on the star, state change within one poll); since fef501f the pane's server starts sessions in the pane's space, measured live (docs/herdr-facts.md line 206-214), so a run's agents land where the observation lists them
+  - evidence: Re-checked by review-sonnet at eb07e00. test/herdr-app/map-view.test.ts and test/plugin-worker/live-observation.test.ts pass; ui-facade/live.ts now lists session agents of other workspaces of the folder; live record of the builder with an agent stand-in (docs/herdr-facts.md "The native map").
 - [x] Choosing an agent focuses its terminal in the herdr app
-  - evidence: views/map.js:124-140 focusTerminal sends terminal.focus from the agent row (:442), the badge (:378), T and 1-9 (:468-477); fef501f measured terminal.focus through the pane's server switching to the session's tab (docs/herdr-facts.md line 211); the map's own click was not sent live
+  - evidence: Re-checked by review-sonnet at eb07e00. views/map.js focusTerminal sends terminal.focus; measured through the pane's server in docs/herdr-facts.md. The map's own click was not sent live.
 - [x] Pan, zoom and selection work with mouse and keyboard as in the HTML map
-  - evidence: test/herdr-app/map-view.test.ts "the field" (arrows, handed back at the edge) and "the camera"; mouse in views/map-field.js, keys in views/map.js mapKey; not sent live
+  - evidence: Re-checked by review-sonnet at eb07e00. test/herdr-app/map-view.test.ts "the field" and "the camera" pass; views/map.js mapKey. Not sent live.
 - [x] The view shows loading, empty, error and content, each reachable for the live check, and is operable by keyboard
-  - evidence: builder saw loading, empty, error and content live in app 0.1.21 with the fixtures of the live check; Enter reloads (views/map.js key); left and right leave the map once no star lies on that side (test/herdr-app/map-view.test.ts "takes an arrow only while a star lies on that side"); not sent live
+  - evidence: Re-checked by review-sonnet at eb07e00. views/map.js key() and mapKey hand back an arrow with no star on that side, main.js key() then switches views; map-view.test.ts "takes an arrow only while a star lies on that side" passes. States seen live by the builder; keys not sent live.
 - [x] `docs/live-check/portable-views-100-native-map.md` lists the click steps in both languages and in a light and a dark theme
-  - evidence: docs/live-check/portable-views-100-native-map.md: English, Deutsch, light and dark (section "Themes and width"); step 3 describes leaving the map with left and right
+  - evidence: Re-checked by review-sonnet at eb07e00. docs/live-check/portable-views-100-native-map.md: both languages, light and dark; step 3 and the agent fixture note match the code.

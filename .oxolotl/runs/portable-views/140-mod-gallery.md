@@ -13,3 +13,11 @@ Left unmet as the user's step: release, push and the topic `herdr-mod`.
 ## Judged points
 
 - `mods/oxolotl/`, `RECIPE.md` and `preview.png` at the repository root: accepted. `docs/herdr-facts.md` "Publishing a mod" records the measurement (100 sampled root entries, nested entries named `<owner>/<repo>--<folder>`), which is what the story asked to measure first. The `.gitignore` exception is limited to `/preview.png`.
+
+## Re-review at `eb07e00`
+
+`review-sonnet` checked the fix diff `c95c3ca..eb07e00`. The targeted run of test/herdr-app, test/plugin-worker/{start,live-observation}.test.ts, test/logic/runner-herdr.test.ts, test/ui-facade/compose.test.ts and test/plugin-ui/editor-head.test.ts passed 219 tests. `herdr-app check` passed on the assembled pane and on `mods/oxolotl`. No live check was run.
+
+Fixed: the gallery note shows English and German, tied to the views' texts by a test. Criterion 4 stays unmet as the user's publication step, accepted. Verdict: verified.
+
+Judged, no finding: `RECIPE.md:47` lists the commands of the mod without `terminal.kill`.

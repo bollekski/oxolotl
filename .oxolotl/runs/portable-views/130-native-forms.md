@@ -10,3 +10,9 @@
 ## Judged points
 
 - `pipelines.setups` answers a project without a pipeline file as empty (`src/host/ui-facade/pipelines-handlers.ts:62`): accepted. The contract states it, the HTML Settings page shows `noPipelinesNotes` with Create pipeline instead of mounting the editor (`src/host/plugin-ui/settings/page.ts:155`), and the editor's own empty branch covers a project whose last pipeline goes away. The change to Orca's page is the same empty state the native view shows; it was not seen live in Orca.
+
+## Re-review at `eb07e00`
+
+`review-sonnet` checked the fix diff `c95c3ca..eb07e00`. The targeted run of test/herdr-app, test/plugin-worker/{start,live-observation}.test.ts, test/logic/runner-herdr.test.ts, test/ui-facade/compose.test.ts and test/plugin-ui/editor-head.test.ts passed 219 tests. `herdr-app check` passed on the assembled pane and on `mods/oxolotl`. No live check was run.
+
+Fixed: finding 1 (a session stays while any workspace of its folder lists its terminal, with a test) and finding 2 (`messageOf` lives in `mod/message.js` alone). Verdict: verified. A live start with an agent that keeps running was not repeated.

@@ -3,6 +3,7 @@ type: story
 blocked_by: [portable-views/090-herdr-host, portable-views/100-native-map, portable-views/110-native-requirements, portable-views/120-native-runs, portable-views/130-native-forms, exchangeable-runner/080-runner-herdr]
 review: required
 built: 8cdf12863d72f0f59e2b92127ac0a83bde7c8467
+verified: eb07e00 review-sonnet
 ---
 # The herdr app's mod gallery lists oxolotl
 
@@ -26,10 +27,10 @@ add it, and ends with the oxolotl pane of story 090 connected to their project.
 
 ## Acceptance criteria
 - [x] The mod folder carries a `RECIPE.md` in the gallery's order and a `preview.png` of the map shot with `herdr-app shot`
-  - evidence: RECIPE.md and preview.png at the repository root with mods/oxolotl/ (gallery entry measured in docs/herdr-facts.md "Publishing a mod"); test/herdr-app/gallery.test.ts checks the order of the recipe and the setup note in English and German; herdr-app check passed on mods/oxolotl.
+  - evidence: Re-checked by review-sonnet at eb07e00. RECIPE.md and preview.png at the repository root with mods/oxolotl/; test/herdr-app/gallery.test.ts passes (recipe order, setup note in English and German).
 - [x] Following the recipe in a herdr app terminal of a project without oxolotl ends with the oxolotl pane connected to that project, and `herdr-app check` passes for the mod
-  - evidence: Builder's live run in a second app instance (app 0.1.21, hc 0.1.23) from a fresh repository: npm install -g of the build's tarball, oxo init, herdr-app check passed, the tab read "Connected to oxo ui" (docs/live-check/portable-views-140-mod-gallery.md). The released npm package was not used, as it has no herdr pane yet.
+  - evidence: Re-checked by review-sonnet at eb07e00. herdr-app check passed on mods/oxolotl and on the assembled pane; builder's live run of the recipe with the build's tarball (docs/live-check/portable-views-140-mod-gallery.md). The released npm package was not used.
 - [x] The README lists the herdr app under "Supported hosts" and has an install section for it next to Orca's, without ranking or comparing them
-  - evidence: README.md at f7e3921: "Supported hosts" lists Orca and the herdr app side by side, and "Install" has the sections "Orca" and "herdr app", stated as facts without ranking.
+  - evidence: Re-checked by review-sonnet at eb07e00. README.md lists the herdr app under "Supported hosts" with its install section next to Orca's, without ranking.
 - [ ] After the user set the topic `herdr-mod`, `herdr.dev/mods/<owner>/oxolotl` shows the mod with its preview
   - unmet: The user's step: release oxolotl with the herdr pane to npm, push main and set the topic herdr-mod; then herdr.dev/mods/<owner>/oxolotl can be checked.

@@ -22,3 +22,12 @@ space") at main `f7e3921`. It has no work item of its own. `test/herdr-app/pane.
    `docs/live-check/portable-views-100-native-map.md:19`): the commit removed the stale
    `herdr.space` note from the Runs live check only; these two still tell the user to label the
    server by hand.
+
+## Re-review at `eb07e00`
+
+`review-sonnet` checked the fix diff `c95c3ca..eb07e00`.
+
+1. Fixed: the pane ends its server in `close()` (`src/host/herdr-app/mod/main.js`). The app's cleanup call is read from its `AGENTS.md`, not measured; step 4 of the 095 live check covers it. Sessions and coordinators start with `--no-parent`, so ending the server leaves them running.
+2. Accepted: servers labelled only `oxo.ui` run until `hc kill`.
+3. Fixed: `test/logic/runner-herdr.test.ts` takes the mod's `spaceLabel`.
+4. Fixed: both live checks dropped the `herdr.space` note.

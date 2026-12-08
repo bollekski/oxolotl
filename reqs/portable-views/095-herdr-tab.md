@@ -3,6 +3,7 @@ type: story
 blocked_by: [portable-views/090-herdr-host]
 review: required
 built: 4ca1b0f4c94df6009890e9932bfd040c71d328df
+verified: eb07e00 review-sonnet
 ---
 # The herdr app opens oxolotl as a tab of its own
 
@@ -27,12 +28,12 @@ open instead of a second one.
 
 ## Acceptance criteria
 - [x] The palette entry "oxolotl" opens a tab in the shown space whose only pane is oxolotl's mod, connected to the space's project as in story 090
-  - evidence: test/herdr-app/tab.test.ts openOxolotl (npx vitest run of map-view, tab, pane, host and runner-herdr tests at f7e3921: 103 passed); mod/opening.js:22-33 tab.new {space, name, mod, props: {space}}; mod.json palette mod.open {name: oxolotl}; builder's live record in docs/herdr-facts.md "oxolotl's tab"
+  - evidence: Re-checked by review-sonnet at eb07e00. test/herdr-app/tab.test.ts and pane.test.ts pass; mod/opening.js opens tab.new with the mod; live record of the builder in docs/herdr-facts.md "oxolotl's tab".
 - [x] Choosing the entry again in the same space shows the open oxolotl tab and opens no second one; in another space it opens that space's own tab
-  - evidence: test/herdr-app/tab.test.ts "shows the space's open oxolotl tab" and openTabOf cases (passed at f7e3921); mod/opening.js:10-16 looks only in the tabs of the given space
+  - evidence: Re-checked by review-sonnet at eb07e00. test/herdr-app/tab.test.ts passes (shows the open tab, one tab per space); mod/opening.js unchanged by the fix.
 - [x] `herdr-app check` passes for the mod and `docs/herdr-facts.md` records how the open tab is found
-  - evidence: builder's herdr-app check (app 0.1.20, passed); docs/herdr-facts.md "oxolotl's tab" (line 231) records finding the tab through panes() mod/tab and spaces() tab ids
+  - evidence: Re-checked by review-sonnet at eb07e00. herdr-app check passed on the mod assembled from src/host/herdr-app/mod with build/herdr-mod; docs/herdr-facts.md "oxolotl's tab" records how the tab is found.
 - [x] Each view of stories 100 to 130 (map, requirements, runs, pipelines, settings, start dialog) has its own module in the mod, reached from the view switch and showing its loading and error state through the shared module; `docs/herdr-facts.md` records which gpui-kit elements serve text input, selects and scrolling and whether the mod can load oxolotl's view models
-  - evidence: mod/views/index.js maps map, list, runs, settings, pipelines and start to their own modules, reached through main.js pick(); states through load.js Loading and ui.js; docs/herdr-facts.md "What the views can build on" (line 257); test/herdr-app/pane.test.ts "the pane's views" passed
+  - evidence: Re-checked by review-sonnet at eb07e00. views/index.js gives each view its own module; main.js pick() reaches them; states through load.js and ui.js; docs/herdr-facts.md "What the views can build on"; pane.test.ts passes.
 - [x] `docs/live-check/portable-views-095-herdr-tab.md` lists the click steps for opening, reopening and a second space
-  - evidence: docs/live-check/portable-views-095-herdr-tab.md: steps 1 (open), 2 (reopen) and 3 (second space), in English and German; not run live by the builder
+  - evidence: Re-checked by review-sonnet at eb07e00. docs/live-check/portable-views-095-herdr-tab.md exists: steps 1 (open), 2 (reopen), 3 (second space). Not run live.

@@ -27,3 +27,9 @@ No live app was used; live facts come from `docs/herdr-facts.md`.
    to label the server by hand with `herdr.space`. Since `fef501f` the pane labels it
    `oxo.space`, and `herdr.space` would give the server a tab of its own
    (`docs/herdr-facts.md`, line 206).
+
+## Re-review at `eb07e00`
+
+`review-sonnet` checked the fix diff `c95c3ca..eb07e00`. The targeted run of test/herdr-app, test/plugin-worker/{start,live-observation}.test.ts, test/logic/runner-herdr.test.ts, test/ui-facade/compose.test.ts and test/plugin-ui/editor-head.test.ts passed 219 tests. `herdr-app check` passed on the assembled pane and on `mods/oxolotl`. No live check was run.
+
+Fixed: finding 1 (the map hands back an arrow with no star on that side) and finding 2 (the live check no longer asks for a label by hand). Verdict: verified.
