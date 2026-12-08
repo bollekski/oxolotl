@@ -14,8 +14,8 @@ Applies to oxolotl's herdr app mod: the native counterpart of each HTML view und
   `src/host/plugin-ui/` and from the drafts it was built from under `docs/designs/` (the app
   shell: `docs/designs/app-shell/`). Read both before you build.
 - The look is the look of oxolotl's panel in Orca: the view's drafts under `docs/designs/` and
-  the shots of that panel in `docs/designs/portable-views/orca-reference/`. Shoot your view next
-  to its draft or shot at the same width and match icons, lanes, type hierarchy and density.
+  the shots of that panel in `docs/designs/portable-views/orca-reference/`. Match their icons,
+  lanes, type hierarchy and density.
 - `docs/herdr-ui-guide.md` maps that look to herdr: scales, `theme()` roles and controls. Read
   it before you draw or restyle a view. Where it and the drafts differ, the drafts win.
 - The types of `gpui-kit.d.ts` and `herdr.d.ts` of the installed app are the API; `docs/herdr-facts.md`
@@ -55,9 +55,10 @@ Orca's marker files.
 
 ## Done
 
-`herdr-app check` on the mod passes and `npm run verify` passes. Shoot the window with
-`herdr-app shot`, set each shot beside its draft or Orca shot and go through the review checklist of
-`docs/herdr-ui-guide.md`. Click every clickable element once; the pane shows no render error. Then
-write the click steps for the user to
-`docs/live-check/<story-id with - for />.md`: which pane to open, the state it shows and what
-to look at in German and English and in a light and a dark theme.
+The user accepts the UI by hand; an agent checks it mechanically. `herdr-app check` on the mod
+passes and `npm run verify` passes. Then write the click steps for the user to
+`docs/live-check/<story-id with - for />.md`: which pane to open, the state it shows, every
+element to click, the draft or Orca shot to compare against and what to look at in German and
+English, in a light and a dark theme, at 320 px and at full width, with the review checklist of
+`docs/herdr-ui-guide.md`. Tick a story's criteria on shots and clicks with the live-check file
+as evidence.

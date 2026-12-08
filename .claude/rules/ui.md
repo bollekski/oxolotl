@@ -60,8 +60,8 @@ stop (`.claude/rules/ui-drafts.md`).
 ## Live check
 
 Orca runs the development plugin from `deploy/` of the main checkout, with the editor bundled
-into `build/editor.ts`. Run `npm run deploy` there before you open or shoot the editor, so it
-shows your change.
+into `build/editor.ts`. Run `npm run deploy` there before you report done, so the user's live
+check shows your change. The user accepts the UI by hand; an agent checks it mechanically.
 
 Before you report done, run `npm run verify` and write the click steps for the user to
 `docs/live-check/<slug>.md`: the story id with `-` for `/` as slug, the branch name for work

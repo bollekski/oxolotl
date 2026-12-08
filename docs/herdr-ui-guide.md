@@ -95,8 +95,8 @@ Every length comes from one scale, named once in `src/host/herdr-app/mod/ui.js`.
 
 ## Review checklist
 
-Shoot the view (`herdr-app shot`) in a dark and a light theme, at 320 px and at full width, and
-check:
+The user goes through this list in the live check, in a dark and a light theme, at 320 px and
+at full width:
 
 1. With accent and color ignored, primary task, selection and next action are still obvious.
 2. Every length, size and radius is one of the scales above.
