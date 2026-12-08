@@ -21,8 +21,8 @@ so Orca's plugin worker and a local server can host the same answers.
 
 ## Acceptance criteria
 - [x] In Orca, every view, request and event works as before; existing tests pass unchanged in their assertions
-  - evidence: npm run verify: 112 files, 1499 tests pass; the plugin-worker tests drive activate() and the moved handlers through test/fake-orca-host unchanged in their assertions (only import paths and setup: host.views, runIndexOf); one fixture path in test/architecture/record-files.test.ts follows the contract's rename
+  - evidence: npm run verify passed 1,501 tests in 112 files. The fake Orca host exercises routing through activate(), and map-live.test.ts checks delivery of the agent state event. Existing assertions check the same behavior. The expected fixture path in record-files.test.ts follows the contract rename.
 - [x] The facade imports no Host code and names no product; `test/architecture/` checks it
-  - evidence: test/architecture/ui-facade.test.ts: src/host/ui-facade and src/host/ui-facade.contract import only *.contract and *.model units and name no vendor brand, comments included
+  - evidence: test/architecture/ui-facade.test.ts checks that the facade and its contract import only contracts and models and name no vendor, including in comments. Its fixtures reject host implementations, packages and dynamic imports with an unresolved specifier.
 - [x] A test composes the facade from fakes of every contract and answers `work.live` and a run start
-  - evidence: test/ui-facade/compose.test.ts composes createUiFacade from fakes of ViewHost (workspaces, UI state, user settings, workbench) and ProjectServices (runs, observation, focus, runner, work, pipelines, sessions) and answers runs.start and work.live
+  - evidence: test/ui-facade/compose.test.ts supplies fake host and project contracts, starts a run with runs.start and checks that work.live returns its worker and the observed agent.

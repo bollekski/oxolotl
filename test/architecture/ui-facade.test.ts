@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { brandsIn, vendorBrands } from "./brands.ts";
-import { listSourceFiles, toPosix, withoutComments } from "./imports.ts";
+import { importsOf, listSourceFiles, toPosix } from "./imports.ts";
 
 // Story portable-views/050: the UI facade answers the views for any host. It imports only
 // contracts and models, so no host binding reaches it, and it names no product, comments included.
@@ -12,16 +12,13 @@ const facadeUnits = ["host/ui-facade", "host/ui-facade.contract"];
 
 type Source = { path: string; text: string };
 
-const importPattern =
-  /\b(?:import|export)\b[^;"'`]*?\bfrom\s*["']([^"']+)["']|\bimport\s*\(?\s*["']([^"']+)["']/g;
-
 /** One message per import of the facade that reaches past contracts and models, and per product it names. */
 function facadeViolations(sources: Source[]): string[] {
   return sources
     .filter(({ path }) => unitOf(path) !== undefined)
     .flatMap(({ path, text }) => [
-      ...[...withoutComments(text).matchAll(importPattern)].flatMap((match) =>
-        importProblems(path, match[1] ?? match[2] ?? ""),
+      ...importsOf(text).flatMap((specifier) =>
+        importProblems(path, specifier),
       ),
       ...brandsIn(text, vendorBrands).map(
         (brand) =>
@@ -34,7 +31,11 @@ function unitOf(path: string): string | undefined {
   return facadeUnits.find((unit) => path.startsWith(`${unit}/`));
 }
 
-function importProblems(path: string, specifier: string): string[] {
+function importProblems(path: string, specifier: string | undefined): string[] {
+  if (specifier === undefined)
+    return [
+      `src/${path}: dynamic import without a string literal cannot be checked. Use a relative import of a contract or model.`,
+    ];
   const at = `src/${path}: import "${specifier}"`;
   if (!specifier.startsWith("."))
     return [
@@ -55,7 +56,9 @@ describe("UI facade (story portable-views/050)", () => {
       path: toPosix(relative(src, path)),
       text: readFileSync(path, "utf8"),
     }));
-    expect(sources.filter(({ path }) => unitOf(path))).not.toEqual([]);
+    expect(sources.map(({ path }) => unitOf(path))).toEqual(
+      expect.arrayContaining(facadeUnits),
+    );
     expect(facadeViolations(sources)).toEqual([]);
   });
 
@@ -71,6 +74,7 @@ import { name } from "../../cross-cutting/product.model/index.ts";
 import type { Runner } from "../../logic/runner.contract/index.ts";
 import type { Workspaces } from "../workspaces.contract/index.ts";
 import type { UiContext } from "./context.ts";
+void import(dependency);
 // Opens the file in Orca's editor.`,
         },
         {
@@ -94,6 +98,9 @@ import { createOrcaRunner } from "../../logic/runner.orca/index.ts";`,
       ),
       expect.stringMatching(
         /live\.ts: import "node:fs" brings a package or node: module into the facade\./,
+      ),
+      expect.stringMatching(
+        /^src\/host\/ui-facade\/live\.ts: dynamic import without a string literal cannot be checked\./,
       ),
       expect.stringMatching(/^src\/host\/ui-facade\/live\.ts: names "orca"\./),
       expect.stringMatching(

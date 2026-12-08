@@ -35,7 +35,14 @@ export function createUiFacade(
 ): UiFacade {
   const answers = new Map<string, Answer>();
   const ui: UiContext = {
-    ...host,
+    workspaces: host.workspaces,
+    uiState: host.uiState,
+    userSettings: host.userSettings,
+    agentSettings: host.agentSettings,
+    workbench: host.workbench,
+    post: (event, payload) => host.post(event, payload),
+    log: (message) => host.log(message),
+    readLog: () => host.readLog(),
     handle(name, answer) {
       if (answers.has(name))
         throw new Error(
@@ -49,13 +56,11 @@ export function createUiFacade(
   handleAll(ui, services, sessions);
   return {
     requests: [...answers.keys()],
-    answer(name, input) {
+    async answer(name, input) {
       const answer = answers.get(name);
       if (answer === undefined)
-        return Promise.reject(
-          new Error(
-            `the UI facade answers no request ${name}; send one of ${[...answers.keys()].join(", ")}`,
-          ),
+        throw new Error(
+          `the UI facade answers no request ${name}; send one of ${[...answers.keys()].join(", ")}`,
         );
       return answer(input);
     },
@@ -82,7 +87,11 @@ function handleAll(
   services: ProjectServices,
   sessions: ReturnType<typeof createSessionTracker>,
 ): void {
-  const { unreadable, runnerOf, pipelinesOf, runsOf, agents } = services;
+  const { agents } = services;
+  const unreadable = services.unreadable.bind(services);
+  const runnerOf = services.runnerOf.bind(services);
+  const pipelinesOf = services.pipelinesOf.bind(services);
+  const runsOf = services.runsOf.bind(services);
   const runnerCache = createRunnerCache(runnerOf);
   handleRequests(ui, {
     read: async (projectDir) => {
@@ -93,18 +102,18 @@ function handleAll(
     watch: services.watches((project) =>
       ui.post(events.workChanged, { project } satisfies WorkChanged),
     ),
-    locationOf: services.locationOf,
+    locationOf: services.locationOf.bind(services),
     unreadable,
   });
   ui.handle(requests.pluginLog, () => ui.readLog());
   handleRequirementRequests(ui, {
-    project: services.requirementsOf,
+    project: services.requirementsOf.bind(services),
     runner: runnerOf,
     unreadable,
-    now: services.now,
+    now: services.now.bind(services),
   });
   handleMap(ui, {
-    focusOf: services.focusOf,
+    focusOf: services.focusOf.bind(services),
     itemsOf: async (projectDir) => (await services.workOf(projectDir)).status(),
     runsOf,
     unreadable,
@@ -117,8 +126,8 @@ function handleAll(
     runnerOf,
     agents,
     runnerReadsOf: runnerCache.readsOf,
-    isRunBranchMerged: services.isRunBranchMerged,
-    workOf: services.workOf,
+    isRunBranchMerged: services.isRunBranchMerged.bind(services),
+    workOf: services.workOf.bind(services),
     pipelinesOf,
     unreadable,
   });
@@ -127,20 +136,20 @@ function handleAll(
     runnerOf,
     agents,
     runsOf,
-    sessionsOf: services.sessionsOf,
+    sessionsOf: services.sessionsOf.bind(services),
     unreadable,
     sessions,
   });
   handlePipelineRequests(ui, { pipelinesOf, runnerOf, agents, unreadable });
   handleProjectSettings(ui, {
-    read: services.settingsOf,
+    read: services.settingsOf.bind(services),
     runnerOf,
     agents,
     unreadable: (error) =>
       unreadable(error) ||
       error instanceof ScaleError ||
       error instanceof StagesError,
-    prepareSkill: services.prepareSkill,
-    cli: services.cli,
+    prepareSkill: services.prepareSkill.bind(services),
+    cli: services.cli.bind(services),
   });
 }

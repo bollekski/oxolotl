@@ -114,7 +114,7 @@ function isLayer(value: string | undefined): value is Layer {
 }
 
 /** Import specifiers of a module; a dynamic import without a string literal yields undefined. */
-function importsOf(source: string): (string | undefined)[] {
+export function importsOf(source: string): (string | undefined)[] {
   const code = withoutComments(source);
   const staticImports = [
     /\b(?:import|export)\b[^;"'`]*?\bfrom\s*["']([^"']+)["']/g,

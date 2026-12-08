@@ -3,6 +3,7 @@ import { createUiFacade } from "../../src/host/ui-facade/index.ts";
 import {
   type LiveWork,
   type ProjectServices,
+  projectSettingsRequests,
   type RunsStarted,
   requests,
   runsRequests,
@@ -53,8 +54,16 @@ const worker: ObservedAgent = {
 };
 
 function fakeHost(): ViewHost {
+  class Log {
+    #line = "Project opened";
+
+    async readLog() {
+      return this.#line;
+    }
+  }
+
   const entries = new Map<string, JsonValue>();
-  return {
+  return Object.assign(new Log(), {
     workspaces: {
       list: async () => [workspace],
       focused: async () => workspace,
@@ -73,8 +82,7 @@ function fakeHost(): ViewHost {
     log: (message) => {
       throw new Error(`the facade logged: ${message}`);
     },
-    readLog: async () => "",
-  };
+  } satisfies Omit<ViewHost, "readLog">);
 }
 
 /** Runs that start one run of the requested items and name the worker of its build step. */
@@ -120,6 +128,18 @@ function fakeObservation(): SessionObservation {
 }
 
 function fakeServices(runs: Runs): ProjectServices {
+  class RunService {
+    #runs: Runs;
+
+    constructor(runs: Runs) {
+      this.#runs = runs;
+    }
+
+    async runsOf() {
+      return this.#runs;
+    }
+  }
+
   const focus: AgentFocus = {
     status: async () => {},
     tool: async () => {},
@@ -131,14 +151,13 @@ function fakeServices(runs: Runs): ProjectServices {
   const refuse = (what: string) => () => {
     throw new Error(`the scenario uses ${what}`);
   };
-  return {
+  return Object.assign(new RunService(runs), {
     workList: refuse("workList"),
     watches: () => refuse("a watch"),
     locationOf: refuse("locationOf"),
     workOf: refuse("workOf"),
     requirementsOf: refuse("requirementsOf"),
     pipelinesOf: () => untouched("pipelines"),
-    runsOf: async () => runs,
     sessionsOf: async () => untouched("sessions"),
     runnerOf: () => untouched("runner"),
     isRunBranchMerged: refuse("isRunBranchMerged"),
@@ -150,7 +169,7 @@ function fakeServices(runs: Runs): ProjectServices {
     focusOf: () => focus,
     observation: fakeObservation(),
     unreadable: (error): error is Error => false,
-  };
+  } satisfies Omit<ProjectServices, "runsOf">);
 }
 
 describe("UI facade composed from fakes (story portable-views/050)", () => {
@@ -224,5 +243,21 @@ describe("UI facade composed from fakes (story portable-views/050)", () => {
     await expect(facade.answer("work.unknown", {})).rejects.toThrow(
       /answers no request work\.unknown/,
     );
+  });
+
+  it("uses the host's log method with the host as receiver", async () => {
+    const facade = createUiFacade(fakeHost(), fakeServices(fakeRuns([])));
+
+    await expect(facade.answer(requests.pluginLog, {})).resolves.toBe(
+      "Project opened",
+    );
+  });
+
+  it("rejects through the promise when a handler throws during parsing", async () => {
+    const facade = createUiFacade(fakeHost(), fakeServices(fakeRuns([])));
+
+    await expect(
+      facade.answer(projectSettingsRequests.read, {}),
+    ).rejects.toThrow('A request needs {"project": <absolute folder> | null}');
   });
 });
