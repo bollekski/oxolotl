@@ -5,6 +5,16 @@ const t = draftTexts[lang];
 const sections = Object.keys(t.names);
 let state = Object.hasOwn(t.states, query.get("state")) ? query.get("state") : "content";
 let section = sections.includes(query.get("section")) ? query.get("section") : null;
+// Skill consent (catalog-review/010-skill-consent): ?skills=installed|missing; ?dialog=install|conflict|remove opens that dialog on load.
+let skillsState = query.get("skills") === "missing" ? "missing" : "installed";
+const initialDialog = ["install", "update", "conflict", "remove"].includes(query.get("dialog")) ? query.get("dialog") : null;
+if (initialDialog === "install" || initialDialog === "conflict") skillsState = "missing";
+if (initialDialog === "remove") { skillsState = "installed"; section = "skills"; }
+let skillNote = "";
+const bundled = ["oxolotl", "oxo-operator", "oxo-setup", "oxo-shape", "oxo-stage"];
+const skillFolders = { ".claude/skills/": bundled, ".agents/skills/": bundled };
+const conflictFile = ".claude/skills/oxo-operator/SKILL.md";
+const pathList = () => '<ul class="paths">' + Object.entries(skillFolders).map(([root, names]) => '<li><code>' + root + '</code><ul>' + names.map(n => '<li><code>' + n + '/</code></li>').join("") + '</ul></li>').join("") + '</ul>';
 const theme = ["orca-dark", "orca-light", "mo-dark", "mo-light"].includes(query.get("theme")) ? query.get("theme") : "mo-dark";
 const app = document.querySelector("#settings");
 document.documentElement.lang = lang;
@@ -30,7 +40,8 @@ document.querySelector("#shell").innerHTML = `<div class="crumbs"><a href="${she
 <nav><a href="${shellUrl("work-map")}">${t.work}</a><a href="${shellUrl("runs")}">${t.runs}</a>
 <button class="icon" data-launch="operator" aria-label="${t.operator}" title="${t.operator}"><img src="${logo}" alt=""></button>
 <button class="icon selected" aria-pressed="true" data-home aria-label="${t.title}" title="${t.title}">${icon("gear")}</button></nav>`;
-const summaries = { project: t.local + " · M · " + t.medium, stages: t.progress, gates: t.gateCount, skills: t.mapped, pipelines: t.defaultPipeline };
+const summaries = { project: t.local + " · M · " + t.medium, stages: t.progress, gates: t.gateCount, pipelines: t.defaultPipeline };
+const skillsSummary = () => t.mapped + " · " + (skillsState === "installed" ? t.installed : t.notInstalled);
 const stageRows = [1, 2, 4].map((n, i) => `<li><span class="status-icon">${icon(i < 2 ? "check" : "open")}</span><div><strong>${n}. ${t.stageNames[i]}</strong><small>${i < 2 ? t.reached : t.open} · <code>stage ${n}</code></small></div>${i === 2 ? action(t.start, "stage") : ""}</li>`).join("");
 const skills = { story: "oxolotl", bug: "oxolotl", verify: "oxolotl", fix: "oxolotl" };
 const roles = [t.coordinator, "build", "verify", "fix · " + t.fix];
@@ -54,14 +65,22 @@ function detail(id) {
     case "project": return facts();
     case "stages": return '<ol class="stage-list">' + stageRows + '</ol>';
     case "gates": return [[t.command,"npm run verify",configFile],[t.merge + " · default",t.manual,pipelineFile]].map(([k,v,f]) => `<div class="gate"><small>${k}</small><strong>${v}</strong><code class="source">${f}</code></div>`).join("");
-    case "skills": return `<table><thead><tr><th>${t.purpose}</th><th>${t.skill}</th></tr></thead><tbody>${Object.entries(skills).map(([k,v]) => `<tr><td><code>${k}</code></td><td><code>${v}</code></td></tr>`).join("")}</tbody></table>`;
+    case "skills": return skillTable() + installedSkills();
     case "pipelines": return pipeline();
   }
+}
+function skillTable() {
+  return `<table><thead><tr><th>${t.purpose}</th><th>${t.skill}</th></tr></thead><tbody>${Object.entries(skills).map(([k,v]) => `<tr><td><code>${k}</code></td><td><code>${v}</code></td></tr>`).join("")}</tbody></table>`;
+}
+function installedSkills() {
+  const note = skillNote ? `<p class="launch-note" role="status">${skillNote}</p>` : "";
+  if (skillsState !== "installed") return `<div class="installed"><p class="source">${t.missingNote}</p>${note}</div>`;
+  return `<div class="installed"><div class="line"><strong>${t.installedHead}</strong><button class="action" data-remove>${t.remove}</button></div>${pathList()}</div>`;
 }
 function list() {
   return `<article class="list"><div class="pagehead"><div><small>oxolotl</small><h1>${t.title}</h1></div>${action(t.setup, "setup")}</div><div class="groups">${sections.map(id => {
     const expanded = id === section;
-    return `<section><h2><button class="group" data-section="${id}" aria-expanded="${expanded}" aria-controls="group-${id}"><span class="tile">${icon(id)}</span><strong>${t.names[id]}</strong><span class="summary">${summaries[id]}</span>${icon(expanded ? "down" : "next")}</button></h2><div class="group-body" id="group-${id}" ${expanded ? "" : "hidden"}>${expanded ? detail(id) : ""}</div></section>`;
+    return `<section><h2><button class="group" data-section="${id}" aria-expanded="${expanded}" aria-controls="group-${id}"><span class="tile">${icon(id)}</span><strong>${t.names[id]}</strong><span class="summary">${id === "skills" ? skillsSummary() : summaries[id]}</span>${icon(expanded ? "down" : "next")}</button></h2><div class="group-body" id="group-${id}" ${expanded ? "" : "hidden"}>${expanded ? detail(id) : ""}</div></section>`;
   }).join("")}</div></article>`;
 }
 function statusView() {
@@ -84,6 +103,53 @@ function persistView() {
   query.set("state", state);
   if (section) query.set("section", section); else query.delete("section");
   history.replaceState(null, "", "?" + query);
+}
+function modal(html, trigger) {
+  const dialog = document.createElement("dialog");
+  dialog.className = "wide";
+  dialog.innerHTML = html;
+  document.body.append(dialog);
+  dialog.showModal();
+  dialog.onclose = () => { dialog.remove(); trigger?.focus(); };
+  return dialog;
+}
+function closeQuietly(dialog) { dialog.onclose = null; dialog.close(); dialog.remove(); }
+function askInstall(target, trigger) {
+  const dialog = modal(`<h2>${t.installTitle}</h2><p>${t.installText}</p>${pathList()}<p>${t.installKeep}</p><div class="actions"><button class="action primary" data-install autofocus>${t.installStart}</button><button class="action" data-cancel>${t.cancel}</button></div>`, trigger);
+  dialog.querySelector("[data-cancel]").onclick = () => dialog.close();
+  dialog.querySelector("[data-install]").onclick = () => {
+    closeQuietly(dialog);
+    skillsState = "installed"; draw();
+    const again = document.contains(trigger) ? trigger : app.querySelector(`[data-launch="${target}"]`) ?? document.querySelector("#shell [data-launch]");
+    launch(target, again);
+  };
+}
+const updates = [
+  [".claude/skills/oxo-operator/SKILL.md", "changed", false],
+  [".claude/skills/oxo-stage/SKILL.md", "changed", true],
+  [".claude/skills/oxo-review/SKILL.md", "added", false],
+  [".claude/skills/oxo-shape/rules.md", "deleted", false],
+];
+function askUpdate(target, trigger) {
+  const rows = updates.map(([path, kind, edited]) => `<li class="${edited ? "edited" : ""}"><span class="kind">${t[kind]}</span><code>${path}</code>${edited ? `<p class="source">${t.yourChange}</p><label class="check"><input type="checkbox"> ${t.overwrite}</label>` : ""}</li>`).join("");
+  const dialog = modal(`<h2>${t.updateTitle}</h2><p>${t.updateText}</p><ul class="changes">${rows}</ul><div class="actions"><button class="action primary" data-update autofocus>${t.updateStart}</button><button class="action" data-skip>${t.skipUpdate}</button><button class="action" data-cancel>${t.cancel}</button></div>`, trigger);
+  dialog.querySelector("[data-cancel]").onclick = () => dialog.close();
+  const go = () => { closeQuietly(dialog); launch(target, trigger); };
+  dialog.querySelector("[data-update]").onclick = go;
+  dialog.querySelector("[data-skip]").onclick = go;
+}
+function showConflict(trigger) {
+  const dialog = modal(`<h2>${t.conflictTitle}</h2><code class="cause">${conflictFile}</code><p>${t.conflictText}</p><button class="action" data-cancel autofocus>${t.close}</button>`, trigger);
+  dialog.querySelector("[data-cancel]").onclick = () => dialog.close();
+}
+function askRemove(trigger) {
+  const dialog = modal(`<h2>${t.removeTitle}</h2><p>${t.removeText}</p>${pathList()}<div class="actions"><button class="action danger" data-confirm>${t.removeConfirm}</button><button class="action" data-cancel autofocus>${t.cancel}</button></div>`, trigger);
+  dialog.querySelector("[data-cancel]").onclick = () => dialog.close();
+  dialog.querySelector("[data-confirm]").onclick = () => {
+    closeQuietly(dialog);
+    skillsState = "missing"; skillNote = t.removed; draw();
+    app.querySelector('[data-section="skills"]').focus();
+  };
 }
 function launch(target, trigger) {
   const label = { setup: t.setup, stage: t.stage + " 4 · " + t.stageNames[2], pipeline: t.create, operator: t.operator }[target];
@@ -110,10 +176,14 @@ function launch(target, trigger) {
 document.addEventListener("click", event => {
   const button = event.target.closest("button");
   if (!button) return;
+  if (button.closest("dialog")) return;
   if (button.hasAttribute("data-launch")) {
     document.querySelectorAll(".launch-note").forEach(note => note.remove());
-    launch(button.dataset.launch, button);
+    skillNote = "";
+    if (skillsState === "installed") launch(button.dataset.launch, button);
+    else askInstall(button.dataset.launch, button);
   }
+  if (button.hasAttribute("data-remove")) askRemove(button);
   if (button.hasAttribute("data-section")) {
     const id = button.dataset.section;
     section = section === id ? null : id;
@@ -139,3 +209,7 @@ app.addEventListener("input", event => {
 });
 
 draw();
+if (initialDialog === "install") askInstall("operator", document.querySelector("#shell [data-launch]"));
+if (initialDialog === "update") askUpdate("operator", document.querySelector("#shell [data-launch]"));
+if (initialDialog === "conflict") showConflict(document.querySelector("#shell [data-launch]"));
+if (initialDialog === "remove") askRemove(app.querySelector("[data-remove]"));

@@ -46,6 +46,8 @@
     const choices = values => Object.fromEntries(values.map(v => [v,v]));
     control("state",t.labels.state,{...t.states, all:t.all},"content");
     control("section",lang === "de" ? "Bereich" : "Section",{home:lang === "de" ? "Startansicht" : "Initial view", ...t.names},"home");
+    control("skills",t.boardSkills,t.skillsVariants,"installed");
+    control("dialog",t.boardDialog,t.dialogs,"none");
     control("theme",t.labels.theme,{...choices(themes),all:t.all},"mo-dark");
     control("lang",t.labels.lang,{de:"Deutsch",en:"English",all:t.all},lang);
     control("width",t.labels.width,{...choices(widths),all:t.all},"900");
@@ -64,6 +66,8 @@
       const labels = draftTexts[language];
       const url = new URLSearchParams({state,theme,lang:language});
       if (chosen("section") !== "home") url.set("section",chosen("section"));
+      url.set("skills",chosen("skills"));
+      if (chosen("dialog") !== "none") url.set("dialog",chosen("dialog"));
       const link = "settings.html?" + url;
       const title = labels.title;
       return `<figure><figcaption><strong>${title}</strong><a href="${link}" target="_blank" rel="noopener">${labels.openView} ↗</a></figcaption><div class="frame" style="--width:${Number(width)+2}px"><iframe loading="lazy" src="${link}&amp;embed=1" width="${width}" height="${width === "320" ? 640 : 680}" title="${title} · ${labels.states[state]} · ${theme} · ${language} · ${width}"></iframe></div></figure>`;
