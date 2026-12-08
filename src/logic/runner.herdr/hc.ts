@@ -1,4 +1,4 @@
-import { execFile, spawn } from "node:child_process";
+import { type ExecFileException, execFile, spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { RunnerError } from "../runner.contract/index.ts";
 
@@ -77,11 +77,12 @@ function notFound(cli: string, error: Error): RunnerError {
 function answerOf(
   cli: string,
   args: string[],
-  error: (Error & { code?: unknown }) | null,
+  error: ExecFileException | null,
   stdout: string,
   stderr: string,
 ): unknown {
-  // The program and prompt after `--` of `hc run` stay out of the message.
+  // The program and prompt after `--` of `hc run` stay out of every message, so none of them
+  // may carry `error.message`, which holds the whole command line.
   const shown = args.includes("--") ? args.slice(0, args.indexOf("--")) : args;
   const command = ["hc", ...shown].join(" ");
   if (error !== null && error.code === "ENOENT") throw notFound(cli, error);
@@ -102,8 +103,14 @@ function answerOf(
   if (error === null && answer !== undefined) return answer;
   throw new RunnerError(
     "runner_answer_unreadable",
-    `${command} answered no JSON${error === null ? "" : ` (${error.message})`}: ${stderr.trim() || stdout.trim()}. Check that ${cli} is herdr-core's CLI; docs/herdr-facts.md names the measured answers.`,
+    `${command} answered no JSON${error === null ? "" : ` (${endingOf(error)})`}: ${stderr.trim() || stdout.trim()}. Check that ${cli} is herdr-core's CLI; docs/herdr-facts.md names the measured answers.`,
   );
+}
+
+/** How a failed process ended: its exit code, else the signal or the system's error code. */
+function endingOf(error: ExecFileException): string {
+  if (typeof error.code === "number") return `exit code ${error.code}`;
+  return String(error.signal ?? error.code);
 }
 
 function parsed(stdout: string): unknown {

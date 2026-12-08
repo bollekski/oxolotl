@@ -13,5 +13,7 @@ type: bug
   and name the exit code instead of the command line.
 
 ## Acceptance criteria
-- [ ] When `hc run` fails without a JSON answer, the error names the command up to `--`, the exit code and hc's output, and contains no part of the program or prompt after `--`
-- [ ] Other hc commands that fail without a JSON answer still name the command and hc's output
+- [x] When `hc run` fails without a JSON answer, the error names the command up to `--`, the exit code and hc's output, and contains no part of the program or prompt after `--`
+  - evidence: `test/logic/runner-herdr.test.ts` "names the command up to --, the exit code and hc's output when … answers no JSON", case `run`: the whole message is compared and holds no program or prompt
+- [x] Other hc commands that fail without a JSON answer still name the command and hc's output
+  - evidence: `test/logic/runner-herdr.test.ts`, same test, case `get t1`
