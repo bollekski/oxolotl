@@ -344,6 +344,10 @@ Measured with oxolotl's mod in a second app instance (`HERDR_APP_HOME` set to a 
 - An agent stand-in in a tab (`herdr-app do tab.new --argv '["sh", …]'` printing OSC 7501 states) plus
   the activity hook run with its `HC_TERMINAL_ID` and `{"tool_input": {"command": "oxo show <id>"}}`
   placed its badge on the star; a changed state showed on the map within one poll.
+- App 0.1.21 (2026-12-08): `"appearance": "light"` in the app's `settings.json` switched the open window
+  to the light theme without a restart; `app.theme {name: "paper"}` alone left a dark appearance dark.
+  Starting the app with `LC_ALL=de_DE.UTF-8` gave the pane German texts. A second instance under
+  `xvfb-run` with its own `HC_SESSION` and `XDG_*` folders ran without touching the user's window.
 
 ## Native requirements list
 
