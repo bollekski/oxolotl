@@ -2,6 +2,7 @@
 type: story
 blocked_by: [portable-views/080-local-server, exchangeable-runner/010-spike-facts]
 review: required
+built: 30e4c0ea19bcc1a091eb9bf77c2e46acdc673014
 ---
 # The herdr app shows an oxolotl pane that reaches the facade
 
