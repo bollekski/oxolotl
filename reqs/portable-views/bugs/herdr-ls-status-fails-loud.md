@@ -1,5 +1,6 @@
 ---
 type: bug
+built: 2eb0d158f0c5d298e2d35875b0b467a11f448301
 ---
 # A malformed status in hc ls silently hides an agent from the herdr observation
 
