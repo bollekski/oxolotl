@@ -2,6 +2,7 @@
 type: story
 blocked_by: [portable-views/090-herdr-host]
 review: required
+built: d6ae85a3da595e46eb7c41b09c70cca41ce602d3
 ---
 # The herdr app opens oxolotl as a tab of its own
 
