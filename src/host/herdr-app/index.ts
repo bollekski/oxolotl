@@ -3,7 +3,8 @@
 // terminal of herdr-core names its project, address and token in its terminal's labels, where
 // that pane finds it (mod/connection.js).
 import { execFile } from "node:child_process";
-import { cp, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { cp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { name } from "../../cross-cutting/product.model/index.ts";
@@ -53,6 +54,11 @@ export const serverLabels = {
 const modSource = fileURLToPath(
   new URL("../../../src/host/herdr-app/mod/", import.meta.url),
 );
+// The text modules and view models as JavaScript, which `npm run build:editor` bundles from
+// src/host/plugin-ui/native/.
+const bridgeSource = fileURLToPath(
+  new URL("../../../build/herdr-mod/", import.meta.url),
+);
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -79,52 +85,25 @@ export type ServerLaunch = {
   env: Record<string, string>;
 };
 
-/** The texts of the pane, in every language of the text modules. */
-export type PaneTexts = Record<string, Record<string, string>>;
-
-/** The part of the views' text modules the pane shows. */
-export type ViewTexts = {
-  shell: { work: string };
-  views: { map: string; list: string };
-  runs: { tab: string };
-  settings: { tab: string };
-  pane: Record<string, string>;
-};
-
-/** The texts the pane shows, taken from the text modules of the views. */
-export function paneTexts(languages: Record<string, ViewTexts>): PaneTexts {
-  return Object.fromEntries(
-    Object.entries(languages).map(([language, texts]) => [
-      language,
-      {
-        work: texts.shell.work,
-        map: texts.views.map,
-        list: texts.views.list,
-        runs: texts.runs.tab,
-        settings: texts.settings.tab,
-        ...texts.pane,
-      },
-    ]),
-  );
-}
-
-/** Copies the mod into the app's `mods/` with its texts and launch; answers its folder. */
+/** Copies the mod into the app's `mods/` with its bridge and launch; answers its folder. */
 export async function installMod(settings: {
   appHome: string;
   launch: ServerLaunch;
-  texts: PaneTexts;
 }): Promise<string> {
+  if (!existsSync(join(bridgeSource, "texts.js")))
+    throw new Error(
+      `The herdr app's pane lacks its texts: ${bridgeSource} holds no texts.js. Run npm run build:editor in ${name}'s checkout, then ${name} init again.`,
+    );
   const folder = join(settings.appHome, "mods", modName);
+  // The folder is oxolotl's alone: clearing it drops modules an older version left behind.
+  await rm(folder, { recursive: true, force: true });
   await cp(modSource, folder, {
     recursive: true,
     force: true,
     // The declarations type the mod's modules for the tests; the app reads JavaScript only.
     filter: (source) => !source.endsWith(".d.ts"),
   });
-  await writeFile(
-    join(folder, "texts.js"),
-    `// Written by ${name} init from the text modules; do not edit.\nexport const texts = ${JSON.stringify(settings.texts, null, 2)};\n`,
-  );
+  await cp(bridgeSource, join(folder, "bridge"), { recursive: true });
   await writeFile(
     join(folder, "launch.js"),
     `// Written by ${name} init: how the pane starts ${name}'s server; do not edit.\nexport const launch = ${JSON.stringify(settings.launch, null, 2)};\n`,

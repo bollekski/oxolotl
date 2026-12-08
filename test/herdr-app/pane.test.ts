@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   announceServer,
   installMod,
-  paneTexts,
+  modName,
   serverLabels,
 } from "../../src/host/herdr-app/index.ts";
 import {
@@ -14,11 +14,16 @@ import {
   PaneFault,
   projectOf,
 } from "../../src/host/herdr-app/mod/connection.js";
+import { modName as modOwnName } from "../../src/host/herdr-app/mod/opening.js";
 import {
+  pageLabel,
   pageOf,
+  pages,
   stepped,
   textsIn,
+  viewLabel,
   views,
+  viewsOf,
 } from "../../src/host/herdr-app/mod/views.js";
 import { de } from "../../src/host/plugin-ui/texts/de.ts";
 import { en } from "../../src/host/plugin-ui/texts/en.ts";
@@ -40,12 +45,8 @@ describe("installMod", () => {
   });
   afterEach(() => rm(appHome, { recursive: true, force: true }));
 
-  it("writes the mod with its palette entry, the texts of the text modules and the launch", async () => {
-    const folder = await installMod({
-      appHome,
-      launch,
-      texts: paneTexts({ en, de }),
-    });
+  it("writes the mod with its palette entry, the bundled texts and view models, and the launch", async () => {
+    const folder = await installMod({ appHome, launch });
 
     expect(folder).toBe(join(appHome, "mods", "oxolotl"));
     const manifest = JSON.parse(
@@ -54,14 +55,18 @@ describe("installMod", () => {
     expect(manifest.palette).toEqual([
       expect.objectContaining({
         title: "oxolotl",
-        command: "pane.split",
-        args: { direction: "right", mod: "oxolotl" },
+        command: "mod.open",
+        args: { name: "oxolotl" },
       }),
     ]);
-    const { texts } = await import(join(folder, "texts.js"));
-    expect([texts.en.map, texts.en.runs, texts.de.map, texts.de.retry]).toEqual(
-      ["Map", "Runs", "Karte", "Erneut versuchen"],
-    );
+    const { texts } = await import(join(folder, "bridge", "texts.js"));
+    expect([
+      texts.en.views.map,
+      texts.de.pane.retry,
+      texts.de.map.reviewsOpen(2),
+    ]).toEqual(["Map", "Erneut versuchen", "◎ 2 Reviews offen"]);
+    const { initialPage } = await import(join(folder, "bridge", "list.js"));
+    expect(typeof initialPage).toBe("function");
     expect((await import(join(folder, "launch.js"))).launch).toEqual(launch);
     await expect(readFile(join(folder, "main.js"), "utf8")).resolves.toContain(
       "export default class",
@@ -70,15 +75,51 @@ describe("installMod", () => {
 });
 
 describe("the pane's views", () => {
-  it("follow the HTML editor's pages without the Pipelines section", () => {
-    expect(views).toEqual(editorPages.filter((page) => page !== "pipelines"));
-    expect(views.map(pageOf)).toEqual(["work", "work", "runs", "settings"]);
+  it("hold every page of the HTML editor and its start dialog, with Pipelines under Settings", () => {
+    expect([...views].sort()).toEqual([...editorPages, "start"].sort());
+    expect(pages.map(({ page }) => page)).toEqual([
+      "work",
+      "runs",
+      "settings",
+      "start",
+    ]);
+    expect(views.map(pageOf)).toEqual([
+      "work",
+      "work",
+      "runs",
+      "settings",
+      "settings",
+      "start",
+    ]);
+    expect(viewsOf("settings")).toEqual(["settings", "pipelines"]);
+  });
+
+  it("label each page and view with the texts of its HTML view", () => {
+    expect(pages.map(({ page }) => pageLabel(page, de))).toEqual([
+      "Arbeit",
+      "Läufe",
+      "Einstellungen",
+      "Starten",
+    ]);
+    expect(views.map((view) => viewLabel(view, en))).toEqual([
+      "Map",
+      "List",
+      "Runs",
+      "Settings",
+      "Pipelines",
+      "Start",
+    ]);
+  });
+
+  it("name the mod as the host binding installs it", () => {
+    expect(modOwnName).toBe(modName);
   });
 
   it.each([
-    ["map", -1, "settings"],
+    ["map", -1, "start"],
     ["list", 1, "runs"],
-    ["settings", 1, "map"],
+    ["settings", 1, "pipelines"],
+    ["start", 1, "map"],
   ])("step from %s by %i to %s", (view, by, next) => {
     expect(stepped(view, by)).toBe(next);
   });
@@ -90,7 +131,7 @@ describe("the pane's views", () => {
     ["C.UTF-8", "Map"],
     ["", "Map"],
   ])("take the texts of locale %j", (locale, map) => {
-    expect(textsIn(paneTexts({ en, de }), locale).map).toBe(map);
+    expect(textsIn({ en, de }, locale).views.map).toBe(map);
   });
 });
 

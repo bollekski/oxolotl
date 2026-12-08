@@ -91,10 +91,8 @@ import {
   inAppTerminal,
   installMod,
   modName,
-  paneTexts,
   type ServerLaunch,
 } from "../herdr-app/index.ts";
-import { deTexts, enTexts } from "../plugin-ui/index.ts";
 import {
   installProjectSkills,
   lockedSkills,
@@ -1401,7 +1399,6 @@ async function installAppPane(): Promise<
   const folder = await installMod({
     appHome: appHome(process.env, homedir()),
     launch: serverLaunch(),
-    texts: paneTexts({ en: enTexts, de: deTexts }),
   });
   const check = await checkMod(folder);
   return check.passed

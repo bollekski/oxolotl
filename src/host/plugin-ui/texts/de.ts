@@ -684,6 +684,9 @@ export const de: Texts = {
     failed: "Der Bereich stieß auf einen unerwarteten Fehler.",
     failedNext: "Erneut versuchen; das Detail unten nennt die Ursache.",
     pending: `Diese Ansicht wird in diesem Bereich noch nicht gezeichnet; eine spätere Version von ${name} bringt sie hierher.`,
+    loadingView: "Diese Ansicht lädt …",
+    viewFailed: "Diese Ansicht konnte ihre Daten nicht lesen.",
+    viewFailedNext: "Erneut versuchen; das Detail unten nennt die Ursache.",
   },
   // Agents keep their product names.
   agentName: en.agentName,

@@ -22,6 +22,7 @@
     "skills/",
     "src/",
     "build/editor.ts",
+    "build/herdr-mod/",
     "orca-plugin.json"
   ],
   "engines": {
