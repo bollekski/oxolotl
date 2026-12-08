@@ -39,7 +39,7 @@ export type SessionTracker = {
 export class BrokenSessionsError extends Error {
   constructor(key: string, stored: JsonValue) {
     super(
-      `The UI state holds no list of sessions under "${key}": ${JSON.stringify(stored)}. The next session started here starts it anew.`,
+      `Orca's storage holds no list of sessions under "${key}": ${JSON.stringify(stored)}. The next session started here starts it anew.`,
     );
     this.name = "BrokenSessionsError";
   }
@@ -71,7 +71,7 @@ export function createSessionTracker(
       watched.add(projectDir);
     } catch (error) {
       orca.log(
-        `the session of ${session.item} started in ${session.terminal}, but the UI state did not keep it under "${key}": ${messageOf(error)}`,
+        `the session of ${session.item} started in ${session.terminal}, but Orca's storage did not keep it under "${key}": ${messageOf(error)}`,
       );
     }
     orca.panels.post(sessionsChanged, { project: projectDir });

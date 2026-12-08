@@ -95,7 +95,7 @@ async function indexRun(
     });
   } catch (error) {
     orca.log(
-      `run ${run.runId} of ${run.items.join(", ")} started, but the UI state did not keep it under "${key}": ${error instanceof Error ? error.message : String(error)}`,
+      `run ${run.runId} of ${run.items.join(", ")} started, but Orca's storage did not keep it under "${key}": ${error instanceof Error ? error.message : String(error)}`,
     );
   }
 }
@@ -136,7 +136,7 @@ export async function keepFinalTasks(
 
 /** Why the project's run index cannot be listed, for an index that is no list of runs. */
 export function brokenRunIndexCause(projectDir: string): string {
-  return `The index of the runs this editor started, under "${runIndexName(projectDir)}" in the UI state, is no list of runs; the next run started here starts it anew.`;
+  return `The index of the runs this editor started, under "${runIndexName(projectDir)}" in the plugin's storage, is no list of runs; the next run started here starts it anew.`;
 }
 
 /** The runs the worker started in the project, oldest first; null when the index is no list of runs. */

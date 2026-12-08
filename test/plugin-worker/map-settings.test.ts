@@ -75,9 +75,8 @@ describe("map.settings", () => {
     })) as MapSettingsAnswer;
 
     if (answer.kind !== "error") throw new Error(JSON.stringify(answer));
-    expect(answer.cause).toContain(`map.settings:${dir}`);
-    expect(answer.cause).toContain(
-      "pulse.speed must be a number from 5 to 500, got 9000",
+    expect(answer.cause).toBe(
+      `Orca's storage holds unusable map settings under "map.settings:${dir}": map settings: pulse.speed must be a number from 5 to 500, got 9000`,
     );
   });
 

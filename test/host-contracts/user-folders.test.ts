@@ -48,16 +48,25 @@ describe("UI state in files", () => {
   });
 
   it("keeps every entry of concurrent changes of one project", async () => {
-    const state = createFileUiState(linux());
+    const first = createFileUiState(linux());
+    const second = createFileUiState(linux());
     await Promise.all([
-      state.set(project, "runs", [1]),
-      state.set(project, "sessions", [2]),
+      first.set(project, "runs", [1]),
+      second.set(project, "sessions", [2]),
     ]);
     const restarted = createFileUiState(linux());
     expect([
       await restarted.get(project, "runs"),
       await restarted.get(project, "sessions"),
     ]).toEqual([[1], [2]]);
+  });
+
+  it("keeps a JSON entry named __proto__", async () => {
+    await createFileUiState(linux()).set(project, "__proto__", { value: 1 });
+
+    expect(await createFileUiState(linux()).get(project, "__proto__")).toEqual({
+      value: 1,
+    });
   });
 
   it("follows XDG_STATE_HOME", async () => {

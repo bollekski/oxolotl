@@ -49,7 +49,7 @@ function editorEntryOf(stored: JsonValue | null): { editor?: JsonValue } {
 export class BrokenMapSettingsError extends Error {
   constructor(key: string, cause: unknown) {
     super(
-      `The UI state holds unusable map settings under "${key}": ${cause instanceof Error ? cause.message : String(cause)}`,
+      `Orca's storage holds unusable map settings under "${key}": ${cause instanceof Error ? cause.message : String(cause)}`,
     );
     this.name = "BrokenMapSettingsError";
   }

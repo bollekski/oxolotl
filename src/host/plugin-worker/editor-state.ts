@@ -62,7 +62,7 @@ function usableMapSettings(stored: JsonValue | null): MapSettings {
 export class BrokenEditorStateError extends Error {
   constructor(key: string, cause: unknown) {
     super(
-      `The UI state holds an unusable editor state under "${key}": ${cause instanceof Error ? cause.message : String(cause)}`,
+      `Orca's storage holds an unusable editor state under "${key}": ${cause instanceof Error ? cause.message : String(cause)}`,
     );
     this.name = "BrokenEditorStateError";
   }

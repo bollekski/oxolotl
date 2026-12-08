@@ -31,7 +31,7 @@ export function createFileUserSettings(folders: UserFolders): UserSettings {
  * else `~/.config/oxolotl/settings.json`; on macOS `~/Library/Application Support/oxolotl/settings.json`,
  * on Windows `%APPDATA%\oxolotl\settings.json`.
  */
-export function settingsFile({ platform, home, env }: UserFolders): string {
+function settingsFile({ platform, home, env }: UserFolders): string {
   const fileName = "settings.json";
   if (platform === "win32")
     return join(required(env, "APPDATA"), name, fileName);

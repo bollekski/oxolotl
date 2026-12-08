@@ -13,22 +13,34 @@ type Use = { pattern: RegExp; adapter: string; contract: string };
 
 const uses: Use[] = [
   {
-    pattern: /\bcall\s*\(\s*["'`](workspace\.(?:list|readContext))["'`]/g,
+    pattern: /["'](workspace\.(?:list|readContext))["']/g,
     adapter: "host/workspaces.orca/index.ts",
     contract: "host/workspaces.contract",
   },
   {
-    pattern: /\.\s*(storage)\b/g,
+    pattern: alternatives(
+      /\.\s*(storage)\b/,
+      /\[\s*["'](storage)["']\s*\]/,
+      /\b(?:const|let|var)\s*\{[^{}]*?\b(storage)\b\s*[,}:]/,
+    ),
     adapter: "host/ui-state.orca/index.ts",
     contract: "host/ui-state.contract",
   },
   {
-    pattern:
-      /\b(?:orca|api|worker)\s*\.\s*(settings)\b|\.\s*(settings)\s*\.\s*get\s*\(/g,
+    pattern: alternatives(
+      /\b(?:orca|api|worker)\s*\??\.\s*(settings)\b/,
+      /\b(?:orca|api|worker)\s*(?:\?\.)?\s*\[\s*["'](settings)["']\s*\]/,
+      /(?:\.\s*(settings)\b|\[\s*["'](settings)["']\s*\])\s*\.\s*get\s*\(/,
+      /\b(?:const|let|var)\s*\{[^{}]*?\b(settings)\b\s*[,}:][^\n;]*?=\s*(?:orca|api|worker)\b/,
+    ),
     adapter: "host/user-settings.orca/index.ts",
     contract: "host/user-settings.contract",
   },
 ];
+
+function alternatives(...patterns: RegExp[]): RegExp {
+  return new RegExp(patterns.map((pattern) => pattern.source).join("|"), "g");
+}
 
 type Source = { path: string; text: string };
 
@@ -98,5 +110,22 @@ const saved = request.settings;`,
         /^src\/host\/workspaces\.orca\/index\.ts: uses "storage"/,
       ),
     ]);
+  });
+
+  it.each([
+    [
+      'const method = "workspace.list"; host.call(method, {});',
+      "workspace.list",
+    ],
+    ['await orca["storage"].get(key);', "storage"],
+    ["const { storage } = orca; await storage.get(key);", "storage"],
+    ['await host["settings"].get(key);', "settings"],
+    ["const { settings: pluginSettings } = orca;", "settings"],
+  ])("rejects %s outside its adapter", (text, name) => {
+    const violations = usesOutsideAdapters([
+      { path: "host/plugin-worker/live.ts", text },
+    ]);
+    expect(violations).toHaveLength(1);
+    expect(violations[0]).toContain(`uses "${name}" outside`);
   });
 });

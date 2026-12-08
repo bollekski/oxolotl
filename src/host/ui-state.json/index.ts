@@ -1,8 +1,9 @@
 // UI state in files of the user's state folder, for a host without storage of its own: one JSON
 // file per project folder, never in the project's repository (feature portable-views, "Decisions").
 import { createHash } from "node:crypto";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, open, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { basename, isAbsolute, join } from "node:path";
+import { setTimeout } from "node:timers/promises";
 import { name } from "../../cross-cutting/product.model/index.ts";
 import {
   type JsonValue,
@@ -22,8 +23,6 @@ type ProjectFile = { project: string; entries: Record<string, JsonValue> };
 
 export function createFileUiState(folders: UserFolders): UiState {
   const folder = stateFolder(folders);
-  /** The write each file waits for, so no change overwrites another with what it read before. */
-  const writes = new Map<string, Promise<unknown>>();
   return {
     async get(project, entry) {
       const { entries } = await readProjectFile(
@@ -35,17 +34,7 @@ export function createFileUiState(folders: UserFolders): UiState {
         : null;
     },
     set(project, entry, value) {
-      const file = fileOf(folder, project);
-      const next = (writes.get(file) ?? Promise.resolve()).then(async () => {
-        const kept = await readProjectFile(file, project);
-        kept.entries[entry] = value;
-        await writeProjectFile(folder, file, kept);
-      });
-      writes.set(
-        file,
-        next.catch(() => {}),
-      );
-      return next;
+      return replaceEntry(folder, project, entry, value);
     },
   };
 }
@@ -55,7 +44,7 @@ export function createFileUiState(folders: UserFolders): UiState {
  * `~/.local/state/oxolotl`; on macOS `~/Library/Application Support/oxolotl/state`, on Windows
  * `%LOCALAPPDATA%\oxolotl\state`.
  */
-export function stateFolder({ platform, home, env }: UserFolders): string {
+function stateFolder({ platform, home, env }: UserFolders): string {
   if (platform === "win32")
     return join(required(env, "LOCALAPPDATA"), name, "state");
   if (platform === "darwin")
@@ -113,23 +102,61 @@ async function readProjectFile(
   return { project, entries: parsed.entries as Record<string, JsonValue> };
 }
 
-/** Writes beside the file and renames, so a crash leaves the old file or the new one whole. */
-async function writeProjectFile(
+/** Hold the project's lock from read to rename, including across host processes. */
+async function replaceEntry(
   folder: string,
-  file: string,
-  kept: ProjectFile,
+  project: string,
+  entry: string,
+  value: JsonValue,
 ): Promise<void> {
+  const file = fileOf(folder, project);
+  const lock = `${file}.lock`;
   try {
     await mkdir(folder, { recursive: true });
-    const temporary = `${file}.${process.pid}.tmp`;
-    await writeFile(temporary, `${JSON.stringify(kept, null, 2)}\n`);
-    await rename(temporary, file);
+    await takeLock(lock);
+    try {
+      const { entries } = await readProjectFile(file, project);
+      await writeProjectFile(file, {
+        project,
+        entries: { ...entries, [entry]: value },
+      });
+    } finally {
+      await rm(lock);
+    }
   } catch (error) {
+    if (error instanceof UiStateError) throw error;
     throw new UiStateError(
-      `The UI state could not be written to ${file}: ${messageOf(error)}`,
+      `The UI state could not be written to ${file}: ${messageOf(error)}. Check that the state folder is writable.`,
       { cause: error },
     );
   }
+}
+
+async function takeLock(lock: string): Promise<void> {
+  const deadline = Date.now() + 10_000;
+  for (;;) {
+    try {
+      await (await open(lock, "wx")).close();
+      return;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+    }
+    if (Date.now() >= deadline)
+      throw new UiStateError(
+        `The UI state lock ${lock} is still held after 10 s. Remove it once no host is writing the project's state.`,
+      );
+    await setTimeout(10);
+  }
+}
+
+/** Writes beside the file and renames, so readers always see a complete version. */
+async function writeProjectFile(
+  file: string,
+  kept: ProjectFile,
+): Promise<void> {
+  const temporary = `${file}.tmp`;
+  await writeFile(temporary, `${JSON.stringify(kept, null, 2)}\n`);
+  await rename(temporary, file);
 }
 
 function broken(file: string, reason: string): UiStateError {
