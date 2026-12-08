@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Composition root of the CLI.
-import { readFileSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import {
   cliName,
@@ -41,7 +42,10 @@ import {
   type RunRequest,
   type Runs,
 } from "../../logic/pipeline.contract/index.ts";
-import type { TaskOutcome } from "../../logic/runner.contract/index.ts";
+import type {
+  RunFacade,
+  TaskOutcome,
+} from "../../logic/runner.contract/index.ts";
 import { createOrcaRunner } from "../../logic/runner.orca/index.ts";
 import { createScale } from "../../logic/scale/index.ts";
 import type { Scale } from "../../logic/scale.contract/index.ts";
@@ -241,6 +245,7 @@ type Invocation = {
   stdin(): Promise<string>;
   /** Local time as YYYY-MM-DD HH:MM. */
   now(): string;
+  waitRunner(): Pick<RunFacade, "waitForWorkers">;
   /** The texts for people, in the user's language. */
   texts: Texts;
   /** The positional arguments after the command name. */
@@ -892,9 +897,9 @@ const commands: Record<string, Command> = {
     synopsis: "<run> [--timeout <seconds>] [--json]",
     options: ["timeout"],
     positionals: 1,
-    run: async ({ texts, ids, options }) => {
+    run: async ({ texts, ids, options, waitRunner }) => {
       const runId = onlyId(ids);
-      const events = await ownRunner().waitForWorkers(
+      const events = await waitRunner().waitForWorkers(
         runId,
         waitSecondsOf(options.timeout) * 1000,
       );
@@ -1244,7 +1249,10 @@ function packageVersion(): string {
   return version;
 }
 
-async function run(args: string[]): Promise<number> {
+export async function runCli(
+  args: string[],
+  waitRunner: Invocation["waitRunner"] = ownRunner,
+): Promise<number> {
   try {
     if (args.length === 1 && args[0] === "--version") {
       process.stdout.write(`${packageVersion()}\n`);
@@ -1255,7 +1263,7 @@ async function run(args: string[]): Promise<number> {
       process.stdout.write(help);
       return 0;
     }
-    return await runCommand(args);
+    return await runCommand(args, waitRunner);
   } catch (error) {
     if (error instanceof UsageError || isParseArgsError(error)) {
       process.stderr.write(usage);
@@ -1435,7 +1443,10 @@ async function workAt(dir: string): Promise<Work | null> {
   return folder?.isDirectory() ? work() : null;
 }
 
-async function runCommand(args: string[]): Promise<number> {
+async function runCommand(
+  args: string[],
+  waitRunner: Invocation["waitRunner"],
+): Promise<number> {
   const { name, command, rest } = commandOf(args);
   const parsed = parseInvocation(command, rest);
   const { output, exitCode, diagnostics } = await command.run({
@@ -1443,6 +1454,7 @@ async function runCommand(args: string[]): Promise<number> {
     workAt,
     stdin: readStdin,
     now: localMinute,
+    waitRunner,
     texts: textsFor(process.env),
     ...parsed,
   });
@@ -1451,14 +1463,24 @@ async function runCommand(args: string[]): Promise<number> {
   return exitCode;
 }
 
-run(process.argv.slice(2)).then(
-  (code) => {
-    process.exitCode = code;
-  },
-  (error: unknown) => {
-    process.stderr.write(
-      `${cliName}: ${error instanceof Error ? error.message : String(error)}\n`,
-    );
-    process.exitCode = 1;
-  },
-);
+function isEntryPoint(): boolean {
+  const entry = process.argv[1];
+  return (
+    entry !== undefined &&
+    realpathSync(entry) === fileURLToPath(import.meta.url)
+  );
+}
+
+if (import.meta.main ?? isEntryPoint()) {
+  runCli(process.argv.slice(2)).then(
+    (code) => {
+      process.exitCode = code;
+    },
+    (error: unknown) => {
+      process.stderr.write(
+        `${cliName}: ${error instanceof Error ? error.message : String(error)}\n`,
+      );
+      process.exitCode = 1;
+    },
+  );
+}

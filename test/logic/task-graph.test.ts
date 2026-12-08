@@ -3,9 +3,9 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createJsonRunStore } from "../../src/data/run-store.json/index.ts";
-import { renderRunWaitJson } from "../../src/host/cli/run.ts";
+import { runCli } from "../../src/host/cli/main.ts";
 import type { RunPlan } from "../../src/logic/runner.contract/index.ts";
 import { createTaskGraph } from "../../src/logic/task-graph/index.ts";
 import { FakeAgentSessions } from "./fake-agent-sessions.ts";
@@ -130,6 +130,33 @@ describe("task graph", () => {
     expect(sessions.launches).toEqual([]);
   });
 
+  it("allows only one coordinator command to dispatch the same task", async () => {
+    const { runId } = await graph().create(plan);
+    const start = () =>
+      graph().startWorker({
+        runId,
+        taskId: "task_1",
+        agent: null,
+        model: null,
+        effort: null,
+      });
+    const attempted = await Promise.allSettled([start(), start()]);
+
+    expect(attempted).toEqual(
+      expect.arrayContaining([
+        { status: "fulfilled", value: undefined },
+        {
+          status: "rejected",
+          reason: expect.objectContaining({ code: "task_not_ready" }),
+        },
+      ]),
+    );
+    expect(sessions.launches).toHaveLength(1);
+    expect(await graph().workerSessions(runId, ["task_1"])).toEqual(
+      new Map([["task_1", "session_1"]]),
+    );
+  });
+
   it("returns on a finished, failed, asking and blocked worker, each with its own kind in the JSON of oxo run wait", async () => {
     const created = await graph().create({
       ...plan,
@@ -169,14 +196,29 @@ describe("task graph", () => {
     sessions.endTurn("session_3", 1);
     sessions.block("session_4", 1, "trust this folder");
     sessions.endTurn("session_5", 1);
-    const kinds = (events: unknown) =>
-      (
-        JSON.parse(renderRunWaitJson(created.runId, events as never)) as {
-          events: { kind: string; taskId: string }[];
-        }
-      ).events.map(({ kind, taskId }) => [kind, taskId]);
-    const events = await wait(created.runId);
-    expect(kinds(events)).toEqual([
+    const stdout = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+    let output: {
+      schemaVersion: number;
+      runId: string;
+      events: { kind: string; taskId: string }[];
+    };
+    try {
+      expect(
+        await runCli(
+          ["run", "wait", created.runId, "--json", "--timeout", "2"],
+          graph,
+        ),
+      ).toBe(0);
+      output = JSON.parse(
+        stdout.mock.calls.map(([chunk]) => String(chunk)).join(""),
+      );
+    } finally {
+      stdout.mockRestore();
+    }
+    expect(output.schemaVersion).toBe(1);
+    expect(output.runId).toBe(created.runId);
+    const { events } = output;
+    expect(events.map(({ kind, taskId }) => [kind, taskId])).toEqual([
       ["finished", "task_1"],
       ["failed", "task_2"],
       ["asking", "task_3"],
@@ -275,6 +317,31 @@ describe("task graph", () => {
     sessions.dropNews(worker, { kind: "ended", reason: "killed" });
     expect(await waiting).toEqual([
       expect.objectContaining({ kind: "failed", taskId: "task_1" }),
+    ]);
+  });
+
+  it("rechecks before the full timeout when a worker finishes before the wait subscribes", async () => {
+    const { runId, worker } = await startedBuild();
+    vi.spyOn(sessions, "waitForNews").mockImplementationOnce(
+      async (_sessions, timeoutMs) => {
+        expect(timeoutMs).toBeLessThanOrEqual(1000);
+        await sessions.as(worker, () =>
+          graph().finishTask({
+            outcome: "completed",
+            summary: "Built it",
+            result: "Done.",
+          }),
+        );
+      },
+    );
+
+    expect(await wait(runId, 5000)).toEqual([
+      {
+        kind: "finished",
+        taskId: "task_1",
+        summary: "Built it",
+        result: "Done.",
+      },
     ]);
   });
 });

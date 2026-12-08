@@ -26,8 +26,6 @@ type JsonRunStoreSettings = {
 
 /** How long an update waits for another process's lock before it reports it. */
 const lockWaitMs = 10_000;
-/** A lock older than this outlived the process that took it; an update is far shorter. */
-const staleLockMs = 30_000;
 const lockRetryMs = 10;
 
 export function createJsonRunStore({ dir }: JsonRunStoreSettings): RunStore {
@@ -83,7 +81,10 @@ async function listRuns(dir: string): Promise<StoredRun[]> {
   }
   const runs: StoredRun[] = [];
   for (const name of names.filter((entry) => entry.endsWith(".json"))) {
-    const run = await readRun(dir, name.slice(0, -".json".length));
+    const runId = name.slice(0, -".json".length);
+    // A worker can look itself up as soon as its session starts, before dispatch saves its ID.
+    await waitForUnlock(lockFile(dir, runId));
+    const run = await readRun(dir, runId);
     if (run !== null) runs.push(run);
   }
   return runs.sort((a, b) => b.created.localeCompare(a.created));
@@ -92,7 +93,9 @@ async function listRuns(dir: string): Promise<StoredRun[]> {
 async function updateRun<T>(
   dir: string,
   runId: string,
-  change: (run: StoredRun) => { run: StoredRun; result: T },
+  change: (
+    run: StoredRun,
+  ) => { run: StoredRun; result: T } | Promise<{ run: StoredRun; result: T }>,
 ): Promise<T> {
   return withLock(dir, runId, async () => {
     const run = await readRun(dir, runId);
@@ -101,7 +104,7 @@ async function updateRun<T>(
         `The run store ${dir} holds no run ${runId}. Name a run the task graph created.`,
       );
     }
-    const changed = change(run);
+    const changed = await change(run);
     await save(dir, changed.run);
     return changed.result;
   });
@@ -120,7 +123,7 @@ async function withLock<T>(
   runId: string,
   act: () => Promise<T>,
 ): Promise<T> {
-  const lock = join(dir, `${runId}.lock`);
+  const lock = lockFile(dir, runId);
   await takeLock(lock);
   try {
     return await act();
@@ -138,26 +141,34 @@ async function takeLock(lock: string): Promise<void> {
     } catch (error) {
       if (!isExisting(error)) throw error;
     }
-    if (await isStale(lock)) {
-      await rm(lock, { force: true });
-      continue;
-    }
-    if (Date.now() > deadline) {
-      throw new RunStoreError(
-        `Another process has held the lock ${lock} for over ${lockWaitMs / 1000} s. Remove it once no oxo command of the run runs.`,
-      );
-    }
-    await new Promise((resolve) => setTimeout(resolve, lockRetryMs));
+    await retryLock(lock, deadline);
   }
 }
 
-async function isStale(lock: string): Promise<boolean> {
-  try {
-    return Date.now() - (await stat(lock)).mtimeMs > staleLockMs;
-  } catch (error) {
-    if (isMissing(error)) return false;
-    throw error;
+async function waitForUnlock(lock: string): Promise<void> {
+  const deadline = Date.now() + lockWaitMs;
+  for (;;) {
+    try {
+      await stat(lock);
+    } catch (error) {
+      if (isMissing(error)) return;
+      throw error;
+    }
+    await retryLock(lock, deadline);
   }
+}
+
+async function retryLock(lock: string, deadline: number): Promise<void> {
+  if (Date.now() > deadline) {
+    throw new RunStoreError(
+      `Another process has held the lock ${lock} for over ${lockWaitMs / 1000} s. Remove it once no oxo command of the run runs.`,
+    );
+  }
+  await new Promise((resolve) => setTimeout(resolve, lockRetryMs));
+}
+
+function lockFile(dir: string, runId: string): string {
+  return runFile(dir, runId).replace(/\.json$/, ".lock");
 }
 
 function runFile(dir: string, runId: string): string {

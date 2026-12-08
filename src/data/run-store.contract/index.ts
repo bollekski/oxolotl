@@ -61,7 +61,9 @@ export interface RunStore {
    */
   update<T>(
     runId: string,
-    change: (run: StoredRun) => { run: StoredRun; result: T },
+    change: (
+      run: StoredRun,
+    ) => { run: StoredRun; result: T } | Promise<{ run: StoredRun; result: T }>,
   ): Promise<T>;
 }
 

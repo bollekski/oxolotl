@@ -25,16 +25,16 @@ Orca: it learns when a worker finished, failed, asks or is blocked, without poll
 
 ## Acceptance criteria
 - [x] One contract test suite runs against the Orca adapter (fake CLI) and the task graph (fake primitives) and passes for both: create, ready tasks, start, complete, fail, dep failed keeps pending, added tasks, wait
-  - evidence: `test/logic/runner-contract.ts` runnerContract (create, ready tasks, start, complete, fail, dep failed keeps pending, added tasks, wait) passes for runner.orca on the stateful `test/fake-orca/run-state.mjs` and for task-graph on `test/logic/fake-agent-sessions.ts`, run by `test/logic/runner-contract.test.ts`; npm run verify green at 1474a3e
+  - evidence: test/logic/runner-contract.test.ts runs the same runnerContract cases from test/logic/runner-contract.ts against the Orca CLI fake and task-graph with FakeAgentSessions. Both cover create, ready, dispatch, complete, fail, failed dependencies, add and wait.
 - [x] `npm run verify` runs the suite for every runner adapter in `src/logic/runner.*`, so a new adapter without it fails
-  - evidence: `test/logic/runner-contract.test.ts` "runs the suite for every runner adapter in src/logic/runner.*" compares the folders runner.* (without runner.contract) with the registered subjects, so a new adapter without a subject fails npm run verify
+  - evidence: The run facade contract coverage test compares the registered subjects with src/logic/runner.* excluding runner.contract. npm run verify runs this Vitest test and fails on an unregistered adapter.
 - [x] A run's graph survives a restart of the process: a second process answers the same ready tasks and states
-  - evidence: `test/logic/task-graph.test.ts` "answers the same ready tasks, states and sessions from a second process" spawns `test/logic/task-graph-process.ts` with node on the same JSON run store
+  - evidence: test/logic/task-graph.test.ts starts test/logic/task-graph-process.ts in a second Node process over the same JSON store and checks the ready task, both task states and the recorded session.
 - [x] Starting a task records the worker's session in the run store, so usage and user messages can find it later
-  - evidence: `test/logic/task-graph.test.ts` "starts the worker in the run's worktree with the task's brief and records its session": workerSessions answers the session after the task completed (StoredTask.session in `src/data/run-store.contract`)
+  - evidence: test/logic/task-graph.test.ts checks workerSessions after dispatch, after completion and from a second process. Concurrent dispatch attempts also leave exactly one launched and recorded session.
 - [x] With fake primitives, `oxo run wait` returns on a finished, failed, asking and blocked worker, each with its own kind in the JSON answer
-  - evidence: `test/logic/task-graph.test.ts` "returns on a finished, failed, asking and blocked worker, each with its own kind in the JSON of oxo run wait": waitForWorkers with FakeAgentSessions, rendered by renderRunWaitJson of `src/host/cli/run.ts`; the CLI composes the task graph only with the runner of story 080
+  - evidence: test/logic/task-graph.test.ts invokes the CLI dispatcher with run wait --json and the graph backed by FakeAgentSessions. It asserts the exit code, schema version, run ID and distinct finished, failed, asking and blocked kinds.
 - [x] A worker whose session ends without finishing its task marks the task failed with a reason naming the session
-  - evidence: `test/logic/task-graph.test.ts` "fails the task of a worker whose session ended without finishing it, naming the session" (`src/logic/task-graph/news.ts` endedNews)
+  - evidence: test/logic/task-graph.test.ts ends a session without a report and asserts the exact failure reason naming the session, the persisted failed state and the waiting dependent.
 - [x] After lost events the wait rebuilds the state from a fresh read and loses no finished task
-  - evidence: `test/logic/task-graph.test.ts` "loses no finished task when the runner drops its news while the coordinator waits" and "finds an ended session from a fresh read after dropped news": each wait round reads the session states afresh and catches SessionNewsLost
+  - evidence: test/logic/task-graph.test.ts drops session news during wait and checks that the finished report survives and an ended session is detected from fresh state. Another case covers a finish before event subscription.

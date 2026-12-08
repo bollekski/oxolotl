@@ -39,6 +39,9 @@ type TaskGraphSettings = {
   store: RunStore;
 };
 
+// A change can arrive between the fresh read and the runner's wait subscription.
+const waitRescanMs = 1000;
+
 export type TaskGraph = RunFacade & {
   /**
    * The worker session of each requested task a worker took, keyed by task ID, also after the task
@@ -183,19 +186,18 @@ async function startWorker(
   store: RunStore,
   { runId, taskId, agent, model, effort }: WorkerStart,
 ): Promise<void> {
-  const run = await knownRun(store, runId);
-  const task = readyTask(run, taskId);
-  const session = await sessions.startSession({
-    workspace: run.worktree.path,
-    agent,
-    model,
-    effort,
-    prompt: task.brief,
+  await knownRun(store, runId);
+  await store.update(runId, async (run) => {
+    const task = readyTask(run, taskId);
+    const session = await sessions.startSession({
+      workspace: run.worktree.path,
+      agent,
+      model,
+      effort,
+      prompt: task.brief,
+    });
+    return { run: withTask(run, { ...task, session }), result: undefined };
   });
-  await store.update(runId, (current) => ({
-    run: withTask(current, { ...taskOf(current, taskId), session }),
-    result: undefined,
-  }));
 }
 
 function readyTask(run: StoredRun, taskId: string): StoredTask {
@@ -233,7 +235,7 @@ async function waitForWorkers(
     const remaining = Math.ceil(deadline - performance.now());
     if (events.length > 0 || remaining <= 0) return events;
     try {
-      await sessions.waitForNews(watched, remaining);
+      await sessions.waitForNews(watched, Math.min(remaining, waitRescanMs));
     } catch (error) {
       if (!(error instanceof SessionNewsLost)) throw error;
     }
@@ -249,11 +251,12 @@ async function finishTask(
   store: RunStore,
   { outcome, summary, result }: TaskFinish,
 ): Promise<FinishedTask> {
-  const { runId, taskId } = await heldTask(sessions, store);
+  const session = sessions.ownSession();
+  const { runId, taskId } = await heldTask(session, store);
   await store.update(runId, (run) => ({
     run: {
       ...withTask(run, {
-        ...taskOf(run, taskId),
+        ...requireHeldTask(run, taskId, session),
         outcome: { state: outcome, summary, result },
       }),
       news: [
@@ -276,12 +279,16 @@ async function askCoordinator(
   store: RunStore,
   question: string,
 ): Promise<AskedQuestion> {
-  const { runId, taskId } = await heldTask(sessions, store);
+  const session = sessions.ownSession();
+  const { runId, taskId } = await heldTask(session, store);
   return store.update(runId, (run) => {
     const questionId = `question_${run.questions + 1}`;
     return {
       run: {
-        ...withTask(run, { ...taskOf(run, taskId), question: questionId }),
+        ...withTask(run, {
+          ...requireHeldTask(run, taskId, session),
+          question: questionId,
+        }),
         questions: run.questions + 1,
         news: [...run.news, { kind: "asking", taskId, questionId, question }],
       },
@@ -295,35 +302,51 @@ async function answerQuestion(
   store: RunStore,
   { runId, questionId, answer }: QuestionAnswer,
 ): Promise<void> {
-  const task = (await knownRun(store, runId)).tasks.find(
-    (candidate) => candidate.question === questionId,
-  );
-  if (task === undefined || !isHeld(task)) {
-    throw new RunnerError(
-      "question_not_open",
-      `No worker of the run ${runId} waits for an answer to ${questionId}. Answer a question oxo run wait named.`,
+  await knownRun(store, runId);
+  await store.update(runId, async (run) => {
+    const task = run.tasks.find(
+      (candidate) => candidate.question === questionId,
     );
-  }
-  await sessions.prompt(task.session, answer);
-  await store.update(runId, (run) => ({
-    run: withTask(run, { ...taskOf(run, task.taskId), question: null }),
-    result: undefined,
-  }));
+    if (task === undefined || !isHeld(task)) {
+      throw new RunnerError(
+        "question_not_open",
+        `No worker of the run ${runId} waits for an answer to ${questionId}. Answer a question oxo run wait named.`,
+      );
+    }
+    await sessions.prompt(task.session, answer);
+    return {
+      run: withTask(run, { ...task, question: null }),
+      result: undefined,
+    };
+  });
 }
 
 /** The task the worker session this process runs in holds, across the store's runs. */
 async function heldTask(
-  sessions: AgentSessions,
+  session: string,
   store: RunStore,
 ): Promise<FinishedTask> {
-  const session = sessions.ownSession();
   for (const run of await store.list()) {
     const task = run.tasks.find(
       (candidate) => isHeld(candidate) && candidate.session === session,
     );
     if (task !== undefined) return { runId: run.runId, taskId: task.taskId };
   }
-  throw new RunnerError(
+  throw noHeldTask(session);
+}
+
+function requireHeldTask(
+  run: StoredRun,
+  taskId: string,
+  session: string,
+): StoredTask {
+  const task = taskOf(run, taskId);
+  if (!isHeld(task) || task.session !== session) throw noHeldTask(session);
+  return task;
+}
+
+function noHeldTask(session: string): RunnerError {
+  return new RunnerError(
     "no_held_task",
     `The session ${session} holds no task of a run. Run this command in the session of the worker that holds the task.`,
   );
