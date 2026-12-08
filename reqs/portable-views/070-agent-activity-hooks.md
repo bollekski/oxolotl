@@ -3,6 +3,7 @@ type: story
 blocked_by: [portable-views/050-ui-facade, exchangeable-runner/030-agent-catalog]
 review: required
 built: 58edc9aa7f54ee0bab0d330cd62e0202f4c4441d
+verified: 18ac7026049cb410ea50050c476bef000fbe1ac7 review-codex
 ---
 # The map's focus badges come from oxolotl's own agent hooks
 
