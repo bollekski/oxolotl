@@ -21,27 +21,34 @@ this review used the recorded desktop evidence and the pane and CLI tests.
    `hc events` and the same next step without emitting a false `done`. Both paths are covered
    by `test/herdr-app/host.test.ts`.
 
-## Findings
+## Delta review of 5566c40
 
-1. **Criterion 4 still specifies the Host location.**
-   `f7bac82` moves Herdr-specific observation into
-   `src/logic/runner.herdr/session-observation.ts`. The architecture test allows product names
-   in implementation folders, consistent with AGENTS.md. The story explicitly limits
-   `herdr` to the Host adapter, the mod and `docs/herdr-facts.md`. The observation's new
-   location fails that part of the criterion. Resolve the criterion's wording or the location.
-2. **The observation move changes what terminal reads report when hc refuses.**
-   `src/logic/runner.herdr/hc.ts:84` drops the arguments from structured refusal messages.
-   With the same `not_found` response, `terminal.peek` used to expose
-   `hc read t99 --json --lines 5 failed with not_found: no terminal` and now exposes
-   `hc read failed with not_found: no terminal`. A CLI stub also confirmed that a string
-   `error` field, which the previous decoder accepted as a refusal, now throws
-   `RunnerError` with “answered no JSON”. The facade handles
-   `SessionObservationError` as a pane error and lets `RunnerError` escape. Preserve the
-   observation's refusal handling and diagnostic context across the move.
+`review-codex` reviewed `01a176c..5566c40` and criterion 4 as revised by the
+user's decision in `837a281`. The delta leaves the evidence for criteria 1, 2, 3 and 5
+and the three previous findings above intact. The refusal checks used local stubs.
+`npm run verify` passed all 1,584 tests, including the two new facade cases and
+`test/architecture/neutrality.test.ts`. No live core was used.
+
+1. **Brand placement.** The revised criterion allows the session observation in
+   `src/logic/runner.herdr/`. On the reviewed tree, the source references are within
+   Host and that implementation folder. The adapter documentation carries its product
+   name, and the domain model and contracts are product-neutral.
+2. **Terminal read refusals.** The new facade tests cover both structured and string
+   refusals with the arguments to `hc read`. Local stubs also confirmed that both
+   refusal formats preserve the exit code and end the command prefix before `--` on
+   `hc run`.
+
+## Findings
 
 ## Outside this review
 
+- A failed agent launch without JSON can disclose its prompt. The fallback in
+  `src/logic/runner.herdr/hc.ts:103`–`105` includes the original `execFile` error,
+  which Node builds from the full command line. A local call with `/bin/false`
+  and a synthetic prompt confirmed the disclosure in `runner_answer_unreadable`.
+  The same fallback already includes the original error in `01a176c`.
 - Agent listing already ignored non-string `hc ls` status values before the reviewed change.
   A malformed list value can thus suppress an agent before `hc get` runs. The prior finding
-  concerned the status record in `hc get` and reconnect snapshots.
+  concerned the status record in `hc get` and reconnect snapshots. Tracked as
+  `portable-views/herdr-ls-status-fails-loud`.
 - `oxo check` already warns that `exchangeable-runner/010-spike-facts` has 11 criteria.
