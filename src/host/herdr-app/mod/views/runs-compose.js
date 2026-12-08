@@ -1,4 +1,5 @@
 // A native composition keeps its draft while the facade reads offers, checks and item text.
+
 import { InputState, TextView, v_flex } from "gpui-base";
 import { div } from "gpui-kit";
 import {
@@ -11,9 +12,10 @@ import {
   typeSetup,
   workspaceCause,
 } from "../bridge/runs.js";
+import { messageOf } from "../message.js";
 import { errorNote, loadingNote } from "../ui.js";
 import { compositionFields } from "./runs-compose-fields.js";
-import { action, actions, card, causeOf, hint } from "./runs-controls.js";
+import { action, actions, card, hint } from "./runs-controls.js";
 
 const project = { project: null };
 const CHECK_DELAY_MS = 150;
@@ -88,7 +90,7 @@ export class RunComposition {
         ? { kind: "error", cause: workspaceCause(answer.problem, x) }
         : answer;
     } catch (error) {
-      return { kind: "error", cause: causeOf(error) };
+      return { kind: "error", cause: messageOf(error) };
     }
   }
 

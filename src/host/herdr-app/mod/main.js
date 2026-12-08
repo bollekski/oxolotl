@@ -24,6 +24,7 @@ import { texts } from "./bridge/texts.js";
 import { connect, PaneFault, projectOf } from "./connection.js";
 import { facadeClient } from "./facade.js";
 import { launch } from "./launch.js";
+import { messageOf } from "./message.js";
 import { openOxolotl } from "./opening.js";
 import { errorNote, loadingNote } from "./ui.js";
 import { viewModules } from "./views/index.js";
@@ -297,8 +298,4 @@ async function locale() {
       `sh could not print the locale (exit ${answer.code}): ${answer.stderr}`,
     );
   return answer.stdout;
-}
-
-function messageOf(error) {
-  return error instanceof Error ? error.message : String(error);
 }

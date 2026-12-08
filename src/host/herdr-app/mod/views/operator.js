@@ -3,6 +3,7 @@
 // next one, its failure in words.
 
 import { launchFailure } from "../bridge/settings.js";
+import { messageOf } from "../message.js";
 
 /** Starts the operator through `operator.launch` and keeps how the last launch went. */
 export class OperatorLaunches {
@@ -32,7 +33,7 @@ export class OperatorLaunches {
       } catch (error) {
         this.state = {
           kind: "failed",
-          cause: `${error instanceof Error ? error.message : String(error)} ${x.settings.launchNext}`,
+          cause: `${messageOf(error)} ${x.settings.launchNext}`,
         };
       }
       cx.notify();

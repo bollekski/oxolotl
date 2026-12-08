@@ -10,6 +10,7 @@ import { div } from "gpui-kit";
 import { settings } from "herdr";
 import * as model from "../bridge/map.js";
 import { Loading } from "../load.js";
+import { messageOf } from "../message.js";
 import { button, emptyNote, errorNote, listRow, stateOf } from "../ui.js";
 import {
   agentColor,
@@ -512,8 +513,4 @@ function describeProblem(x, problem) {
     case "invalidLevel":
       return x.map.invalidLevel(problem.level, x.kinds[problem.type]);
   }
-}
-
-function messageOf(error) {
-  return error instanceof Error ? error.message : String(error);
 }

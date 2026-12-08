@@ -4,6 +4,8 @@
 // or starts one, waits for the address and asks the server once (docs/herdr-facts.md,
 // "oxolotl's pane").
 
+import { messageOf } from "./message.js";
+
 /** The labels `oxo ui` sets on its terminal; the first one's value is the project's folder. */
 export const serverLabels = {
   project: "oxo.ui",
@@ -181,8 +183,4 @@ async function hcJson(hc, args) {
       `hc ${args[0]} failed (exit ${code}): ${JSON.stringify(answer.error ?? answer)}`,
     );
   return answer;
-}
-
-function messageOf(error) {
-  return error instanceof Error ? error.message : String(error);
 }

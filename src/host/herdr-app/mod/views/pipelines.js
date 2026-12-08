@@ -7,6 +7,7 @@ import { h_flex, InputState, v_flex } from "gpui-base";
 import { div } from "gpui-kit";
 import { PipelinesForm, pipelinesOf } from "../bridge/pipelines.js";
 import { Loading } from "../load.js";
+import { messageOf } from "../message.js";
 import { stateOf } from "../ui.js";
 import { REFRESH_MS, refresh } from "./form-data.js";
 import { KeyCursor } from "./form-keys.js";
@@ -315,9 +316,7 @@ export class PipelinesView {
         });
         this.form.settleSave(pipeline, draft, answer);
       } catch (error) {
-        this.form.failSave(
-          error instanceof Error ? error.message : String(error),
-        );
+        this.form.failSave(messageOf(error));
       }
       await refresh(this.data, () => this.ask(), hasNone);
       this.syncFields();

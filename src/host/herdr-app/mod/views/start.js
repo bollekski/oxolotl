@@ -21,6 +21,7 @@ import {
 } from "../bridge/start.js";
 import { texts } from "../bridge/texts.js";
 import { Loading } from "../load.js";
+import { messageOf } from "../message.js";
 import { loadingNote, stateOf } from "../ui.js";
 import { KeyCursor } from "./form-keys.js";
 import {
@@ -779,8 +780,4 @@ function roleRow(view, id) {
 function nonEmpty(text) {
   const value = text.trim();
   return value === "" ? null : value;
-}
-
-function messageOf(error) {
-  return error instanceof Error ? error.message : String(error);
 }

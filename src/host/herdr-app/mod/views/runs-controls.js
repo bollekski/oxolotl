@@ -48,10 +48,6 @@ export function hint(t, text) {
   return div().min_w(0).text_size(12).text_color(t.muted).child(text);
 }
 
-export function causeOf(error) {
-  return error instanceof Error ? error.message : String(error);
-}
-
 export function toneColor(t, tone) {
   switch (tone) {
     case "danger":
