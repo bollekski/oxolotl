@@ -81,10 +81,6 @@ test ! -p "$state_file" || rm "$state_file"
 Use the same path for the error check after a run writes the file. Replace only this disposable
 fixture's data and restore its backup after the check.
 
-The **Show terminal** check is pending a separate fix: the pane starts the UI server in a
-terminal without a `herdr.space` label, so the coordinator gets no space and its tab does not
-come forward even though the app reports success. Check this action once that fix is in.
-
 Observed with herdr-app 0.1.20 and hc 0.1.23. The captures under `/tmp/pv120-live/` include
 `loading.png`, `empty-final.png`, `keyboard-final.png`, `error.png`, `content-final.png`,
 `narrow.png`, `german-paper.png`, and `german-coordinator.png`. The real Herdr runner

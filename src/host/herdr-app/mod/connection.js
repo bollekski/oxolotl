@@ -1,7 +1,8 @@
 // How the pane reaches `oxo ui` of its project. `oxo ui` in a terminal of herdr-core names its
-// project, address and token in its terminal's labels; the pane finds such a terminal by the
-// project's label or starts one, waits for the address and asks the server once
-// (docs/herdr-facts.md, "Mods as UI host").
+// project, address and token in its terminal's labels. Each space has a server of its own, so what
+// the server starts shows in that space: the pane finds it by the project's and the space's label
+// or starts one, waits for the address and asks the server once (docs/herdr-facts.md,
+// "oxolotl's pane").
 
 /** The labels `oxo ui` sets on its terminal; the first one's value is the project's folder. */
 export const serverLabels = {
@@ -9,6 +10,12 @@ export const serverLabels = {
   address: "oxo.ui.address",
   token: "oxo.ui.token",
 };
+
+/**
+ * The label that names the space a server serves, which runner.herdr reads. The app's own
+ * `herdr.space` would give the server a tab in the space.
+ */
+const SPACE_LABEL = "oxo.space";
 
 /** How often and how long the pane waits for a started server's address: about 20 s. */
 const ADDRESS_ATTEMPTS = 80;
@@ -49,33 +56,40 @@ export async function projectOf(space, exec) {
 }
 
 /**
- * The server of `project`, found or started: its terminal, address and token, after it answered.
- * `starting` hears that none ran and the pane starts one.
+ * The server of `project` in `space`, found or started: its terminal, address and token, after it
+ * answered. `starting` hears that none ran and the pane starts one.
  */
-export async function connect({ project, launch, hc, fetch, pause, starting }) {
-  let [terminal] = await servingTerminals(hc, project);
+export async function connect({
+  project,
+  space,
+  launch,
+  hc,
+  fetch,
+  pause,
+  starting,
+}) {
+  const labels = [
+    `${serverLabels.project}=${project}`,
+    `${SPACE_LABEL}=${space}`,
+  ].flatMap((label) => ["--label", label]);
+  let [terminal] = await servingTerminals(hc, labels);
   if (terminal === undefined) {
     starting();
-    terminal = await startServer(hc, project, launch);
+    terminal = await startServer(hc, project, labels, launch);
   }
   const server = await announced(hc, terminal, pause);
   await askServer(fetch, server);
   return server;
 }
 
-async function servingTerminals(hc, project) {
-  const answer = await hcJson(hc, [
-    "ls",
-    "--label",
-    `${serverLabels.project}=${project}`,
-    "--json",
-  ]);
+async function servingTerminals(hc, labels) {
+  const answer = await hcJson(hc, ["ls", ...labels, "--json"]);
   if (!Array.isArray(answer.terminals))
     throw new Error("hc ls answered without terminals. Its answer changed.");
   return answer.terminals.map(({ address }) => address);
 }
 
-async function startServer(hc, project, launch) {
+async function startServer(hc, project, labels, launch) {
   if (launch === null) throw new PaneFault("notInstalled", null);
   const environment = Object.entries(launch.env).map(
     ([name, value]) => `${name}=${value}`,
@@ -89,8 +103,7 @@ async function startServer(hc, project, launch) {
       "--no-parent",
       "--cwd",
       project,
-      "--label",
-      `${serverLabels.project}=${project}`,
+      ...labels,
       "--",
       "env",
       ...environment,

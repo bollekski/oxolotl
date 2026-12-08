@@ -82,6 +82,7 @@ export default class OxolotlPane extends View {
         const project = await projectOf(space ?? null, exec);
         const server = await connect({
           project,
+          space: this.spaceId,
           launch,
           hc,
           fetch,
