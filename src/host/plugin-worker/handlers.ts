@@ -7,16 +7,13 @@ import {
   type ProjectFocused,
   type ProjectRequest,
   parseItemOpenRequest,
-  parsePeekRequest,
   parseProjectRequest,
   parseSaveMapSettings,
-  parseTerminalRequest,
   requests,
   type SaveMapSettings,
   type WorkList,
   type WorkWatch,
 } from "../plugin-worker.contract/index.ts";
-import { focusTerminal, peekTerminal } from "./live.ts";
 import {
   BrokenMapSettingsError,
   readMapSettings,
@@ -72,12 +69,6 @@ export function handleRequests(orca: OrcaWorker, store: WorkStore): void {
   );
   orca.panels.handle(requests.mapSaveSettings, async (input) =>
     saveMapSettings(orca, parseSaveMapSettings(input), store.watch),
-  );
-  orca.panels.handle(requests.terminalFocus, async (input) =>
-    focusTerminal(orca, parseTerminalRequest(input)),
-  );
-  orca.panels.handle(requests.terminalPeek, async (input) =>
-    peekTerminal(orca, parsePeekRequest(input)),
   );
 }
 

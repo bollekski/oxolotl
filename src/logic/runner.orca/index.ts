@@ -31,6 +31,11 @@ import {
 } from "../runner.contract/index.ts";
 import { executionOf, messagesOf } from "./task-execution.ts";
 
+export {
+  createOrcaSessionObservation,
+  type OrcaObservedWorker,
+} from "./session-observation.ts";
+
 // Orca as the runner (ADR-0006). Calls and answers as measured in docs/orca-facts.md, "Run
 // worktrees" and "Coordinator runs".
 

@@ -10,6 +10,7 @@ import {
   type Sessions,
 } from "../../logic/pipeline.contract/index.ts";
 import { RunnerError } from "../../logic/runner.contract/index.ts";
+import { SessionObservationError } from "../../logic/session-observation.contract/index.ts";
 import { WorkError } from "../../logic/work.contract/index.ts";
 import {
   type AgentPick,
@@ -227,7 +228,11 @@ async function sessionsList(
       sessions: running.map(({ folder: _, ended: __, ...session }) => session),
     };
   } catch (error) {
-    if (error instanceof BrokenSessionsError || isHostRefusal(error))
+    if (
+      error instanceof BrokenSessionsError ||
+      error instanceof SessionObservationError ||
+      isHostRefusal(error)
+    )
       return { kind: "error", cause: error.message };
     throw error;
   }

@@ -11,6 +11,7 @@ import {
   createStatusBar,
   failedItem,
 } from "../../src/host/plugin-worker/status-bar.ts";
+import { createOrcaSessionObservation } from "../../src/logic/runner.orca/index.ts";
 import {
   type FakeOrcaHostOptions,
   fakeOrcaHost,
@@ -137,7 +138,10 @@ describe("status bar", () => {
       },
     });
 
-    await createStatusBar(host.orca).refresh();
+    await createStatusBar(
+      host.orca,
+      createOrcaSessionObservation(host.orca),
+    ).refresh();
 
     expect(updates(host)).toEqual([barItem(coordinating(["run_1/item"]))]);
   });
@@ -162,7 +166,10 @@ describe("status bar", () => {
         ],
       },
     });
-    const bar = createStatusBar(host.orca);
+    const bar = createStatusBar(
+      host.orca,
+      createOrcaSessionObservation(host.orca),
+    );
 
     await bar.refresh();
     agents.a = [agent("run_1/items build", 3)];
@@ -196,7 +203,10 @@ describe("status bar", () => {
         ],
       },
     });
-    const bar = createStatusBar(host.orca);
+    const bar = createStatusBar(
+      host.orca,
+      createOrcaSessionObservation(host.orca),
+    );
 
     await bar.refresh();
     await bar.refresh();
@@ -224,7 +234,10 @@ describe("status bar", () => {
       },
     });
 
-    await createStatusBar(host.orca).refresh();
+    await createStatusBar(
+      host.orca,
+      createOrcaSessionObservation(host.orca),
+    ).refresh();
 
     expect(updates(host)).toEqual([barItem(coordinating(["run_1/item"]))]);
   });
@@ -246,7 +259,10 @@ describe("status bar", () => {
             ? null
             : { workspaceId, branch: "main", displayName: workspaceId },
       });
-      await createStatusBar(host.orca).refresh();
+      await createStatusBar(
+        host.orca,
+        createOrcaSessionObservation(host.orca),
+      ).refresh();
       return updates(host);
     };
 
@@ -260,7 +276,10 @@ describe("status bar", () => {
 
   it("shows a failure instead of the run until it is cleared", async () => {
     const host = hostWithRun();
-    const bar = createStatusBar(host.orca);
+    const bar = createStatusBar(
+      host.orca,
+      createOrcaSessionObservation(host.orca),
+    );
 
     await bar.showFailure("No workspace is focused.");
     await bar.clearFailure();
@@ -279,7 +298,10 @@ describe("status bar", () => {
       },
     };
     const host = hostWithRun({ refusals });
-    const bar = createStatusBar(host.orca);
+    const bar = createStatusBar(
+      host.orca,
+      createOrcaSessionObservation(host.orca),
+    );
 
     await bar.refresh();
     await bar.refresh();
@@ -295,7 +317,10 @@ describe("status bar", () => {
     const host = hostWithRun();
     vi.mocked(execFile).mockClear();
 
-    await createStatusBar(host.orca).refresh();
+    await createStatusBar(
+      host.orca,
+      createOrcaSessionObservation(host.orca),
+    ).refresh();
 
     expect(updates(host)).toEqual([barItem(coordinating(["run_1/item"]))]);
     expect(execFile).not.toHaveBeenCalled();

@@ -1,6 +1,10 @@
 // The single sessions the dialog "Start" launched, per project in the plugin's own storage, so a
-// restarted worker still knows them. A session runs while Orca lists its terminal in the workspace
-// it started in; every start and end posts `sessions.changed`.
+// restarted worker still knows them. A session runs while the session observation lists its
+// terminal in the workspace it started in; every start and end posts `sessions.changed`.
+import {
+  type SessionObservation,
+  SessionObservationError,
+} from "../../logic/session-observation.contract/index.ts";
 import {
   type SingleSession,
   sessionsChanged,
@@ -24,7 +28,7 @@ export type SessionTracker = {
     projectDir: string,
     session: Omit<SessionRecord, "ended">,
   ): Promise<void>;
-  /** The project's sessions whose terminal Orca lists, oldest first; ends the ones it lists no more. */
+  /** The project's sessions whose terminal is listed, oldest first; ends the ones listed no more. */
   running(projectDir: string): Promise<SessionRecord[]>;
   /** Asks `running` for every project with a session that may run; never rejects. */
   sweep(): Promise<void>;
@@ -47,6 +51,7 @@ function sessionsKey(projectDir: string): string {
 
 export function createSessionTracker(
   orca: OrcaWorker,
+  observation: Pick<SessionObservation, "terminals">,
   now: () => Date = () => new Date(),
 ): SessionTracker {
   /** The projects whose sessions may still run; `sweep` asks for them. */
@@ -84,7 +89,7 @@ export function createSessionTracker(
       return [];
     }
     watched.add(projectDir);
-    const { listed, closed } = await sortByTerminal(orca, open);
+    const { listed, closed } = await sortByTerminal(orca, observation, open);
     if (closed.size > 0) await end(projectDir, closed);
     return listed;
   }
@@ -122,11 +127,12 @@ export function createSessionTracker(
 }
 
 /**
- * The sessions whose terminal Orca lists, and the terminals it lists no more. A workspace Orca
- * does not list now may come back, and a cut list proves no terminal closed.
+ * The sessions whose terminal is listed, and the terminals listed no more. A workspace Orca does
+ * not list now may come back, and a cut list proves no terminal closed.
  */
 async function sortByTerminal(
   orca: OrcaWorker,
+  observation: Pick<SessionObservation, "terminals">,
   sessions: SessionRecord[],
 ): Promise<{ listed: SessionRecord[]; closed: Set<string> }> {
   const { workspaces } = await orca.host.call("workspace.list", {});
@@ -135,12 +141,10 @@ async function sortByTerminal(
     await Promise.all(
       workspaces
         .filter((workspace) => folders.has(workspace.path))
-        .map(async ({ id, path }) => {
-          const answer = await orca.host.call("terminal.list", {
-            workspaceId: id,
-          });
-          return [path, answer] as const;
-        }),
+        .map(
+          async ({ id, path }) =>
+            [path, await observation.terminals(id)] as const,
+        ),
     ),
   );
   const listed: SessionRecord[] = [];
@@ -148,8 +152,7 @@ async function sortByTerminal(
   for (const session of sessions) {
     const answer = terminals.get(session.folder);
     if (answer === undefined) continue;
-    if (answer.terminals.some(({ id }) => id === session.terminal))
-      listed.push(session);
+    if (answer.terminals.includes(session.terminal)) listed.push(session);
     else if (answer.truncated) listed.push(session);
     else closed.add(session.terminal);
   }
@@ -193,7 +196,11 @@ function recordOf(entry: JsonValue): SessionRecord | null {
 }
 
 function messageOf(error: unknown): string {
-  if (error instanceof BrokenSessionsError || isHostRefusal(error))
+  if (
+    error instanceof BrokenSessionsError ||
+    error instanceof SessionObservationError ||
+    isHostRefusal(error)
+  )
     return error.message;
   return error instanceof Error
     ? (error.stack ?? error.message)

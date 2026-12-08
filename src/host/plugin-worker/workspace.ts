@@ -1,8 +1,12 @@
 import type {
+  ObservedAgent,
+  SessionObservation,
+} from "../../logic/session-observation.contract/index.ts";
+import type {
   ProjectRequest,
   WorkspaceProblem,
 } from "../plugin-worker.contract/index.ts";
-import type { ListedAgent, OrcaHost, OrcaWorker, Workspace } from "./orca.ts";
+import type { OrcaHost, OrcaWorker, Workspace } from "./orca.ts";
 
 /** The project's workspace and any worktrees of the same project. */
 export function projectWorkspaces(
@@ -18,13 +22,13 @@ export function projectWorkspaces(
 
 /** The agents of the given project's workspaces, in workspace order. */
 export async function projectAgents(
-  host: OrcaHost,
+  observation: Pick<SessionObservation, "agents">,
   workspaces: Workspace[],
-): Promise<ListedAgent[]> {
+): Promise<ObservedAgent[]> {
   const listed = await Promise.all(
-    workspaces.map(({ id }) => host.call("agents.list", { workspaceId: id })),
+    workspaces.map(({ id }) => observation.agents(id)),
   );
-  return listed.flatMap(({ agents }) => agents);
+  return listed.flat();
 }
 
 /** Orca shows no workspace this request can mean; the editor words `problem` for the user. */

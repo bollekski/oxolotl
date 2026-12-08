@@ -35,7 +35,10 @@ import {
   type Sessions,
 } from "../../logic/pipeline.contract/index.ts";
 import type { Runner } from "../../logic/runner.contract/index.ts";
-import { createOrcaRunner } from "../../logic/runner.orca/index.ts";
+import {
+  createOrcaRunner,
+  createOrcaSessionObservation,
+} from "../../logic/runner.orca/index.ts";
 import { readScaleValues } from "../../logic/scale/index.ts";
 import { ScaleError } from "../../logic/scale.contract/index.ts";
 import { createStages } from "../../logic/stages/index.ts";
@@ -97,7 +100,8 @@ const SESSIONS_EVERY_MS = 5_000;
 export default function activate(host: OrcaWorker): void {
   const orca = withLoggedRequestFailures(host);
   const runnerCache = createRunnerCache(runnerOf);
-  const sessions = createSessionTracker(orca);
+  const observation = createOrcaSessionObservation(host);
+  const sessions = createSessionTracker(orca, observation);
   const pipelinesOf = (projectDir: string) =>
     createPipelines(createJsonProjectSettings({ projectDir }));
   const watch = createWorkWatches({
@@ -152,6 +156,7 @@ export default function activate(host: OrcaWorker): void {
     unreadable: isUnreadableStore,
     sessions,
     agentsChanged: runnerCache.agentsChanged,
+    observation,
   });
   handleRunRequests(orca, {
     runsOf,
@@ -189,7 +194,7 @@ export default function activate(host: OrcaWorker): void {
     prepareSkill: prepareOperatorSkill,
     cli: pluginCli,
   });
-  const statusBar = createStatusBar(orca);
+  const statusBar = createStatusBar(orca, observation);
   void statusBar.refresh();
   handleOpenCommand(orca, { statusBar, ensureMarker: ensureEditorMarker });
   // Orca keeps a worker with a status-bar item running; the timer alone holds no process open.

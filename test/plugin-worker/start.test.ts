@@ -17,6 +17,7 @@ import type {
 import { createAgentFocus } from "../../src/logic/agent-focus/index.ts";
 import { createPipelines } from "../../src/logic/pipeline/index.ts";
 import { RunnerError } from "../../src/logic/runner.contract/index.ts";
+import { createOrcaSessionObservation } from "../../src/logic/runner.orca/index.ts";
 import {
   type FakeOrcaHostOptions,
   fakeOrcaHost,
@@ -61,7 +62,8 @@ const unreadable = (error: unknown): error is Error =>
 
 function workerWith(options: FakeOrcaHostOptions = {}) {
   const host = fakeOrcaHost({ workspaces, ...options });
-  const sessions = createSessionTracker(host.orca);
+  const observation = createOrcaSessionObservation(host.orca);
+  const sessions = createSessionTracker(host.orca, observation);
   handleStartRequests(host.orca, {
     pipelinesOf: (projectDir) =>
       createPipelines(createJsonProjectSettings({ projectDir })),
@@ -79,6 +81,7 @@ function workerWith(options: FakeOrcaHostOptions = {}) {
     unreadable,
     sessions,
     agentsChanged: () => {},
+    observation,
   });
   return { host, sessions };
 }
@@ -237,7 +240,10 @@ describe("session.launch and sessions.list", () => {
       runsOf: () => Promise.reject(new Error("not asked")),
       sessionsOf: () => Promise.reject(new Error("not asked")),
       unreadable,
-      sessions: createSessionTracker(restarted.orca),
+      sessions: createSessionTracker(
+        restarted.orca,
+        createOrcaSessionObservation(restarted.orca),
+      ),
     });
     expect(await list(restarted)).toEqual({
       kind: "sessions",

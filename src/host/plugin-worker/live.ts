@@ -8,6 +8,12 @@ import {
   type KnownRun,
   PipelineError,
 } from "../../logic/pipeline.contract/index.ts";
+import {
+  ObservationDeniedError,
+  type ObservedAgent,
+  type SessionObservation,
+  SessionObservationError,
+} from "../../logic/session-observation.contract/index.ts";
 import type {
   IndexedRun,
   LiveWork,
@@ -16,12 +22,7 @@ import type {
   TerminalPeek,
   TerminalRequest,
 } from "../plugin-worker.contract/index.ts";
-import {
-  isHostRefusal,
-  type ListedAgent,
-  type OrcaWorker,
-  type Workspace,
-} from "./orca.ts";
+import { isHostRefusal, type OrcaWorker, type Workspace } from "./orca.ts";
 import {
   brokenRunIndexCause,
   type IsUnreadableStore,
@@ -35,9 +36,6 @@ import {
 } from "./sessions.ts";
 import { projectAgents, projectWorkspaces } from "./workspace.ts";
 
-/** Host error codes of a capability the manifest lacks or the user has not approved. */
-const REFUSED = ["capability_denied", "consent_required"];
-
 type LiveWorkers = Extract<LiveWork, { kind: "live" }>["workers"];
 type LiveAgents = Extract<LiveWork, { kind: "live" }>["agents"];
 
@@ -47,6 +45,7 @@ export type LiveSources = {
   unreadable: IsUnreadableStore;
   focus: Pick<AgentFocus, "place">;
   sessions: Pick<SessionTracker, "running">;
+  observation: Pick<SessionObservation, "agents">;
 };
 
 /** The workers and agents of the project in `projectDir`, whose Orca workspace is `workspace`. */
@@ -79,14 +78,14 @@ async function workersOf(
   try {
     const { workspaces } = await orca.host.call("workspace.list", {});
     const agents = await projectAgents(
-      orca.host,
+      sources.observation,
       projectWorkspaces(workspaces, workspace),
     );
     const runs = await sources.runsOf(projectDir);
     const tasks = await runs.atWork(knownRuns(index), heldTasks(agents));
     const states = new Map(
-      agents.flatMap(({ terminalId, state }) =>
-        terminalId === null ? [] : [[terminalId, state] as const],
+      agents.flatMap(({ terminal, state }) =>
+        terminal === null ? [] : [[terminal, state] as const],
       ),
     );
     return {
@@ -103,6 +102,7 @@ async function workersOf(
     if (
       error instanceof PipelineError ||
       sources.unreadable(error) ||
+      error instanceof SessionObservationError ||
       isHostRefusal(error)
     )
       return { kind: "error", cause: error.message };
@@ -117,12 +117,12 @@ function knownRuns(index: IndexedRun[]): KnownRun[] {
   );
 }
 
-/** The tasks Orca names for agents in a terminal: it names one while the agent's dispatch is open. */
-function heldTasks(agents: ListedAgent[]): HeldTask[] {
-  return agents.flatMap(({ terminalId, task }) =>
-    terminalId === null || task == null
+/** The tasks agents in a terminal hold. */
+function heldTasks(agents: ObservedAgent[]): HeldTask[] {
+  return agents.flatMap(({ terminal, task }) =>
+    terminal === null || task === null
       ? []
-      : [{ title: task.title, worker: terminalId }],
+      : [{ title: task, worker: terminal }],
   );
 }
 
@@ -134,27 +134,26 @@ async function agentsOf(
   orca: OrcaWorker,
   projectDir: string,
   workspace: Workspace,
-  { focus, sessions }: LiveSources,
+  { focus, sessions, observation }: LiveSources,
 ): Promise<LiveAgents> {
   try {
-    const { agents } = await orca.host.call("agents.list", {
-      workspaceId: workspace.id,
-    });
+    const agents = await observation.agents(workspace.id);
     const elsewhere = await sessionAgents(
       orca,
+      observation,
       workspace,
       await runningOrNone(orca, sessions, projectDir),
     );
     return {
       kind: "agents",
       agents: [...agents, ...elsewhere].map(
-        ({ terminalId, title, agent, state }) => {
+        ({ terminal, title, agent, state }) => {
           const place =
-            terminalId === null
+            terminal === null
               ? { item: null, problem: null }
-              : focus.place(terminalId);
+              : focus.place(terminal);
           return {
-            terminal: terminalId,
+            terminal,
             title,
             agent,
             state,
@@ -165,7 +164,8 @@ async function agentsOf(
       ),
     };
   } catch (error) {
-    if (isHostRefusal(error)) return { kind: "error", cause: error.message };
+    if (error instanceof SessionObservationError || isHostRefusal(error))
+      return { kind: "error", cause: error.message };
     throw error;
   }
 }
@@ -182,7 +182,13 @@ async function runningOrNone(
   try {
     return await sessions.running(projectDir);
   } catch (error) {
-    if (!(error instanceof BrokenSessionsError || isHostRefusal(error)))
+    if (
+      !(
+        error instanceof BrokenSessionsError ||
+        error instanceof SessionObservationError ||
+        isHostRefusal(error)
+      )
+    )
       throw error;
     orca.log(error.message);
     return [];
@@ -192,9 +198,10 @@ async function runningOrNone(
 /** The agents in the terminals of the sessions that work outside the project's workspace. */
 async function sessionAgents(
   orca: OrcaWorker,
+  observation: Pick<SessionObservation, "agents">,
   workspace: Workspace,
   sessions: SessionRecord[],
-): Promise<ListedAgent[]> {
+): Promise<ObservedAgent[]> {
   const away = sessions.filter((session) => session.folder !== workspace.path);
   if (away.length === 0) return [];
   const folders = new Set(away.map((session) => session.folder));
@@ -203,45 +210,41 @@ async function sessionAgents(
   const listed = await Promise.all(
     workspaces
       .filter((other) => folders.has(other.path))
-      .map(({ id }) => orca.host.call("agents.list", { workspaceId: id })),
+      .map(({ id }) => observation.agents(id)),
   );
   return listed
-    .flatMap(({ agents }) => agents)
-    .filter(
-      ({ terminalId }) => terminalId !== null && terminals.has(terminalId),
-    );
+    .flat()
+    .filter(({ terminal }) => terminal !== null && terminals.has(terminal));
 }
 
 /** Brings the terminal's tab to the front in Orca's window. */
 export async function focusTerminal(
-  orca: OrcaWorker,
+  observation: Pick<SessionObservation, "focus">,
   { terminal }: TerminalRequest,
 ): Promise<TerminalFocus> {
   try {
-    const { focused } = await orca.host.call("terminal.focus", {
-      terminalId: terminal,
-    });
-    return focused ? { kind: "focused" } : { kind: "not-focused" };
+    return (await observation.focus(terminal))
+      ? { kind: "focused" }
+      : { kind: "not-focused" };
   } catch (error) {
-    if (isHostRefusal(error)) return { kind: "error", cause: error.message };
+    if (error instanceof SessionObservationError)
+      return { kind: "error", cause: error.message };
     throw error;
   }
 }
 
 /** The terminal's newest lines as plain text. */
 export async function peekTerminal(
-  orca: OrcaWorker,
+  observation: Pick<SessionObservation, "read">,
   { terminal, lines }: PeekRequest,
 ): Promise<TerminalPeek> {
   try {
-    const read = await orca.host.call("terminal.read", {
-      terminalId: terminal,
-      maxLines: lines,
-    });
+    const read = await observation.read(terminal, lines);
     return { kind: "lines", lines: read.lines, truncated: read.truncated };
   } catch (error) {
-    if (!isHostRefusal(error)) throw error;
-    if (REFUSED.includes(error.code)) return { kind: "denied" };
-    return { kind: "error", cause: error.message };
+    if (error instanceof ObservationDeniedError) return { kind: "denied" };
+    if (error instanceof SessionObservationError)
+      return { kind: "error", cause: error.message };
+    throw error;
   }
 }

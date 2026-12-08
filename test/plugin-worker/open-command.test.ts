@@ -13,6 +13,7 @@ import {
   createStatusBar,
   failedItem,
 } from "../../src/host/plugin-worker/status-bar.ts";
+import { createOrcaSessionObservation } from "../../src/logic/runner.orca/index.ts";
 import {
   type FakeOrcaHostOptions,
   fakeOrcaHost,
@@ -35,7 +36,10 @@ function clickable(options: FakeOrcaHostOptions) {
     workspaces: [{ id: "ws-1", path: project, name: "p", branch: "main" }],
     ...options,
   });
-  const bar = createStatusBar(host.orca);
+  const bar = createStatusBar(
+    host.orca,
+    createOrcaSessionObservation(host.orca),
+  );
   handleOpenCommand(host.orca, {
     statusBar: bar,
     ensureMarker: ensureEditorMarker,

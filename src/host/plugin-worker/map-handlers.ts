@@ -1,19 +1,28 @@
-// The worker's side of the map: it follows where each agent works, from Orca's agent states and
-// the tool calls of the hook `agent.tool.after`, and answers `work.live`.
+// The worker's side of the map: it follows where each agent works, from the agents' states and
+// tool calls the session observation reports, answers `work.live`, and peeks into and focuses an
+// agent's terminal.
 import {
   type AgentFocus,
   AgentFocusError,
   type AgentFocusSources,
   type NamedItem,
 } from "../../logic/agent-focus.contract/index.ts";
+import type { SessionObservation } from "../../logic/session-observation.contract/index.ts";
 import {
   events,
   type LiveWork,
   type ProjectRequest,
+  parsePeekRequest,
   parseProjectRequest,
+  parseTerminalRequest,
   requests,
 } from "../plugin-worker.contract/index.ts";
-import { type LiveSources, liveWork } from "./live.ts";
+import {
+  focusTerminal,
+  type LiveSources,
+  liveWork,
+  peekTerminal,
+} from "./live.ts";
 import { isHostRefusal, type OrcaWorker } from "./orca.ts";
 import { WorkspaceNotFoundError, workspaceOf } from "./workspace.ts";
 
@@ -22,24 +31,32 @@ type MapStore = Pick<LiveSources, "runsOf" | "unreadable" | "sessions"> & {
   /** The work items of the project in this folder. */
   itemsOf(projectDir: string): Promise<readonly NamedItem[]>;
   focusOf(sources: AgentFocusSources): AgentFocus;
-  /** Hears each agent.status.changed before the map follows it. */
+  /** Hears each state change of an agent before the map follows it. */
   agentsChanged(): void;
+  observation: SessionObservation;
 };
 
-/** Registers the map's request, the agent states it follows and the tool hook. */
+/** Registers the map's requests and follows the agents' states and tool calls. */
 export function handleMap(orca: OrcaWorker, store: MapStore): void {
   const focus = store.focusOf({
     itemsOf: (workspace) => itemsOfWorkspace(orca, store, workspace),
     changed: () => orca.panels.post(events.focusChanged, {}),
   });
-  followAgents(orca, focus, store.agentsChanged);
+  followAgents(orca, store.observation, focus, store.agentsChanged);
   orca.panels.handle(requests.workLive, async (input) =>
     live(orca, parseProjectRequest(input), { ...store, focus }),
+  );
+  orca.panels.handle(requests.terminalFocus, async (input) =>
+    focusTerminal(store.observation, parseTerminalRequest(input)),
+  );
+  orca.panels.handle(requests.terminalPeek, async (input) =>
+    peekTerminal(store.observation, parsePeekRequest(input)),
   );
 }
 
 function followAgents(
   orca: OrcaWorker,
+  observation: SessionObservation,
   focus: AgentFocus,
   agentsChanged: () => void,
 ): void {
@@ -47,22 +64,15 @@ function followAgents(
     orca.log(
       `the focus of an agent: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`,
     );
-  orca.events.on("agent.status.changed", (event) => {
+  observation.onStateChange(({ terminal, workspace, state }) => {
     agentsChanged();
-    if (event.terminalId === undefined) return;
-    return focus
-      .status({
-        terminal: event.terminalId,
-        workspace: event.workspaceListId ?? null,
-        state: event.state,
-      })
-      .catch(logged);
+    if (terminal === null) return;
+    return focus.status({ terminal, workspace, state }).catch(logged);
   });
   // Returns at once: a call counts only once its turn has read the items, which may outlast the
-  // time Orca grants a hook.
-  orca.hooks.on("agent.tool.after", ({ terminalId, input }) => {
-    if (terminalId !== undefined)
-      void focus.tool(terminalId, input).catch(logged);
+  // time the host grants a listener.
+  observation.onToolCall(({ terminal, input }) => {
+    void focus.tool(terminal, input).catch(logged);
   });
 }
 

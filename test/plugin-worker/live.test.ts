@@ -21,7 +21,10 @@ import type { LiveWork } from "../../src/host/plugin-worker.contract/index.ts";
 import { createBuiltinAgentCatalog } from "../../src/logic/agent-catalog.builtin/index.ts";
 import { createAgentFocus } from "../../src/logic/agent-focus/index.ts";
 import { createPipelines, createRuns } from "../../src/logic/pipeline/index.ts";
-import { createOrcaRunner } from "../../src/logic/runner.orca/index.ts";
+import {
+  createOrcaRunner,
+  createOrcaSessionObservation,
+} from "../../src/logic/runner.orca/index.ts";
 import { createWork } from "../../src/logic/work/index.ts";
 import {
   type FakeOrcaHostOptions,
@@ -101,13 +104,15 @@ function workerWith(options: FakeOrcaHostOptions) {
     unreadable,
   });
   const agentsChanged = vi.fn();
+  const observation = createOrcaSessionObservation(host.orca);
   handleMap(host.orca, {
     focusOf: createAgentFocus,
     itemsOf: (projectDir) => workOf(projectDir).status(),
     runsOf,
     unreadable,
-    sessions: createSessionTracker(host.orca),
+    sessions: createSessionTracker(host.orca, observation),
     agentsChanged,
+    observation,
   });
   return Object.assign(host, { agentsChanged });
 }
