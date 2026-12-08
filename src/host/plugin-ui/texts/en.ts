@@ -517,6 +517,18 @@ export const en = {
     debt: "Debt",
   } satisfies Record<WorkItemType | "debt", string>,
   requirements: {
+    native: {
+      emptyWhy:
+        "Epics, features, stories and bugs appear here as soon as the work store has entries.",
+      unreadableNext:
+        "Fix the cause shown below and read the work store again.",
+      noWorkspace: "The project has no space in the app.",
+      unexpectedAction: (kind: string) =>
+        `The action returned "${kind}". Check the project settings.`,
+      open: "Open",
+      dueFormat: "YYYY-MM-DD",
+      pending: "Sending …",
+    },
     tabsLabel: "Entries",
     tabs: {
       tree: "Tree",
