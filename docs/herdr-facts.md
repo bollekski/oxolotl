@@ -319,3 +319,19 @@ measured.
   how it names a mod whose folder is called otherwise than the mod.
 - herdr's terminal program (TUI) lists plugins differently (topic `herdr-plugin`, manifest
   `herdr-plugin.toml`); out of scope like the TUI itself.
+
+## The native map
+
+Measured with oxolotl's mod in a second app instance (`HERDR_APP_HOME` set to a scratch folder) on
+2026-12-08 (hc 0.1.23, app 0.1.20).
+
+- Event positions and `on_size_change` sizes come in window px; element sizes and positions in the
+  script's px, which the app zoom scales. The map divides by `settings().zoom` (1.3 in the measure):
+  without it the field's rest position sat off-centre.
+- `window.paint_path(PathBuilder.stroke(w)…build(), color)` in an absolute box over the field drew the
+  lanes in the box's coordinates.
+- A second instance shares herdr-core with the main window: its spaces and the spaces of others appear in
+  both. Its welcome overlay stays until `"frame.welcomed": "finished"` is in its `shared.json`.
+- An agent stand-in in a tab (`herdr-app do tab.new --argv '["sh", …]'` printing OSC 7501 states) plus
+  the activity hook run with its `HC_TERMINAL_ID` and `{"tool_input": {"command": "oxo show <id>"}}`
+  placed its badge on the star; a changed state showed on the map within one poll.

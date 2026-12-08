@@ -827,4 +827,32 @@ export const de: Texts = {
     requestFailed:
       "Im Plugin ist ein Fehler aufgetreten; sein Log in Orca nennt die Ursache. Diesen Editor erneut öffnen.",
   },
+  // Die Karte im Bereich der herdr-App (Story portable-views/100-native-map), neben den Texten ihrer HTML-Ansicht.
+  mapPane: {
+    loading: "Die Karte lädt …",
+    emptyTitle: "Noch keine Arbeitseinheiten auf der Karte.",
+    emptyWhy: `Epics, Features, Stories und Bugs dieses Projekts erscheinen hier als Sterne, sobald ${cliName} sie erfasst; die Karte fragt alle zwei Sekunden erneut.`,
+    reload: "Neu laden",
+    keys: "Pfeile: nächster Stern · Enter: öffnen · Esc: schließen, eine Ebene hoch · + und −: zoomen · 0: Ruhelage · T: Terminal des Agenten · 1 bis 9: ein Agent der Liste · Ziehen: verschieben · Mausrad: zoomen · Doppelklick ins Feld: Ruhelage",
+    zoomIn: "Vergrößern",
+    zoomOut: "Verkleinern",
+    rest: "Ruhelage",
+    terminal: "Terminal zeigen",
+    terminalHint: "Holt das Terminal des Agenten nach vorn",
+    terminalFailed: (cause) =>
+      `Das Terminal kam nicht nach vorn: ${cause} Wechsle selbst in seinen Tab.`,
+    terminalNotFocused:
+      "Die App ist nicht zum Terminal gewechselt. Erneut versuchen oder selbst in seinen Tab wechseln.",
+    agentsEmpty:
+      "Kein Agent ohne Arbeitseinheit. Agenten, die du in diesem Space startest, erscheinen hier.",
+    agentsFailed: (reason) =>
+      `Agenten nicht gelesen: ${reason} Die Karte fragt in zwei Sekunden erneut.`,
+    noTerminal: "Für diesen Agenten ist kein Terminal bekannt.",
+    workersFailed: (reason) =>
+      `Worker der Läufe nicht gelesen: ${reason} Die Karte fragt in zwei Sekunden erneut.`,
+    errorNext:
+      "Behebe die Arbeitseinheit, die die Meldung nennt; die Karte zeichnet sich binnen zwei Sekunden neu.",
+    badge: (agent, work, state) =>
+      state === null ? `${agent} · ${work}` : `${agent} · ${work} · ${state}`,
+  },
 };
