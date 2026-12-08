@@ -3,7 +3,7 @@ type: story
 blocked_by: [exchangeable-runner/040-facade-contract-orca]
 review: required
 built: 40813239a0e9e9384d59a386302b41432b2776af
-changes: ad77adeba55db08806c13c061b8baff559b33223 review-codex
+verified: ad77ade micha
 ---
 # Coordinator and worker briefs name only oxo commands
 
@@ -28,5 +28,5 @@ briefs work on every runner.
   - evidence: test/logic/run-start.test.ts checks the complete, fail and ask ending for build, verify and fix briefs. test/logic/runner-orca.test.ts verifies completion by the holding session, including a task beyond the first worker-list page.
 - [x] A real run on Orca of one story with build and verify (default pipeline) reaches its end report; the evidence names the run id and the commands the coordinator called
   - evidence: Orca 1.4.297 run_2b7b66d85ebe for 010-greeting used the default build and verify pipeline. Orca task-list and handled worker_done messages confirm both tasks completed, and 404acc8:.oxolotl/runs/010-greeting.md records run advance: done. The coordinator called oxo run ready, run dispatch task_76baac5d82dd --model claude-haiku-5-5, run wait, run ready, run dispatch task_8896c563201e --model claude-haiku-5-5, run wait, and run advance 010-greeting --pipeline default --json --run run_2b7b66d85ebe.
-- [ ] Map badges and usage of that run show as before
-  - unmet: The end report for run_2b7b66d85ebe records input, output and cache tokens and elapsed duration for both tasks. Map badge tests pass, but there is no record of the Map showing badges while these workers were active.
+- [x] Map badges and usage of that run show as before
+  - evidence: The user watched the map after npm run deploy of 63ca25b and confirmed on 2026-12-08 that the badges are correct for the workers of run_d852fe110113 (not the finished run_2b7b66d85ebe). Usage of run_2b7b66d85ebe is recorded in its end report; map badge tests pass.
