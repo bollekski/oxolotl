@@ -184,6 +184,24 @@ function fakeClis({
   return { clis, calls };
 }
 
+/** The fakes, with the status of the shell t1 in `hc ls` replaced. */
+function withListedStatus(status: unknown): HerdrClis {
+  const { clis } = fakeClis();
+  return {
+    ...clis,
+    hc: async (args) => {
+      const answer = await clis.hc(args);
+      if (args[0] !== "ls") return answer;
+      const { terminals } = answer as { terminals: Record<string, unknown>[] };
+      return {
+        terminals: terminals.map((entry) =>
+          entry.address === "t1" ? { ...entry, status } : entry,
+        ),
+      };
+    },
+  };
+}
+
 function facadeOver(clis: HerdrClis, posted: string[] = []) {
   const failures: unknown[] = [];
   const host = createHerdrHost(
@@ -466,6 +484,35 @@ describe("oxo ui with the herdr app as host (story portable-views/090)", () => {
           { terminal: "t2", state: "blocked" },
           { terminal: "t3", state: "done" },
         ],
+      },
+    });
+  });
+
+  it.each([
+    [{ state: "working" }, '{"state":"working"}'],
+    [5, "5"],
+  ])(
+    "refuses the status %j of an hc ls entry instead of leaving the agent out",
+    async (status, shown) => {
+      const { facade } = facadeOver(withListedStatus(status));
+
+      await expect(
+        facade.answer(requests.workLive, { project: repo }),
+      ).rejects.toThrow(
+        `hc ls answered without a status string for t1 (got ${shown}). Its answer changed; measure it again for docs/herdr-facts.md.`,
+      );
+    },
+  );
+
+  it("leaves out an hc ls entry whose status is null", async () => {
+    const { facade } = facadeOver(withListedStatus(null));
+
+    await expect(
+      facade.answer(requests.workLive, { project: repo }),
+    ).resolves.toMatchObject({
+      agents: {
+        kind: "agents",
+        agents: [{ terminal: "t2" }, { terminal: "t3" }],
       },
     });
   });

@@ -85,13 +85,21 @@ async function terminalsOf(hc: Hc, space: string): Promise<Listed[]> {
 
 /** The terminals whose program reports a status: the agents, a shell reports none. */
 async function agentsOf(hc: Hc, space: string): Promise<ObservedAgent[]> {
-  const listed = (await terminalsOf(hc, space)).filter(
-    ({ status }) => typeof status === "string",
-  );
+  const listed = (await terminalsOf(hc, space)).filter(reportsStatus);
   const agents = await Promise.all(
     listed.map(({ address, agent }) => agentIn(hc, address, agent)),
   );
   return agents.filter((agent) => agent !== null);
+}
+
+/** Whether the `hc ls` entry names a status; anything but a string or none throws. */
+function reportsStatus({ address, status }: Listed): boolean {
+  if (status === undefined || status === null) return false;
+  if (typeof status === "string") return true;
+  throw changedAnswer(
+    "ls",
+    `a status string for ${address} (got ${JSON.stringify(status)})`,
+  );
 }
 
 /**

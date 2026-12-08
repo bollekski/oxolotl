@@ -14,5 +14,7 @@ type: bug
   (`src/logic/runner.herdr/status.ts`).
 
 ## Acceptance criteria
-- [ ] An `hc ls` entry whose `status` is neither absent, null nor a string makes the agent list fail with an error that names `hc ls` and the next step
-- [ ] Entries without status are still left out, and the agents of the other entries are listed as before
+- [x] An `hc ls` entry whose `status` is neither absent, null nor a string makes the agent list fail with an error that names `hc ls` and the next step
+  - evidence: `test/herdr-app/host.test.ts` "refuses the status … of an hc ls entry instead of leaving the agent out" (record and number)
+- [x] Entries without status are still left out, and the agents of the other entries are listed as before
+  - evidence: `test/herdr-app/host.test.ts` "leaves out an hc ls entry whose status is null" and "shows the agents of the project's space with herdr's states and leaves shells out" (status absent)
