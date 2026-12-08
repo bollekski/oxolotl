@@ -5,11 +5,19 @@
 # the editor changes only when you deploy. deploy/ holds what Orca, the worker and a run's CLI
 # read at run time.
 #
+# In a terminal of the herdr app, `init` also installs the app's pane from this build. It runs
+# before Orca loads the folder, so a pending approval does not skip it.
+#
 # Loading the folder is a no-op once Orca has it. When Orca needs your approval, first time or
 # after new access, it stops here with exit 3 and prints the command with the fingerprint.
 set -e
 cd "$(dirname "$0")/.."
-npm run build:editor
+npm run build
 rsync -a --delete --relative orca-plugin.json package.json build/editor.ts src skills deploy/
+if [ -n "${HC_TERMINAL_ID-}" ]; then
+  node dist/host/cli/main.js init
+else
+  echo "scripts/deploy.sh: not a terminal of the herdr app, so its pane stays as it was. Run npm run deploy there to install it." >&2
+fi
 orca plugin dev load "$PWD/deploy"
 orca plugin restart local.oxolotl
