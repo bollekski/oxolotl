@@ -1,4 +1,5 @@
 import {
+  cliName,
   editorMarker,
   name,
 } from "../../../cross-cutting/product.model/index.ts";
@@ -655,6 +656,34 @@ export const de: Texts = {
     label: "Ansicht",
     map: "Karte",
     list: "Liste",
+  },
+  pane: {
+    starting: `${cliName} ui wird für dieses Projekt gestartet …`,
+    connecting: `Verbindung zu ${cliName} ui wird aufgebaut …`,
+    connected: `Mit ${cliName} ui verbunden`,
+    retry: "Erneut versuchen",
+    noProject: "Der Ordner dieses Space liegt in keinem Git-Repository.",
+    noProjectNext:
+      "Den Bereich in einem Space öffnen, dessen Ordner ein Projekt ist, oder den Ordner des Space ändern.",
+    remote:
+      "Dieser Space läuft auf einer anderen Maschine; der Bereich bedient nur Projekte auf diesem Computer.",
+    remoteNext: "Den Bereich in einem Space auf diesem Computer öffnen.",
+    notInstalled: `Der Bereich weiß nicht, wie er ${cliName} ui startet.`,
+    notInstalledNext: `${cliName} init in einem Terminal dieser App ausführen, dann erneut versuchen.`,
+    startFailed: `${cliName} ui ließ sich nicht starten.`,
+    startFailedNext: `${cliName} init in einem Terminal dieser App erneut ausführen, dann erneut versuchen.`,
+    ended: `${cliName} ui endete, bevor es das Projekt bediente.`,
+    endedNext:
+      "Die Ursache beheben, die seine letzten Zeilen nennen, dann erneut versuchen.",
+    silent: `${cliName} ui startete, gab aber keine Adresse aus.`,
+    silentNext:
+      "Sein Terminal mit dem Befehl unten beenden, dann erneut versuchen.",
+    noAnswer: `${cliName} ui antwortet nicht.`,
+    noAnswerNext:
+      "Sein Terminal mit dem Befehl unten beenden, dann erneut versuchen.",
+    failed: "Der Bereich stieß auf einen unerwarteten Fehler.",
+    failedNext: "Erneut versuchen; das Detail unten nennt die Ursache.",
+    pending: `Diese Ansicht wird in diesem Bereich noch nicht gezeichnet; eine spätere Version von ${name} bringt sie hierher.`,
   },
   // Agents keep their product names.
   agentName: en.agentName,

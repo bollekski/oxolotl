@@ -32,7 +32,10 @@ these mappings from available skills and passes the approved changes to init.
 `installedSkills` lists each installed skill file and `removedSkills` each removed copy of a
 former bundled skill, both relative to the Git root. `hooks` lists each of oxolotl's hooks set up
 in an agent (`hook` is `read` or `activity`, `file` relative to the Git root); `missingHooks`
-lists each hook an agent lacks, with the `reason`.
+lists each hook an agent lacks, with the `reason`. `pane` is null, except in a terminal of a host
+whose own pane shows the views and which init installed and the host checked: then `folder` names
+where the pane's files lie (`docs/components.md` names the hosts). When the host's
+check refuses the pane, init exits 1 with the host's words on stderr.
 
 ```json
 {
@@ -45,7 +48,8 @@ lists each hook an agent lacks, with the `reason`.
   ],
   "missingHooks": [
     { "agent": "codex", "hook": "read", "reason": "no read hook exists for this agent yet" }
-  ]
+  ],
+  "pane": null
 }
 ```
 
@@ -1340,6 +1344,10 @@ too.
 | `schemaVersion` | integer | Version of this output, currently 1. |
 | `address` | string | `http://127.0.0.1:<port>`: the server listens on the loopback interface only. |
 | `token` | string | 43 characters of base64url, 256 random bits. |
+
+In a terminal of a host that labels its terminals, the server also names its project, address and
+token in its terminal's labels while it serves, so the host's pane finds it (`docs/components.md`
+names the hosts).
 
 The HTTP side is internal to oxolotl and its hosts, like the requests and events between editor
 and worker, and unversioned: `POST <address>/requests/<name>` with the request's input as JSON

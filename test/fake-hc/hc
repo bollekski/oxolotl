@@ -49,6 +49,18 @@ switch (command) {
     answer({ address, agent: argv[0], cwd, state: "live", turn: 0 });
     break;
   }
+  case "label": {
+    const terminal = state.terminals[rest[0]];
+    if (terminal === undefined) refuse("not_found", `no terminal "${rest[0]}"`, 3);
+    for (const pair of rest.slice(1).filter((arg) => arg !== "--json")) {
+      const [key, ...value] = pair.split("=");
+      if (value.join("=") === "") delete terminal.labels[key];
+      else terminal.labels[key] = value.join("=");
+    }
+    save();
+    answer({ labeled: rest[0] });
+    break;
+  }
   case "get": {
     const terminal = state.terminals[rest[0]];
     if (terminal === undefined) refuse("not_found", `no terminal "${rest[0]}"`, 3);

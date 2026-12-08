@@ -81,6 +81,18 @@ import {
 } from "../composition/index.ts";
 import { ensureEditorMarker } from "../editor-marker/index.ts";
 import {
+  announceServer,
+  appHome,
+  checkMod,
+  hcCall,
+  inAppTerminal,
+  installMod,
+  modName,
+  paneTexts,
+  type ServerLaunch,
+} from "../herdr-app/index.ts";
+import { deTexts, enTexts } from "../plugin-ui/index.ts";
+import {
   installProjectSkills,
   lockedSkills,
   missingSkills,
@@ -390,9 +402,16 @@ const commands: Record<string, Command> = {
           diagnostics: `${diagnostics}${cliName} init: ${error.message}\n`,
         };
       }
+      const pane = inAppTerminal(process.env) ? await installAppPane() : null;
+      if (pane !== null && "failure" in pane)
+        return {
+          output: "",
+          exitCode: 1,
+          diagnostics: `${diagnostics}${cliName} init: ${pane.failure}\n`,
+        };
       const output = options.json
-        ? `${JSON.stringify({ schemaVersion: 1, file: contextFile, installedSkills, removedSkills, hooks: hooks.setUp, missingHooks: hooks.missing })}\n`
-        : `Project initialized in ${dir}.\n${installedSkills.map((path) => `Installed ${path}.\n`).join("")}${removedSkills.map((path) => `Removed ${path}.\n`).join("")}${hookLines(hooks)}`;
+        ? `${JSON.stringify({ schemaVersion: 1, file: contextFile, installedSkills, removedSkills, hooks: hooks.setUp, missingHooks: hooks.missing, pane })}\n`
+        : `Project initialized in ${dir}.\n${installedSkills.map((path) => `Installed ${path}.\n`).join("")}${removedSkills.map((path) => `Removed ${path}.\n`).join("")}${hookLines(hooks)}${pane === null ? "" : paneLine(pane.folder)}`;
       return {
         output,
         exitCode: 0,
@@ -1081,12 +1100,14 @@ const commands: Record<string, Command> = {
         writeLog: (line) => process.stderr.write(`${line}\n`),
         port: 0,
       });
+      const withdraw = await announceInAppTerminal(dir, served);
       process.stdout.write(
         options.json
           ? renderUiJson(served)
           : texts.uiServing(dir, served.address, served.token),
       );
       await stopped;
+      await withdraw();
       await served.close();
       // The facade's watches of the work store and of the agents' activity have no stop: ending
       // the process ends them.
@@ -1345,6 +1366,65 @@ function renderUiJson({ address, token }: LocalUi): string {
 }
 
 /** Resolves when the user or the parent process stops the command. */
+/**
+ * Installs the herdr app's pane (docs/herdr-facts.md, "Mods as UI host") and checks it with the
+ * app; answers its folder, or why the app refused it.
+ */
+async function installAppPane(): Promise<
+  { folder: string } | { failure: string }
+> {
+  const folder = await installMod({
+    appHome: appHome(process.env, homedir()),
+    launch: serverLaunch(),
+    texts: paneTexts({ en: enTexts, de: deTexts }),
+  });
+  const check = await checkMod(folder);
+  return check.passed
+    ? { folder }
+    : {
+        failure: `herdr-app check refused the pane in ${folder}:\n${check.output}\nReport it with the output above; the pane stays installed but may not open.`,
+      };
+}
+
+function paneLine(folder: string): string {
+  return `Installed the herdr app's pane in ${folder}; open it with "${modName}" in the app's command palette.\n`;
+}
+
+/** How the pane starts `oxo ui`: this runtime and this CLI by their paths, and this PATH. */
+function serverLaunch(): ServerLaunch {
+  const cli = process.argv[1];
+  const path = process.env.PATH;
+  if (cli === undefined || path === undefined)
+    throw new Error(
+      `${cliName} init cannot tell how it was started (no script path or no PATH), so the herdr app's pane cannot start ${cliName} ui. Run ${cliName} init from a shell.`,
+    );
+  return {
+    argv: [process.execPath, cli],
+    env: { ELECTRON_RUN_AS_NODE: "1", PATH: path },
+  };
+}
+
+/**
+ * In a terminal of herdr-core, names the server in the terminal's labels so the herdr app's pane
+ * finds it; answers how to take them back. Elsewhere there is nothing to take back.
+ */
+async function announceInAppTerminal(
+  project: string,
+  { address, token }: LocalUi,
+): Promise<() => Promise<void>> {
+  const terminal = process.env.HC_TERMINAL_ID;
+  if (terminal === undefined || terminal === "") return async () => {};
+  const hc = hcCall();
+  try {
+    return await announceServer(hc, terminal, { project, address, token });
+  } catch (error) {
+    process.stderr.write(
+      `${cliName} ui: the herdr app's pane cannot find this server: ${error instanceof Error ? error.message : String(error)}. Clients that know the address and token still reach it.\n`,
+    );
+    return async () => {};
+  }
+}
+
 function stopRequested(): Promise<void> {
   return new Promise((resolve) => {
     process.once("SIGINT", () => resolve());

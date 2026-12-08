@@ -164,6 +164,40 @@ opened by `herdr-app do tab.new --space <id> --name oxo-map --mod oxo-spike --pr
 - `herdr-app shot` renders the window's frame even when it is covered or minimized (`herdr-app
   --skill`); it shows the shown tab, so the mod's tab had to be shown for the shot. (hc 0.1.23, app 0.1.20, 2026-12-07)
 
+## oxolotl's pane
+
+Measured with oxolotl's mod (`src/host/herdr-app/mod/`), installed by `oxo init` and opened in a
+space of a scratch project, on 2026-12-08.
+
+- `herdr-app do pane.split '{"direction":"right","mod":"oxolotl"}'` opened the mod as a pane beside
+  the space's shell and focused it (`herdr-app status`: `focused_pane` the new pane). `focused()`
+  in the mod's `init` named that space, whose `folder` from `spaces()` was the project. (hc 0.1.23,
+  app 0.1.20, 2026-12-08)
+- `"palette": [{"title": "oxolotl", "command": "pane.split", "args": {"direction": "right", "mod":
+  "oxolotl"}}]` in `mod.json` passed `herdr-app check`; the palette lists mod entries under the
+  group "Mod". Choosing the entry by hand was not measured. (hc 0.1.23, app 0.1.20, 2026-12-08)
+- `herdr-app do oxolotl.runs` answered `{"ok": true}` and the shown copy got `runs` from
+  `nextCommand()`. (hc 0.1.23, app 0.1.20, 2026-12-08)
+- From the mod, `hc(["run", "--bg", "--json", "--no-parent", "--cwd", <project>, "--", "env",
+  "ELECTRON_RUN_AS_NODE=1", "PATH=…", <runtime>, <cli>, "ui", "--json"])` started `oxo ui` in a
+  hidden terminal (`"agent": "env"`); about a second later the terminal carried the labels the
+  server set. (hc 0.1.23, app 0.1.20, 2026-12-08)
+- `hc label <t> k=v …` sets labels on a terminal and `k=` removes one (`hc label --help`). `hc ls
+  --label oxo.ui=<folder> --json` with a folder as value listed only the live terminal carrying it;
+  its entries hold no labels, `hc get <t> --json` does. (hc 0.1.23, app 0.1.20, 2026-12-08)
+- `hc read <t> --json` answers `{"complete", "how": "screen", "text"}`, the screen only; `--lines
+  <n>` adds history above it. (hc 0.1.23, app 0.1.20, 2026-12-08)
+- `fetch(<address>/requests/host.capabilities, {method: "POST", headers: {Authorization: "Bearer
+  <token>"}})` from the mod reached `oxo ui` and answered 200. (hc 0.1.23, app 0.1.20, 2026-12-08)
+- `exec("git", ["rev-parse", "--show-toplevel"], {cwd})` in a folder outside any repository
+  answered code 128 with git's message on stderr. (hc 0.1.23, app 0.1.20, 2026-12-08)
+- The app has no language setting: neither `AGENTS.md` of the app nor `herdr.d.ts` name one, and
+  `herdr.d.ts` documents no language in `settings()` (read, not measured). The pane takes the language of `LC_ALL`, `LC_MESSAGES` or `LANG`
+  that `exec("sh", …)` sees, which is the user's real environment. (app 0.1.20, 2026-12-08)
+- `herdr-app check` writes `jsconfig.json` and `gpui-kit.d.ts` into the checked mod's folder. A mod
+  whose `init` waits on `nextCommand()` passes the check with the warning "a reload stranded script
+  tasks that will never settle". (app 0.1.20, 2026-12-08)
+
 ## Publishing a mod
 
 Read in `defaults/AGENTS.md` of `herdrdev/herdr-app` and on herdr.dev on 2026-12-07, not

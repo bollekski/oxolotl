@@ -1,0 +1,145 @@
+import { type ChildProcess, spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  cli,
+  gitProject,
+  projectBinPath,
+  removeProject,
+  stubAgentDiscovery,
+} from "./project.ts";
+
+// Story portable-views/090: in a terminal of the herdr app, `oxo init` installs the pane's mod and
+// has the app check it, and `oxo ui` names itself in its terminal's labels. A fake `herdr-app` in
+// the project's bin/ records its calls; test/fake-hc stands for herdr-core.
+const fakeHcDir = join(import.meta.dirname, "../fake-hc");
+
+let project: string;
+let appHome: string;
+
+beforeEach(async () => {
+  project = await gitProject();
+  appHome = await mkdtemp(join(tmpdir(), "oxolotl-app-"));
+  await stubAgentDiscovery(project);
+});
+
+afterEach(async () => {
+  await removeProject(project);
+  await removeProject(appHome);
+});
+
+async function fakeAppCheck(exitCode: number, said = ""): Promise<string> {
+  const log = join(project, ".app-calls");
+  await writeFile(
+    join(project, "bin", "herdr-app"),
+    `#!/bin/sh\necho "$@" >> ${JSON.stringify(log)}\nprintf '%s' ${JSON.stringify(said)}\nexit ${exitCode}\n`,
+    { mode: 0o755 },
+  );
+  return log;
+}
+
+function init(args: string[] = []) {
+  return spawnSync(process.execPath, [cli, "init", ...args], {
+    cwd: project,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      PATH: `${projectBinPath(project)}:${fakeHcDir}`,
+      HC_TERMINAL_ID: "t1",
+      HERDR_APP_HOME: appHome,
+      FAKE_HC_STATE: join(project, ".hc-state.json"),
+    },
+  });
+}
+
+describe("oxo init in a terminal of the herdr app", () => {
+  it("installs the pane's mod, has the app check it and names the palette entry", async () => {
+    const calls = await fakeAppCheck(0);
+
+    const result = init();
+
+    const folder = join(appHome, "mods", "oxolotl");
+    expect(result.stderr).not.toContain("refused");
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain(
+      `Installed the herdr app's pane in ${folder}; open it with "oxolotl" in the app's command palette.`,
+    );
+    expect(await readFile(calls, "utf8")).toBe(`check ${folder}\n`);
+    const { launch } = await import(join(folder, "launch.js"));
+    expect(launch.argv).toEqual([process.execPath, cli]);
+  });
+
+  it("reports the pane's folder in --json", async () => {
+    await fakeAppCheck(0);
+
+    const result = init(["--json"]);
+
+    expect(JSON.parse(result.stdout).pane).toEqual({
+      folder: join(appHome, "mods", "oxolotl"),
+    });
+  });
+
+  it("fails with the app's words when its check refuses the mod", async () => {
+    await fakeAppCheck(1, "main.js:3: render is not a function");
+
+    const result = init();
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      `herdr-app check refused the pane in ${join(appHome, "mods", "oxolotl")}:\nmain.js:3: render is not a function`,
+    );
+  });
+});
+
+describe("oxo ui in a terminal of herdr-core", () => {
+  let server: ChildProcess | null = null;
+  afterEach(async () => {
+    if (server !== null && server.exitCode === null) {
+      server.kill("SIGTERM");
+      await once(server, "exit");
+    }
+    server = null;
+  });
+
+  it("names project, address and token in its terminal's labels while it serves", async () => {
+    const state = join(project, ".hc-state.json");
+    await writeFile(
+      state,
+      JSON.stringify({
+        next: 6,
+        terminals: { t5: { address: "t5", labels: { keep: "me" } } },
+      }),
+    );
+    const child = spawn(process.execPath, [cli, "ui", "--json"], {
+      cwd: project,
+      env: {
+        ...process.env,
+        HOME: appHome,
+        XDG_STATE_HOME: join(appHome, "state"),
+        XDG_CONFIG_HOME: join(appHome, "config"),
+        PATH: `${fakeHcDir}:${process.env.PATH}`,
+        HC_TERMINAL_ID: "t5",
+        ORCA_TERMINAL_HANDLE: "",
+        FAKE_HC_STATE: state,
+      },
+    });
+    server = child;
+    const [line] = (await once(child.stdout, "data")) as [Buffer];
+    const { address, token } = JSON.parse(line.toString());
+    const labels = async () =>
+      JSON.parse(await readFile(state, "utf8")).terminals.t5.labels;
+
+    expect(await labels()).toEqual({
+      keep: "me",
+      "oxo.ui": project,
+      "oxo.ui.address": address,
+      "oxo.ui.token": token,
+    });
+    child.kill("SIGTERM");
+    await once(child, "exit");
+    expect(await labels()).toEqual({ keep: "me" });
+  });
+});

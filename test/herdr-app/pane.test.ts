@@ -1,0 +1,331 @@
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  announceServer,
+  installMod,
+  paneTexts,
+  serverLabels,
+} from "../../src/host/herdr-app/index.ts";
+import {
+  connect,
+  serverLabels as modServerLabels,
+  PaneFault,
+  projectOf,
+} from "../../src/host/herdr-app/mod/connection.js";
+import {
+  pageOf,
+  stepped,
+  textsIn,
+  views,
+} from "../../src/host/herdr-app/mod/views.js";
+import { de } from "../../src/host/plugin-ui/texts/de.ts";
+import { en } from "../../src/host/plugin-ui/texts/en.ts";
+import { editorPages } from "../../src/host/ui-facade.contract/editor-state.ts";
+
+// Story portable-views/090: the herdr app's pane. The mod's modules without gpui-kit and the
+// herdr module run here with fakes of hc and fetch; main.js is checked by `herdr-app check`.
+
+const launch = {
+  argv: ["/usr/bin/node", "/opt/oxo/main.js"],
+  env: { ELECTRON_RUN_AS_NODE: "1", PATH: "/usr/bin" },
+};
+const project = "/home/u/work/shop";
+
+describe("installMod", () => {
+  let appHome: string;
+  beforeEach(async () => {
+    appHome = await mkdtemp(join(tmpdir(), "oxolotl-app-"));
+  });
+  afterEach(() => rm(appHome, { recursive: true, force: true }));
+
+  it("writes the mod with its palette entry, the texts of the text modules and the launch", async () => {
+    const folder = await installMod({
+      appHome,
+      launch,
+      texts: paneTexts({ en, de }),
+    });
+
+    expect(folder).toBe(join(appHome, "mods", "oxolotl"));
+    const manifest = JSON.parse(
+      await readFile(join(folder, "mod.json"), "utf8"),
+    );
+    expect(manifest.palette).toEqual([
+      expect.objectContaining({
+        title: "oxolotl",
+        command: "pane.split",
+        args: { direction: "right", mod: "oxolotl" },
+      }),
+    ]);
+    const { texts } = await import(join(folder, "texts.js"));
+    expect([texts.en.map, texts.en.runs, texts.de.map, texts.de.retry]).toEqual(
+      ["Map", "Runs", "Karte", "Erneut versuchen"],
+    );
+    expect((await import(join(folder, "launch.js"))).launch).toEqual(launch);
+    await expect(readFile(join(folder, "main.js"), "utf8")).resolves.toContain(
+      "export default class",
+    );
+  });
+});
+
+describe("the pane's views", () => {
+  it("follow the HTML editor's pages without the Pipelines section", () => {
+    expect(views).toEqual(editorPages.filter((page) => page !== "pipelines"));
+    expect(views.map(pageOf)).toEqual(["work", "work", "runs", "settings"]);
+  });
+
+  it.each([
+    ["map", -1, "settings"],
+    ["list", 1, "runs"],
+    ["settings", 1, "map"],
+  ])("step from %s by %i to %s", (view, by, next) => {
+    expect(stepped(view, by)).toBe(next);
+  });
+
+  it.each([
+    ["de_DE.UTF-8", "Karte"],
+    ["de-AT", "Karte"],
+    ["fr_FR.UTF-8", "Map"],
+    ["C.UTF-8", "Map"],
+    ["", "Map"],
+  ])("take the texts of locale %j", (locale, map) => {
+    expect(textsIn(paneTexts({ en, de }), locale).map).toBe(map);
+  });
+});
+
+type Terminal = {
+  state: "live" | "finished";
+  labels: Record<string, string>;
+  text?: string;
+};
+
+/** A fake of hc as the mod calls it: terminals by address, each get advancing `announceAfter`. */
+function fakeHc(terminals: Record<string, Terminal>, announceAfter = 0) {
+  const calls: string[][] = [];
+  let gets = 0;
+  const hc = async (args: string[]) => {
+    calls.push(args);
+    const ok = (value: unknown) => ({
+      code: 0,
+      stdout: JSON.stringify(value),
+      stderr: "",
+    });
+    switch (args[0]) {
+      case "ls": {
+        const [key, value] = (args[2] ?? "").split(/=(.*)/);
+        return ok({
+          terminals: Object.entries(terminals)
+            .filter(
+              ([, t]) => t.state === "live" && t.labels[key ?? ""] === value,
+            )
+            .map(([address]) => ({ address })),
+        });
+      }
+      case "run":
+        terminals.t9 = { state: "live", labels: {} };
+        return ok({ address: "t9", state: "live" });
+      case "get": {
+        const terminal = terminals[args[1] ?? ""];
+        if (terminal === undefined) throw new Error(`no terminal ${args[1]}`);
+        if (++gets > announceAfter && terminal.state === "live")
+          Object.assign(terminal.labels, served);
+        return ok({ state: terminal.state, labels: terminal.labels });
+      }
+      case "read":
+        return ok({ text: terminals[args[1] ?? ""]?.text ?? "" });
+      default:
+        throw new Error(`fake hc knows no ${args[0]}`);
+    }
+  };
+  return { hc, calls };
+}
+
+const served = {
+  [serverLabels.project]: project,
+  [serverLabels.address]: "http://127.0.0.1:4100",
+  [serverLabels.token]: "secret",
+};
+
+function answering(status = 200) {
+  const asked: [string, RequestInit][] = [];
+  const fetch = async (url: string, init: RequestInit) => {
+    asked.push([url, init]);
+    return { ok: status === 200, status };
+  };
+  return { fetch, asked };
+}
+
+function connectWith(
+  hc: ReturnType<typeof fakeHc>["hc"],
+  fetch: ReturnType<typeof answering>["fetch"],
+  options: { launch?: typeof launch | null } = {},
+) {
+  const heard: string[] = [];
+  const connection = connect({
+    project,
+    launch: options.launch === undefined ? launch : options.launch,
+    hc,
+    fetch,
+    pause: async () => {},
+    starting: () => heard.push("starting"),
+  });
+  return { connection, heard };
+}
+
+describe("connect", () => {
+  it("finds the project's server by its label and asks it with the token", async () => {
+    const { hc, calls } = fakeHc({
+      t4: { state: "live", labels: { ...served } },
+    });
+    const { fetch, asked } = answering();
+
+    const { connection, heard } = connectWith(hc, fetch);
+
+    await expect(connection).resolves.toEqual({
+      terminal: "t4",
+      address: "http://127.0.0.1:4100",
+      token: "secret",
+    });
+    expect(heard).toEqual([]);
+    expect(calls.some(([command]) => command === "run")).toBe(false);
+    expect(asked).toEqual([
+      [
+        "http://127.0.0.1:4100/requests/host.capabilities",
+        { method: "POST", headers: { Authorization: "Bearer secret" } },
+      ],
+    ]);
+  });
+
+  it("starts the server in the project when none serves it and waits for its labels", async () => {
+    const { hc, calls } = fakeHc({}, 3);
+    const { connection, heard } = connectWith(hc, answering().fetch);
+
+    await expect(connection).resolves.toMatchObject({ terminal: "t9" });
+    expect(heard).toEqual(["starting"]);
+    expect(calls.find(([command]) => command === "run")).toEqual([
+      "run",
+      "--bg",
+      "--json",
+      "--no-parent",
+      "--cwd",
+      project,
+      "--",
+      "env",
+      "ELECTRON_RUN_AS_NODE=1",
+      "PATH=/usr/bin",
+      "/usr/bin/node",
+      "/opt/oxo/main.js",
+      "ui",
+      "--json",
+    ]);
+    expect(calls.filter(([command]) => command === "get")).toHaveLength(4);
+  });
+
+  it.each([
+    [
+      "an ended server, with its last lines",
+      () => {
+        const { hc } = fakeHc({}, 1);
+        return connectWith(async (args) => {
+          const answer = await hc(args);
+          if (args[0] === "get")
+            return {
+              ...answer,
+              stdout: JSON.stringify({ state: "finished", labels: {} }),
+            };
+          if (args[0] === "read")
+            return {
+              ...answer,
+              stdout: JSON.stringify({
+                text: "line 1\nNot a Git repository.\n",
+              }),
+            };
+          return answer;
+        }, answering().fetch);
+      },
+      new PaneFault("ended", "line 1\nNot a Git repository."),
+    ],
+    [
+      "a server that never names its address",
+      () =>
+        connectWith(fakeHc({}, Number.POSITIVE_INFINITY).hc, answering().fetch),
+      new PaneFault("silent", "hc kill t9"),
+    ],
+    [
+      "a server that refuses the token",
+      () =>
+        connectWith(
+          fakeHc({ t4: { state: "live", labels: { ...served } } }).hc,
+          answering(401).fetch,
+        ),
+      new PaneFault("noAnswer", "hc kill t4  (HTTP 401)"),
+    ],
+    [
+      "a mod installed without a launch",
+      () => connectWith(fakeHc({}).hc, answering().fetch, { launch: null }),
+      new PaneFault("notInstalled", null),
+    ],
+  ])("fails for %s", async (_case, start, fault) => {
+    const failure = await start().connection.catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(PaneFault);
+    expect(failure).toMatchObject({ kind: fault.kind, detail: fault.detail });
+  });
+
+  it("names the same labels as the host binding", () => {
+    expect(modServerLabels).toEqual(serverLabels);
+  });
+});
+
+describe("projectOf", () => {
+  const exec =
+    (answer: { code: number; stdout: string; stderr: string }) => async () =>
+      answer;
+
+  it("answers the root of the space folder's repository", async () => {
+    await expect(
+      projectOf(
+        { folder: `${project}/src`, machine: null },
+        exec({ code: 0, stdout: `${project}\n`, stderr: "" }),
+      ),
+    ).resolves.toBe(project);
+  });
+
+  it.each([
+    [null, "noProject"],
+    [{ folder: project, machine: "build-box" }, "remote"],
+    [{ folder: "/tmp", machine: null }, "noProject"],
+  ])("refuses the space %j", async (space, kind) => {
+    await expect(
+      projectOf(
+        space,
+        exec({ code: 128, stdout: "", stderr: "fatal: not a git repository" }),
+      ),
+    ).rejects.toMatchObject({ kind });
+  });
+});
+
+describe("announceServer", () => {
+  it("labels the terminal with project, address and token and takes them back", async () => {
+    const calls: string[][] = [];
+    const withdraw = await announceServer(
+      async (args) => {
+        calls.push(args);
+      },
+      "t5",
+      { project, address: "http://127.0.0.1:4100", token: "secret" },
+    );
+    await withdraw();
+
+    expect(calls).toEqual([
+      [
+        "label",
+        "t5",
+        `oxo.ui=${project}`,
+        "oxo.ui.address=http://127.0.0.1:4100",
+        "oxo.ui.token=secret",
+      ],
+      ["label", "t5", "oxo.ui=", "oxo.ui.address=", "oxo.ui.token="],
+    ]);
+  });
+});

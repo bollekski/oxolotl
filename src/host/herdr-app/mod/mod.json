@@ -1,0 +1,15 @@
+{
+  "place": "none",
+  "focusable": true,
+  "palette": [
+    {
+      "title": "oxolotl",
+      "command": "pane.split",
+      "args": {
+        "direction": "right",
+        "mod": "oxolotl"
+      },
+      "words": "oxo map list runs settings work"
+    }
+  ]
+}

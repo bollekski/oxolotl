@@ -1,4 +1,5 @@
 import {
+  cliName,
   editorMarker,
   name,
 } from "../../../cross-cutting/product.model/index.ts";
@@ -712,6 +713,32 @@ export const en = {
     label: "View",
     map: "Map",
     list: "List",
+  },
+  /** A host's own pane that shows the views natively, such as a mod of a desktop app. */
+  pane: {
+    starting: `Starting ${cliName} ui for this project …`,
+    connecting: `Connecting to ${cliName} ui …`,
+    connected: `Connected to ${cliName} ui`,
+    retry: "Try again",
+    noProject: "This space's folder lies in no Git repository.",
+    noProjectNext:
+      "Open the pane in a space whose folder is a project, or change the space's folder.",
+    remote:
+      "This space runs on another machine; the pane serves projects on this computer only.",
+    remoteNext: "Open the pane in a space on this computer.",
+    notInstalled: `The pane does not know how to start ${cliName} ui.`,
+    notInstalledNext: `Run ${cliName} init in a terminal of this app, then try again.`,
+    startFailed: `${cliName} ui could not be started.`,
+    startFailedNext: `Run ${cliName} init in a terminal of this app again, then try again.`,
+    ended: `${cliName} ui ended before it served the project.`,
+    endedNext: "Fix the cause its last lines name, then try again.",
+    silent: `${cliName} ui started but printed no address.`,
+    silentNext: "End its terminal with the command below, then try again.",
+    noAnswer: `${cliName} ui does not answer.`,
+    noAnswerNext: "End its terminal with the command below, then try again.",
+    failed: "The pane ran into an unexpected error.",
+    failedNext: "Try again; the detail below names the cause.",
+    pending: `This view is not drawn in this pane yet; a later version of ${name} brings it here.`,
   },
   /** Orca's names of the agents it starts, as the map shows them; a name it does not know stands as it is. */
   agentName: (agent: string): string => AGENT_NAMES.get(agent) ?? agent,
