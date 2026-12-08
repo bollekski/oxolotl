@@ -210,6 +210,9 @@ space of a scratch project, on 2026-12-08.
   `oxo.space` where a terminal has no `herdr.space`: a session `session.launch` started and the
   coordinator of `runs.start` each got a tab in the pane's space, and `terminal.focus` switched to
   the session's tab. `herdr-app do space.close` of a served space left its server running.
+  The pane therefore ends its server in `close(cx)` of its view, which the app calls once when the
+  pane, tab or space goes and when it quits (`AGENTS.md` of the app, "Cleanup"; read, not
+  measured).
   Measured in an isolated app (`HERDR_APP_HOME`, own core by `HC_SESSION` and XDG folders, under
   `xvfb-run`). (hc 0.1.23, app 0.1.21, 2026-12-08)
 - `hc label <t> k=v …` sets labels on a terminal and `k=` removes one (`hc label --help`). `hc ls

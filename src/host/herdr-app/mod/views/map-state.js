@@ -252,11 +252,12 @@ export class MapState {
 
   /** An arrow key: the keyboard steps to the next star that way and the camera follows. */
   step(arrow) {
-    if (this.stop === null) return;
+    if (this.stop === null) return false;
     const next = this.model.stepTo(this.starPoints, this.stop, ARROWS[arrow]);
-    if (next === null) return;
+    if (next === null) return false;
     this.stop = next;
     this.follow(next);
+    return true;
   }
 
   /**

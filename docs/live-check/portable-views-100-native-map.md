@@ -16,8 +16,8 @@ state file with the commands under "Loading and error fixtures" of
 the FIFO. A request that waits too long ends in the error state; **Reload** or a reopened tab
 recovers once the file is a regular file again.
 
-Agents: until the server the pane starts carries the `herdr.space` label (fixed outside this
-story), label it by hand as the same document describes, then start an agent in a tab of the space.
+Agents: start an agent in a tab of the space. The pane labels the server it starts `oxo.space`
+itself; label nothing by hand.
 
 ## English
 
@@ -30,7 +30,8 @@ story), label it by hand as the same document describes, then start an agent in 
    leads back.
 3. **Keyboard.** Arrows move the stop from star to star, Shift+arrows pan, Enter or Space opens,
    Escape closes the panel and then climbs one level, + and − zoom, 0 returns to rest. Left and
-   right stay on the map and do not switch the view.
+   right move the stop while a star lies on that side. With no star further that way, the next
+   press switches to the neighbouring view (right: **List**); the arrow back returns to the map.
 4. **Start.** In the node panel of **Pay by card**, choose **Start**: the start dialog opens for
    that story.
 5. **Agents.** With an agent in a tab of the space, the list names it with its state. In that tab

@@ -21,7 +21,7 @@ import {
   theme,
 } from "herdr";
 import { texts } from "./bridge/texts.js";
-import { connect, PaneFault, projectOf } from "./connection.js";
+import { connect, PaneFault, projectOf, stopServer } from "./connection.js";
 import { facadeClient } from "./facade.js";
 import { launch } from "./launch.js";
 import { messageOf } from "./message.js";
@@ -48,6 +48,7 @@ export default class OxolotlPane extends View {
       pages.map(({ page, views }) => [page, views[0]]),
     );
     this.state = { kind: "loading", step: "connecting" };
+    this.serverTerminal = null;
     // A check loads the mod once; it starts neither the server nor the command loop.
     if (checking()) return;
     const given = props() ?? {};
@@ -93,6 +94,9 @@ export default class OxolotlPane extends View {
             this.state = { kind: "loading", step: "starting" };
             cx.notify();
           },
+          serving: (terminal) => {
+            this.serverTerminal = terminal;
+          },
         });
         const pane = {
           project,
@@ -118,6 +122,11 @@ export default class OxolotlPane extends View {
       }
       cx.notify();
     });
+  }
+
+  /** The app calls this once when the pane, its tab or its space goes, and when it quits. */
+  async close() {
+    stopServer(this.serverTerminal, run);
   }
 
   command(command, cx) {

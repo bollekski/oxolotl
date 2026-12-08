@@ -459,8 +459,9 @@ export class MapView {
     const map = this.map;
     const typed = event.key_char ?? event.key;
     if (isArrow(event.key)) {
-      if (event.modifiers.shift) panBy(map, event.key);
-      else map.step(event.key);
+      // An arrow with no star on that side stays free: the pane switches views with left and right.
+      if (!event.modifiers.shift) return map.step(event.key);
+      panBy(map, event.key);
     } else if (event.key === "enter" || event.key === "space") {
       if (map.stop === null) return false;
       map.activate(map.stop);

@@ -221,6 +221,15 @@ describe("the field", () => {
     map.step(toward);
     expect(map.stop).toBe("s");
   });
+
+  // The pane switches views with the arrows the map hands back.
+  it("takes an arrow only while a star lies on that side", () => {
+    const map = mapOf();
+    const toward = map.pointOf("e").x < map.pointOf("s").x ? "right" : "left";
+    expect(map.step(toward)).toBe(true);
+    expect(map.step(toward)).toBe(false);
+    expect(map.stop).toBe("s");
+  });
 });
 
 describe("the camera", () => {

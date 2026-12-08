@@ -15,6 +15,8 @@ export type FaultKind =
   | "silent"
   | "noAnswer";
 
+export const spaceLabel: string;
+
 export class PaneFault extends Error {
   constructor(kind: FaultKind, detail: string | null);
   readonly kind: FaultKind;
@@ -46,4 +48,10 @@ export function connect(settings: {
   ) => Promise<{ ok: boolean; status: number }>;
   pause: (ms: number) => Promise<void>;
   starting: () => void;
+  serving: (terminal: string) => void;
 }): Promise<Server>;
+
+export function stopServer(
+  terminal: string | null,
+  run: (name: string, args: { terminal: string }) => unknown,
+): void;

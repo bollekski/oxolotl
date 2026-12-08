@@ -68,7 +68,7 @@ export class MapState {
   dragTo(at: Point): void;
   release(): void;
   dragged(): boolean;
-  step(arrow: "left" | "right" | "up" | "down"): void;
+  step(arrow: "left" | "right" | "up" | "down"): boolean;
   activate(id: string): void;
   select(id: string | null): void;
   back(): boolean;
