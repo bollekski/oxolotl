@@ -1,7 +1,8 @@
-// Types of map-state.js for the tests; the app loads the JavaScript only.
+// Types of map-state.js for the tests; the app loads the JavaScript only. The map's model is a part
+// of the HTML views' unit, which this unit may not import; the types below name the fields of its
+// results the pane's tests read.
 
 import type { ItemStatus } from "../../../../logic/work.contract/index.ts";
-import type * as Model from "../../../plugin-ui/native/map.ts";
 import type {
   LiveWork,
   SessionsList,
@@ -13,32 +14,44 @@ type Content = Extract<WorkList, { kind: "content" }>;
 type Failed = { kind: "failed"; cause: string };
 type Size = { width: number; height: number };
 type Point = { x: number; y: number };
+type View = Point & { k: number };
+type Star = { id: string };
+type Badge = {
+  terminal: string;
+  agent: string;
+  step: string | null;
+  state: string;
+};
+type Problem =
+  | { kind: "unknownBlocker"; item: string; blocker: string }
+  | { kind: "missingLevel"; level: string }
+  | { kind: "invalidLevel"; level: string; type: string };
 
 export const ZOOM_STEP: number;
 export const LIVE_EVERY_MS: number;
 export function isArrow(key: string): boolean;
 export function workOf(answer: WorkList): Content | null;
-export function isEmptyWork(model: typeof Model, answer: WorkList): boolean;
+export function isEmptyWork(model: object, answer: WorkList): boolean;
 export function startTarget(
   item: ItemStatus,
 ): { id: string; title: string; built: boolean } | null;
 
 export class MapState {
-  constructor(model: typeof Model, size: Size);
+  constructor(model: object, size: Size);
   level: string | null;
   selected: string | null;
   stop: string | null;
   size: Size;
-  field: Model.Field | null;
-  problem: Model.MapDataError["problem"] | null;
+  field: { stars: Star[] } | null;
+  problem: Problem | null;
   setWork(work: Content): void;
   setLive(
     live: LiveWork | Failed | null,
     sessions: SessionsList | Failed | null,
   ): void;
   pointOf(id: string): Point;
-  view(): Model.View;
-  rest(): Model.View;
+  view(): View;
+  rest(): View;
   screen(p: Point): Point;
   resize(width: number, height: number): void;
   pan(dx: number, dy: number): void;
@@ -57,11 +70,11 @@ export class MapState {
   go(level: string | null): void;
   crumbs(): { level: string | null; label: string }[];
   node(): {
-    star: Model.Star;
+    star: Star;
     item: ItemStatus;
-    badge: Model.Badge | null;
+    badge: Badge | null;
   } | null;
-  badge(id: string): Model.Badge | null;
+  badge(id: string): Badge | null;
   under(id: string): (string | null)[];
   agents(): {
     shown:
