@@ -3,6 +3,7 @@ type: story
 blocked_by: [portable-views/040-host-contracts, exchangeable-runner/100-session-observation-contract]
 review: required
 built: b00cb33a4b3816c21b39909eb2fa8cb85974c4c6
+verified: fc63ca70c46fdd2892639bf6fce82cbed6cc7f8f review-codex
 ---
 # The request handlers become a UI facade without a product name
 
