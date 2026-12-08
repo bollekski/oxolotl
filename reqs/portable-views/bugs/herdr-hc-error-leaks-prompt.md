@@ -1,6 +1,7 @@
 ---
 type: bug
 built: 5f7be3679d9c21e227a66ae17d6fa584cee438ee
+verified: f7e3921 review-opus
 ---
 # The herdr runner's error for an unreadable hc answer can contain the agent's prompt
 
@@ -15,6 +16,6 @@ built: 5f7be3679d9c21e227a66ae17d6fa584cee438ee
 
 ## Acceptance criteria
 - [x] When `hc run` fails without a JSON answer, the error names the command up to `--`, the exit code and hc's output, and contains no part of the program or prompt after `--`
-  - evidence: `test/logic/runner-herdr.test.ts` "names the command up to --, the exit code and hc's output when … answers no JSON", case `run`: the whole message is compared and holds no program or prompt
+  - evidence: test/logic/runner-herdr.test.ts "names the command up to --, the exit code and hc's output when … answers no JSON", case run (passed at f7e3921); hc.ts:90-107 builds every message from the args before --. Judged: real hc answers its own failures as JSON; `hc run --bogus-flag --json -- sh SECRETPROMPT` answered spawn_failed naming only the program, without the prompt, so quoting the output of a non-JSON answer leaks nothing measured
 - [x] Other hc commands that fail without a JSON answer still name the command and hc's output
-  - evidence: `test/logic/runner-herdr.test.ts`, same test, case `get t1`
+  - evidence: test/logic/runner-herdr.test.ts same test, case get t1 (passed at f7e3921)
