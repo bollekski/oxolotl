@@ -187,7 +187,9 @@ function rowActions(t, x, view, row, filtered) {
   );
   if (row.startable)
     actions.push(
-      listButton(t, `list-start-${id}`, x.start.open, () => view.start(row)),
+      listButton(t, `list-start-${id}`, x.start.open, (cx) =>
+        view.start(row, cx),
+      ),
     );
   if (row.finishable)
     actions.push(

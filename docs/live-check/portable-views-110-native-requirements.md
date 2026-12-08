@@ -49,6 +49,12 @@ printf '%s\n' '---' 'type: bug' 'blocked_by: [checkout/payment/card]' '---' '# F
    **Delete / Löschen** and check the confirmation names the todo. Escape cancels. Confirm it on
    the second attempt to remove the scratch entry.
 
+4. Select **Pay by card** and click **Start / Starten**.
+   The Start view opens for this story.
+5. Select a row and press Enter, or click **Open / Öffnen**. The entry's file opens. Open and the
+   captures Idea, Bug and Debt need the `herdr.space` label on the pane's `oxo ui` server; until
+   that fix is in, report their result as pending.
+
 ## Error and retry / Fehler und erneut lesen
 
 In the scratch project, run `printf '%s\n' '---' 'type: [' '---' '# Broken' > reqs/broken.md`.

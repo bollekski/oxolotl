@@ -22,6 +22,7 @@ import {
   renderForm,
   todoForm,
 } from "./list-dialogs.js";
+import { treeStep } from "./list-keys.js";
 import { renderList } from "./list-page.js";
 
 export class ListView {
@@ -112,12 +113,7 @@ export class ListView {
       .id("list-view")
       .w_full()
       .min_w(0)
-      .track_focus(this.handle)
-      .on_key_down((event, cx) => {
-        if (!this.key(event, cx)) return;
-        cx.stop_propagation();
-        cx.notify();
-      });
+      .track_focus(this.handle);
     if (this.dialog !== null) {
       return view.child(
         renderForm(
@@ -303,8 +299,8 @@ export class ListView {
     }
   }
 
-  start(row) {
-    startAt(this.pane, row);
+  start(row, cx) {
+    startAt(this.pane, row, cx);
   }
 
   select(id, cx) {
@@ -342,57 +338,18 @@ export class ListView {
 
   treeKey(key, cx) {
     const { list, filtered } = pageView(this.page);
-    const index = Math.max(
-      0,
-      list.rows.findIndex(({ id }) => id === this.active),
-    );
-    const row = list.rows[index];
-    if (row === undefined) return false;
-    switch (key) {
-      case "up":
-        return this.selectIndex(list.rows, Math.max(0, index - 1), cx);
-      case "down":
-        return this.selectIndex(
-          list.rows,
-          Math.min(list.rows.length - 1, index + 1),
-          cx,
-        );
-      case "home":
-        return this.selectIndex(list.rows, 0, cx);
-      case "end":
-        return this.selectIndex(list.rows, list.rows.length - 1, cx);
-      case "enter":
-        this.act("open", row.id, requirementRequests.open, { id: row.id }, cx);
-        return true;
-      case "left":
-      case "right":
-        return (
-          list.tab === "tree" &&
-          this.foldKey(key, list.rows, index, filtered, cx)
-        );
-      default:
-        return false;
-    }
-  }
-
-  foldKey(key, rows, index, filtered, cx) {
-    const row = rows[index];
-    const open = key === "right";
-    if (!filtered && row.expanded === !open) {
-      this.change({ kind: "expand", id: row.id, open }, cx);
-    } else {
-      const adjacent = open
-        ? rows.findIndex(({ parent }) => parent === row.id)
-        : rows.findIndex(({ id }) => id === row.parent);
-      if (adjacent >= 0) this.selectIndex(rows, adjacent, cx);
-    }
+    const step = treeStep(key, list, this.active, filtered);
+    if (step === null) return false;
+    if (step.kind === "select") this.selectIndex(list.rows, step.index, cx);
+    else if (step.kind === "expand") this.change(step, cx);
+    else if (step.kind === "open")
+      this.act("open", step.id, requirementRequests.open, { id: step.id }, cx);
     return true;
   }
 
   selectIndex(rows, index, cx) {
     this.select(rows[index].id, cx);
     this.scroll.scroll_to_item(index);
-    return true;
   }
 }
 

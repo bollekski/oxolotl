@@ -90,11 +90,12 @@ export function actionCause(
   }
 }
 
-export function startAt(
-  pane: { startAt(target: StartTarget): void },
+export function startAt<Context>(
+  pane: { startAt(target: StartTarget, cx: Context): void },
   { id, title }: Pick<TreeRow, "id" | "title">,
+  cx: Context,
 ): void {
-  pane.startAt({ id, title, built: false });
+  pane.startAt({ id, title, built: false }, cx);
 }
 
 export function markLabel(mark: Mark, x: Texts): string {
