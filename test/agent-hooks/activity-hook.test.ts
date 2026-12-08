@@ -45,12 +45,16 @@ const folder = () =>
 
 describe("activity hook", () => {
   it.each([
-    ["ORCA_TERMINAL_HANDLE", "term_1"],
-    ["HC_TERMINAL_ID", "t8"],
+    ["ORCA_TERMINAL_HANDLE", "term_1", { ORCA_TERMINAL_HANDLE: "term_1" }],
+    [
+      "HC_TERMINAL_ID",
+      "t8",
+      { HC_TERMINAL_ID: "t8", ORCA_TERMINAL_HANDLE: "term_1" },
+    ],
   ])(
     "reports the tool input for the terminal %s names",
-    async (variable, terminal) => {
-      const result = runHook(toolCall, { [variable]: terminal });
+    async (_variable, terminal, env) => {
+      const result = runHook(toolCall, env as Record<string, string>);
 
       expect(result).toEqual({ exitCode: 0, stdout: "", stderr: "" });
       expect(await readdir(folder())).toEqual([`${terminal}.jsonl`]);
@@ -77,7 +81,7 @@ describe("activity hook", () => {
       "no runner's terminal",
       toolCall,
       {},
-      /none of ORCA_TERMINAL_HANDLE, HC_TERMINAL_ID is set/,
+      /none of HC_TERMINAL_ID, ORCA_TERMINAL_HANDLE is set/,
     ],
   ])(
     "leaves the agent's turn alone on %s: exit 0, nothing on stdout, the reason on stderr",

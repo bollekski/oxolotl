@@ -15,7 +15,8 @@ type ReadDebt = {
 };
 type DebtsOutput = { path: string; debts: ReadDebt[] };
 
-const cli = join(import.meta.dirname, "../cli/main.js");
+const extension = import.meta.url.endsWith(".ts") ? "ts" : "js";
+const cli = join(import.meta.dirname, `../cli/main.${extension}`);
 
 /** The file of the Read call; throws when the input carries none. */
 function fileReadBy(input: string): string {

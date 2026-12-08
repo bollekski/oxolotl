@@ -13,7 +13,7 @@ import { activityFolder } from "../ui-state.json/index.ts";
  * The variables in which a runner names the terminal of the agent: Orca's terminal handle, the
  * herdr app's terminal address; each as the runner's session observation names the terminal.
  */
-const terminalVariables = ["ORCA_TERMINAL_HANDLE", "HC_TERMINAL_ID"];
+const terminalVariables = ["HC_TERMINAL_ID", "ORCA_TERMINAL_HANDLE"];
 
 function terminalOf(env: NodeJS.ProcessEnv): string {
   for (const variable of terminalVariables) {
@@ -27,7 +27,13 @@ function terminalOf(env: NodeJS.ProcessEnv): string {
 
 /** The input of the finished tool call; throws when the hook input carries none. */
 function toolInputOf(input: string): unknown {
-  const call: unknown = JSON.parse(input);
+  let call: unknown;
+  try {
+    call = JSON.parse(input);
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    throw new Error("the hook input is not valid JSON");
+  }
   if (typeof call !== "object" || call === null || !("tool_input" in call))
     throw new Error("the hook input has no tool_input");
   return call.tool_input;

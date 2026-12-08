@@ -1,5 +1,9 @@
 import { fileURLToPath } from "node:url";
-import { cliName } from "../../cross-cutting/product.model/index.ts";
+import {
+  activityHookBin,
+  cliName,
+  readHookBinOf,
+} from "../../cross-cutting/product.model/index.ts";
 
 // How a run's briefs call the CLI (docs/components.md, "CLI in a run"). The npm package puts
 // `cliName` on PATH. The plugin brings the CLI as sources without an installed one, so a brief
@@ -28,6 +32,35 @@ export function ownInvocation(): string {
   return import.meta.url.endsWith(".ts")
     ? sourceInvocation(process.execPath, cliMainUrl)
     : cliName;
+}
+
+/** Hooks shipped as sources by the plugin and as executables by the npm package. */
+const hookSources = new Map([
+  [activityHookBin, "/activity-hook/index.ts"],
+  [readHookBinOf("claude-code"), "/read-hooks/claude-code.ts"],
+]);
+
+export function hookInvocation(bin: string): string {
+  if (!import.meta.url.endsWith(".ts")) return bin;
+  const source = hookSources.get(bin);
+  if (source === undefined)
+    throw new Error(`No source entry point for hook ${bin}.`);
+  return sourceInvocation(
+    process.execPath,
+    new URL(`..${source}`, import.meta.url),
+  );
+}
+
+/** Recognizes an invocation written by init, even after the plugin's install path changes. */
+export function invokesHook(command: unknown, bin: string): boolean {
+  if (command === bin) return true;
+  const source = hookSources.get(bin);
+  return (
+    source !== undefined &&
+    typeof command === "string" &&
+    /^env ELECTRON_RUN_AS_NODE=1 "[^"]+" "[^"]+"$/.test(command) &&
+    command.endsWith(`/host${source}"`)
+  );
 }
 
 /** A path in double quotes; one with a character the shell still reads there is refused. */

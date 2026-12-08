@@ -55,15 +55,16 @@ describe("agent activity in files", () => {
     );
   });
 
-  it("reads a terminal's file from its start again once it grew too large and started anew", async () => {
+  it("hears the next call even when both reports exceed the old rotation size", async () => {
     const { activity, heard } = await following();
     await activity.report({ terminal: "t1", input: "x".repeat(70_000) });
     await vi.waitFor(() => expect(heard).toHaveLength(1));
 
-    await activity.report({ terminal: "t1", input: "after" });
+    const after = "y".repeat(70_000);
+    await activity.report({ terminal: "t1", input: after });
 
     await vi.waitFor(() =>
-      expect(heard.at(-1)).toEqual({ terminal: "t1", input: "after" }),
+      expect(heard.at(-1)).toEqual({ terminal: "t1", input: after }),
     );
     expect(heard).toHaveLength(2);
   });

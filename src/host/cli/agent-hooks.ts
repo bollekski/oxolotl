@@ -1,5 +1,5 @@
 // Sets up oxolotl's own hooks in each agent's hook settings of the project, as the agent catalog
-// describes them: an entry already there stays as it is, a hook an agent lacks is named as missing.
+// describes them. Existing hooks get the current command, and hooks an agent lacks are named as missing.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import {
@@ -14,6 +14,10 @@ export type SetUpHook = { agent: string; hook: OwnHook; file: string };
 /** A hook of an agent that init did not set up, and why. */
 export type MissingHook = { agent: string; hook: OwnHook; reason: string };
 export type HookSetup = { setUp: SetUpHook[]; missing: MissingHook[] };
+type HookCommands = {
+  hookInvocation(bin: string): string;
+  invokesHook(command: unknown, bin: string): boolean;
+};
 
 /** Thrown when an agent's hook settings cannot be read as the JSON the agent takes. */
 export class HookSettingsError extends Error {
@@ -28,6 +32,7 @@ export async function setUpAgentHooks(
   projectDir: string,
   agents: readonly string[],
   catalog: Pick<AgentCatalog, "hooksOf">,
+  commands: HookCommands,
 ): Promise<HookSetup> {
   const setup: HookSetup = { setUp: [], missing: [] };
   for (const agent of agents) {
@@ -47,7 +52,7 @@ export async function setUpAgentHooks(
         });
         continue;
       }
-      await enterHook(join(projectDir, hooks.file), entry);
+      await enterHook(join(projectDir, hooks.file), entry, commands);
       setup.setUp.push({ agent, hook, file: hooks.file });
     }
   }
@@ -57,17 +62,36 @@ export async function setUpAgentHooks(
 type Settings = Record<string, unknown> & { hooks?: Record<string, unknown> };
 type HookGroup = { matcher?: string; hooks: unknown[] };
 
-/** Adds `entry` to the settings in `file` unless one of its event already runs the command. */
-async function enterHook(file: string, entry: HookEntry): Promise<void> {
+async function enterHook(
+  file: string,
+  entry: HookEntry,
+  commands: HookCommands,
+): Promise<void> {
   const settings = await readSettings(file);
-  const hooks = record(settings.hooks ?? {}, file, "hooks");
-  const groups = list(hooks[entry.event] ?? [], file, `hooks.${entry.event}`);
-  if (groups.some((group) => runs(group, entry.command))) return;
+  const hooks =
+    settings.hooks === undefined ? {} : record(settings.hooks, file, "hooks");
+  const event = hooks[entry.event];
+  const groups =
+    event === undefined ? [] : list(event, file, `hooks.${entry.event}`);
+  const command = commands.hookInvocation(entry.command);
+  const registered = groups.flatMap((group) =>
+    commandsOf(group, entry.command, commands.invokesHook),
+  );
+  if (registered.length > 0) {
+    if (registered.every((hook) => hook.command === command)) return;
+    for (const hook of registered) hook.command = command;
+    await writeSettings(file, settings);
+    return;
+  }
   const group: HookGroup = {
     ...(entry.matcher === null ? {} : { matcher: entry.matcher }),
-    hooks: [{ type: "command", command: entry.command }],
+    hooks: [{ type: "command", command }],
   };
   settings.hooks = { ...hooks, [entry.event]: [...groups, group] };
+  await writeSettings(file, settings);
+}
+
+async function writeSettings(file: string, settings: Settings): Promise<void> {
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, `${JSON.stringify(settings, null, 2)}\n`);
 }
@@ -92,21 +116,24 @@ async function readSettings(file: string): Promise<Settings> {
   }
 }
 
-/** Whether a group of an event already runs `command`, whatever its matcher. */
-function runs(group: unknown, command: string): boolean {
+/** Existing command hooks of this executable, whatever their matcher. */
+function commandsOf(
+  group: unknown,
+  bin: string,
+  invokesHook: HookCommands["invokesHook"],
+): { command: unknown }[] {
   const hooks =
     typeof group === "object" && group !== null && "hooks" in group
       ? group.hooks
       : undefined;
-  return (
-    Array.isArray(hooks) &&
-    hooks.some(
-      (hook) =>
-        typeof hook === "object" &&
-        hook !== null &&
-        "command" in hook &&
-        hook.command === command,
-    )
+  if (!Array.isArray(hooks)) return [];
+  return hooks.filter(
+    (hook): hook is { command: unknown } =>
+      typeof hook === "object" &&
+      hook !== null &&
+      hook.type === "command" &&
+      "command" in hook &&
+      invokesHook(hook.command, bin),
   );
 }
 

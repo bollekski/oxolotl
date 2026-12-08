@@ -29,7 +29,7 @@ downwards, to CrossCutting, or sideways within a layer without forming a cycle (
 | read hooks | Host | One thin script per agent that asks the CLI for the debts of a file read | Claude Code only |
 | `activity-hook` | Host | `oxo-activity-hook`, one script for every agent with hooks: runs after each tool call, reads `tool_input` from the call on stdin and reports it through `agent-activity.contract` for the terminal the runner names in `ORCA_TERMINAL_HANDLE` or `HC_TERMINAL_ID`; any failure leaves the agent's turn alone: exit 0, nothing on stdout, the reason on stderr. Own composition root, which loads only `agent-activity.jsonl` | yes |
 | `agent-activity.contract` | Logic | Which tool an agent called, reported by oxolotl's own hooks from inside the agent on every runner: report a call, follow the calls reported from then on; the source of `agent-focus` on the map, in place of a host's own tool hook (ADR-0014) | yes |
-| `agent-activity.jsonl` | Logic | The agent activity in one folder of the user's: one JSON Lines file per terminal, each report a line appended to it, a file over 64 KiB started anew; a follow watches the folder with `fs.watch`, reads what each file gained and drops files not written for 7 days. The folder is the user's state folder without `XDG_STATE_HOME` plus `activity/` (Linux: `~/.local/state/oxolotl/activity/`), because Orca's plugin worker sees only HOME, LANG and PATH while the agents' terminals may set the variable | yes |
+| `agent-activity.jsonl` | Logic | The agent activity in one folder of the user's: one private JSON Lines file per terminal, with each report appended so a follower can read every pending line. A follow watches the folder with `fs.watch`, reads what each file gained and drops files not written for 7 days. The folder is the user's state folder without `XDG_STATE_HOME` plus `activity/` (Linux: `~/.local/state/oxolotl/activity/`), because Orca's plugin worker sees only HOME, LANG and PATH while the agents' terminals may set the variable | yes |
 | `work` | Logic | Derived dimensions (delivery, maturity, progress, blocked, disposition), `check`, frontier, and the changes of the work store: new todos, done, move and delete with the references they keep sound | yes |
 | `pipeline` | Logic | Plans runs of stories, bugs, todos and debts as task graphs, one run per group of independent items on a parallel start and one item after another within a run, starts a verify-only run, renders each step's brief and starts a single agent session on an item, advances a run after a verify (ADR-0012), defers an item with an end report and merges its branch (`docs/domain-model.md`, "Runs") | yes |
 | `scale` | Logic | Size and risk of the project (`skills/stage/size-scale.md`): checks `size` and `risk`, proposes stages from size and risk (the single source of that mapping) and the factory decision, and warns of growth beyond the guide values | yes |
@@ -294,8 +294,10 @@ as `hooksOf` of the agent catalog describes them: the project file of the agent'
 and per hook its event, matcher and command. claude reads `.claude/settings.json` and gets the
 read hook (`PostToolUse`, matcher `Read`) and the activity hook (`PostToolUse`, every tool);
 codex reads `.codex/hooks.json` in the same format and gets the activity hook; agy runs no hooks.
-An entry whose command an event already runs stays as it is, whatever its matcher; init lists
-every hook an agent lacks as missing. codex asks once to trust a new hook (`docs/herdr-facts.md`).
+Init keeps an existing hook's matcher and updates its command to use the current install. The
+npm package uses the hook binaries on `PATH`. The plugin runs its bundled hook sources with its
+runtime, like the CLI. Init lists each hook an agent lacks as missing. Codex requires trust for a
+new or changed hook definition (`docs/herdr-facts.md`).
 That codex reads `.codex/hooks.json` of the project is taken from the paths its binary names
 (codex-cli 0.174.0, 2026-12-08), not measured in a session.
 

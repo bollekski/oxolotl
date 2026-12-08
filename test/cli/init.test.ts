@@ -17,6 +17,7 @@ import {
 } from "./project.ts";
 
 const judgements = { verify: {}, principles: [] };
+const sourceCli = new URL("../../src/host/cli/main.ts", import.meta.url);
 
 const installedSkills = ["operator", "oxolotl", "setup", "shape", "stage"];
 
@@ -183,6 +184,43 @@ describe("init", () => {
     expect(result.stdout).toContain(
       "Missing the read hook of codex: no read hook exists for this agent yet.\n",
     );
+  });
+
+  it("reuses existing hook registrations and runs them from a source install without npm bins", async () => {
+    await stubAgentDiscovery(project, ["claude", "codex"]);
+    expect(run(["init"]).status).toBe(0);
+    const env = {
+      ...process.env,
+      HOME: project,
+      PATH: projectBinPath(project),
+    };
+    const setup = spawnSync(process.execPath, [sourceCli.pathname, "init"], {
+      cwd: project,
+      encoding: "utf8",
+      env,
+    });
+    expect(setup.status, setup.stderr).toBe(0);
+
+    for (const [file, count] of [
+      [".claude/settings.json", 2],
+      [".codex/hooks.json", 1],
+    ] as const) {
+      const settings = JSON.parse(await readFile(join(project, file), "utf8"));
+      const groups = settings.hooks.PostToolUse;
+      expect(groups).toHaveLength(count);
+      const { command } = groups.at(-1).hooks[0];
+      const activity = spawnSync(command, {
+        shell: true,
+        cwd: project,
+        env: { ...env, PATH: "/usr/bin:/bin" },
+        input: JSON.stringify({
+          tool_input: { command: "oxo show 010-ready" },
+        }),
+        encoding: "utf8",
+      });
+      expect(activity.status, activity.stderr).toBe(0);
+      expect(activity.stderr).toBe("");
+    }
   });
 
   it("keeps the user's settings and hooks and adds no hook twice", async () => {

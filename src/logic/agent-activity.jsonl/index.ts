@@ -2,15 +2,7 @@
 // follow: one JSON Lines file per terminal, each report a line appended to it. A follower watches
 // the folder and reads what each file gained since it last looked.
 import { type FSWatcher, watch } from "node:fs";
-import {
-  appendFile,
-  mkdir,
-  open,
-  readdir,
-  rm,
-  stat,
-  truncate,
-} from "node:fs/promises";
+import { appendFile, mkdir, open, readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import {
   type ActivityFollower,
@@ -19,8 +11,6 @@ import {
   type ToolCall,
 } from "../agent-activity.contract/index.ts";
 
-/** A file this large starts anew before the next report, so no terminal's file grows without end. */
-const MAX_FILE_BYTES = 64 * 1024;
 /** A terminal's file not written for this long is gone when a follow begins: its agent has ended. */
 const STALE_MS = 7 * 86_400_000;
 const EXTENSION = ".jsonl";
@@ -43,17 +33,16 @@ export function createJsonlAgentActivity({
 }
 
 async function append(folder: string, call: ToolCall): Promise<void> {
-  await mkdir(folder, { recursive: true });
+  await mkdir(folder, { recursive: true, mode: 0o700 });
   const file = join(folder, fileNameOf(call.terminal));
-  if ((await sizeOf(file)) > MAX_FILE_BYTES) await truncate(file);
-  await appendFile(file, `${JSON.stringify(call)}\n`);
+  await appendFile(file, `${JSON.stringify(call)}\n`, { mode: 0o600 });
 }
 
 async function follow(
   folder: string,
   follower: ActivityFollower,
 ): Promise<() => void> {
-  await mkdir(folder, { recursive: true });
+  await mkdir(folder, { recursive: true, mode: 0o700 });
   const offsets = await currentEnds(folder);
   const reads = new Map<string, Promise<void>>();
   const failed = (error: unknown) =>
@@ -69,7 +58,10 @@ async function follow(
     const previous = reads.get(name) ?? Promise.resolve();
     const next = previous
       .then(() => readAppended(folder, name, offsets, follower))
-      .catch(failed);
+      .catch(failed)
+      .finally(() => {
+        if (reads.get(name) === next) reads.delete(name);
+      });
     reads.set(name, next);
   };
   const watcher: FSWatcher = watch(folder, (_event, name) => {
@@ -80,6 +72,15 @@ async function follow(
   watcher.on("error", failed);
   // The follow holds no process open: its host decides how long it runs.
   watcher.unref();
+  try {
+    // Cover appends between taking the initial offsets and installing the watcher.
+    for (const name of await readdir(folder)) {
+      if (name.endsWith(EXTENSION)) readNews(name);
+    }
+  } catch (error) {
+    watcher.close();
+    throw error;
+  }
   return () => watcher.close();
 }
 
@@ -139,8 +140,8 @@ async function readFrom(
     const { size } = await handle.stat();
     const start = size < offset ? 0 : offset;
     const bytes = Buffer.alloc(size - start);
-    await handle.read(bytes, 0, bytes.length, start);
-    return { offset: start, bytes };
+    const { bytesRead } = await handle.read(bytes, 0, bytes.length, start);
+    return { offset: start, bytes: bytes.subarray(0, bytesRead) };
   } finally {
     await handle.close();
   }
@@ -152,7 +153,7 @@ function parseCall(line: string, name: string): ToolCall {
     call = JSON.parse(line);
   } catch (error) {
     throw new AgentActivityError(
-      `The activity file ${name} holds a line that is no JSON: ${line.slice(0, 80)}`,
+      `The activity file ${name} holds a line that is no JSON. Check the hook writing this file.`,
       { cause: error },
     );
   }
@@ -164,7 +165,7 @@ function parseCall(line: string, name: string): ToolCall {
     !("input" in call)
   )
     throw new AgentActivityError(
-      `The activity file ${name} holds a line without terminal and input: ${line.slice(0, 80)}`,
+      `The activity file ${name} holds a line without terminal and input. Check the hook writing this file.`,
     );
   return { terminal: call.terminal, input: call.input };
 }
@@ -172,15 +173,6 @@ function parseCall(line: string, name: string): ToolCall {
 /** A terminal's file: its name made safe for any file system. */
 function fileNameOf(terminal: string): string {
   return `${encodeURIComponent(terminal)}${EXTENSION}`;
-}
-
-async function sizeOf(file: string): Promise<number> {
-  try {
-    return (await stat(file)).size;
-  } catch (error) {
-    if (isMissing(error)) return 0;
-    throw error;
-  }
 }
 
 function isMissing(error: unknown): boolean {

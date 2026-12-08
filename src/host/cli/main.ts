@@ -66,7 +66,11 @@ import type {
   VerdictLinePrefix,
   Work,
 } from "../../logic/work.contract/index.ts";
-import { ownInvocation } from "../cli-invocation/index.ts";
+import {
+  hookInvocation,
+  invokesHook,
+  ownInvocation,
+} from "../cli-invocation/index.ts";
 import {
   createProjectRuns,
   localMinute,
@@ -375,6 +379,7 @@ const commands: Record<string, Command> = {
           dir,
           hookAgents(agents, installed, agentCatalog),
           agentCatalog,
+          { hookInvocation, invokesHook },
         );
       } catch (error) {
         if (!(error instanceof HookSettingsError)) throw error;
