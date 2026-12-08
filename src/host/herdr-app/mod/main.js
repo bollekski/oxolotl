@@ -21,19 +21,15 @@ export default class OxolotlPane extends View {
     this.view = views[0];
     this.workView = views[0];
     this.state = { kind: "loading", step: "connecting" };
-    const space = spaces().find(({ id }) => id === focused()?.space);
-    this.space =
-      space === undefined
-        ? null
-        : { folder: space.folder, machine: space.machine };
+    // A check loads the mod once; it starts neither the server nor the command loop.
+    if (checking()) return;
+    this.spaceId = focused()?.space;
     cx.spawn(async (cx) => {
       for (;;) {
         this.command(await nextCommand(), cx);
         cx.notify();
       }
     });
-    // A check loads the mod once; it starts no server.
-    if (checking()) return;
     this.open(cx);
   }
 
@@ -44,7 +40,8 @@ export default class OxolotlPane extends View {
       try {
         this.text = textsIn(texts, await locale());
         cx.notify();
-        const project = await projectOf(this.space, exec);
+        const space = spaces().find(({ id }) => id === this.spaceId);
+        const project = await projectOf(space ?? null, exec);
         const server = await connect({
           project,
           launch,
@@ -159,6 +156,7 @@ export default class OxolotlPane extends View {
       .hover((style) => style.bg(t.hover))
       .tooltip(label)
       .on_click((_event, cx) => {
+        this.handle.focus();
         this.pick(view);
         cx.notify();
       })
@@ -212,7 +210,11 @@ export default class OxolotlPane extends View {
             .text_color(t.solid_foreground)
             .cursor_pointer()
             .hover((style) => style.opacity(0.88))
-            .on_click((_event, cx) => this.retry(cx))
+            .on_click((_event, cx) => {
+              this.handle.focus();
+              this.retry(cx);
+              cx.notify();
+            })
             .child(x.retry),
         ),
       );

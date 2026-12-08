@@ -1107,11 +1107,19 @@ const commands: Record<string, Command> = {
           : texts.uiServing(dir, served.address, served.token),
       );
       await stopped;
-      await withdraw();
+      let exitCode = 0;
+      try {
+        await withdraw();
+      } catch (error) {
+        exitCode = 1;
+        process.stderr.write(
+          `${cliName} ui: could not remove the pane's terminal labels: ${error instanceof Error ? error.message : String(error)}. Check the terminal's labels with hc get.\n`,
+        );
+      }
       await served.close();
       // The facade's watches of the work store and of the agents' activity have no stop: ending
       // the process ends them.
-      process.exit(0);
+      process.exit(exitCode);
     },
   },
   migrate: {
@@ -1365,7 +1373,6 @@ function renderUiJson({ address, token }: LocalUi): string {
   return `${JSON.stringify({ schemaVersion: 1, address, token })}\n`;
 }
 
-/** Resolves when the user or the parent process stops the command. */
 /**
  * Installs the herdr app's pane (docs/herdr-facts.md, "Mods as UI host") and checks it with the
  * app; answers its folder, or why the app refused it.
@@ -1425,6 +1432,7 @@ async function announceInAppTerminal(
   }
 }
 
+/** Resolves when the user or the parent process stops the command. */
 function stopRequested(): Promise<void> {
   return new Promise((resolve) => {
     process.once("SIGINT", () => resolve());

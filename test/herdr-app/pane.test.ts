@@ -123,7 +123,10 @@ function fakeHc(terminals: Record<string, Terminal>, announceAfter = 0) {
         });
       }
       case "run":
-        terminals.t9 = { state: "live", labels: {} };
+        terminals.t9 = {
+          state: "live",
+          labels: { [serverLabels.project]: project },
+        };
         return ok({ address: "t9", state: "live" });
       case "get": {
         const terminal = terminals[args[1] ?? ""];
@@ -210,6 +213,8 @@ describe("connect", () => {
       "--no-parent",
       "--cwd",
       project,
+      "--label",
+      "oxo.ui=/home/u/work/shop",
       "--",
       "env",
       "ELECTRON_RUN_AS_NODE=1",

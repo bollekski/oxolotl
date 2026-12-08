@@ -89,6 +89,8 @@ async function startServer(hc, project, launch) {
       "--no-parent",
       "--cwd",
       project,
+      "--label",
+      `${serverLabels.project}=${project}`,
       "--",
       "env",
       ...environment,

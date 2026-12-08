@@ -104,42 +104,61 @@ describe("oxo ui in a terminal of herdr-core", () => {
     server = null;
   });
 
-  it("names project, address and token in its terminal's labels while it serves", async () => {
-    const state = join(project, ".hc-state.json");
-    await writeFile(
-      state,
-      JSON.stringify({
-        next: 6,
-        terminals: { t5: { address: "t5", labels: { keep: "me" } } },
-      }),
-    );
-    const child = spawn(process.execPath, [cli, "ui", "--json"], {
-      cwd: project,
-      env: {
-        ...process.env,
-        HOME: appHome,
-        XDG_STATE_HOME: join(appHome, "state"),
-        XDG_CONFIG_HOME: join(appHome, "config"),
-        PATH: `${fakeHcDir}:${process.env.PATH}`,
-        HC_TERMINAL_ID: "t5",
-        ORCA_TERMINAL_HANDLE: "",
-        FAKE_HC_STATE: state,
-      },
-    });
-    server = child;
-    const [line] = (await once(child.stdout, "data")) as [Buffer];
-    const { address, token } = JSON.parse(line.toString());
-    const labels = async () =>
-      JSON.parse(await readFile(state, "utf8")).terminals.t5.labels;
+  // If label removal throws before shutdown, the server's timer keeps the process alive.
+  it.each([true, false])(
+    "names the server in its terminal labels and exits on SIGTERM (terminal still exists: %s)",
+    async (terminalExists) => {
+      const state = join(project, ".hc-state.json");
+      await writeFile(
+        state,
+        JSON.stringify({
+          next: 6,
+          terminals: { t5: { address: "t5", labels: { keep: "me" } } },
+        }),
+      );
+      const child = spawn(process.execPath, [cli, "ui", "--json"], {
+        cwd: project,
+        env: {
+          ...process.env,
+          HOME: appHome,
+          XDG_STATE_HOME: join(appHome, "state"),
+          XDG_CONFIG_HOME: join(appHome, "config"),
+          PATH: `${fakeHcDir}:${process.env.PATH}`,
+          HC_TERMINAL_ID: "t5",
+          ORCA_TERMINAL_HANDLE: "",
+          FAKE_HC_STATE: state,
+        },
+      });
+      server = child;
+      const [line] = (await once(child.stdout, "data")) as [Buffer];
+      const { address, token } = JSON.parse(line.toString());
+      const labels = async () =>
+        JSON.parse(await readFile(state, "utf8")).terminals.t5.labels;
 
-    expect(await labels()).toEqual({
-      keep: "me",
-      "oxo.ui": project,
-      "oxo.ui.address": address,
-      "oxo.ui.token": token,
-    });
-    child.kill("SIGTERM");
-    await once(child, "exit");
-    expect(await labels()).toEqual({ keep: "me" });
-  });
+      expect(await labels()).toEqual({
+        keep: "me",
+        "oxo.ui": project,
+        "oxo.ui.address": address,
+        "oxo.ui.token": token,
+      });
+      let diagnostics = "";
+      child.stderr?.on("data", (chunk: Buffer) => {
+        diagnostics += chunk.toString();
+      });
+      if (!terminalExists) await writeFile(state, '{"next":6,"terminals":{}}');
+
+      child.kill("SIGTERM");
+      const [exitCode] = await once(child, "close");
+
+      if (terminalExists) {
+        expect(exitCode).toBe(0);
+        expect(await labels()).toEqual({ keep: "me" });
+      } else {
+        expect(exitCode).toBe(1);
+        expect(diagnostics).toContain(
+          "could not remove the pane's terminal labels",
+        );
+      }
+    },
+  );
 });
