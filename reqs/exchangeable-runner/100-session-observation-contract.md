@@ -20,6 +20,9 @@ second runner can feed them.
 - Design: deliberately without design (no visible change).
 
 ## Acceptance criteria
-- [ ] The map, the live view, the list of single sessions and the status bar show the same agents, states, tasks, badges, ended sessions and running run as before; their existing tests pass unchanged in their assertions
-- [ ] Only the Orca implementation of the contract calls `agents.list`, `terminal.list`, `terminal.read` or `terminal.focus` or subscribes to agent events; an architecture test checks it
-- [ ] A fake implementation of the contract drives the live view in a test
+- [x] The map, the live view, the list of single sessions and the status bar show the same agents, states, tasks, badges, ended sessions and running run as before; their existing tests pass unchanged in their assertions
+  - evidence: npm run verify passes at 8279dcb: test/plugin-worker/live.test.ts, status-bar.test.ts, start.test.ts and open-command.test.ts pass with only their setup wiring changed (git diff of test/ touches no assertion)
+- [x] Only the Orca implementation of the contract calls `agents.list`, `terminal.list`, `terminal.read` or `terminal.focus` or subscribes to agent events; an architecture test checks it
+  - evidence: test/architecture/session-observation.test.ts: src/ calls agents.list, terminal.list/read/focus and subscribes to agent.* events only in src/logic/runner.orca/ (editor frames under src/host/plugin-ui/ are views, left to portable-views per ADR-0014)
+- [x] A fake implementation of the contract drives the live view in a test
+  - evidence: test/plugin-worker/live-observation.test.ts: a fake SessionObservation feeds work.live (agents, state change, tool call placing the badge), terminal.peek and terminal.focus without any agents.list call to the host
