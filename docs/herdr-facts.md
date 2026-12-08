@@ -345,8 +345,8 @@ server, launched by herdr-core, find the test application's socket.
 - The list polls `work.list` and `requirements.details` every five seconds once opened. Moving a
   malformed requirement out of the scratch Work Store brought the tree back. A successful response
   with `kind: "error"` displayed as an error, including the path and parser message.
-- gpui-base's `Button.new(id)` took focus with Tab. A list-local focus handle and key handler let
-  Left and Right fold the tree before the pane could switch views. A retained input's `submit`
+- gpui-base's `Button.new(id)` took focus with Tab. Left and Right fold the tree when the list
+  handles the key before the pane switches views. A retained input's `submit`
   event created a todo and renamed its file through the same requests as the HTML view.
 - At roughly 320 px of list body width the German status and progress lines wrapped, and the
   controls stayed inside the pane. In Look, the **Appearance** selection sets which half of the

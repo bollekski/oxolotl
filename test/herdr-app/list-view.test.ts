@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { treeStep } from "../../src/host/herdr-app/mod/views/list-keys.js";
 import {
   readList,
   requestMove,
@@ -62,11 +63,44 @@ describe("native requirements facade", () => {
 
   it("hands the selected entry to the pane's Start view", () => {
     const open = vi.fn();
-    startAt({ startAt: open }, { id: "feature/bug", title: "Fix the issue" });
-    expect(open).toHaveBeenCalledWith({
-      id: "feature/bug",
-      title: "Fix the issue",
-      built: false,
-    });
+    const cx = {};
+    startAt(
+      { startAt: open },
+      { id: "feature/bug", title: "Fix the issue" },
+      cx,
+    );
+    expect(open).toHaveBeenCalledWith(
+      { id: "feature/bug", title: "Fix the issue", built: false },
+      cx,
+    );
+  });
+});
+
+describe("native requirements tree keys", () => {
+  const rows = [
+    { id: "e", parent: null, expanded: true },
+    { id: "e/a", parent: "e" },
+    { id: "s", parent: null, expanded: false },
+  ];
+  const tree = { tab: "tree", rows };
+
+  it.each([
+    ["down", "e", false, { kind: "select", index: 1 }],
+    ["up", "e", false, { kind: "select", index: 0 }],
+    ["end", "e", false, { kind: "select", index: 2 }],
+    ["home", "s", false, { kind: "select", index: 0 }],
+    ["enter", "e/a", false, { kind: "open", id: "e/a" }],
+    ["left", "e", false, { kind: "expand", id: "e", open: false }],
+    ["right", "s", false, { kind: "expand", id: "s", open: true }],
+    ["right", "e", false, { kind: "select", index: 1 }],
+    ["left", "e/a", false, { kind: "select", index: 0 }],
+    ["left", "e", true, { kind: "stay" }],
+    ["x", "e", false, null],
+  ])("%s on %s (filtered: %s)", (key, active, filtered, step) => {
+    expect(treeStep(key, tree, active, filtered)).toEqual(step);
+  });
+
+  it("leaves left and right to the pane outside the tree tab", () => {
+    expect(treeStep("left", { tab: "todos", rows }, "e", false)).toBeNull();
   });
 });
