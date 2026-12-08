@@ -2,6 +2,7 @@
 type: story
 blocked_by: [portable-views/090-herdr-host, exchangeable-runner/080-runner-herdr]
 review: required
+built: 860bc7b099e089ea02d5299a8224dce2725a0fa7
 ---
 # The herdr app shows the map with its live view natively
 
