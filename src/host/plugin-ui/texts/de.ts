@@ -40,6 +40,8 @@ export const de: Texts = {
     reset: "Änderungen verwerfen",
     saved: (files) => `Gespeichert in ${files.join(", ")}.`,
     saveFailed: "Nicht gespeichert",
+    emptyWhy:
+      "Eine Pipeline nennt die Schritte eines Laufs und wer sie bearbeitet. Der Operator legt eine an; sie erscheint dann hier.",
   },
   runs: {
     tab: "Läufe",
@@ -419,6 +421,11 @@ export const de: Texts = {
     dismiss: "Hinweis schließen",
     requestFailed:
       "Im Plugin ist ein Fehler aufgetreten; sein Log in Orca nennt die Ursache. Öffne den Dialog neu.",
+    paneEmpty: "Kein Eintrag zum Starten",
+    paneEmptyWhy:
+      "Ein Start beginnt bei einem Eintrag: wähle Start an einem Eintrag in der Karte oder der Liste, dann erscheint sein Start hier.",
+    toMap: "Zur Karte",
+    toList: "Zur Liste",
   },
   workStates: {
     loading: "Arbeit wird gelesen …",

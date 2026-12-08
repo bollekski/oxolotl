@@ -1,54 +1,344 @@
 // The view "pipelines" of the pane (story portable-views/130-native-forms), the native counterpart of
-// src/host/plugin-ui/pipelines/. A stand-in until that story: it asks the facade the HTML view's first request and
-// shows loading and error through ui.js; its content is a note that the view is not drawn yet.
+// src/host/plugin-ui/pipelines/: one pipeline at a time, its coordinator and each step with agent,
+// model and effort, saved to the project's pipeline and step files by `pipelines.save`. What it
+// decides comes from the bridge's PipelinesForm (src/host/plugin-ui/native/pipelines.ts).
 
+import { h_flex, InputState, v_flex } from "gpui-base";
 import { div } from "gpui-kit";
+import { PipelinesForm, pipelinesOf } from "../bridge/pipelines.js";
 import { Loading } from "../load.js";
 import { stateOf } from "../ui.js";
+import { REFRESH_MS, refresh } from "./form-data.js";
+import { KeyCursor } from "./form-keys.js";
+import {
+  card,
+  closedText,
+  failureBox,
+  formButton,
+  formChoice,
+  formText,
+  hint,
+  watchText,
+} from "./forms.js";
+import { OperatorLaunches } from "./operator.js";
+import { operatorFeedback } from "./settings.js";
 
 export class PipelinesView {
   constructor(pane) {
     this.facade = pane.facade;
     this.data = new Loading();
-    this.started = false;
+    this.form = new PipelinesForm();
+    this.cursor = new KeyCursor();
+    this.operator = new OperatorLaunches(pane.facade);
+    /** The text states of model and effort, by pipeline, role and field. */
+    this.fields = new Map();
+    this.handle = null;
   }
 
   show(cx) {
-    if (this.started) return;
-    this.started = true;
+    if (this.handle !== null) return;
+    this.handle = cx.focus_handle();
     this.load(cx);
+    cx.timer.every(REFRESH_MS, (cx) => {
+      if (this.data.state.kind === "loading" || this.form.saving) return;
+      cx.spawn(async (cx) => {
+        if (await refresh(this.data, () => this.ask(), hasNone)) {
+          this.syncFields();
+          cx.notify();
+        }
+      });
+    });
   }
 
   load(cx) {
     cx.spawn(async (cx) => {
-      await this.data.run(
-        () => this.facade.request("pipelines.setups", { project: null }),
-        () => false,
-      );
+      await this.data.run(() => this.ask(), hasNone);
+      this.syncFields();
       cx.notify();
     });
   }
 
+  async ask() {
+    const loaded = pipelinesOf(
+      await this.facade.request("pipelines.setups", { project: null }),
+    );
+    this.form.take(loaded);
+    return loaded;
+  }
+
+  /** Makes the text states of the chosen pipeline and gives each the draft's value. */
+  syncFields() {
+    const pipeline = this.form.pipeline();
+    if (pipeline === null || pipeline.kind !== "usable") return;
+    const draft = this.form.draft(pipeline);
+    const setups = [
+      ["coordinator", draft.coordinator],
+      ...draft.steps.map((setup, index) => [index, setup]),
+    ];
+    for (const [key, setup] of setups)
+      for (const field of ["model", "effort"]) {
+        const state = this.field(pipeline, key, field);
+        const value = setup[field] ?? "";
+        if (state.value().trim() !== value) state.set_value(value);
+      }
+  }
+
+  field(pipeline, key, field) {
+    const id = `pipelines-${pipeline.name}-${key}-${field}`;
+    const known = this.fields.get(id);
+    if (known !== undefined) return known;
+    const state = watchText(
+      this.cursor,
+      id,
+      InputState.new({ placeholder: "" }),
+      (value) => this.form.type(pipeline, key, field, value),
+    );
+    this.fields.set(id, state);
+    return state;
+  }
+
   render(t, x) {
-    return stateOf(t, this.data, {
-      loading: x.pane.loadingView,
-      error: {
-        title: x.pane.viewFailed,
-        next: x.pane.viewFailedNext,
-        retry: {
-          id: "pipelines-retry",
-          label: x.pane.retry,
-          run: (cx) => this.load(cx),
+    const s = x.pipelines;
+    this.cursor.begin();
+    const f = { t, cursor: this.cursor, leave: () => this.handle.focus() };
+    return v_flex()
+      .id("pipelines")
+      .track_focus(this.handle)
+      .gap(12)
+      .child(
+        stateOf(t, this.data, {
+          loading: s.loading,
+          error: {
+            title: s.errorTitle,
+            next: x.pane.viewFailedNext,
+            retry: {
+              id: "pipelines-retry",
+              label: x.settings.retry,
+              run: (cx) => this.load(cx),
+            },
+          },
+          empty: () => this.none(f, x),
+          content: () => this.editor(f, x),
+        }),
+      );
+  }
+
+  /** The empty state: the project has no pipeline yet; the operator creates one. */
+  none(f, x) {
+    const { t } = f;
+    return v_flex()
+      .gap(8)
+      .child(div().font_semibold().child(x.settings.noPipelines))
+      .child(div().text_color(t.muted).child(x.pipelines.emptyWhy))
+      .child(h_flex().child(this.create(f, x, true)))
+      .child(operatorFeedback(t, x, this.operator.state));
+  }
+
+  create(f, x, main) {
+    return formButton(f, {
+      id: "pipelines-create",
+      label: x.settings.createPipeline,
+      main,
+      disabled: this.operator.starting,
+      run: (cx) => this.operator.launch("new-pipeline", x, cx),
+    });
+  }
+
+  editor(f, x) {
+    const { t } = f;
+    const s = x.pipelines;
+    const pipeline = this.form.pipeline();
+    const names = this.form.loaded.pipelines.map(({ name }) => ({
+      value: name,
+      label: name,
+    }));
+    return v_flex()
+      .gap(10)
+      .child(
+        h_flex()
+          .justify_end()
+          .child(this.create(f, x, false)),
+      )
+      .child(operatorFeedback(t, x, this.operator.state))
+      .child(
+        formChoice(f, {
+          id: "pipelines-choose",
+          label: s.pipelineLabel,
+          value: pipeline.name,
+          options: names,
+          pick: (name) => {
+            this.form.choose(name);
+            this.syncFields();
+          },
+        }),
+      )
+      .child(
+        pipeline.kind === "unusable"
+          ? failureBox(t, s.unusable, pipeline.cause)
+          : this.usable(f, x, pipeline),
+      );
+  }
+
+  usable(f, x, pipeline) {
+    const { t } = f;
+    const s = x.pipelines;
+    const agents = this.form.loaded.agents;
+    return v_flex()
+      .gap(10)
+      .child(hint(t, s.pipelineFile(pipeline.pipelineFile)))
+      .when(agents.kind === "error", (el) =>
+        el.child(failureBox(t, s.agentsFailed, agents.cause)),
+      )
+      .children(
+        this.form
+          .rows(pipeline, x)
+          .map((row) => this.role(f, x, pipeline, row)),
+      )
+      .child(this.foot(f, x, pipeline));
+  }
+
+  role(f, x, pipeline, row) {
+    const { t } = f;
+    const s = x.pipelines;
+    const id = `pipelines-${pipeline.name}-${row.key}`;
+    const effort = row.effortOpen
+      ? this.setupField(
+          f,
+          pipeline,
+          row,
+          "effort",
+          s.effortLabel,
+          row.offer?.efforts ?? [],
+          x,
+        )
+      : closedText(t, s.effortLabel, s.noEffort(x.agentName(row.shownAgent)));
+    return card(
+      t,
+      div().font_semibold().child(row.name),
+      formChoice(f, {
+        id: `${id}-agent`,
+        label: s.agentLabel,
+        value: row.setup.agent ?? "",
+        options: this.form.agentOptions(row.setup, x),
+        pick: (agent) => {
+          this.form.pickAgent(pipeline, row.key, agent === "" ? null : agent);
+          this.syncFields();
         },
-      },
-      empty: () => div(),
-      content: () => div().text_color(t.muted).child(x.pane.pending),
+      }),
+      this.setupField(
+        f,
+        pipeline,
+        row,
+        "model",
+        s.modelLabel,
+        row.offer?.models ?? [],
+        x,
+      ),
+      effort,
+      ...row.source.map((line) => hint(t, line)),
+    );
+  }
+
+  /** Model or effort: free text, and the runner's offers for the agent as a list below. */
+  setupField(f, pipeline, row, field, label, offers, x) {
+    const state = this.field(pipeline, row.key, field);
+    const id = `pipelines-${pipeline.name}-${row.key}-${field}`;
+    const text = formText(f, { id, label, state });
+    if (offers.length === 0) return text;
+    const value = row.setup[field] ?? "";
+    return v_flex()
+      .gap(4)
+      .child(text)
+      .child(
+        formChoice(f, {
+          id: `${id}-offers`,
+          label: null,
+          value,
+          options: [
+            { value: "", label: x.pipelines.agentDefault },
+            ...offers.map((offer) => ({ value: offer, label: offer })),
+          ],
+          pick: (picked) => {
+            this.form.type(pipeline, row.key, field, picked);
+            state.set_value(picked);
+          },
+        }),
+      );
+  }
+
+  foot(f, x, pipeline) {
+    const { t } = f;
+    const s = x.pipelines;
+    const lock = this.form.lock(pipeline, x);
+    const note = this.form.note;
+    return v_flex()
+      .gap(6)
+      .child(
+        h_flex()
+          .gap(8)
+          .flex_wrap()
+          .child(
+            formButton(f, {
+              id: "pipelines-save",
+              label: this.form.saving ? s.saving : s.save,
+              main: true,
+              disabled: !this.form.canSave(pipeline, x),
+              run: (cx) => this.save(pipeline, cx),
+            }),
+          )
+          .child(
+            formButton(f, {
+              id: "pipelines-reset",
+              label: s.reset,
+              disabled: this.form.saving || !this.form.changed(pipeline),
+              run: () => {
+                this.form.reset(pipeline);
+                this.syncFields();
+              },
+            }),
+          ),
+      )
+      .when(lock !== null, (el) =>
+        el.child(div().text_color(t.blocked).child(lock)),
+      )
+      .when(note?.kind === "saved", (el) =>
+        el.child(hint(t, s.saved(note.files))),
+      )
+      .when(note?.kind === "failed", (el) =>
+        el.child(failureBox(t, s.saveFailed, note.cause)),
+      );
+  }
+
+  save(pipeline, cx) {
+    const { draft, request } = this.form.startSave(pipeline);
+    cx.spawn(async (cx) => {
+      cx.notify();
+      try {
+        const answer = await this.facade.request("pipelines.save", {
+          project: null,
+          ...request,
+        });
+        this.form.settleSave(pipeline, draft, answer);
+      } catch (error) {
+        this.form.failSave(
+          error instanceof Error ? error.message : String(error),
+        );
+      }
+      await refresh(this.data, () => this.ask(), hasNone);
+      this.syncFields();
+      cx.notify();
     });
   }
 
   key(event, cx) {
-    if (event.key !== "enter" || this.data.state.kind !== "error") return false;
-    this.load(cx);
-    return true;
+    if (event.key === "enter" && this.data.state.kind === "error") {
+      this.load(cx);
+      return true;
+    }
+    return this.cursor.key(event, cx, () => this.handle.focus());
   }
+}
+
+function hasNone(loaded) {
+  return loaded.pipelines.length === 0;
 }

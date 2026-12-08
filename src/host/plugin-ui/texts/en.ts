@@ -93,6 +93,9 @@ export const en = {
     reset: "Discard changes",
     saved: (files: string[]) => `Saved to ${files.join(", ")}.`,
     saveFailed: "Not saved",
+    // The herdr app's pane (story portable-views/130-native-forms).
+    emptyWhy:
+      "A pipeline names the steps a run takes and who works each. The operator creates one; it shows here.",
   },
   runs: {
     tab: "Runs",
@@ -486,6 +489,12 @@ export const en = {
     dismiss: "Dismiss notice",
     requestFailed:
       "The plugin ran into an error; its log in Orca names the cause. Reopen the dialog.",
+    // The herdr app's pane (story portable-views/130-native-forms): the start is a view of its own.
+    paneEmpty: "No entry to start",
+    paneEmptyWhy:
+      "A start begins at an entry: choose Start on an entry in the Map or the List, and its start shows here.",
+    toMap: "To the Map",
+    toList: "To the List",
   },
   workStates: {
     loading: "Reading the work store …",

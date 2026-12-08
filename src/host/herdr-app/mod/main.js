@@ -92,7 +92,17 @@ export default class OxolotlPane extends View {
             cx.notify();
           },
         });
-        const pane = { project, facade: facadeClient(server, fetch) };
+        const pane = {
+          project,
+          facade: facadeClient(server, fetch),
+          /** Shows `view`, as the HTML editor's links between its pages do. */
+          show: (view, cx) => this.pick(view, cx),
+          /** Opens the start of an entry ({id, title, built}), as the HTML rows' Start does. */
+          startAt: (target, cx) => {
+            this.pick("start", cx);
+            shown.start.startAt(target, cx);
+          },
+        };
         const shown = Object.fromEntries(
           views.map((view) => [view, new viewModules[view](pane)]),
         );
