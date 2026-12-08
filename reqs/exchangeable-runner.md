@@ -2,6 +2,7 @@
 type: feature
 refs: [ADR-0006, ADR-0012]
 disposition: ready-for-agent
+first_delivered: true
 ---
 # oxolotl runs on Orca and herdr behind an exchangeable runner
 
