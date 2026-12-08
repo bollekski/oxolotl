@@ -16,7 +16,15 @@ import {
 import { texts } from "../bridge/texts.js";
 import { Loading } from "../load.js";
 import { messageOf } from "../message.js";
-import { emptyNote, errorNote, loadingNote, stateOf } from "../ui.js";
+import {
+  emptyNote,
+  errorNote,
+  frame,
+  loadingNote,
+  radius,
+  space,
+  stateOf,
+} from "../ui.js";
 import { RunComposition } from "./runs-compose.js";
 import { action, actions, card, hint, toneColor } from "./runs-controls.js";
 
@@ -233,7 +241,7 @@ export class RunsView {
     return div()
       .track_focus(this.focus)
       .w_full()
-      .min_w(0)
+      .min_w(frame.flexible)
       .on_size_change(({ width }, cx) => {
         const wide = width >= 660;
         if (this.wide === wide) return;
@@ -306,14 +314,14 @@ export class RunsView {
       ),
     );
     return v_flex()
-      .gap(10)
+      .gap(space.md)
       .child(actions().child(this.composeButton(t, x)))
       .when(view.notice !== null, (el) => el.child(hint(t, view.notice)))
       .child(
         split
-          .gap(10)
-          .child(this.wide ? list.w(260).flex_none() : list)
-          .child(this.detail(t, x, row).min_w(0).flex_1()),
+          .gap(space.md)
+          .child(this.wide ? list.w(frame.runIndex).flex_none() : list)
+          .child(this.detail(t, x, row).min_w(frame.flexible).flex_1()),
       );
   }
 
@@ -401,8 +409,8 @@ export class RunsView {
       .children(
         tasks.map((task) =>
           v_flex()
-            .p(4)
-            .rounded(4)
+            .p(space.xs)
+            .rounded(radius.sm)
             .bg(t.surface)
             .child(div().child(`${task.pos} · ${task.label}`))
             .when(task.title !== null, (el) => el.child(hint(t, task.title)))

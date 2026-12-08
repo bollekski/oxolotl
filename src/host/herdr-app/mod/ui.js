@@ -28,19 +28,84 @@
 // Show the states through this module (`stateOf`) and the data through `Loading` (load.js). A text
 // the view needs and its HTML view lacks goes into the text modules' section of that view.
 
-import { h_flex, Input, Popup, Select, v_flex } from "gpui-base";
-import { div } from "gpui-kit";
+import { Button, h_flex, Input, Popup, Select, v_flex } from "gpui-base";
+import { div, svg } from "gpui-kit";
 
-const SPINNER = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+export const space = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
+export const type = { meta: 12, body: 14, title: 16 };
+export const radius = { sm: space.xs, md: space.sm - space.xxs, lg: space.sm };
+export const frame = {
+  compact: space.xl,
+  regular: space.xxl,
+  flexible: 0,
+  wideHead: space.xxl * 20,
+  crumb: space.xxl * 4,
+  message: space.xxl * 13 + space.xl,
+  excerpt: space.xxl * 2,
+  list: space.xxl * 13 + space.sm,
+  runIndex: space.xxl * 8 + space.xs,
+};
+
+/** A Lucide glyph, tinted by the caller's theme role. */
+export function icon(name, color) {
+  return svg(`mods/oxolotl/icons/${name}.svg`)
+    .size(space.lg)
+    .flex_none()
+    .text_color(color);
+}
+
+export function head(t, ...rows) {
+  return v_flex()
+    .flex_none()
+    .bg(t.chrome)
+    .border_b_1()
+    .border_color(t.border)
+    .children(rows);
+}
+
+export function headRow(...children) {
+  return row(...children)
+    .min_h(frame.regular)
+    .px(space.sm);
+}
+
+export function row(...children) {
+  return h_flex()
+    .gap(space.sm)
+    .items_center()
+    .children(children.filter((child) => child !== null));
+}
+
+export function section(...children) {
+  return v_flex().gap(space.md).children(children);
+}
+
+export function statePage(note) {
+  return v_flex()
+    .flex_1()
+    .justify_center()
+    .items_center()
+    .py(space.xxl)
+    .child(div().w_full().max_w(frame.message).child(note));
+}
+
+export function badge(t, label, tone = null) {
+  return h_flex()
+    .flex_none()
+    .items_center()
+    .px(space.xs)
+    .rounded(radius.sm)
+    .text_size(type.meta)
+    .bg(tone === null ? t.raised : `${tone}26`)
+    .text_color(tone ?? t.muted)
+    .child(String(label));
+}
 
 /** The loading state: a spinner and what is being loaded. */
 export function loadingNote(t, text) {
-  return h_flex()
-    .gap(8)
-    .items_center()
-    .text_color(t.muted)
-    .child(div().text_color(t.accent).frames(SPINNER, 90))
-    .child(text);
+  return row(icon("loader-circle", t.muted).spin(900), text).text_color(
+    t.muted,
+  );
 }
 
 /**
@@ -48,16 +113,20 @@ export function loadingNote(t, text) {
  * button that tries again (null: none).
  */
 export function errorNote(t, { title, detail, next, retry }) {
-  return v_flex()
-    .gap(8)
-    .child(div().font_semibold().text_color(t.blocked).child(title))
+  return section(
+    div()
+      .text_size(type.title)
+      .font_semibold()
+      .text_color(t.blocked)
+      .child(title),
+  )
     .when(detail !== null, (el) =>
       el.child(
         div()
-          .p(8)
-          .rounded(6)
+          .p(space.sm)
+          .rounded(radius.md)
           .bg(t.surface)
-          .text_size(12)
+          .text_size(type.meta)
           .text_color(t.muted)
           .child(detail),
       ),
@@ -70,13 +139,12 @@ export function errorNote(t, { title, detail, next, retry }) {
 
 /** The empty state: why nothing is there, what will appear and the action that fills it (null: none). */
 export function emptyNote(t, { title, why, action }) {
-  return v_flex()
-    .gap(8)
-    .child(div().font_semibold().child(title))
-    .child(div().text_color(t.muted).child(why))
-    .when(action !== null, (el) =>
-      el.child(h_flex().child(button(t, action.id, action.label, action.run))),
-    );
+  return section(
+    div().text_size(type.title).font_semibold().child(title),
+    div().text_color(t.muted).child(why),
+  ).when(action !== null, (el) =>
+    el.child(h_flex().child(button(t, action.id, action.label, action.run))),
+  );
 }
 
 /**
@@ -98,34 +166,87 @@ export function stateOf(t, load, parts) {
   }
 }
 
-/** The main action's button: `run(cx)` on a click. */
+/** The main action's button. */
 export function button(t, id, label, run) {
-  return h_flex()
-    .id(id)
-    .h(30)
-    .px(14)
+  return control(t, { id, label, run, variant: "primary" });
+}
+
+/** A primary, default, ghost or icon button. The label is also its tooltip. */
+export function control(
+  t,
+  {
+    id,
+    label,
+    run,
+    variant = "default",
+    glyph,
+    selected = false,
+    disabled = false,
+    compact = false,
+    tabStop = true,
+    extra,
+    hint = label,
+  },
+) {
+  const primary = variant === "primary";
+  const bordered = variant === "default";
+  const iconOnly = variant === "icon";
+  const height = compact ? frame.compact : frame.regular;
+  const foreground = disabled
+    ? t.dim
+    : primary
+      ? t.solid_foreground
+      : t.foreground;
+  return Button.new(id)
+    .disabled(disabled)
+    .selected(selected)
+    .tab_stop(!disabled && tabStop)
+    .accessibility_label(hint)
+    .flex_none()
+    .h(height)
+    .when(iconOnly, (el) => el.w(height))
+    .when(!iconOnly, (el) => el.px(compact ? space.sm : space.md))
+    .flex()
+    .gap(space.xs)
     .items_center()
-    .rounded(8)
-    .bg(t.solid)
-    .text_color(t.solid_foreground)
-    .cursor_pointer()
-    .hover((style) => style.opacity(0.88))
+    .justify_center()
+    .rounded(variant === "ghost" && compact ? radius.md - space.xxs : radius.md)
+    .text_color(foreground)
+    .cursor_default()
+    .when(selected || bordered, (el) =>
+      el.border_1().border_color(selected ? t.accent : t.border),
+    )
+    .when(primary, (el) => el.bg(t.solid).font_semibold())
+    .when(bordered, (el) => el.bg(t.surface))
+    .when(selected, (el) => el.bg(t.selected).font_semibold())
+    .when(!disabled, (el) =>
+      el
+        .hover((style) => (primary ? style.opacity(0.88) : style.bg(t.hover)))
+        .active((style) => style.opacity(0.75))
+        .focus((style) => style.border_1().border_color(t.accent)),
+    )
+    .tooltip(hint)
     .on_click((_event, cx) => {
       run(cx);
       cx.notify();
     })
-    .child(label);
+    .when(glyph !== undefined, (el) => el.child(icon(glyph, foreground)))
+    .when(!iconOnly, (el) =>
+      el.child(div().min_w(frame.flexible).truncate().child(label)),
+    )
+    .when(extra !== undefined, (el) => el.child(extra));
 }
 
 /** A row of a list: its label, an optional detail below (null: none), the accent when selected. */
 export function listRow(t, id, { label, detail, selected, run }) {
   return v_flex()
     .id(id)
-    .px(8)
-    .py(4)
-    .rounded(6)
-    .cursor_pointer()
-    .when(selected, (el) => el.bg(t.selected).text_color(t.accent))
+    .min_h(frame.regular)
+    .px(space.sm)
+    .py(space.xs)
+    .rounded(radius.md)
+    .cursor_default()
+    .when(selected, (el) => el.bg(t.selected).font_semibold())
     .hover((style) => style.bg(t.hover))
     .on_click((_event, cx) => {
       run(cx);
@@ -133,7 +254,7 @@ export function listRow(t, id, { label, detail, selected, run }) {
     })
     .child(div().truncate().child(label))
     .when(detail !== null, (el) =>
-      el.child(div().text_size(12).text_color(t.muted).child(detail)),
+      el.child(div().text_size(type.meta).text_color(t.muted).child(detail)),
     );
 }
 
@@ -141,11 +262,11 @@ export function listRow(t, id, { label, detail, selected, run }) {
 export function textField(t, state) {
   return Input.new(state)
     .w_full()
-    .px(8)
-    .h(28)
-    .rounded(6)
+    .px(space.sm)
+    .h(frame.regular)
+    .rounded(radius.md)
     .border_1()
-    .border_color(t.border)
+    .border_color(t.input)
     .bg(t.surface);
 }
 
@@ -164,18 +285,18 @@ export function choiceField(t, id, choice, options, pick) {
   const current = options.find(({ value }) => value === choice.value);
   const trigger = h_flex()
     .id(`${id}-trigger`)
-    .h(28)
-    .px(8)
+    .h(frame.regular)
+    .px(space.sm)
     .items_center()
-    .rounded(6)
+    .rounded(radius.md)
     .border_1()
-    .border_color(t.border)
+    .border_color(t.input)
     .bg(t.surface)
     .child(current === undefined ? "" : current.label);
   const list = v_flex()
-    .p(4)
-    .rounded(6)
-    .bg(t.surface)
+    .p(space.xs)
+    .rounded(radius.md)
+    .bg(t.popover)
     .border_1()
     .border_color(t.border)
     .children(

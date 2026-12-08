@@ -3,19 +3,19 @@
 // pans, the wheel zooms, a double-click returns to the rest position, a click opens a star and a
 // badge brings its agent's terminal to the front.
 
-import { h_flex } from "gpui-base";
 import { div, PathBuilder } from "gpui-kit";
 import { GOAL, isOpen, laneKey } from "../bridge/map.js";
+import { frame, radius, space, badge as stateBadge, type } from "../ui.js";
 
 /** The field's height in the pane; its width is the pane's. */
-export const FIELD_HEIGHT = 420;
+export const FIELD_HEIGHT = 13 * space.xxl;
 /** The radius of a star, and of a door, which holds a level of its own. */
-const STAR_R = 7;
-const DOOR_R = 11;
+const STAR_R = space.sm;
+const DOOR_R = space.md;
 /** Below this zoom only the star the keyboard stands on and the selected one keep their label. */
 const LABEL_ZOOM = 0.7;
-const LABEL_W = 150;
-const BADGE_W = 220;
+const LABEL_W = 5 * space.xxl;
+const BADGE_W = 7 * space.xxl;
 
 /**
  * The field box of `map` (a MapState) in the theme `t` and the texts `x`. `act` holds what the
@@ -30,7 +30,7 @@ export function mapField(t, x, map, act) {
     .w_full()
     .h(FIELD_HEIGHT)
     .overflow_hidden()
-    .rounded(8)
+    .rounded(radius.lg)
     .border_1()
     .border_color(t.border)
     .bg(t.canvas)
@@ -70,7 +70,7 @@ function lanes(t, map) {
   const paths = [true, false].flatMap((open) => {
     const these = drawn.filter((edge) => isOpen(f, edge) === open);
     if (these.length === 0) return [];
-    const builder = PathBuilder.stroke(1.5);
+    const builder = PathBuilder.stroke(space.xxs);
     for (const edge of these) {
       const route = [
         map.pointOf(edge.from),
@@ -84,12 +84,17 @@ function lanes(t, map) {
       window
         .paint_path(builder.build(), open ? t.accent : t.border)
         .absolute()
-        .top(0)
-        .left(0)
+        .top(frame.flexible)
+        .left(frame.flexible)
         .size_full(),
     ];
   });
-  return div().absolute().top(0).left(0).size_full().children(paths);
+  return div()
+    .absolute()
+    .top(frame.flexible)
+    .left(frame.flexible)
+    .size_full()
+    .children(paths);
 }
 
 /** The goal of the level: where its lanes end, named by the field's title. */
@@ -124,7 +129,7 @@ function starParts(t, x, map, star, act) {
     .border_2()
     .border_color(selected ? t.accent : atStop ? t.foreground : color)
     .when(star.guest, (el) => el.opacity(0.55))
-    .cursor_pointer()
+    .cursor_default()
     .tooltip(starTip(x, star))
     .on_click((_event, cx) => {
       if (map.dragged()) return;
@@ -136,10 +141,10 @@ function starParts(t, x, map, star, act) {
     parts.unshift(
       div()
         .absolute()
-        .left(p.x - r - 4)
-        .top(p.y - r - 4)
-        .size(r * 2 + 8)
-        .rounded(r + 4)
+        .left(p.x - r - space.xs)
+        .top(p.y - r - space.xs)
+        .size(r * 2 + space.sm)
+        .rounded(r + space.xs)
         .border_1()
         .border_color(selected ? t.accent : t.foreground),
     );
@@ -167,10 +172,10 @@ function label(t, x, star, p, r, strong) {
   return div()
     .absolute()
     .left(p.x - LABEL_W / 2)
-    .top(p.y + r + 3)
+    .top(p.y + r + space.xs)
     .w(LABEL_W)
     .text_center()
-    .text_size(11)
+    .text_size(type.meta)
     .text_color(star.state === "closed" ? t.muted : t.foreground)
     .when(strong, (el) => el.font_semibold())
     .child(div().truncate().child(star.title))
@@ -191,39 +196,24 @@ function signOf(t, x, map, star, p, r, act) {
   const badge = map.badge(star.id);
   const under = star.ring === null ? [] : map.under(star.id);
   if (badge === null && under.length === 0) return null;
-  const pill = h_flex()
-    .h(20)
-    .px(7)
-    .items_center()
-    .rounded(10)
-    .bg(t.surface)
-    .border_1()
-    .text_size(11);
   const place = div()
     .absolute()
     .left(p.x - BADGE_W / 2)
-    .top(p.y - r - 26)
+    .top(p.y - r - frame.compact)
     .w(BADGE_W)
     .flex()
     .justify_center();
   if (badge === null)
-    return place.child(
-      pill
-        .border_color(t.border)
-        .text_color(t.muted)
-        .child(x.map.badge.agents(under.length)),
-    );
+    return place.child(stateBadge(t, x.map.badge.agents(under.length)));
   return place.child(
-    pill
+    stateBadge(t, badgeText(x, badge), agentColor(t, badge.state))
       .id(`map-badge-${star.id}`)
-      .border_color(agentColor(t, badge.state))
-      .cursor_pointer()
+      .cursor_default()
       .tooltip(x.mapPane.terminalHint)
       .on_click((_event, cx) => {
         cx.stop_propagation();
         act.focusTerminal(badge.terminal, cx);
-      })
-      .child(div().truncate().child(badgeText(x, badge))),
+      }),
   );
 }
 

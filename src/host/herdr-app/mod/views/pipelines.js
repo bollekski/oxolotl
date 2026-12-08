@@ -8,7 +8,7 @@ import { div } from "gpui-kit";
 import { PipelinesForm, pipelinesOf } from "../bridge/pipelines.js";
 import { Loading } from "../load.js";
 import { messageOf } from "../message.js";
-import { stateOf } from "../ui.js";
+import { space, stateOf } from "../ui.js";
 import { REFRESH_MS, refresh } from "./form-data.js";
 import { KeyCursor } from "./form-keys.js";
 import {
@@ -106,7 +106,7 @@ export class PipelinesView {
       v_flex()
         .id("pipelines")
         .track_focus(this.handle)
-        .gap(12)
+        .gap(space.md)
         // As in the HTML page, the action stays above every state.
         .child(h_flex().justify_end().child(this.create(f, x)))
         .child(operatorFeedback(t, x, this.operator.state))
@@ -132,7 +132,7 @@ export class PipelinesView {
   /** The empty state: the project has no pipeline yet; the operator creates one. */
   none(t, x) {
     return v_flex()
-      .gap(8)
+      .gap(space.sm)
       .child(div().font_semibold().child(x.settings.noPipelines))
       .child(div().text_color(t.muted).child(x.pipelines.emptyWhy));
   }
@@ -155,7 +155,7 @@ export class PipelinesView {
       label: name,
     }));
     return v_flex()
-      .gap(10)
+      .gap(space.md)
       .child(
         formChoice(f, {
           id: "pipelines-choose",
@@ -180,7 +180,7 @@ export class PipelinesView {
     const s = x.pipelines;
     const agents = this.form.loaded.agents;
     return v_flex()
-      .gap(10)
+      .gap(space.md)
       .child(hint(t, s.pipelineFile(pipeline.pipelineFile)))
       .when(agents.kind === "error", (el) =>
         el.child(failureBox(t, s.agentsFailed, agents.cause)),
@@ -243,7 +243,7 @@ export class PipelinesView {
     if (offers.length === 0) return text;
     const value = row.setup[field] ?? "";
     return v_flex()
-      .gap(4)
+      .gap(space.xs)
       .child(text)
       .child(
         formChoice(f, {
@@ -268,10 +268,10 @@ export class PipelinesView {
     const lock = this.form.lock(pipeline, x);
     const note = this.form.note;
     return v_flex()
-      .gap(6)
+      .gap(space.sm)
       .child(
         h_flex()
-          .gap(8)
+          .gap(space.sm)
           .flex_wrap()
           .child(
             formButton(f, {

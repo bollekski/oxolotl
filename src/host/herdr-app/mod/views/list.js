@@ -14,7 +14,7 @@ import {
 } from "../bridge/list.js";
 import { Loading } from "../load.js";
 import { messageOf } from "../message.js";
-import { emptyNote, stateOf } from "../ui.js";
+import { emptyNote, frame, space, stateOf } from "../ui.js";
 import { controls, listButton } from "./list-controls.js";
 import {
   captureForm,
@@ -113,7 +113,7 @@ export class ListView {
     const view = v_flex()
       .id("list-view")
       .w_full()
-      .min_w(0)
+      .min_w(frame.flexible)
       .track_focus(this.handle);
     if (this.dialog !== null) {
       return view.child(
@@ -137,7 +137,7 @@ export class ListView {
       content: () => renderList(t, x, this, pageView(this.page)),
     });
     return view
-      .gap(8)
+      .gap(space.sm)
       .child(page)
       .when(this.load.state.kind === "error", (el) =>
         el.child(
@@ -167,7 +167,7 @@ export class ListView {
       action: null,
     });
     return v_flex()
-      .gap(8)
+      .gap(space.sm)
       .child(note)
       .child(
         controls([
@@ -200,11 +200,9 @@ export class ListView {
     }
   }
 
-  create(cx) {
+  create(cx, text = this.text) {
     this.openDialog(
-      captureForm(this.text, (next) =>
-        this.openDialog(todoForm(this.text), next),
-      ),
+      captureForm(text, (next) => this.openDialog(todoForm(text), next)),
       cx,
     );
   }

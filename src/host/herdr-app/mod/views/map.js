@@ -11,7 +11,18 @@ import { settings } from "herdr";
 import * as model from "../bridge/map.js";
 import { Loading } from "../load.js";
 import { messageOf } from "../message.js";
-import { button, emptyNote, errorNote, listRow, stateOf } from "../ui.js";
+import {
+  button,
+  control,
+  emptyNote,
+  errorNote,
+  listRow,
+  radius,
+  space,
+  stateOf,
+  statePage,
+  type,
+} from "../ui.js";
 import {
   agentColor,
   agentName,
@@ -165,85 +176,87 @@ export class MapView {
       label: x.mapPane.reload,
       run: (cx) => this.load(cx),
     };
-    return stateOf(t, this.data, {
+    const state = stateOf(t, this.data, {
       loading: x.mapPane.loading,
       error: {
         title: x.pane.viewFailed,
         next: x.pane.viewFailedNext,
         retry: reload,
       },
-      empty: () =>
-        emptyNote(t, {
-          title: x.mapPane.emptyTitle,
-          why: x.mapPane.emptyWhy,
-          action: reload,
-        }),
+      empty: (data) => this.empty(t, x, data),
       content: () => this.content(t, x, reload),
     });
+    return this.data.state.kind === "empty" || this.data.state.kind === "error"
+      ? statePage(state)
+      : state;
+  }
+
+  empty(t, x, data) {
+    if (data.kind === "not-set-up") {
+      return emptyNote(t, {
+        title: x.workStates.emptyTitle,
+        why: x.workStates.emptyText,
+        action: {
+          id: "map-setup",
+          label: x.workStates.setup,
+          run: (cx) => this.pane.show("settings", cx),
+        },
+      });
+    }
+    return emptyNote(t, {
+      title: x.mapPane.emptyTitle,
+      why: x.mapPane.emptyWhy,
+      action: {
+        id: "map-create",
+        label: x.requirements.create,
+        run: (cx) => this.pane.capture(cx),
+      },
+    });
+  }
+
+  /** Waiting agents are counted with the HTML editor's deduplication rules. */
+  waiting() {
+    return this.data.state.kind === "content"
+      ? model.waitingAgentCount(this.map?.live ?? null)
+      : null;
   }
 
   content(t, x, reload) {
     const map = this.map;
     if (map.problem !== null)
-      return errorNote(t, {
-        title: x.map.errorTitle,
-        detail: describeProblem(x, map.problem),
-        next: x.mapPane.errorNext,
-        retry: reload,
-      });
+      return statePage(
+        errorNote(t, {
+          title: x.map.errorTitle,
+          detail: describeProblem(x, map.problem),
+          next: x.mapPane.errorNext,
+          retry: reload,
+        }),
+      );
     return v_flex()
-      .gap(8)
-      .child(this.crumbs(t, map))
+      .gap(space.sm)
       .child(this.title(t, x, map.field))
       .children(this.notes(t, x, map))
       .child(this.tools(t, x, map))
       .child(mapField(t, x, map, this.pointer()))
-      .child(div().text_size(11).text_color(t.muted).child(x.mapPane.keys))
+      .child(
+        div().text_size(type.meta).text_color(t.muted).child(x.mapPane.keys),
+      )
       .children(this.nodePanel(t, x, map))
       .child(this.agentsList(t, x, map));
   }
 
-  /** The levels from the project down to the one shown; each leads to its level. */
-  crumbs(t, map) {
-    const crumbs = map.crumbs();
-    return h_flex()
-      .flex_wrap()
-      .gap(4)
-      .items_center()
-      .text_size(12)
-      .children(
-        crumbs.flatMap(({ level, label }, index) => {
-          const last = index === crumbs.length - 1;
-          const crumb = h_flex()
-            .id(`map-crumb-${level ?? "project"}`)
-            .px(6)
-            .h(24)
-            .items_center()
-            .rounded(6)
-            .text_color(last ? t.foreground : t.muted)
-            .when(last, (el) => el.font_semibold())
-            .cursor_pointer()
-            .hover((style) => style.bg(t.hover))
-            .on_click((_event, cx) => {
-              map.go(level);
-              cx.notify();
-            })
-            .child(div().truncate().child(label));
-          return index === 0
-            ? [crumb]
-            : [div().text_color(t.dim).child("›"), crumb];
-        }),
-      );
-  }
-
-  /** The level's kind, title and how far it is. */
+  /** The level's kind and how far it is. */
   title(t, x, f) {
     return v_flex()
-      .child(div().text_size(11).text_color(t.muted).child(x.map.kinds[f.kind]))
-      .child(div().text_size(16).font_semibold().child(f.title))
       .child(
         div()
-          .text_size(12)
+          .text_size(type.meta)
+          .text_color(t.muted)
+          .child(x.map.kinds[f.kind]),
+      )
+      .child(
+        div()
+          .text_size(type.meta)
           .text_color(t.muted)
           .child(
             f.total === 0
@@ -275,40 +288,27 @@ export class MapView {
           : x.mapPane.terminalFailed(this.notice.cause),
       );
     return notes.map((note) =>
-      div().text_size(12).text_color(t.blocked).child(note),
+      div().text_size(type.meta).text_color(t.blocked).child(note),
     );
   }
 
   /** Zoom out, zoom in and the rest position, beside the wheel and the keys. */
   tools(t, x, map) {
-    const tool = (id, sign, hint, run) =>
-      h_flex()
-        .id(id)
-        .size(26)
-        .items_center()
-        .justify_center()
-        .rounded(6)
-        .border_1()
-        .border_color(t.border)
-        .cursor_pointer()
-        .hover((style) => style.bg(t.hover))
-        .tooltip(hint)
-        .on_click((_event, cx) => {
-          run();
-          cx.notify();
-        })
-        .child(sign);
+    const tool = (id, glyph, label, run) =>
+      control(t, { id, glyph, label, run, variant: "icon", compact: true });
     return h_flex()
-      .gap(4)
+      .gap(space.xs)
       .child(
-        tool("map-zoom-out", "−", x.mapPane.zoomOut, () =>
+        tool("map-zoom-out", "zoom-out", x.mapPane.zoomOut, () =>
           map.zoom(1 / ZOOM_STEP),
         ),
       )
       .child(
-        tool("map-zoom-in", "+", x.mapPane.zoomIn, () => map.zoom(ZOOM_STEP)),
+        tool("map-zoom-in", "zoom-in", x.mapPane.zoomIn, () =>
+          map.zoom(ZOOM_STEP),
+        ),
       )
-      .child(tool("map-rest", "⌂", x.mapPane.rest, () => map.home()));
+      .child(tool("map-rest", "house", x.mapPane.rest, () => map.home()));
   }
 
   /** The node panel of the selected star: what it is, who works on it, and its actions. */
@@ -341,33 +341,41 @@ export class MapView {
     return [
       v_flex()
         .id("map-node")
-        .gap(6)
-        .p(10)
-        .rounded(8)
+        .gap(space.sm)
+        .p(space.md)
+        .rounded(radius.lg)
         .border_1()
         .border_color(t.border)
         .bg(t.surface)
         .child(
-          div().text_size(11).text_color(t.muted).child(x.kinds[item.type]),
+          div()
+            .text_size(type.meta)
+            .text_color(t.muted)
+            .child(x.kinds[item.type]),
         )
         .child(div().font_semibold().child(star.title))
-        .child(div().text_size(12).text_color(t.muted).child(x.map.tip(facts)))
+        .child(
+          div()
+            .text_size(type.meta)
+            .text_color(t.muted)
+            .child(x.map.tip(facts)),
+        )
         .when(star.progress !== null, (el) =>
           el.child(
             div()
-              .text_size(12)
+              .text_size(type.meta)
               .child(n.progress(star.progress.done, star.progress.total)),
           ),
         )
         .when(badge !== null, (el) =>
           el.child(
             h_flex()
-              .gap(8)
+              .gap(space.sm)
               .items_center()
               .flex_wrap()
               .child(
                 div()
-                  .text_size(12)
+                  .text_size(type.meta)
                   .text_color(agentColor(t, badge.state))
                   .child(badgeText(x, badge)),
               )
@@ -381,7 +389,7 @@ export class MapView {
               ),
           ),
         )
-        .child(h_flex().gap(6).items_center().children(actions)),
+        .child(h_flex().gap(space.sm).items_center().children(actions)),
     ];
   }
 
@@ -393,7 +401,7 @@ export class MapView {
     if (workersFailure !== null)
       lines.push(
         div()
-          .text_size(12)
+          .text_size(type.meta)
           .text_color(t.blocked)
           .child(x.mapPane.workersFailed(workersFailure)),
       );
@@ -402,7 +410,7 @@ export class MapView {
     else if (shown.kind === "error")
       lines.push(
         div()
-          .text_size(12)
+          .text_size(type.meta)
           .text_color(t.blocked)
           .child(x.mapPane.agentsFailed(shown.cause)),
       );
@@ -415,7 +423,7 @@ export class MapView {
         ),
       );
     return v_flex()
-      .gap(2)
+      .gap(space.xxs)
       .child(
         div()
           .font_semibold()
@@ -431,11 +439,11 @@ export class MapView {
     const detail = `${agentName(x, agent.agent)} · ${x.map.agentState[agent.state]}`;
     if (agent.terminal === null)
       return v_flex()
-        .px(8)
-        .py(4)
+        .px(space.sm)
+        .py(space.xs)
         .tooltip(x.mapPane.noTerminal)
         .child(div().truncate().text_color(t.muted).child(label))
-        .child(div().text_size(12).text_color(t.muted).child(detail));
+        .child(div().text_size(type.meta).text_color(t.muted).child(detail));
     return listRow(t, `map-agent-${agent.terminal}`, {
       label,
       detail,

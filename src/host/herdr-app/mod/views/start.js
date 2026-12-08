@@ -22,7 +22,15 @@ import {
 import { texts } from "../bridge/texts.js";
 import { Loading } from "../load.js";
 import { messageOf } from "../message.js";
-import { loadingNote, stateOf } from "../ui.js";
+import {
+  frame,
+  icon,
+  loadingNote,
+  radius,
+  space,
+  stateOf,
+  type,
+} from "../ui.js";
 import { KeyCursor } from "./form-keys.js";
 import {
   card,
@@ -253,7 +261,11 @@ export class StartView {
             empty: () => div(),
             content: () => this.dialog(f, x),
           });
-    return v_flex().id("start").track_focus(this.handle).gap(12).child(body);
+    return v_flex()
+      .id("start")
+      .track_focus(this.handle)
+      .gap(space.md)
+      .child(body);
   }
 
   /** The empty state: no entry handed over yet; the map and the list hand one over. */
@@ -261,13 +273,13 @@ export class StartView {
     const { t } = f;
     const s = x.start;
     return v_flex()
-      .gap(8)
+      .gap(space.sm)
       .when(this.notice !== null, (el) => el.child(this.started(f, x)))
       .child(div().font_semibold().child(s.paneEmpty))
       .child(div().text_color(t.muted).child(s.paneEmptyWhy))
       .child(
         h_flex()
-          .gap(8)
+          .gap(space.sm)
           .flex_wrap()
           .child(
             formButton(f, {
@@ -315,7 +327,7 @@ export class StartView {
     const view = form.view(x);
     const busy = form.busy;
     return v_flex()
-      .gap(12)
+      .gap(space.md)
       .child(
         div()
           .text_color(t.muted)
@@ -335,7 +347,7 @@ export class StartView {
       )
       .child(
         h_flex()
-          .gap(8)
+          .gap(space.sm)
           .flex_wrap()
           .child(
             formButton(f, {
@@ -417,8 +429,8 @@ export class StartView {
     const s = x.start;
     if (pipeline.coordinator === null) return hint(t, s.unusable);
     return v_flex()
-      .gap(6)
-      .child(div().text_size(12).text_color(t.muted).child(s.stepsLabel))
+      .gap(space.sm)
+      .child(div().text_size(type.meta).text_color(t.muted).child(s.stepsLabel))
       .child(
         this.role(
           f,
@@ -460,11 +472,11 @@ export class StartView {
     const lit = cursor.place({ id, kind: "action", run: expand });
     const summary = `${x.agentName(row.agent)} · ${s.setup(nonEmpty(row.model), nonEmpty(row.effort))}`;
     const head = h_flex()
-      .gap(8)
+      .gap(space.sm)
       .items_center()
       .child(
         on === null
-          ? div().w(16)
+          ? div().w(space.lg)
           : formSwitch(f, {
               id: `start-step-${row.id}`,
               label: "",
@@ -477,11 +489,11 @@ export class StartView {
         v_flex()
           .id(id)
           .flex_1()
-          .min_w(0)
-          .px(6)
-          .py(2)
-          .rounded(6)
-          .cursor_pointer()
+          .min_w(frame.flexible)
+          .px(space.sm)
+          .py(space.xxs)
+          .rounded(radius.md)
+          .cursor_default()
           .when(lit, (el) => el.border_2().border_color(t.accent))
           .hover((style) => style.bg(t.hover))
           .on_click((_event, cx) => {
@@ -492,12 +504,8 @@ export class StartView {
           })
           .child(
             h_flex()
-              .gap(6)
-              .child(
-                div()
-                  .text_color(t.muted)
-                  .child(open ? "▾" : "▸"),
-              )
+              .gap(space.sm)
+              .child(icon(open ? "chevron-down" : "chevron-right", t.muted))
               .child(div().font_semibold().truncate().child(name)),
           )
           .child(hint(t, summary)),
@@ -515,11 +523,11 @@ export class StartView {
           ]),
     ];
     return v_flex()
-      .gap(6)
+      .gap(space.sm)
       .child(head)
       .child(
         div()
-          .pl(24)
+          .pl(space.xl)
           .child(
             card(
               t,
@@ -568,15 +576,15 @@ export class StartView {
         return failureBox(t, s.checksFailed, checks.cause);
       case "list":
         return v_flex()
-          .gap(6)
+          .gap(space.sm)
           .children(
             checks.missing.map(({ label, reason }) =>
               h_flex()
-                .gap(8)
-                .child(div().text_color(t.blocked).child("✕"))
+                .gap(space.sm)
+                .child(icon("x", t.blocked))
                 .child(
                   v_flex()
-                    .min_w(0)
+                    .min_w(frame.flexible)
                     .child(div().child(label))
                     .child(hint(t, reason)),
                 ),
@@ -665,16 +673,16 @@ export class StartView {
     const s = x.start;
     const busy = this.form.busy;
     return v_flex()
-      .gap(6)
+      .gap(space.sm)
       .child(
         div()
-          .text_size(12)
+          .text_size(type.meta)
           .text_color(t.muted)
           .child(busy ? s.starting : (view.lock ?? "")),
       )
       .child(
         h_flex()
-          .gap(8)
+          .gap(space.sm)
           .justify_end()
           .child(
             formButton(f, {

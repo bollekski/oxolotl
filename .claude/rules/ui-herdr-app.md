@@ -24,6 +24,7 @@ Applies to oxolotl's herdr app mod: the native counterpart of each HTML view und
   icon). When a view needs a block that is missing, add it to `ui.js`.
 - Every length, type size and radius is a named constant of `ui.js` on the scales of
   `docs/herdr-ui-guide.md`: spacing 2, 4, 8, 12, 16, 24, 32; type 12, 14, 16 in two weights.
+  Run `npm exec -- vitest run test/architecture/herdr-look.test.ts` to check view lengths.
 - Take every color from herdr's `theme()` by role. `accent` marks selection and focus; `solid`
   is the one primary button of a decision area; `working`, `blocked`, `done` and `idle` mark
   only those states, next to an icon or a word.

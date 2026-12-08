@@ -13,7 +13,7 @@ import {
   workspaceCause,
 } from "../bridge/runs.js";
 import { messageOf } from "../message.js";
-import { errorNote, loadingNote } from "../ui.js";
+import { errorNote, frame, loadingNote, space } from "../ui.js";
 import { compositionFields } from "./runs-compose-fields.js";
 import { action, actions, card, hint } from "./runs-controls.js";
 
@@ -304,7 +304,7 @@ export class RunComposition {
   render(t, x, wide) {
     const draft = this.draft;
     const c = x.compose;
-    const body = v_flex().gap(10).min_w(0);
+    const body = v_flex().gap(space.md).min_w(frame.flexible);
     if (draft.reading !== null) return this.reader(t, x, draft);
     body.child(div().font_semibold().child(c.title));
     if (draft.offer === null) body.child(loadingNote(t, c.loading));
@@ -418,7 +418,7 @@ export class RunComposition {
           : TextView.markdown("runs-read", answer.text)
               .raw_html(false)
               .on_link_click(() => {})
-              .min_w(0),
+              .min_w(frame.flexible),
       );
   }
 }

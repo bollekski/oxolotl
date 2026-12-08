@@ -9,7 +9,7 @@ import {
   toggleStepsAll,
   typeSetup,
 } from "../bridge/runs.js";
-import { loadingNote } from "../ui.js";
+import { frame, loadingNote, space } from "../ui.js";
 import {
   action,
   actions,
@@ -36,18 +36,18 @@ export function compositionFields(t, x, view, draft, composition, wide) {
   };
   const left = offers(ui, view);
   const right = v_flex()
-    .gap(10)
-    .min_w(0)
+    .gap(space.md)
+    .min_w(frame.flexible)
     .children([
       picks(ui, view),
       pipeline(ui, view),
       parameters(ui, view),
       preconditions(ui, view.pre),
     ]);
-  if (!wide) return v_flex().gap(10).child(left).child(right);
+  if (!wide) return v_flex().gap(space.md).child(left).child(right);
   return h_flex()
     .items_start()
-    .gap(10)
+    .gap(space.md)
     .child(left.flex_1())
     .child(right.flex_1());
 }
@@ -118,7 +118,7 @@ function picked(ui, pick, index, length) {
   const changeOrder = (to, cx) =>
     update({ ...draft.compose, ids: move(draft.compose.ids, index, to) }, cx);
   return v_flex()
-    .gap(3)
+    .gap(space.xs)
     .child(div().child(`${pick.pos} · ${pick.title} · ${pick.id}`))
     .when(pick.mark !== null, (el) => el.child(hint(t, pick.mark)))
     .when(pick.why !== null, (el) =>
@@ -331,7 +331,7 @@ function parameters(ui, view) {
     .children(
       view.setups.map((row) =>
         v_flex()
-          .gap(4)
+          .gap(space.xs)
           .child(
             div().child(
               `${row.kind === "fix" ? x.start.fixStep(row.id) : row.id} · ${x.agentName(row.agent)}`,

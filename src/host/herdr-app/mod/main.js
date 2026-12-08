@@ -5,7 +5,7 @@
 // `oxo init` installs this folder with bridge/ (the text modules and view models, bundled) and
 // launch.js (how to start `oxo ui`) beside it.
 
-import { h_flex, v_flex } from "gpui-base";
+import { v_flex } from "gpui-base";
 import { div, View } from "gpui-kit";
 import {
   checking,
@@ -17,6 +17,7 @@ import {
   panes,
   props,
   run,
+  settings,
   spaces,
   theme,
 } from "herdr";
@@ -26,18 +27,10 @@ import { facadeClient } from "./facade.js";
 import { launch } from "./launch.js";
 import { messageOf } from "./message.js";
 import { openOxolotl } from "./opening.js";
-import { errorNote, loadingNote } from "./ui.js";
+import { paneHead } from "./shell.js";
+import { errorNote, frame, loadingNote, space, statePage, type } from "./ui.js";
 import { viewModules } from "./views/index.js";
-import {
-  pageLabel,
-  pageOf,
-  pages,
-  stepped,
-  textsIn,
-  viewLabel,
-  views,
-  viewsOf,
-} from "./views.js";
+import { pageOf, pages, stepped, textsIn, views } from "./views.js";
 
 export default class OxolotlPane extends View {
   init(_props, cx) {
@@ -49,6 +42,8 @@ export default class OxolotlPane extends View {
     );
     this.state = { kind: "loading", step: "connecting" };
     this.serverTerminal = null;
+    this.project = null;
+    this.narrow = false;
     // A check loads the mod once; it starts neither the server nor the command loop.
     if (checking()) return;
     const given = props() ?? {};
@@ -82,6 +77,8 @@ export default class OxolotlPane extends View {
         cx.notify();
         const space = spaces().find(({ id }) => id === this.spaceId);
         const project = await projectOf(space ?? null, exec);
+        this.project = project;
+        cx.notify();
         const server = await connect({
           project,
           space: this.spaceId,
@@ -103,6 +100,10 @@ export default class OxolotlPane extends View {
           facade: facadeClient(server, fetch),
           /** Shows `view`, as the HTML editor's links between its pages do. */
           show: (view, cx) => this.pick(view, cx),
+          capture: (cx) => {
+            this.pick("list", cx);
+            shown.list.create(cx, this.text);
+          },
           /** Opens the start of an entry ({id, title, built}), as the HTML rows' Start does. */
           startAt: (target, cx) => {
             this.pick("start", cx);
@@ -112,8 +113,9 @@ export default class OxolotlPane extends View {
         const shown = Object.fromEntries(
           views.map((view) => [view, new viewModules[view](pane)]),
         );
-        this.state = { kind: "connected", project, server, shown };
+        this.state = { kind: "connected", shown };
         shown[this.view].show(cx);
+        if (this.view !== "runs") shown.runs.show(cx);
       } catch (error) {
         this.state =
           error instanceof PaneFault
@@ -170,81 +172,45 @@ export default class OxolotlPane extends View {
       .track_focus(this.handle)
       .on_key_down((event, cx) => this.key(event, cx))
       .size_full()
-      .min_h(0)
+      .min_h(frame.flexible)
+      .on_size_change(({ width }, cx) => {
+        const zoom = settings().zoom;
+        if (typeof zoom !== "number" || zoom <= 0)
+          throw new Error(
+            "The pane cannot lay out its head: the app's zoom is not positive.",
+          );
+        const narrow = width / zoom < frame.wideHead;
+        if (this.narrow === narrow) return;
+        this.narrow = narrow;
+        cx.notify();
+      })
       .bg(t.background)
       .text_color(t.foreground)
-      .text_size(13)
-      .child(this.head(t))
+      .text_size(type.body)
+      .child(
+        paneHead(t, this.text, {
+          view: this.view,
+          workView: this.lastView.work,
+          project:
+            this.project?.split(/[/\\]/).filter(Boolean).at(-1) ??
+            this.text.shell.project,
+          connection: this.state,
+          narrow: this.narrow,
+          shown: this.state.kind === "connected" ? this.state.shown : null,
+          pick: (view, cx) => this.pick(view, cx),
+        }),
+      )
       .child(
         div()
           .id("oxolotl-body")
           .flex_1()
-          .min_h(0)
+          .flex()
+          .flex_col()
+          .min_h(frame.flexible)
           .overflow_y_scrollbar()
-          .p(14)
+          .p(space.lg)
           .child(this.body(t)),
       );
-  }
-
-  head(t) {
-    const x = this.text;
-    const page = pageOf(this.view);
-    const pageTabs = pages.map(({ page: id }) =>
-      this.tab(
-        t,
-        `page-${id}`,
-        pageLabel(id, x),
-        page === id,
-        this.lastView[id],
-      ),
-    );
-    const head = v_flex()
-      .flex_none()
-      .gap(4)
-      .px(10)
-      .py(6)
-      .bg(t.chrome)
-      .border_b_1()
-      .border_color(t.border)
-      .child(h_flex().flex_wrap().gap(2).children(pageTabs));
-    const pageViews = viewsOf(page);
-    if (pageViews.length === 1) return head;
-    return head.child(
-      h_flex()
-        .flex_wrap()
-        .gap(2)
-        .children(
-          pageViews.map((view) =>
-            this.tab(
-              t,
-              `view-${view}`,
-              viewLabel(view, x),
-              this.view === view,
-              view,
-            ),
-          ),
-        ),
-    );
-  }
-
-  tab(t, id, label, selected, view) {
-    return h_flex()
-      .id(id)
-      .h(26)
-      .px(10)
-      .items_center()
-      .rounded(6)
-      .cursor_pointer()
-      .text_color(selected ? t.accent : t.muted)
-      .when(selected, (el) => el.bg(t.selected).font_semibold())
-      .hover((style) => style.bg(t.hover))
-      .tooltip(label)
-      .on_click((_event, cx) => {
-        this.handle.focus();
-        this.pick(view, cx);
-        cx.notify();
-      })
-      .child(label);
   }
 
   body(t) {
@@ -257,41 +223,25 @@ export default class OxolotlPane extends View {
         );
       case "error": {
         const { fault, detail } = this.state;
-        return errorNote(t, {
-          title: x[fault],
-          detail,
-          next: x[`${fault}Next`],
-          retry: {
-            id: "retry",
-            label: x.retry,
-            run: (cx) => {
-              this.handle.focus();
-              this.retry(cx);
+        return statePage(
+          errorNote(t, {
+            title: x[fault],
+            detail,
+            next: x[`${fault}Next`],
+            retry: {
+              id: "retry",
+              label: x.retry,
+              run: (cx) => {
+                this.handle.focus();
+                this.retry(cx);
+              },
             },
-          },
-        });
+          }),
+        );
       }
       case "connected":
-        return this.connected(t);
+        return this.state.shown[this.view].render(t, this.text);
     }
-  }
-
-  connected(t) {
-    const x = this.text;
-    const { project, shown } = this.state;
-    return v_flex()
-      .gap(10)
-      .child(
-        h_flex()
-          .gap(6)
-          .items_center()
-          .text_size(12)
-          .text_color(t.muted)
-          .child(div().size(7).rounded(4).bg(t.done))
-          .child(div().truncate().child(`${x.pane.connected} · ${project}`)),
-      )
-      .child(div().text_size(15).font_semibold().child(viewLabel(this.view, x)))
-      .child(shown[this.view].render(t, x));
   }
 }
 

@@ -8,7 +8,7 @@ import {
   requirementRequests,
   trimmedText,
 } from "../bridge/list.js";
-import { loadingNote, textField } from "../ui.js";
+import { frame, loadingNote, radius, space, textField, type } from "../ui.js";
 import { controls, listButton, quiet } from "./list-controls.js";
 
 const field = (label, state, hint) => ({ label, state, hint });
@@ -108,14 +108,14 @@ export function renderForm(t, x, dialog, submit, close) {
   return v_flex()
     .id("list-dialog")
     .w_full()
-    .min_w(0)
+    .min_w(frame.flexible)
     .bg(t.surface)
     .border_1()
     .border_color(t.border)
-    .rounded(8)
-    .p(10)
-    .gap(8)
-    .child(div().text_size(15).font_semibold().child(title))
+    .rounded(radius.lg)
+    .p(space.md)
+    .gap(space.sm)
+    .child(div().text_size(type.title).font_semibold().child(title))
     .child(quiet(t, description))
     .children(fields.map((entry) => renderField(t, entry)))
     .when(dialog.confirm === true, (el) =>
@@ -126,7 +126,7 @@ export function renderForm(t, x, dialog, submit, close) {
     .when(error !== null, (el) =>
       el.child(
         v_flex()
-          .gap(4)
+          .gap(space.xs)
           .child(div().text_color(t.blocked).child(dialog.failed))
           .child(quiet(t, error)),
       ),
@@ -164,14 +164,14 @@ function renderField(t, { label, state, hint, multiline }) {
   const input = multiline
     ? Textarea.new(state)
         .w_full()
-        .h(68)
-        .px(8)
-        .rounded(6)
+        .h(frame.excerpt)
+        .px(space.sm)
+        .rounded(radius.md)
         .border_1()
         .border_color(t.border)
     : textField(t, state);
   return v_flex()
-    .gap(4)
+    .gap(space.xs)
     .child(label)
     .child(input.tab_stop(true))
     .when(hint !== undefined, (el) => el.child(quiet(t, hint)));

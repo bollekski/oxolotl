@@ -15,7 +15,7 @@ import {
   stageRows,
 } from "../bridge/settings.js";
 import { Loading } from "../load.js";
-import { stateOf } from "../ui.js";
+import { frame, icon, radius, space, stateOf, type } from "../ui.js";
 import { REFRESH_MS, refresh } from "./form-data.js";
 import { KeyCursor } from "./form-keys.js";
 import { failureBox, formButton, hint } from "./forms.js";
@@ -63,7 +63,7 @@ export class SettingsView {
     return v_flex()
       .id("settings")
       .track_focus(this.handle)
-      .gap(12)
+      .gap(space.md)
       .child(
         stateOf(t, this.data, {
           loading: s.loading,
@@ -87,11 +87,11 @@ export class SettingsView {
     const { t } = f;
     const s = x.settings;
     return v_flex()
-      .gap(10)
-      .child(div().text_size(15).font_semibold().child(s.empty))
+      .gap(space.md)
+      .child(div().text_size(type.title).font_semibold().child(s.empty))
       .child(div().text_color(t.muted).child(s.uninitialized))
       .child(facts(t, projectFacts(settings, x)))
-      .child(h_flex().child(this.setup(f, x)))
+      .child(this.actions(f, x))
       .child(this.feedback(t, x));
   }
 
@@ -99,12 +99,12 @@ export class SettingsView {
     const { t } = f;
     const summary = groupSummaries(settings, x);
     return v_flex()
-      .gap(10)
-      .child(h_flex().child(this.setup(f, x)))
+      .gap(space.md)
+      .child(this.actions(f, x))
       .child(this.feedback(t, x))
       .child(
         v_flex()
-          .rounded(8)
+          .rounded(radius.lg)
           .border_1()
           .border_color(t.border)
           .children(
@@ -125,10 +125,10 @@ export class SettingsView {
     const lit = cursor.place({ id, kind: "action", run });
     const header = v_flex()
       .id(id)
-      .px(12)
-      .py(8)
-      .gap(2)
-      .cursor_pointer()
+      .px(space.md)
+      .py(space.sm)
+      .gap(space.xxs)
+      .cursor_default()
       .when(expanded, (el) => el.bg(t.selected))
       .when(lit, (el) => el.border_2().border_color(t.accent))
       .hover((style) => style.bg(t.hover))
@@ -140,23 +140,19 @@ export class SettingsView {
       })
       .child(
         h_flex()
-          .gap(8)
-          .child(
-            div()
-              .text_color(t.muted)
-              .child(expanded ? "▾" : "▸"),
-          )
+          .gap(space.sm)
+          .child(icon(expanded ? "chevron-down" : "chevron-right", t.muted))
           .child(div().font_semibold().child(groupLabel(group, x))),
       )
-      .child(div().text_size(12).text_color(t.muted).child(summary));
+      .child(div().text_size(type.meta).text_color(t.muted).child(summary));
     return v_flex()
       .when(!first, (el) => el.border_t_1().border_color(t.border))
       .child(header)
       .when(expanded, (el) =>
         el.child(
           div()
-            .px(12)
-            .py(10)
+            .px(space.md)
+            .py(space.md)
             .child(this.panel(f, x, settings, group)),
         ),
       );
@@ -174,11 +170,11 @@ export class SettingsView {
         const gates = gateRows(settings, x);
         if (gates.length === 0) return hint(t, s.noGates);
         return v_flex()
-          .gap(8)
+          .gap(space.sm)
           .children(
             gates.map(({ label, value, source }) =>
               v_flex()
-                .gap(2)
+                .gap(space.xxs)
                 .child(div().text_color(t.muted).child(label))
                 .child(div().font_semibold().child(value))
                 .child(hint(t, source)),
@@ -189,10 +185,10 @@ export class SettingsView {
         const skills = Object.entries(settings.skills);
         if (skills.length === 0) return hint(t, s.noSkills);
         return v_flex()
-          .gap(4)
+          .gap(space.xs)
           .child(
             h_flex()
-              .gap(8)
+              .gap(space.sm)
               .text_color(t.muted)
               .child(div().flex_1().child(s.purpose))
               .child(div().flex_1().child(s.skill)),
@@ -200,12 +196,12 @@ export class SettingsView {
           .children(
             skills.map(([purpose, skill]) =>
               h_flex()
-                .gap(8)
+                .gap(space.sm)
                 .border_t_1()
                 .border_color(t.border)
-                .pt(4)
-                .child(div().flex_1().min_w(0).child(purpose))
-                .child(div().flex_1().min_w(0).child(skill)),
+                .pt(space.xs)
+                .child(div().flex_1().min_w(frame.flexible).child(purpose))
+                .child(div().flex_1().min_w(frame.flexible).child(skill)),
             ),
           );
       }
@@ -218,22 +214,23 @@ export class SettingsView {
     const stages = stageRows(settings, x);
     if (stages.length === 0) return hint(t, s.noStages);
     return v_flex()
-      .gap(8)
+      .gap(space.sm)
       .children(
         stages.map((stage) =>
           h_flex()
-            .gap(8)
+            .gap(space.sm)
             .flex_wrap()
             .items_center()
             .child(
-              div()
-                .text_color(stage.reached ? t.done : t.muted)
-                .child(stage.reached ? "✓" : "○"),
+              icon(
+                stage.reached ? "check" : "circle",
+                stage.reached ? t.done : t.muted,
+              ),
             )
             .child(
               v_flex()
                 .flex_1()
-                .min_w(0)
+                .min_w(frame.flexible)
                 .child(div().font_semibold().child(stage.label))
                 .child(
                   hint(
@@ -253,6 +250,20 @@ export class SettingsView {
               ),
             ),
         ),
+      );
+  }
+
+  actions(f, x) {
+    return h_flex()
+      .gap(space.sm)
+      .flex_wrap()
+      .child(this.setup(f, x))
+      .child(
+        formButton(f, {
+          id: "settings-pipelines",
+          label: x.pipelines.tab,
+          run: (cx) => this.pane.show("pipelines", cx),
+        }),
       );
   }
 
@@ -301,12 +312,12 @@ function notSetUp(settings) {
 function facts(t, rows) {
   return h_flex()
     .flex_wrap()
-    .gap(16)
+    .gap(space.lg)
     .children(
       rows.map(([label, value]) =>
         v_flex()
-          .gap(2)
-          .child(div().text_size(12).text_color(t.muted).child(label))
+          .gap(space.xxs)
+          .child(div().text_size(type.meta).text_color(t.muted).child(label))
           .child(div().font_semibold().child(value)),
       ),
     );

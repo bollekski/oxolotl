@@ -6,7 +6,7 @@ import {
   requirementRequests,
   workspaceCause,
 } from "../bridge/list.js";
-import { loadingNote, textField } from "../ui.js";
+import { frame, loadingNote, radius, space, textField } from "../ui.js";
 import { controls, listButton, quiet } from "./list-controls.js";
 
 export function renderList(t, x, view, model) {
@@ -14,8 +14,8 @@ export function renderList(t, x, view, model) {
   const { list, tabs, filtered } = model;
   const page = v_flex()
     .w_full()
-    .min_w(0)
-    .gap(8)
+    .min_w(frame.flexible)
+    .gap(space.sm)
     .child(
       controls(
         tabs.map(({ key, open }) =>
@@ -103,8 +103,8 @@ function listRows(t, x, view, list, filtered) {
   return v_flex()
     .id("list-entries")
     .w_full()
-    .min_w(0)
-    .max_h(430)
+    .min_w(frame.flexible)
+    .max_h(frame.list)
     .overflow_y_scrollbar()
     .track_scroll(view.scroll)
     .track_focus(view.tree)
@@ -123,17 +123,17 @@ function entry(t, x, view, row, selected, filtered) {
   const block = v_flex()
     .id(`list-entry-${row.id}`)
     .w_full()
-    .min_w(0)
-    .gap(4)
-    .rounded(6)
+    .min_w(frame.flexible)
+    .gap(space.xs)
+    .rounded(radius.md)
     .pl(8 + (isTree ? Math.min(row.depth, 4) * 12 : 0))
-    .pr(8)
-    .py(4)
+    .pr(space.sm)
+    .py(space.xs)
     .when(selected, (el) => el.bg(t.selected));
   const label = listButton(
     t,
     `list-select-${row.id}`,
-    div().w_full().min_w(0).text_left().child(row.title),
+    div().w_full().min_w(frame.flexible).text_left().child(row.title),
     (cx) => view.select(row.id, cx),
     { selected },
   );
@@ -227,7 +227,7 @@ function finished(t, x, view, { count, shown }, key) {
 
 function failure(t, title, cause) {
   return v_flex()
-    .gap(4)
+    .gap(space.xs)
     .child(div().text_color(t.blocked).child(title))
     .child(quiet(t, cause));
 }
@@ -239,7 +239,11 @@ function findings(t, x, view, details) {
   if (details.kind === "no-workspace")
     return failure(t, r.detailsFailed, workspaceCause(details.problem, x));
   const { check, uncommitted, workDir } = details;
-  const box = v_flex().gap(6).p(8).bg(t.surface).rounded(6);
+  const box = v_flex()
+    .gap(space.sm)
+    .p(space.sm)
+    .bg(t.surface)
+    .rounded(radius.md);
   if (check.kind === "error")
     box.child(failure(t, r.check.failed, check.cause));
   else if (check.findings.length > 0)
@@ -275,7 +279,7 @@ function renderFindings(t, x, view, findings) {
   const r = x.requirements.check;
   const errors = findings.filter(({ severity }) => severity === "error").length;
   return v_flex()
-    .gap(4)
+    .gap(space.xs)
     .child(r.title(errors, findings.length - errors))
     .children(
       findings.map((item, index) => {

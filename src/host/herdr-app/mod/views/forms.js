@@ -6,7 +6,7 @@
 
 import { h_flex, Textarea, v_flex } from "gpui-base";
 import { div } from "gpui-kit";
-import { textField } from "../ui.js";
+import { control, frame, icon, radius, space, textField, type } from "../ui.js";
 
 /** A button: `main` for the view's main action, else a quiet one; a disabled one is skipped by the keys. */
 export function formButton(
@@ -15,39 +15,26 @@ export function formButton(
 ) {
   const { t, cursor } = f;
   const lit = !disabled && cursor.place({ id, kind: "action", run });
-  return h_flex()
-    .id(id)
-    .h(28)
-    .px(12)
-    .flex_none()
-    .items_center()
-    .rounded(7)
-    .border_1()
-    .border_color(lit ? t.accent : main ? t.solid : t.border)
-    .when(main, (el) => el.bg(t.solid).text_color(t.solid_foreground))
-    .when(!main, (el) => el.bg(t.surface))
-    .when(lit, (el) => el.border_2())
-    .when(disabled, (el) => el.opacity(0.5))
-    .when(!disabled, (el) =>
-      el
-        .cursor_pointer()
-        .hover((style) => style.opacity(0.88))
-        .on_click((_event, cx) => {
-          f.leave();
-          cursor.point(id);
-          run(cx);
-          cx.notify();
-        }),
-    )
-    .child(label);
+  return control(t, {
+    id,
+    label,
+    variant: main ? "primary" : "default",
+    disabled,
+    tabStop: false,
+    run: (cx) => {
+      f.leave();
+      cursor.point(id);
+      run(cx);
+    },
+  }).when(lit, (el) => el.border_2().border_color(t.accent));
 }
 
 /** A label above its control. */
 export function labelled(t, label, control) {
   return v_flex()
-    .gap(3)
-    .min_w(0)
-    .child(div().text_size(12).text_color(t.muted).child(label))
+    .gap(space.xs)
+    .min_w(frame.flexible)
+    .child(div().text_size(type.meta).text_color(t.muted).child(label))
     .child(control);
 }
 
@@ -62,16 +49,16 @@ export function formChoice(f, { id, label, value, options, pick }) {
   const current = options.find((option) => option.value === value);
   const trigger = h_flex()
     .id(`${id}-trigger`)
-    .h(28)
-    .px(8)
-    .gap(6)
+    .h(frame.regular)
+    .px(space.sm)
+    .gap(space.sm)
     .items_center()
-    .rounded(6)
+    .rounded(radius.md)
     .border_1()
     .border_color(lit ? t.accent : t.border)
     .when(lit, (el) => el.border_2())
     .bg(t.surface)
-    .cursor_pointer()
+    .cursor_default()
     .on_click((_event, cx) => {
       f.leave();
       cursor.toggle(choice);
@@ -80,19 +67,15 @@ export function formChoice(f, { id, label, value, options, pick }) {
     .child(
       div()
         .flex_1()
-        .min_w(0)
+        .min_w(frame.flexible)
         .truncate()
         .child(current === undefined ? value : current.label),
     )
-    .child(
-      div()
-        .text_color(t.muted)
-        .child(cursor.opened(id) ? "▴" : "▾"),
-    );
+    .child(icon(cursor.opened(id) ? "chevron-up" : "chevron-down", t.muted));
   const highlighted = cursor.optionAt(id);
   const list = v_flex()
-    .p(4)
-    .rounded(6)
+    .p(space.xs)
+    .rounded(radius.md)
     .bg(t.popover)
     .border_1()
     .border_color(t.border)
@@ -100,10 +83,10 @@ export function formChoice(f, { id, label, value, options, pick }) {
       options.map((option, index) =>
         div()
           .id(`${id}-${index}`)
-          .px(8)
-          .py(4)
-          .rounded(5)
-          .cursor_pointer()
+          .px(space.sm)
+          .py(space.xs)
+          .rounded(radius.md)
+          .cursor_default()
           .when(option.value === value, (el) => el.text_color(t.accent))
           .when(index === highlighted, (el) => el.bg(t.selected))
           .hover((style) => style.bg(t.hover))
@@ -116,7 +99,7 @@ export function formChoice(f, { id, label, value, options, pick }) {
       ),
     );
   const control = v_flex()
-    .gap(2)
+    .gap(space.xxs)
     .child(trigger)
     .when(cursor.opened(id), (el) => el.child(list));
   return label === null ? control : labelled(t, label, control);
@@ -138,12 +121,12 @@ export function closedText(t, label, reason) {
     t,
     label,
     div()
-      .px(8)
-      .py(5)
-      .rounded(6)
+      .px(space.sm)
+      .py(space.xs)
+      .rounded(radius.md)
       .border_1()
       .border_color(t.border)
-      .text_size(12)
+      .text_size(type.meta)
       .text_color(t.muted)
       .child(reason),
   );
@@ -156,8 +139,8 @@ export function formArea(f, { id, label, state }) {
   const area = Textarea.new(state)
     .id(id)
     .w_full()
-    .p(8)
-    .rounded(6)
+    .p(space.sm)
+    .rounded(radius.md)
     .border_1()
     .border_color(lit ? t.accent : t.border)
     .when(lit, (el) => el.border_2())
@@ -189,9 +172,9 @@ export function formSwitch(f, { id, label, on, set }) {
   const lit = cursor.place({ id, kind: "action", run });
   return h_flex()
     .id(id)
-    .gap(8)
+    .gap(space.sm)
     .items_center()
-    .cursor_pointer()
+    .cursor_default()
     .on_click((_event, cx) => {
       f.leave();
       cursor.point(id);
@@ -200,28 +183,28 @@ export function formSwitch(f, { id, label, on, set }) {
     })
     .child(
       div()
-        .size(16)
+        .size(space.lg)
         .flex_none()
-        .rounded(4)
+        .rounded(radius.sm)
         .border_1()
         .border_color(lit ? t.accent : t.border)
         .when(lit, (el) => el.border_2())
         .when(on, (el) => el.bg(t.accent).text_color(t.accent_foreground))
-        .text_size(11)
+        .text_size(type.meta)
         .flex()
         .items_center()
         .justify_center()
-        .child(on ? "✓" : ""),
+        .when(on, (el) => el.child(icon("check", t.accent_foreground))),
     )
-    .child(div().min_w(0).child(label));
+    .child(div().min_w(frame.flexible).child(label));
 }
 
 /** A card: a box on the surface with its rows. */
 export function card(t, ...children) {
   return v_flex()
-    .gap(10)
-    .p(12)
-    .rounded(8)
+    .gap(space.md)
+    .p(space.md)
+    .rounded(radius.lg)
     .border_1()
     .border_color(t.border)
     .bg(t.surface)
@@ -231,16 +214,16 @@ export function card(t, ...children) {
 /** A failure where it happened: what went wrong in the blocked color, the cause below. */
 export function failureBox(t, title, cause) {
   return v_flex()
-    .gap(4)
-    .p(8)
-    .rounded(6)
+    .gap(space.xs)
+    .p(space.sm)
+    .rounded(radius.md)
     .border_1()
     .border_color(t.blocked)
     .child(div().font_semibold().text_color(t.blocked).child(title))
-    .child(div().text_size(12).child(cause));
+    .child(div().text_size(type.meta).child(cause));
 }
 
 /** A quiet line below a control. */
 export function hint(t, text) {
-  return div().text_size(12).text_color(t.muted).child(text);
+  return div().text_size(type.meta).text_color(t.muted).child(text);
 }
