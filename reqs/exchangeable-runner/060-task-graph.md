@@ -23,10 +23,17 @@ Orca: it learns when a worker finished, failed, asks or is blocked, without poll
 - Design: deliberately without design (no visible change).
 
 ## Acceptance criteria
-- [ ] One contract test suite runs against the Orca adapter (fake CLI) and the task graph (fake primitives) and passes for both: create, ready tasks, start, complete, fail, dep failed keeps pending, added tasks, wait
-- [ ] `npm run verify` runs the suite for every runner adapter in `src/logic/runner.*`, so a new adapter without it fails
-- [ ] A run's graph survives a restart of the process: a second process answers the same ready tasks and states
-- [ ] Starting a task records the worker's session in the run store, so usage and user messages can find it later
-- [ ] With fake primitives, `oxo run wait` returns on a finished, failed, asking and blocked worker, each with its own kind in the JSON answer
-- [ ] A worker whose session ends without finishing its task marks the task failed with a reason naming the session
-- [ ] After lost events the wait rebuilds the state from a fresh read and loses no finished task
+- [x] One contract test suite runs against the Orca adapter (fake CLI) and the task graph (fake primitives) and passes for both: create, ready tasks, start, complete, fail, dep failed keeps pending, added tasks, wait
+  - evidence: `test/logic/runner-contract.ts` runnerContract (create, ready tasks, start, complete, fail, dep failed keeps pending, added tasks, wait) passes for runner.orca on the stateful `test/fake-orca/run-state.mjs` and for task-graph on `test/logic/fake-agent-sessions.ts`, run by `test/logic/runner-contract.test.ts`; npm run verify green at 1474a3e
+- [x] `npm run verify` runs the suite for every runner adapter in `src/logic/runner.*`, so a new adapter without it fails
+  - evidence: `test/logic/runner-contract.test.ts` "runs the suite for every runner adapter in src/logic/runner.*" compares the folders runner.* (without runner.contract) with the registered subjects, so a new adapter without a subject fails npm run verify
+- [x] A run's graph survives a restart of the process: a second process answers the same ready tasks and states
+  - evidence: `test/logic/task-graph.test.ts` "answers the same ready tasks, states and sessions from a second process" spawns `test/logic/task-graph-process.ts` with node on the same JSON run store
+- [x] Starting a task records the worker's session in the run store, so usage and user messages can find it later
+  - evidence: `test/logic/task-graph.test.ts` "starts the worker in the run's worktree with the task's brief and records its session": workerSessions answers the session after the task completed (StoredTask.session in `src/data/run-store.contract`)
+- [x] With fake primitives, `oxo run wait` returns on a finished, failed, asking and blocked worker, each with its own kind in the JSON answer
+  - evidence: `test/logic/task-graph.test.ts` "returns on a finished, failed, asking and blocked worker, each with its own kind in the JSON of oxo run wait": waitForWorkers with FakeAgentSessions, rendered by renderRunWaitJson of `src/host/cli/run.ts`; the CLI composes the task graph only with the runner of story 080
+- [x] A worker whose session ends without finishing its task marks the task failed with a reason naming the session
+  - evidence: `test/logic/task-graph.test.ts` "fails the task of a worker whose session ended without finishing it, naming the session" (`src/logic/task-graph/news.ts` endedNews)
+- [x] After lost events the wait rebuilds the state from a fresh read and loses no finished task
+  - evidence: `test/logic/task-graph.test.ts` "loses no finished task when the runner drops its news while the coordinator waits" and "finds an ended session from a fresh read after dropped news": each wait round reads the session states afresh and catches SessionNewsLost
