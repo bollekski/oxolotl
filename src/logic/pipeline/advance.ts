@@ -16,7 +16,7 @@ import type {
 } from "../runner.contract/index.ts";
 import type { ItemContent } from "../work.contract/index.ts";
 import { mergeAfterVerification } from "./auto-merge.ts";
-import { briefOf, skillInvocationFor } from "./brief.ts";
+import { skillInvocationFor, taskBriefOf } from "./brief.ts";
 import { canaryTaskOf, withCanary } from "./canary.ts";
 import { saveEndReport } from "./end-report.ts";
 import { finalVerifyStep } from "./plan.ts";
@@ -311,7 +311,7 @@ function fixRound(input: {
     task: {
       key: `${step.id}-${round}`,
       title: roundTitle(item.id, step.id, round),
-      brief: briefOf(
+      brief: taskBriefOf(
         step,
         item,
         context,

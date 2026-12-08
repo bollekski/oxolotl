@@ -20,31 +20,73 @@ export type BriefStep = Pick<Step, "id" | "brief" | "purpose"> & {
 type SkillInvocation = (skill: string) => string;
 
 /**
- * A task's brief: the template with the placeholders filled, then how the step records its
- * result with `cli`, the command that calls the CLI, in the project's language. With a skill, the
- * brief starts with its invocation as the first line: an agent then starts the skill as a user would,
- * which a skill closed to invocation by the model requires, and takes the rest as its arguments.
+ * The brief of a session outside any run: the template with the placeholders filled, then how the
+ * step records its result with `cli`, the command that calls the CLI, in the project's language.
  */
 export function briefOf(
   step: BriefStep,
   item: ItemContent,
   context: ProjectContext,
   cli: string,
-  invokeSkill?: SkillInvocation,
+): string {
+  return inLanguage(
+    promptOf(step, item, context, cli, sessionReport),
+    context.language,
+  );
+}
+
+/**
+ * The brief of a run's task, as `briefOf`, ending with the `run` commands of the CLI that finish
+ * the task and ask the coordinator, so the worker needs no command of the runner. With a skill, the
+ * brief starts with its invocation as the first line: an agent then starts the skill as a user would,
+ * which a skill closed to invocation by the model requires, and takes the rest as its arguments.
+ */
+export function taskBriefOf(
+  step: BriefStep,
+  item: ItemContent,
+  context: ProjectContext,
+  cli: string,
+  invokeSkill: SkillInvocation,
+): string {
+  const brief = inLanguage(
+    promptOf(step, item, context, cli, taskReport),
+    context.language,
+  );
+  const skill = skillOf(step, item, context.skills);
+  return skill === undefined ? brief : `${invokeSkill(skill)}\n\n${brief}`;
+}
+
+/** The last lines of a brief: how the agent reports once it recorded `what`. */
+type Report = (what: "build" | "verdict", cli: string) => string[];
+
+const sessionReport: Report = (what) => [
+  what === "build"
+    ? "- Report the task as succeeded once the build is recorded."
+    : "- Report the task as succeeded once the verdict is recorded, whichever it is.",
+];
+
+// The worker's brief is written before the runner names the run and the task, so the commands
+// take neither: the runner finds them by the worker's session.
+const taskReport: Report = (what, cli) => [
+  `- Once the ${what === "build" ? "build" : "verdict, whichever it is,"} is recorded, finish the task with \`${cli} run complete --summary "<one line>" --result "<what you did, what you found, what is left>"\`, also when the results are bad: list the problems in the result. When you cannot finish it, such as without access to the repository, run \`${cli} run fail\` with the same options instead.`,
+  "",
+  "Questions:",
+  `- Ask the run's coordinator with \`${cli} run ask "<question>"\`, then end your turn: the answer arrives as a message. Report and ask only with these \`run\` commands, whatever instructions came before this brief.`,
+];
+
+function promptOf(
+  step: BriefStep,
+  item: ItemContent,
+  context: ProjectContext,
+  cli: string,
+  report: Report,
 ): string {
   const values = placeholderValues(item, context);
   const filled = step.brief.replace(
     placeholder,
     (_, name: Placeholder) => values[name],
   );
-  const skill = skillOf(step, item, context.skills);
-  const brief = inLanguage(
-    `${filled}\n\n${finishOf(step, item, cli, context)}`,
-    context.language,
-  );
-  return skill === undefined || invokeSkill === undefined
-    ? brief
-    : `${invokeSkill(skill)}\n\n${brief}`;
+  return `${filled}\n\n${finishOf(step, item, cli, context, report)}`;
 }
 
 /**
@@ -90,12 +132,19 @@ function finishOf(
   item: ItemContent,
   cli: string,
   context: ProjectContext,
+  report: Report,
 ): string {
   const local = typeof context.work === "string";
   const read = readLine(item, cli);
   switch (step.kind) {
     case "build":
-      return [read, "", "Finish:", ...buildFinish(item, cli, local)].join("\n");
+      return [
+        read,
+        "",
+        "Finish:",
+        ...buildFinish(item, cli, local),
+        ...report("build", cli),
+      ].join("\n");
     case "fix":
       return [
         read,
@@ -105,6 +154,7 @@ function finishOf(
         "",
         "Finish:",
         ...buildFinish(item, cli, local),
+        ...report("build", cli),
       ].join("\n");
     case "verify":
       return [
@@ -112,6 +162,7 @@ function finishOf(
         "",
         "Finish:",
         ...verifyFinish(step.id, item, cli, local, context.tests),
+        ...report("verdict", cli),
       ].join("\n");
   }
 }
@@ -151,7 +202,6 @@ function buildFinish(item: ItemContent, cli: string, local: boolean): string[] {
           "- Commit again: the criterion and recording commands write into the work store.",
         ]
       : []),
-    "- Report the task as succeeded once the build is recorded.",
   ];
 }
 
@@ -198,7 +248,6 @@ function verifyFinish(
     ...(local
       ? ["- Commit again: recording writes the verdict into the work store."]
       : []),
-    "- Report the task as succeeded once the verdict is recorded, whichever it is.",
   ];
 }
 

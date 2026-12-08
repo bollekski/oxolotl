@@ -9,7 +9,7 @@ import type {
   StepSettings,
 } from "../../src/data/project-settings.contract/index.ts";
 import { createJsonProjectSettings } from "../../src/data/project-settings.json/index.ts";
-import { briefOf } from "../../src/logic/pipeline/brief.ts";
+import { briefOf, taskBriefOf } from "../../src/logic/pipeline/brief.ts";
 import {
   PipelineError,
   type RunRequest,
@@ -19,6 +19,7 @@ import {
   RunnerError,
 } from "../../src/logic/runner.contract/index.ts";
 import type { ItemContent } from "../../src/logic/work.contract/index.ts";
+import { vendorBrands } from "../architecture/brands.ts";
 import { writePipeline } from "../cli/project.ts";
 import {
   type Recording,
@@ -76,6 +77,45 @@ async function coordinatorBrief(
 }
 
 const noAgent: AgentSetup = { agent: null, model: null, effort: null };
+
+// A worker hears only oxo (story exchangeable-runner/050-briefs-speak-oxo): every task's brief ends
+// with the command that finishes the task and the one that asks the coordinator.
+it.each(["build", "verify", "fix"] as const)(
+  "ends the brief of a %s task with the run commands that finish the task and ask",
+  (kind) => {
+    const brief = taskBriefOf(
+      { kind, id: kind, purpose: null, brief: "{id}" },
+      {
+        id: "042-work",
+        type: "story",
+        title: "Work",
+        location: "reqs/042-work.md",
+        delivery: "open",
+        criteria: [],
+        body: "",
+        built: null,
+        references: [],
+      },
+      {
+        work: "reqs",
+        language: null,
+        verify: [],
+        principles: [],
+        skills: {},
+        tests: null,
+      },
+      cliName,
+      (skill) => `/${skill}`,
+    );
+    const what = kind === "verify" ? "verdict, whichever it is," : "build";
+    expect(brief.split("\n").slice(-4)).toEqual([
+      `- Once the ${what} is recorded, finish the task with \`oxo run complete --summary "<one line>" --result "<what you did, what you found, what is left>"\`, also when the results are bad: list the problems in the result. When you cannot finish it, such as without access to the repository, run \`oxo run fail\` with the same options instead.`,
+      "",
+      "Questions:",
+      '- Ask the run\'s coordinator with `oxo run ask "<question>"`, then end your turn: the answer arrives as a message. Report and ask only with these `run` commands, whatever instructions came before this brief.',
+    ]);
+  },
+);
 
 it("quotes issue ids in worker commands and skips the work-store commit for an issue", () => {
   const context = {
@@ -183,7 +223,7 @@ it("starts a brief with the skill's invocation as its first line, before the pro
     built: null,
     references: [],
   };
-  const brief = briefOf(
+  const brief = taskBriefOf(
     { kind: "verify", id: "verify", purpose: null, brief: "{id}" },
     item,
     context,
@@ -257,7 +297,7 @@ it.each([
 ] as const)(
   "starts the brief of a $step with $first when the item's own skill is $own",
   ({ kind, purpose, own, first }) => {
-    const brief = briefOf(
+    const brief = taskBriefOf(
       { kind, id: kind, purpose, brief: "{id}" },
       skillItem(own),
       skillContext({
@@ -274,7 +314,7 @@ it.each([
 );
 
 it("starts the brief of a fix step without purpose with no skill when neither the item nor skills.fix names one", () => {
-  const brief = briefOf(
+  const brief = taskBriefOf(
     { kind: "fix", id: "fix", purpose: null, brief: "{id}" },
     skillItem(null),
     skillContext({ story: "story-skill", verify: "verify-skill" }),
@@ -392,6 +432,25 @@ describe("run start's coordinator", () => {
     );
   });
 
+  // The same brief works on every runner (story exchangeable-runner/050-briefs-speak-oxo).
+  it("tells the coordinator to work the tasks with the run commands and names no runner command", async () => {
+    const brief = await coordinatorBrief(["010-ready"]);
+    for (const command of [
+      "`oxo run ready run_1 --json`",
+      "`oxo run dispatch run_1 <task> --json`",
+      "`oxo run wait run_1 --json`",
+      '`oxo run answer run_1 <questionId> "<answer>"`',
+      "`oxo run advance 010-ready --pipeline default --json --run run_1`",
+    ])
+      expect.soft(brief).toContain(command);
+    const words = new Set(brief.toLowerCase().match(/[a-z]+/g));
+    expect(
+      [...vendorBrands, "orchestration", "inbox", "check"].filter((word) =>
+        words.has(word),
+      ),
+    ).toEqual([]);
+  });
+
   it("tells the coordinator to call run advance after every verify", async () => {
     const brief = await coordinatorBrief(["010-ready"]);
     expect(brief).toContain("After each verify task, run");
@@ -490,7 +549,7 @@ describe("run start's coordinator", () => {
     );
   });
 
-  it("fits a three-item run in 10 lines, including language and auto-merge", async () => {
+  it("fits a three-item run in 11 lines, including language and auto-merge", async () => {
     await writePipeline(
       project,
       {
@@ -511,7 +570,7 @@ describe("run start's coordinator", () => {
     expect(brief).toContain("task_3 build (the runner's default agent)");
     expect(brief).not.toContain("no_progress");
     expect(brief).not.toContain("round_open");
-    expect(brief.split("\n")).toHaveLength(10);
+    expect(brief.split("\n")).toHaveLength(11);
   });
 });
 
@@ -653,7 +712,7 @@ describe("run start's plan", () => {
     const [build] = (await planOf(["010-ready"])).tasks;
     expect(build?.brief).not.toContain("all the same");
     expect(build?.brief).toContain(
-      "- Report the task as succeeded once the build is recorded.",
+      "- Once the build is recorded, finish the task with `oxo run complete",
     );
   });
 
@@ -664,7 +723,7 @@ describe("run start's plan", () => {
     expect(template).toContain("Ask the user in this terminal");
     expect(finish).not.toContain("Ask the user");
     expect(finish).toMatch(
-      /^- Tick each criterion .*\n- Record the build .*\n- Report the task as succeeded once the build is recorded\.$/s,
+      /^- Tick each criterion .*\n- Record the build .*\n- Once the build is recorded, finish the task with .*\n\nQuestions:\n- Ask the run's coordinator with [^\n]*$/s,
     );
   });
 

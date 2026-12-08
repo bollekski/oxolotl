@@ -120,6 +120,7 @@ import { projectRootOf } from "./root.ts";
 import {
   renderRunAdvanceJson,
   renderRunAdvanceLines,
+  renderRunAnswerJson,
   renderRunAskJson,
   renderRunDeferJson,
   renderRunDeferLines,
@@ -905,18 +906,18 @@ const commands: Record<string, Command> = {
   },
   "run complete": {
     summary:
-      "Reports the task as completed to the run's coordinator: --summary in one line, --result with what the worker did, found and left open, problems it found included. The worker runs it in its own session.",
-    synopsis: "<run> <task> --summary <line> --result <text> [--json]",
+      "Reports the task the worker's session holds as completed to the run's coordinator: --summary in one line, --result with what the worker did, found and left open, problems it found included. The worker runs it in its own session.",
+    synopsis: "--summary <line> --result <text> [--json]",
     options: ["summary", "result"],
-    positionals: 2,
+    positionals: 0,
     run: (invocation) => reportTask(invocation, "completed"),
   },
   "run fail": {
     summary:
-      "Reports that the worker could not finish the task, such as without access to the repository: --summary in one line, --result with why. The worker runs it in its own session.",
-    synopsis: "<run> <task> --summary <line> --result <text> [--json]",
+      "Reports that the worker could not finish the task its session holds, such as without access to the repository: --summary in one line, --result with why. The worker runs it in its own session.",
+    synopsis: "--summary <line> --result <text> [--json]",
     options: ["summary", "result"],
-    positionals: 2,
+    positionals: 0,
     run: (invocation) => reportTask(invocation, "failed"),
   },
   "run ask": {
@@ -930,6 +931,21 @@ const commands: Record<string, Command> = {
       const output = options.json
         ? renderRunAskJson(asked)
         : `${texts.runAsked(asked.questionId)}\n`;
+      return { output, exitCode: 0 };
+    },
+  },
+  "run answer": {
+    summary:
+      "Answers a worker's question, as run wait named it, with the answer text; the worker gets the answer as a message. The coordinator runs it in its own session.",
+    synopsis: "<run> <question> <answer> [--json]",
+    options: [],
+    positionals: 3,
+    run: async ({ texts, ids, options }) => {
+      const [runId, questionId, answer] = ids as [string, string, string];
+      await ownRunner().answerQuestion({ runId, questionId, answer });
+      const output = options.json
+        ? renderRunAnswerJson(runId, questionId)
+        : `${texts.runAnswered(questionId)}\n`;
       return { output, exitCode: 0 };
     },
   },
@@ -1128,13 +1144,10 @@ function singleOption(
 }
 
 async function reportTask(
-  { texts, ids, options }: Invocation,
+  { texts, options }: Invocation,
   outcome: TaskOutcome,
 ): Promise<Outcome> {
-  const [runId, taskId] = ids as [string, string];
-  await ownRunner().finishTask({
-    runId,
-    taskId,
+  const { runId, taskId } = await ownRunner().finishTask({
     outcome,
     summary: requiredOption(options.summary, "summary"),
     result: requiredOption(options.result, "result"),

@@ -101,6 +101,7 @@ const results = {
     timedOut: unreadMail.length === 0,
   }),
   "orchestration send": () => ({ message: { id: "msg_sent" } }),
+  "orchestration reply": () => ({ message: { id: "msg_reply" } }),
   "orchestration ask": () => ({
     answer: null,
     messageId: "msg_question",
@@ -131,7 +132,7 @@ if (command === "orchestration task-list" && listedRun === undefined) {
 results["orchestration task-list"] = () => ({ tasks: listedRun.tasks, runId: listedRun.id });
 const workers = JSON.parse(process.env.FAKE_ORCA_WORKERS ?? "[]");
 results["orchestration worker-list"] = () => ({
-  workers: workers.map(({taskId, dispatchId}) => ({taskId, dispatchId})),
+  workers: workers.map(({ details, ...row }) => row),
 });
 results["orchestration worker-show"] = () =>
   workers.find(({dispatchId}) => dispatchId === option("dispatch")).details;

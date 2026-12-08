@@ -65,15 +65,27 @@ export type WorkerStart = {
 /** How a worker left its task: done with its work, or unable to finish it. */
 export type TaskOutcome = "completed" | "failed";
 
-/** A worker's report on its task, sent from the worker's own agent session. */
+/**
+ * A worker's report on the task its own agent session holds. The worker's brief is written before
+ * the runner names the run and the task, so the runner finds them by the session.
+ */
 export type TaskFinish = {
-  runId: string;
-  taskId: string;
   outcome: TaskOutcome;
   /** One line for the coordinator. */
   summary: string;
   /** What the worker did, found and left open. */
   result: string;
+};
+
+/** The task a worker reported, as the runner found it by the worker's session. */
+export type FinishedTask = { runId: string; taskId: string };
+
+/** The coordinator's answer to a worker's question, sent from the coordinator's own session. */
+export type QuestionAnswer = {
+  runId: string;
+  /** The question as `waitForWorkers` named it. */
+  questionId: string;
+  answer: string;
 };
 
 /** News of a run's workers for its coordinator. */
@@ -243,17 +255,23 @@ export interface Runner {
    */
   waitForWorkers(runId: string, timeoutMs: number): Promise<WorkerEvent[]>;
   /**
-   * Reports the task as completed or failed from the worker's own agent session, which must hold
-   * the task. Throws RunnerError when the runner refuses, the task is not held by a worker, or the
-   * process runs in no session.
+   * Reports the task the agent session this process runs in holds as completed or failed. Throws
+   * RunnerError when the runner refuses, the session holds no task, or the process runs in no
+   * session.
    */
-  finishTask(finish: TaskFinish): Promise<void>;
+  finishTask(finish: TaskFinish): Promise<FinishedTask>;
   /**
    * Puts a question to the coordinator of the worker this process runs as; the answer reaches the
    * worker later as a message. Throws RunnerError when the runner refuses or the process runs in
    * no session.
    */
   askCoordinator(question: string): Promise<AskedQuestion>;
+  /**
+   * Answers a worker's question from the coordinator's own agent session; the asking worker gets
+   * the answer as a message. Throws RunnerError when the runner refuses or the process runs in no
+   * session.
+   */
+  answerQuestion(answer: QuestionAnswer): Promise<void>;
   /** Starts an agent session. Throws RunnerError when the runner refuses it. */
   launchAgent(launch: AgentLaunch): Promise<StartedAgent>;
   /**

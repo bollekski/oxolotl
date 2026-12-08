@@ -39,7 +39,7 @@ describe("step prompts", () => {
     expect(prompts[0]?.prompt).toContain("built 010-ready");
   });
 
-  it("renders the same brief a run gives the step", async () => {
+  it("renders the brief a run gives the step, reporting to the user in place of the run's commands", async () => {
     const [build] = await sessionsOf(project, rec).stepPrompts("010-ready");
     await runsOf(project, rec).start({
       items: ["010-ready"],
@@ -51,7 +51,12 @@ describe("step prompts", () => {
       setups: {},
       coordinator: null,
     });
-    expect(build?.prompt).toBe(rec.runner.plans[0]?.tasks[0]?.brief);
+    const report =
+      "\n- Report the task as succeeded once the build is recorded.";
+    expect(build?.prompt.endsWith(report)).toBe(true);
+    expect(rec.runner.plans[0]?.tasks[0]?.brief).toContain(
+      `${build?.prompt.slice(0, -report.length)}\n- Once the build is recorded, finish the task with `,
+    );
   });
 
   it("leaves out a pipeline with a finding", async () => {

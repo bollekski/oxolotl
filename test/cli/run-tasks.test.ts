@@ -25,6 +25,16 @@ const run = {
   ],
 };
 
+const heldWorker = JSON.stringify([
+  {
+    taskId: "task_3",
+    dispatchId: "dispatch_3",
+    runId: "run_1",
+    dispatchStatus: "dispatched",
+    agentTerminalHandle: "term_worker",
+  },
+]);
+
 let calls = 0;
 
 function oxo(args: string[], env: Record<string, string> = {}) {
@@ -127,17 +137,8 @@ describe("task commands of a run --json", () => {
     ["fail", "failed", "failed"],
   ])("run %s reports the task as %s", (command, outcome, orcaOutcome) => {
     const result = oxo(
-      [
-        command,
-        "run_1",
-        "task_3",
-        "--summary",
-        "Reviewed",
-        "--result",
-        "Two findings.",
-        "--json",
-      ],
-      { ORCA_TERMINAL_HANDLE: "term_worker" },
+      [command, "--summary", "Reviewed", "--result", "Two findings.", "--json"],
+      { ORCA_TERMINAL_HANDLE: "term_worker", FAKE_ORCA_WORKERS: heldWorker },
     );
     expect(result.stderr).toBe("");
     expect(JSON.parse(result.stdout)).toEqual({
@@ -148,6 +149,25 @@ describe("task commands of a run --json", () => {
     });
     expect(result.sent()[1]).toEqual(
       expect.arrayContaining(["worker_done", "--outcome", orcaOutcome]),
+    );
+  });
+
+  it("run answer replies to the question with the answer", () => {
+    const result = oxo([
+      "answer",
+      "run_1",
+      "msg_31",
+      "Base on main.",
+      "--json",
+    ]);
+    expect(result.stderr).toBe("");
+    expect(JSON.parse(result.stdout)).toEqual({
+      schemaVersion: 1,
+      runId: "run_1",
+      questionId: "msg_31",
+    });
+    expect(result.sent()[0]).toEqual(
+      expect.arrayContaining(["reply", "--id", "msg_31", "--run", "run_1"]),
     );
   });
 
@@ -166,18 +186,14 @@ describe("task commands of a run", () => {
     ["task-list", ["ready", "run_1"]],
     ["worker-start", ["dispatch", "run_1", "task_2"]],
     ["check", ["wait", "run_1"]],
-    [
-      "send",
-      ["complete", "run_1", "task_3", "--summary", "Done", "--result", "r"],
-    ],
-    [
-      "send",
-      ["fail", "run_1", "task_3", "--summary", "Failed", "--result", "r"],
-    ],
+    ["send", ["complete", "--summary", "Done", "--result", "r"]],
+    ["send", ["fail", "--summary", "Failed", "--result", "r"]],
     ["ask", ["ask", "Why?"]],
+    ["reply", ["answer", "run_1", "msg_31", "Yes."]],
   ])("exits 1 with Orca's code when it refuses %s for %j", (command, args) => {
     const result = oxo(args, {
       ORCA_TERMINAL_HANDLE: "term_worker",
+      FAKE_ORCA_WORKERS: heldWorker,
       FAKE_ORCA_FAIL: `orchestration ${command}=dispatch_inactive`,
     });
     expect(result.status).toBe(1);
@@ -193,13 +209,13 @@ describe("task commands of a run", () => {
   });
 
   it.each([
-    [["complete", "run_1", "task_3", "--result", "r"]],
+    [["complete", "--result", "r"]],
     [["wait", "run_1", "--timeout", "soon"]],
     [["dispatch", "run_1"]],
   ])("exit 2 with the usage for %j", (args) => {
     const result = oxo(args);
     expect(result.status).toBe(2);
-    expect(result.stderr).toContain("Usage: oxo run complete <run> <task>");
+    expect(result.stderr).toContain("Usage: oxo run complete --summary");
   });
 
   it("are listed in oxo --help", () => {
@@ -210,9 +226,10 @@ describe("task commands of a run", () => {
       "oxo run ready <run> [--json]",
       "oxo run dispatch <run> <task> [--agent <agent>] [--model <model>] [--effort <effort>] [--json]",
       "oxo run wait <run> [--timeout <seconds>] [--json]",
-      "oxo run complete <run> <task> --summary <line> --result <text> [--json]",
-      "oxo run fail <run> <task> --summary <line> --result <text> [--json]",
+      "oxo run complete --summary <line> --result <text> [--json]",
+      "oxo run fail --summary <line> --result <text> [--json]",
       "oxo run ask <question> [--json]",
+      "oxo run answer <run> <question> <answer> [--json]",
       "oxo run advance <id> [--pipeline <name>] [--run <run>] [--json]",
     ])
       expect(help).toContain(synopsis);

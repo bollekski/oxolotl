@@ -1212,11 +1212,12 @@ timeout; wait again. The coordinator runs it.
 
 ### run complete and run fail
 
-`oxo run complete <run> <task> --summary <line> --result <text> --json` reports the task as
-completed to the run's coordinator; `oxo run fail` with the same arguments reports that the worker
-could not finish it, such as without access to the repository. Finished work is `complete` even
-when it found problems; `--result` lists them. The worker that holds the task runs it in its own
-session. Both exit 1 as well when the caller's session does not hold the task.
+`oxo run complete --summary <line> --result <text> --json` reports the task the caller's session
+holds as completed to the run's coordinator; `oxo run fail` with the same options reports that the
+worker could not finish it, such as without access to the repository. Finished work is `complete`
+even when it found problems; `--result` lists them. The worker that holds the task runs it in its
+own session; the runner finds run and task by that session, since a worker's brief is written
+before the runner names them. Both exit 1 as well when the caller's session holds no task.
 
 ```json
 { "schemaVersion": 1, "runId": "run_8f2c", "taskId": "task_a1", "outcome": "completed" }
@@ -1243,6 +1244,22 @@ worker runs it.
 | --- | --- | --- |
 | `schemaVersion` | integer | Version of this output, currently 1. |
 | `questionId` | string | The question as the runner names it; `run wait` of the coordinator names it as well. |
+
+### run answer
+
+`oxo run answer <run> <question> <answer> --json` answers a worker's question, `questionId` of an
+`asking` event of `run wait`; the asking worker gets the answer as a message. The coordinator runs
+it in its own session.
+
+```json
+{ "schemaVersion": 1, "runId": "run_8f2c", "questionId": "msg_31" }
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schemaVersion` | integer | Version of this output, currently 1. |
+| `runId` | string | The run. |
+| `questionId` | string | The question answered. |
 
 ## run defer
 

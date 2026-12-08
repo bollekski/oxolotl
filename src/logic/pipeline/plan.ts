@@ -7,7 +7,7 @@ import {
 } from "../pipeline.contract/index.ts";
 import type { PlannedTask, Runner } from "../runner.contract/index.ts";
 import type { ItemContent } from "../work.contract/index.ts";
-import { briefOf, skillInvocationFor } from "./brief.ts";
+import { skillInvocationFor, taskBriefOf } from "./brief.ts";
 
 // The plan of a run (ADR-0012): one task per step, titled with the item's id
 // (docs/domain-model.md, "Runs"), its brief the step's template with the placeholders filled.
@@ -44,7 +44,7 @@ export function plannedSteps(
       task: {
         key: keyOf(item.id, step.id),
         title: keyOf(item.id, step.id),
-        brief: briefOf(
+        brief: taskBriefOf(
           step,
           item,
           context,

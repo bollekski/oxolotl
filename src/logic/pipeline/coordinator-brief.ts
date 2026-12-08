@@ -74,7 +74,7 @@ function coordinatorInstructions({
   const completion = reviewed
     ? "An item is done on `done` from advance, or after all its tasks if it has no verify step."
     : "An item is done after all its tasks.";
-  const work = `Start ready tasks for the current item as workers with their listed settings. ${completion} Then go to the next item or end the run after the last item. On inbox notices, run the printed check command by itself.`;
+  const work = `${taskCommands(cli, runId)} ${completion} Then go to the next item or end the run after the last item.`;
   const [first, ...rest] = items;
   const single = first !== undefined && rest.length === 0;
   const id = single ? first.id : "<id>";
@@ -91,16 +91,29 @@ function coordinatorInstructions({
         `When all tasks of an item without a verify step completed, run \`${finish} tasks_completed ${options}\`${idHint} before moving to the next item or ending the run.`,
       ]
     : [];
-  if (!reviewed) return [work, ...completed, `${questionLine} ${defer}`];
+  const news = workerNews(cli, runId);
+  if (!reviewed) return [work, news, ...completed, `${questionLine} ${defer}`];
   const advance = `${cli} run advance ${argument} ${options} --json ${scope}`;
   const stop = `When the user chooses to stop or has recorded their evidence or verdict at a decision point, run \`${finish} stopped ${options}\`${idHint}, then end the run.`;
   return [
     work,
+    news,
     ...completed,
     `After each verify task, run \`${advance}\`${idHint}.`,
     `On \`tasks_open\`${pipeline.fix === null ? "" : " or `round_open`"}, wait for the remaining tasks, then advance again.${pipeline.fix === null ? "" : ` On \`fix_round\`, start the added tasks when ready: fix uses ${setupText(pipeline.fix)}, checks use their original step settings.`}${autoMerge === null ? "" : autoMergeText[autoMerge]}`,
     `${questionLine} ${pipeline.fix === null ? noFixDecision(id) : fixDecision(id)} ${stop} ${defer}`,
   ];
+}
+
+// The coordinator works the task graph through the CLI alone, so the brief holds for every runner
+// (story exchangeable-runner/050-briefs-speak-oxo).
+function taskCommands(cli: string, runId: string): string {
+  const run = shellWord(runId);
+  return `Work the tasks with these \`run\` commands only: list the ready ones with \`${cli} run ready ${run} --json\`, start each ready task of the current item with \`${cli} run dispatch ${run} <task> --json\`, adding \`--agent\`, \`--model\` and \`--effort\` for the settings listed with it, then wait with \`${cli} run wait ${run} --json\` and act on its events; on none, wait again.`;
+}
+
+function workerNews(cli: string, runId: string): string {
+  return `On \`asking\`, answer with \`${cli} run answer ${shellWord(runId)} <questionId> "<answer>"\`, asking the user first when the answer needs their decision. On \`failed\` or \`blocked\`, show the summary and reason to the user and wait for their decision. Messages about workers outside \`run wait\` need no action: \`run wait\` answers that news.`;
 }
 
 const autoMergeText = {

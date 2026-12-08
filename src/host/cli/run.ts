@@ -64,6 +64,10 @@ export function renderRunReportJson(
   return json({ schemaVersion: runTaskSchemaVersion, runId, taskId, outcome });
 }
 
+export function renderRunAnswerJson(runId: string, questionId: string): string {
+  return json({ schemaVersion: runTaskSchemaVersion, runId, questionId });
+}
+
 export function renderRunAskJson(asked: AskedQuestion): string {
   return json({ schemaVersion: runTaskSchemaVersion, ...asked });
 }

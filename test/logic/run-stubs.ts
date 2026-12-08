@@ -37,6 +37,7 @@ export const noTaskCommands = {
   waitForWorkers: refuse("wait for workers"),
   finishTask: refuse("finish a task"),
   askCoordinator: refuse("ask the coordinator"),
+  answerQuestion: refuse("answer a question"),
 };
 
 /** What advance and defer never touch. */

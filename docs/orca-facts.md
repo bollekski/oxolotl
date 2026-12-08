@@ -331,6 +331,11 @@ Measured on Linux in a claude worker's terminal of a run, in the run's worktree;
     worker with the answer.
   - `send --type worker_done --body-file -` takes a body of several lines from stdin and answers
     `lifecycle: "completed"`; the task is `completed`.
+- `worker-list --terminal-state active --full --json` without `--run`, called without a sender,
+  lists the active workers of every run (`scope.source: "all"`); each row has `runId`,
+  `taskId`, `dispatchId`, `dispatchStatus` (`dispatched` while the worker holds the task) and
+  `agentTerminalHandle`, the worker's own `ORCA_TERMINAL_HANDLE`. So a worker finds its run and
+  task by its terminal. (1.4.297, 2026-12-08)
 - Read, not measured (`orchestration <command> --help` and the app's code, 1.4.292, 2026-12-07):
   - A check's batch is never filtered by `--types`, which is only the wake condition, so it can
     hold a `status` too.

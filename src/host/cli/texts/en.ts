@@ -137,6 +137,8 @@ export type Texts = {
   runTaskReported: (taskId: string, outcome: TaskOutcome) => string;
   /** `run ask` put the question to the coordinator. */
   runAsked: (questionId: string) => string;
+  /** `run answer` answered the worker's question. */
+  runAnswered: (questionId: string) => string;
   /** `run merge` merged the run's branch. */
   runMerged: (branch: string, base: string, commit: string) => string;
   /** `run merge` found a conflict, then one line per file. */
@@ -338,6 +340,7 @@ export const en: Texts = {
   runTaskReported: (taskId, outcome) => `reported ${taskId} as ${outcome}`,
   runAsked: (questionId) =>
     `asked the coordinator (question ${questionId}); end your turn, the answer arrives as a message`,
+  runAnswered: (questionId) => `answered question ${questionId}`,
   runMerged: (branch, base, commit) =>
     `merged ${branch} into ${base}: ${commit}`,
   runMergeConflict: (branch, base) =>

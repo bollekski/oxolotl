@@ -6,8 +6,10 @@ import {
   type CoordinatorStart,
   type CreatedRun,
   type CreatedTask,
+  type FinishedTask,
   type Measured,
   type PlannedTask,
+  type QuestionAnswer,
   type ReadyTask,
   type Runner,
   RunnerError,
@@ -70,6 +72,7 @@ export function createOrcaRunner(settings: OrcaRunnerSettings): Runner {
     waitForWorkers: (runId, timeoutMs) => waitForWorkers(own, runId, timeoutMs),
     finishTask: (finish) => finishTask(orca, own, finish),
     askCoordinator: (question) => askCoordinator(own, question),
+    answerQuestion: (answer) => answerQuestion(own, answer),
     defaultAgent,
   };
 }
@@ -544,15 +547,16 @@ function textAt(message: unknown, key: string): string {
 }
 
 // A worker_done completes the task only from the worker's own terminal, the task's assignee
-// (`orchestration send --help`), and names the task's dispatch, which task-list gives while a
-// worker holds it (docs/orca-facts.md, "Run worktrees").
+// (`orchestration send --help`), and names the task's dispatch. The worker's spec is written before
+// Orca names run and task, so the active worker of this terminal names them (docs/orca-facts.md,
+// "Workers of a run").
 async function finishTask(
   orca: Orca,
   own: Orca,
-  { runId, taskId, outcome, summary, result }: TaskFinish,
-): Promise<void> {
+  { outcome, summary, result }: TaskFinish,
+): Promise<FinishedTask> {
   const from = ownSession();
-  const dispatchId = await dispatchOfHeldTask(orca, runId, taskId, from);
+  const { runId, taskId, dispatchId } = await dispatchHeldBy(orca, from);
   await own(
     [
       "orchestration",
@@ -574,39 +578,37 @@ async function finishTask(
     ],
     result,
   );
+  return { runId, taskId };
 }
 
-async function dispatchOfHeldTask(
+async function dispatchHeldBy(
   orca: Orca,
-  runId: string,
-  taskId: string,
-  from: string,
-): Promise<string> {
-  const command = "orchestration task-list";
-  const result = await orca(["orchestration", "task-list", "--run", runId]);
-  const task = arrayAt(result, "tasks", command).find(
-    (candidate) => stringAt(candidate, ["id"], command) === taskId,
+  terminal: string,
+): Promise<FinishedTask & { dispatchId: string }> {
+  const command = "orchestration worker-list";
+  const result = await orca([
+    "orchestration",
+    "worker-list",
+    "--terminal-state",
+    "active",
+    "--full",
+  ]);
+  const held = arrayAt(result, "workers", command).find(
+    (worker) =>
+      valueAt(worker, ["agentTerminalHandle"]) === terminal &&
+      valueAt(worker, ["dispatchStatus"]) === "dispatched",
   );
-  if (task === undefined) {
+  if (held === undefined) {
     throw new RunnerError(
-      "task_not_found",
-      `The run ${runId} holds no task ${taskId}. Check the task id the worker's brief names.`,
+      "no_held_task",
+      `The session ${terminal} holds no task of a run, so it has none to finish. Run this command in the session of the worker that holds the task.`,
     );
   }
-  const status = stringAt(task, ["status"], command);
-  if (status !== "dispatched") {
-    throw new RunnerError(
-      "task_not_dispatched",
-      `The task ${taskId} of the run ${runId} is ${status}, not held by a worker, so no worker can finish it.`,
-    );
-  }
-  if (stringAt(task, ["assignee"], command) !== from) {
-    throw new RunnerError(
-      "task_not_held_by_session",
-      `The task ${taskId} of the run ${runId} is held by another worker. Run this command in the session that holds the task.`,
-    );
-  }
-  return stringAt(task, ["dispatchId"], command);
+  return {
+    runId: stringAt(held, ["runId"], command),
+    taskId: stringAt(held, ["taskId"], command),
+    dispatchId: stringAt(held, ["dispatchId"], command),
+  };
 }
 
 // From a worker, ask returns at once; Orca wakes the worker with the answer as mail
@@ -626,6 +628,29 @@ async function askCoordinator(
   return {
     questionId: stringAt(result, ["messageId"], "orchestration ask"),
   };
+}
+
+// A reply to the question's message wakes the asking worker with the answer (docs/orca-facts.md,
+// "Coordinator runs").
+async function answerQuestion(
+  own: Orca,
+  { runId, questionId, answer }: QuestionAnswer,
+): Promise<void> {
+  await own(
+    [
+      "orchestration",
+      "reply",
+      "--from",
+      ownSession(),
+      "--id",
+      questionId,
+      "--run",
+      runId,
+      "--body-file",
+      "-",
+    ],
+    answer,
+  );
 }
 
 async function tasksOf(orca: Orca, runId: string): Promise<RunTask[]> {

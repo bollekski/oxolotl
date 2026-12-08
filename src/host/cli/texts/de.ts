@@ -168,6 +168,7 @@ export const de: Texts = {
     `${taskId} als ${outcome === "completed" ? "erledigt" : "gescheitert"} gemeldet`,
   runAsked: (questionId) =>
     `Frage an den Koordinator gestellt (${questionId}); Zug beenden, die Antwort kommt als Nachricht`,
+  runAnswered: (questionId) => `Frage ${questionId} beantwortet`,
   runMerged: (branch, base, commit) =>
     `${branch} in ${base} gemergt: ${commit}`,
   runMergeConflict: (branch, base) =>
