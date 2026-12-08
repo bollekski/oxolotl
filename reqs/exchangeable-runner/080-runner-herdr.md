@@ -25,18 +25,18 @@ that lets Orca or herdr knowledge leak out of its adapter fails `npm run verify`
 
 ## Acceptance criteria
 - [x] Against a fake `hc`, the adapter passes the contract test suite of story 060
-  - evidence: test/logic/runner-contract.test.ts registers runner.herdr over test/fake-hc/hc (wired as the CLI wires it, test/logic/herdr-runner.ts); the run facade contract suite of story 060 passes for it.
+  - evidence: Passed the story 060 run facade contract suite for runner.herdr using test/fake-hc/hc through test/logic/herdr-runner.ts (test/logic/runner-contract.test.ts).
 - [x] In an Orca terminal the CLI composes the Orca runner, in a terminal of the herdr app the herdr runner, elsewhere a run start exits 1 naming both
-  - evidence: test/cli/runner-choice.test.ts: with HC_TERMINAL_ID the CLI starts the coordinator through hc in the run's worktree; with neither variable run start exits 1 naming the herdr app and Orca. Orca terminals: test/cli/run-start.test.ts with ORCA_TERMINAL_HANDLE set in vitest.config.ts.
+  - evidence: test/cli/run-start.test.ts passed with ORCA_TERMINAL_HANDLE set. test/cli/runner-choice.test.ts passed with HC_TERMINAL_ID set and asserted a launch through hc in the run worktree, and without either variable asserted exit 1 and both product names.
 - [x] For a finished herdr task of claude and of codex, `taskExecutions` reports agent, model, tokens and duration from the session files (fixture sessions)
-  - evidence: test/logic/runner-herdr.test.ts 'reports agent, model, effort, tokens and duration of a claude and a codex task from their session files' with fixture sessions of claude and codex.
+  - evidence: test/logic/runner-herdr.test.ts passed: the Claude and Codex session fixtures produce each task's agent, model, input/output/cache tokens and duration.
 - [x] `oxo messages <id>` lists what the user typed into a herdr task's session, without the brief
-  - evidence: test/cli/runner-choice.test.ts 'oxo messages lists what the user typed into a herdr task's session, without the brief'; test/logic/runner-herdr.test.ts also leaves out hc's <hc> text.
+  - evidence: test/cli/runner-choice.test.ts passed: oxo messages returned the typed message and omitted the task brief. test/logic/runner-herdr.test.ts also checks that hc-generated text is omitted.
 - [x] A task whose session file is missing reports `unavailable` with the path it looked for
-  - evidence: test/logic/runner-herdr.test.ts 'reports a task whose session file is missing as unavailable, with the folder it looked in' (the claude projects folder of the worker's cwd).
+  - evidence: test/logic/runner-herdr.test.ts passed: a missing session returns unavailable with the exact Claude projects folder it searched, for execution metrics and messages.
 - [x] An architecture test fails when a file outside `runner.orca`, `runner.herdr`, the agent catalog's implementation and the Orca host binding imports one of them, except the composition roots
-  - evidence: test/architecture/layers.test.ts 'rejects a runner or agent catalog implementation imported outside the composition roots, also in the Orca host binding' (fixture runner-bindings-outside-root): imports of runner.orca, runner.herdr or agent-catalog.builtin fail outside src/host/cli/main.ts, src/host/plugin-worker/main.ts and src/host/composition/index.ts. Stricter than asked: a plugin-worker file other than its main.ts fails too.
+  - evidence: test/architecture/layers.test.ts passed, exercising rejected imports of runner.orca, runner.herdr and agent-catalog.builtin outside composition roots, including the Orca host binding, and allowed imports at the roots.
 - [x] `oxo --help` names no runner product, and `docs/components.md` names the steps to add a third runner
-  - evidence: test/cli/help.test.ts '--help, which holds every command's summary, names no runner product'; docs/components.md section 'Adding a runner' lists five steps.
+  - evidence: test/cli/help.test.ts passed the runner product name check. The Adding a runner section of docs/components.md lists five steps for wiring a third adapter and adding its tests.
 - [x] A real run on herdr of one story with build and verify (default pipeline), coordinator claude, reaches its end report with usage of its tasks; the evidence names the commit and the run id
-  - evidence: Commit 96e7a3e, run run_90279dd8 on herdr (hc 0.1.23, app 0.1.20), coordinator claude, default pipeline build and verify of story 010-greeting in a scratch repository: advance done, end report commit 1f1ab8a on run/010-greeting lists both tasks with agent, model, tokens and duration (task_1 15050 ms, task_2 11017 ms). The user accepted claude's folder-trust dialog of the coordinator by hand.
+  - evidence: Checked the real herdr run run_90279dd8 of build commit 96e7a3e against the 010-greeting end report at scratch commit 1f1ab8a. The default pipeline with Claude coordinator reached run advance: done. Both build (15050 ms) and verify (11017 ms) completed with agent, model and token counts reported. The run used hc 0.1.23 and app 0.1.20, and the user accepted the coordinator’s Claude folder-trust dialog.
