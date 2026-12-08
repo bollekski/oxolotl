@@ -2,6 +2,7 @@
 type: story
 review: required
 built: c3c7bd694cce7b56c730ee0abdcf0d9c28635228
+verified: 580e45961e9deef727f091eed37a5490839845ae review-codex
 ---
 # Workspaces, UI state and settings sit behind host contracts
 
