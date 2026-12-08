@@ -211,6 +211,12 @@ local catalog_git="https://github.com/stablyai/orca-community-plugins.git"
 local version; version=$(node -p 'require("./orca-plugin.json").version')
 local tag="v$version"
 
+# On Linux, `orca` is the screen reader; a terminal outside Orca would start it.
+case "$(uname -s)" in
+Linux) orca_cli=orca-ide ;;
+*) orca_cli=orca ;;
+esac
+
 TOTAL_STAGES=8
 
 banner "List oxolotl $version in Orca's community catalog"
@@ -260,7 +266,7 @@ if [[ "$changed" != "build/editor.ts" ]]; then
   warn "The release commit changes '$changed' instead of build/editor.ts only."
   exit 1
 fi
-orca plugin validate . >/dev/null
+"$orca_cli" plugin validate . >/dev/null
 note "Release commit $release adds build/editor.ts to $(git rev-parse --short HEAD); orca plugin validate passes."
 confirm "Tag the release commit as $tag?" || exit 1
 git tag -f -a "$tag" -m "$tag" "$release"

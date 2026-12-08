@@ -12,6 +12,11 @@
 # after new access, it stops here with exit 3 and prints the command with the fingerprint.
 set -e
 cd "$(dirname "$0")/.."
+# On Linux, `orca` is the screen reader; a terminal outside Orca would start it.
+case "$(uname -s)" in
+Linux) orca_cli=orca-ide ;;
+*) orca_cli=orca ;;
+esac
 npm run build
 rsync -a --delete --relative orca-plugin.json package.json build/editor.ts src skills deploy/
 if [ -n "${HC_TERMINAL_ID-}" ]; then
@@ -19,5 +24,5 @@ if [ -n "${HC_TERMINAL_ID-}" ]; then
 else
   echo "scripts/deploy.sh: not a terminal of the herdr app, so its pane stays as it was. Run npm run deploy there to install it." >&2
 fi
-orca plugin dev load "$PWD/deploy"
-orca plugin restart local.oxolotl
+"$orca_cli" plugin dev load "$PWD/deploy"
+"$orca_cli" plugin restart local.oxolotl
