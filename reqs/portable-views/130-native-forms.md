@@ -3,6 +3,7 @@ type: story
 blocked_by: [portable-views/090-herdr-host, exchangeable-runner/080-runner-herdr]
 review: required
 built: e9aa6910e32d062a983b9108670f143c6cd31a24
+changes: f7e3921 review-opus
 ---
 # The herdr app shows the form views natively: pipelines, settings and start dialog
 
@@ -22,16 +23,16 @@ pane, with the same content and actions as in Orca's editor.
 
 ## Acceptance criteria
 - [x] The project's pipelines and their steps show as in the HTML view, and a change made in the view is written to the project's pipeline files like the HTML view does
-  - evidence: test/herdr-app/pipelines-view.test.ts; live in an isolated herdr-app 0.1.21: coordinator and steps shown, a saved model written to .oxolotl/steps/build.md
+  - evidence: Checked at f7e3921: views/pipelines.js sends pipelines.setups and pipelines.save like the HTML view; test/herdr-app/pipelines-view.test.ts passes; builder saw a saved model in .oxolotl/steps/build.md.
 - [x] Project and agent settings show and change as in the HTML view and hold after a restart of the app
-  - evidence: test/herdr-app/settings-view.test.ts; live: project groups shown, the saved agent model still shown after an app restart; operator actions that change settings not run live
+  - evidence: Checked at f7e3921: views/settings.js uses bridge/settings.js and the HTML settings requests; test/herdr-app/settings-view.test.ts passes; builder saw the saved agent model after an app restart.
 - [x] The section "Appearance" does not show: theme and language come from the herdr app
-  - evidence: test/herdr-app/settings-view.test.ts "has no group Appearance"; live screenshots of the settings view in German and English
+  - evidence: test/herdr-app/settings-view.test.ts "has no group Appearance" passes at f7e3921.
 - [x] Starting a single session with agent, model and effort opens the agent in a new terminal of the space
-  - evidence: live: session started from the view with agent claude, model opus, effort high (local stand-in agent) in a new tab of the space; terminal labelled herdr.space; test/herdr-app/start-view.test.ts
+  - evidence: Checked at f7e3921: views/start.js sends session.launch; sessions.ts ownSpace takes herdr.space or the served oxo.space, so the session opens as a tab of the space; test/herdr-app/start-view.test.ts passes; builder's live start with a stand-in agent.
 - [x] A failed start shows the error with the next step and keeps the inputs
-  - evidence: live: with the server ended, Not started showed cause and next step and kept all inputs; test/herdr-app/start-view.test.ts
+  - evidence: Checked at f7e3921: start.js start() keeps the form and calls form.fail with the cause; test/herdr-app/start-view.test.ts passes; builder saw Not started with cause and next step.
 - [x] Each of the three views shows loading, empty, error and content, each reachable for the live check, and is operable by keyboard
-  - evidence: empty is reachable in all three views: test/ui-facade/compose.test.ts, test/plugin-ui/editor-head.test.ts "explains a project without a pipeline"; native Pipelines empty state seen live in a second herdr-app 0.1.21, Settings and Start empty states before; content and error seen live. Loading has steps in docs/live-check/portable-views-130-native-forms.md and was not seen; keyboard is unit-tested (test/herdr-app/form-keys.test.ts) and was not pressed in the app; the HTML empty state was not seen in Orca
+  - evidence: Checked at f7e3921: the three views go through load.js and form-data.js; empty states reachable (test/ui-facade/compose.test.ts, test/plugin-ui/editor-head.test.ts "explains a project without a pipeline"); keys in test/herdr-app/form-keys.test.ts; all pass. Loading and keys were not seen in the app.
 - [x] `docs/live-check/portable-views-130-native-forms.md` lists the click steps of the three views in both languages and in a light and a dark theme
-  - evidence: docs/live-check/portable-views-130-native-forms.md
+  - evidence: docs/live-check/portable-views-130-native-forms.md at f7e3921 lists the steps of the three views in both languages and in light and dark.
