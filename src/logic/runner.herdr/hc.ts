@@ -1,4 +1,5 @@
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
+import { createInterface } from "node:readline";
 import { RunnerError } from "../runner.contract/index.ts";
 
 // herdr-core's CLI `hc` (docs/herdr-facts.md). Every call answers JSON; a refusal answers
@@ -18,6 +19,12 @@ export class HcRefusal extends RunnerError {
   }
 }
 
+/** Runs `hc` with the arguments and hands `heard` each line it prints; resolves when it ends. */
+export type HcLines = (
+  args: string[],
+  heard: (line: string) => void,
+) => Promise<void>;
+
 export function hcCli(cli: string): Hc {
   return (args) =>
     new Promise((resolve, reject) => {
@@ -36,6 +43,37 @@ export function hcCli(cli: string): Hc {
     });
 }
 
+export function hcLines(cli: string): HcLines {
+  return (args, heard) =>
+    new Promise((resolve, reject) => {
+      const child = spawn(cli, args, { stdio: ["ignore", "pipe", "pipe"] });
+      let said = "";
+      child.stderr.on("data", (chunk) => {
+        said += String(chunk);
+      });
+      createInterface({ input: child.stdout }).on("line", heard);
+      child.once("error", (error: Error & { code?: unknown }) =>
+        reject(error.code === "ENOENT" ? notFound(cli, error) : error),
+      );
+      child.once("close", (code) => {
+        if (code === 0) return resolve();
+        reject(
+          new Error(
+            `${cli} ${args.join(" ")} ended with exit code ${code}: ${said.trim()}`,
+          ),
+        );
+      });
+    });
+}
+
+function notFound(cli: string, error: Error): RunnerError {
+  return new RunnerError(
+    "runner_unavailable",
+    `herdr-core's CLI ${cli} was not found. Run the command in a terminal of the herdr app, where ${cli} is on PATH.`,
+    { cause: error },
+  );
+}
+
 function answerOf(
   cli: string,
   args: string[],
@@ -44,13 +82,7 @@ function answerOf(
   stderr: string,
 ): unknown {
   const command = `hc ${args[0] ?? ""}`.trim();
-  if (error !== null && error.code === "ENOENT") {
-    throw new RunnerError(
-      "runner_unavailable",
-      `herdr-core's CLI ${cli} was not found. Run the command in a terminal of the herdr app, where ${cli} is on PATH.`,
-      { cause: error },
-    );
-  }
+  if (error !== null && error.code === "ENOENT") throw notFound(cli, error);
   const answer = parsed(stdout);
   const refusal = isRecord(answer) ? answer.error : undefined;
   if (isRecord(refusal) && typeof refusal.kind === "string") {

@@ -10,8 +10,13 @@ import type {
   StartedAgent,
   UserMessage,
 } from "../runner.contract/index.ts";
+import type { SessionObservation } from "../session-observation.contract/index.ts";
 import { startedAgents } from "./agent-command.ts";
-import { hcCli } from "./hc.ts";
+import { hcCli, hcLines } from "./hc.ts";
+import {
+  createHerdrSessionObservation as createObservation,
+  type HerdrObservationSettings,
+} from "./session-observation.ts";
 import {
   createHerdrSessions as createSessions,
   defaultAgent,
@@ -27,7 +32,8 @@ import {
 
 // The herdr desktop app as a runner that only supervises agents, through herdr-core's CLI `hc`
 // (docs/herdr-facts.md, docs/components.md "runner.herdr"): it starts agents in terminals of the
-// core, and the shared task graph keeps the run's tasks in the run store.
+// core, and the shared task graph keeps the run's tasks in the run store. It also observes the
+// agents of the app's spaces for the views.
 
 type HerdrSessionSettings = {
   /** herdr-core's CLI, `hc` on PATH in a terminal of the app. */
@@ -45,6 +51,23 @@ export function createHerdrSessions({
   ...settings
 }: HerdrSessionSettings): HerdrSessions {
   return createSessions({ hc: hcCli(cli), ...settings });
+}
+
+export { type Hc, type HcLines, HcRefusal } from "./hc.ts";
+
+/**
+ * The agents and terminals of the herdr app's spaces; without `hc` and `hcLines` it calls
+ * herdr-core's CLI `hc` on PATH.
+ */
+export function createHerdrSessionObservation({
+  hc = hcCli("hc"),
+  hcLines: lines = hcLines("hc"),
+  ...settings
+}: Omit<HerdrObservationSettings, "hc" | "hcLines"> &
+  Partial<
+    Pick<HerdrObservationSettings, "hc" | "hcLines">
+  >): SessionObservation {
+  return createObservation({ hc, hcLines: lines, ...settings });
 }
 
 /** The task graph that carries the runs over the sessions, and the worker session of each task. */

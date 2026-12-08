@@ -1,18 +1,11 @@
-// The CLIs of the herdr app (`herdr-app`) and of herdr-core (`hc`) as the host binding calls them:
+// The CLI of the herdr app (`herdr-app`) as the host binding calls it:
 // each call answers one JSON value, a refusal an `error` field and a non-zero exit code
 // (docs/herdr-facts.md).
-import { execFile, spawn } from "node:child_process";
-import { createInterface } from "node:readline";
+import { execFile } from "node:child_process";
 import { cliName } from "../../cross-cutting/product.model/index.ts";
 
 /** Calls the CLI with the arguments and answers its parsed JSON. */
 export type CliJson = (args: string[]) => Promise<unknown>;
-
-/** Runs the CLI with the arguments and hands `heard` each line it prints; resolves when it ends. */
-export type CliLines = (
-  args: string[],
-  heard: (line: string) => void,
-) => Promise<void>;
 
 /**
  * herdr refused the call and said why. `code` is hc's name of the reason, or `refused` for the
@@ -43,27 +36,6 @@ export function cliJson(cli: string): CliJson {
           }
         },
       );
-    });
-}
-
-export function cliLines(cli: string): CliLines {
-  return (args, heard) =>
-    new Promise((resolve, reject) => {
-      const child = spawn(cli, args, { stdio: ["ignore", "pipe", "pipe"] });
-      let said = "";
-      child.stderr.on("data", (chunk) => {
-        said += String(chunk);
-      });
-      createInterface({ input: child.stdout }).on("line", heard);
-      child.once("error", (error) => reject(notFound(cli, error) ?? error));
-      child.once("close", (code) => {
-        if (code === 0) return resolve();
-        reject(
-          new Error(
-            `${cli} ${args.join(" ")} ended with exit code ${code}: ${said.trim()}`,
-          ),
-        );
-      });
     });
 }
 

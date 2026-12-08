@@ -4,8 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
+  agentFocus,
+  type CliJson,
   createHerdrHost,
-  type HerdrClis,
   HerdrRefusal,
 } from "../../src/host/herdr-app/index.ts";
 import { createUiFacade } from "../../src/host/ui-facade/index.ts";
@@ -18,10 +19,17 @@ import {
 } from "../../src/host/ui-facade.contract/index.ts";
 import type { JsonValue } from "../../src/host/ui-state.contract/index.ts";
 import type { AgentFocus } from "../../src/logic/agent-focus.contract/index.ts";
+import {
+  createHerdrSessionObservation,
+  type Hc,
+  type HcLines,
+  HcRefusal,
+} from "../../src/logic/runner.herdr/index.ts";
 import { silentAgentActivity } from "../fake-agent-activity.ts";
 
 // Story portable-views/090: in a terminal of the herdr app, oxo ui's facade takes the app's
-// spaces as workspaces, observes the agents of herdr-core and navigates in the app. Fakes stand
+// spaces as workspaces, observes the agents of herdr-core (through the herdr runner's
+// observation, as the CLI's composition root wires it) and navigates in the app. Fakes stand
 // for the CLIs `herdr-app` and `hc` with the answers measured in docs/herdr-facts.md; git is real.
 
 let repo: string;
@@ -40,6 +48,9 @@ afterAll(async () => {
 });
 
 type Call = string[];
+
+/** The CLIs the herdr host and its observation call: `herdr-app` and `hc`. */
+type HerdrClis = { app: CliJson; hc: Hc; hcLines: HcLines };
 
 /** A terminal record as `hc get` answers it (docs/herdr-facts.md). */
 function record(
@@ -139,9 +150,10 @@ function fakeClis({ streams = [], otherSpaces }: FakeOptions = {}) {
     if (command === "get") {
       const found = records[terminal as string];
       if (found === undefined)
-        throw new HerdrRefusal(
+        throw new HcRefusal(
           "not_found",
-          `hc get ${terminal} --json failed with not_found: no terminal "${terminal}"`,
+          1,
+          `hc get failed with not_found: no terminal "${terminal}"`,
         );
       return found;
     }
@@ -166,7 +178,15 @@ function fakeClis({ streams = [], otherSpaces }: FakeOptions = {}) {
 
 function facadeOver(clis: HerdrClis, posted: string[] = []) {
   const failures: unknown[] = [];
-  const host = createHerdrHost((error) => failures.push(error), clis);
+  const host = createHerdrHost(
+    createHerdrSessionObservation({
+      hc: clis.hc,
+      hcLines: clis.hcLines,
+      focus: agentFocus(clis.app),
+      failed: (error) => failures.push(error),
+    }),
+    clis.app,
+  );
   const state = new Map<string, JsonValue>();
   const view: ViewHost = {
     workspaces: host.workspaces,

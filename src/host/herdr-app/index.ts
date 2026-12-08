@@ -10,13 +10,12 @@ import { name } from "../../cross-cutting/product.model/index.ts";
 import type { SessionObservation } from "../../logic/session-observation.contract/index.ts";
 import type { Navigation } from "../ui-facade.contract/index.ts";
 import type { Workspaces } from "../workspaces.contract/index.ts";
-import { type CliJson, type CliLines, cliJson, cliLines } from "./cli.ts";
+import { type CliJson, cliJson } from "./cli.ts";
 import { createHerdrNavigation } from "./navigation.ts";
-import { createHerdrSessionObservation } from "./session-observation.ts";
 import { createHerdrWorkspaces } from "./workspaces.ts";
 
-export { HerdrRefusal } from "./cli.ts";
-export { spaceLabel } from "./session-observation.ts";
+export { type CliJson, HerdrRefusal } from "./cli.ts";
+export { agentFocus } from "./navigation.ts";
 
 /** The app's spaces, agents and navigation, as the views' facade takes them; the app shows no status. */
 export type HerdrHost = {
@@ -25,23 +24,18 @@ export type HerdrHost = {
   navigation: Navigation;
 };
 
-/** The CLIs the host calls; by default `herdr-app` and `hc` on PATH. */
-export type HerdrClis = { app: CliJson; hc: CliJson; hcLines: CliLines };
-
-/** Binds the herdr app as the views' host; `failed` hears why following the agents failed. */
+/**
+ * Binds the herdr app as the views' host over the observation of its agents, which the
+ * composition root takes from the runner; `app` is the app's CLI, `herdr-app` on PATH.
+ */
 export function createHerdrHost(
-  failed: (error: unknown) => void,
-  clis: HerdrClis = {
-    app: cliJson("herdr-app"),
-    hc: cliJson("hc"),
-    hcLines: cliLines("hc"),
-  },
+  observation: SessionObservation,
+  app: CliJson = cliJson("herdr-app"),
 ): HerdrHost {
-  const observation = createHerdrSessionObservation({ ...clis, failed });
   return {
-    workspaces: createHerdrWorkspaces(clis.app),
+    workspaces: createHerdrWorkspaces(app),
     observation,
-    navigation: createHerdrNavigation(clis.app, observation),
+    navigation: createHerdrNavigation(app, observation),
   };
 }
 

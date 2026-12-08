@@ -8,17 +8,17 @@ import {
   SessionObservationError,
   type StateChange,
   type TerminalLines,
-} from "../../logic/session-observation.contract/index.ts";
+} from "../session-observation.contract/index.ts";
 import {
-  type CliJson,
-  type CliLines,
   changedAnswer,
-  HerdrRefusal,
+  type Hc,
+  type HcLines,
+  HcRefusal,
   isRecord,
-} from "./cli.ts";
+} from "./hc.ts";
 
 /** The label herdr-core gives each terminal of a space: the space's id. */
-export const spaceLabel = "herdr.space";
+const spaceLabel = "herdr.space";
 
 /** How long the observation waits before it follows `hc events` again after it ended or failed. */
 const REFOLLOW_MS = 1_000;
@@ -26,10 +26,11 @@ const REFOLLOW_MS = 1_000;
 type Listener = (change: StateChange) => void | Promise<void>;
 
 export type HerdrObservationSettings = {
-  hc: CliJson;
-  app: CliJson;
+  hc: Hc;
   /** Runs `hc` for a stream of lines, as `hc events` prints them. */
-  hcLines: CliLines;
+  hcLines: HcLines;
+  /** Brings the agent's terminal to the front; false when the app did not. */
+  focus(terminal: string): Promise<boolean>;
   /** Hears why following the agents' changes failed; the observation tries again. */
   failed(error: unknown): void;
 };
@@ -37,7 +38,7 @@ export type HerdrObservationSettings = {
 export function createHerdrSessionObservation(
   settings: HerdrObservationSettings,
 ): SessionObservation {
-  const { hc, app } = settings;
+  const { hc } = settings;
   const listeners: Listener[] = [];
   return {
     agents: (space) => refusable(() => agentsOf(hc, space)),
@@ -47,11 +48,7 @@ export function createHerdrSessionObservation(
         truncated: false,
       })),
     read: (terminal, lines) => refusable(() => readLines(hc, terminal, lines)),
-    focus: (terminal) =>
-      refusable(async () => {
-        const answer = await app(["do", "agent.focus", "--terminal", terminal]);
-        return isRecord(answer) && answer.ok === true;
-      }),
+    focus: (terminal) => refusable(() => settings.focus(terminal)),
     onStateChange(listener) {
       listeners.push(listener);
       if (listeners.length === 1) void followChanges(settings, listeners);
@@ -61,7 +58,7 @@ export function createHerdrSessionObservation(
 
 type Listed = { address: string; agent: string | null; status: unknown };
 
-async function terminalsOf(hc: CliJson, space: string): Promise<Listed[]> {
+async function terminalsOf(hc: Hc, space: string): Promise<Listed[]> {
   const answer = await hc([
     "ls",
     "--label",
@@ -69,10 +66,10 @@ async function terminalsOf(hc: CliJson, space: string): Promise<Listed[]> {
     "--json",
   ]);
   const terminals = isRecord(answer) ? answer.terminals : undefined;
-  if (!Array.isArray(terminals)) throw changedAnswer("hc ls", "terminals");
+  if (!Array.isArray(terminals)) throw changedAnswer("ls", "terminals");
   return terminals.map((terminal) => {
     if (!isRecord(terminal) || typeof terminal.address !== "string")
-      throw changedAnswer("hc ls", "the address of a terminal");
+      throw changedAnswer("ls", "the address of a terminal");
     return {
       address: terminal.address,
       agent: typeof terminal.agent === "string" ? terminal.agent : null,
@@ -82,7 +79,7 @@ async function terminalsOf(hc: CliJson, space: string): Promise<Listed[]> {
 }
 
 /** The terminals whose program reports a status: the agents, a shell reports none. */
-async function agentsOf(hc: CliJson, space: string): Promise<ObservedAgent[]> {
+async function agentsOf(hc: Hc, space: string): Promise<ObservedAgent[]> {
   const listed = (await terminalsOf(hc, space)).filter(
     ({ status }) => typeof status === "string",
   );
@@ -97,7 +94,7 @@ async function agentsOf(hc: CliJson, space: string): Promise<ObservedAgent[]> {
  * together; null when the terminal ended or vanished after `hc ls` listed it.
  */
 async function agentIn(
-  hc: CliJson,
+  hc: Hc,
   address: string,
   agent: string | null,
 ): Promise<ObservedAgent | null> {
@@ -105,16 +102,15 @@ async function agentIn(
   try {
     terminal = await hc(["get", address, "--json"]);
   } catch (error) {
-    if (error instanceof HerdrRefusal && error.code === "not_found")
-      return null;
+    if (error instanceof HcRefusal && error.code === "not_found") return null;
     throw error;
   }
   if (!isRecord(terminal))
-    throw changedAnswer(`hc get ${address}`, "a terminal record");
+    throw changedAnswer(`get ${address}`, "a terminal record");
   const state = stateOf(terminal);
   if (state === null) return null;
   if (typeof terminal.status_ms !== "number")
-    throw changedAnswer(`hc get ${address}`, "status_ms");
+    throw changedAnswer(`get ${address}`, "status_ms");
   return {
     terminal: address,
     title:
@@ -152,14 +148,14 @@ function observedState(status: unknown): ObservedState {
       return "done";
     default:
       throw changedAnswer(
-        "hc",
+        "get or events",
         `a known agent status (got ${JSON.stringify(status)})`,
       );
   }
 }
 
 async function readLines(
-  hc: CliJson,
+  hc: Hc,
   terminal: string,
   lines: number,
 ): Promise<TerminalLines> {
@@ -171,7 +167,7 @@ async function readLines(
     String(lines),
   ]);
   if (!isRecord(answer) || typeof answer.text !== "string")
-    throw changedAnswer(`hc read ${terminal}`, "text");
+    throw changedAnswer(`read ${terminal}`, "text");
   const all = answer.text.split("\n");
   if (all.at(-1) === "") all.pop();
   const newest = all.slice(-lines);
@@ -181,12 +177,12 @@ async function readLines(
   };
 }
 
-/** herdr's refusal becomes the contract's error with herdr's message. */
+/** hc's refusal becomes the contract's error with hc's message. */
 async function refusable<Answer>(call: () => Promise<Answer>): Promise<Answer> {
   try {
     return await call();
   } catch (error) {
-    if (error instanceof HerdrRefusal)
+    if (error instanceof HcRefusal)
       throw new SessionObservationError(error.message, { cause: error });
     throw error;
   }
@@ -221,14 +217,13 @@ async function followChanges(
 }
 
 async function deliver(
-  hc: CliJson,
+  hc: Hc,
   known: Known,
   listeners: Listener[],
   line: string,
 ): Promise<void> {
   const news: unknown = JSON.parse(line);
-  if (!isRecord(news))
-    throw changedAnswer("hc events", "a JSON object per line");
+  if (!isRecord(news)) throw changedAnswer("events", "a JSON object per line");
   if (Array.isArray(news.terminals)) {
     const snapshot = snapshotOf(news.terminals);
     const changes =
@@ -244,7 +239,7 @@ async function deliver(
   // A program that reports no status, such as a shell, is no agent.
   if (status === null || status === undefined) return;
   if (typeof event.terminal !== "string")
-    throw changedAnswer("hc events", "the terminal of a status event");
+    throw changedAnswer("events", "the terminal of a status event");
   const terminal = event.terminal;
   const workspace = await spaceOfTerminal(hc, known, terminal);
   const state = observedState(status);
@@ -262,7 +257,7 @@ function snapshotOf(terminals: unknown[]): Map<string, KnownTerminal> {
   for (const terminal of terminals) {
     if (!isRecord(terminal) || typeof terminal.address !== "string")
       throw changedAnswer(
-        "hc events",
+        "events",
         "the address of a terminal in its snapshot",
       );
     snapshot.set(terminal.address, {
@@ -293,7 +288,7 @@ function changesBetween(
 }
 
 async function spaceOfTerminal(
-  hc: CliJson,
+  hc: Hc,
   known: Known,
   terminal: string,
 ): Promise<string | null> {

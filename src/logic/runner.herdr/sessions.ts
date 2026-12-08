@@ -14,6 +14,7 @@ import {
 import { RunnerError } from "../runner.contract/index.ts";
 import { agentArgv, isStartedAgent, startedAgents } from "./agent-command.ts";
 import { changedAnswer, type Hc, HcRefusal, isRecord, stringAt } from "./hc.ts";
+import { terminalStatusOf } from "./status.ts";
 
 // The primitives of the shared task graph on herdr-core (docs/herdr-facts.md): a session is a
 // terminal of the core, addressed as `t<n>`; HC_TERMINAL_ID names the terminal a process runs in.
@@ -205,9 +206,9 @@ async function terminalOf(
 }
 
 /**
- * A live agent reports `status.state` working, done, idle, blocked or error (docs/herdr-facts.md,
- * "Waiting for agents"). Before its first report, and right after a dialog, the status is null;
- * an agent idle at turn 0 has not taken its first prompt yet. Both count as working.
+ * A live agent reports its status (`status.ts`). Before its first report, and right after a
+ * dialog, the status is null; an agent idle at turn 0 has not taken its first prompt yet. Both
+ * count as working.
  */
 export function stateOf(
   session: string,
@@ -215,33 +216,16 @@ export function stateOf(
 ): SessionState {
   if (terminal === null)
     return { kind: "ended", reason: `herdr-core knows no terminal ${session}` };
-  if (terminal.state === "finished")
+  const read = terminalStatusOf(terminal, "get");
+  if (read.kind === "finished")
     return { kind: "ended", reason: endOf(terminal) };
-  if (terminal.state !== "live")
-    throw changedAnswer(
-      "get",
-      `a known terminal state (got ${String(terminal.state)})`,
-    );
-  const { status, turn } = terminal;
-  if (status === undefined || status === null) return { kind: "working" };
-  if (!isRecord(status)) throw changedAnswer("get", "an agent status");
-  switch (status.state) {
-    case "working":
-      return { kind: "working" };
-    case "done":
-    case "idle":
-      if (typeof turn !== "number") throw changedAnswer("get", "a turn number");
-      return turn === 0 ? { kind: "working" } : { kind: "idle", turn };
-    case "blocked":
-    case "error":
-      if (typeof turn !== "number") throw changedAnswer("get", "a turn number");
-      return { kind: "blocked", turn, reason: reasonOf(status) };
-    default:
-      throw changedAnswer(
-        "get",
-        `a known status.state (got ${String(status.state)})`,
-      );
-  }
+  if (read.status === null || read.status === "working")
+    return { kind: "working" };
+  const { turn } = terminal;
+  if (typeof turn !== "number") throw changedAnswer("get", "a turn number");
+  if (read.status === "blocked")
+    return { kind: "blocked", turn, reason: reasonOf(read.reported) };
+  return turn === 0 ? { kind: "working" } : { kind: "idle", turn };
 }
 
 function endOf(terminal: Record<string, unknown>): string {

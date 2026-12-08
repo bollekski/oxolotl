@@ -53,6 +53,7 @@ import {
 } from "../../logic/runner.contract/index.ts";
 import {
   createHerdrRunner,
+  createHerdrSessionObservation,
   createHerdrSessions,
 } from "../../logic/runner.herdr/index.ts";
 import { createOrcaRunner } from "../../logic/runner.orca/index.ts";
@@ -81,6 +82,7 @@ import {
 } from "../composition/index.ts";
 import { ensureEditorMarker } from "../editor-marker/index.ts";
 import {
+  agentFocus,
   announceServer,
   appHome,
   checkMod,
@@ -1095,10 +1097,14 @@ const commands: Record<string, Command> = {
         // In a terminal of the herdr app the app's spaces, agents and navigation serve the views.
         host: inAppTerminal(process.env)
           ? (log) =>
-              createHerdrHost((error) =>
-                log(
-                  `following the herdr app's agents failed, trying again: ${error instanceof Error ? error.message : String(error)}`,
-                ),
+              createHerdrHost(
+                createHerdrSessionObservation({
+                  focus: agentFocus(),
+                  failed: (error) =>
+                    log(
+                      `following the herdr app's agents failed, trying again: ${error instanceof Error ? error.message : String(error)}`,
+                    ),
+                }),
               )
           : () => projectFolderHost(dir),
         folders: {
