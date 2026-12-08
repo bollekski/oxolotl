@@ -56,12 +56,12 @@ function workerWith(agents: Record<string, ObservedAgent[]>) {
   });
   const fake = fakeObservation(agents);
   const agentsChanged = vi.fn();
-  handleMap(host.orca, {
+  handleMap(host.worker, {
     focusOf: createAgentFocus,
     itemsOf: async () => [{ id: story }],
     runsOf: () => Promise.reject(new Error("no run is indexed")),
     unreadable: (error): error is Error => false,
-    sessions: createSessionTracker(host.orca, fake.observation),
+    sessions: createSessionTracker(host.worker, fake.observation),
     agentsChanged,
     observation: fake.observation,
   });

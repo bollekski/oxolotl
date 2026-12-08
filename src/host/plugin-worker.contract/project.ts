@@ -6,11 +6,7 @@
  */
 export type ProjectRequest = { project: string | null };
 
-/** Why the worker cannot tell which Orca workspace a request means; the editor words it. */
-export type WorkspaceProblem =
-  | { problem: "none-focused" }
-  | { problem: "ambiguous"; count: number; name: string; branch: string }
-  | { problem: "not-listed"; path: string };
+export type { WorkspaceProblem } from "../workspaces.contract/index.ts";
 
 /** Parses the input of a request; throws with the input it got for anything else. */
 export function parseProjectRequest(input: unknown): ProjectRequest {

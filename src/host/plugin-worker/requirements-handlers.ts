@@ -18,15 +18,12 @@ import {
   requirementRequests,
   type UncommittedAnswer,
 } from "../plugin-worker.contract/index.ts";
+import { WorkspaceNotFoundError } from "../workspaces.contract/index.ts";
 import { agentPick, capturePrompt } from "./agent-settings.ts";
 import { openFile } from "./handlers.ts";
 import { isHostRefusal, type OrcaWorker } from "./orca.ts";
 import type { IsUnreadableStore } from "./run.ts";
-import {
-  projectDirOf,
-  WorkspaceNotFoundError,
-  workspaceOf,
-} from "./workspace.ts";
+import { projectDirOf, workspaceOf } from "./workspace.ts";
 
 /** What the page works with in one project. */
 export type RequirementsProject = {
@@ -205,14 +202,14 @@ async function capture(
   bindings: RequirementsBindings,
 ): Promise<CaptureAnswer> {
   const prompt = await capturePrompt(
-    orca.settings,
+    orca.userSettings,
     request.capture,
     request.text,
   );
   if (prompt.kind === "setting") return prompt;
-  const workspace = await workspaceOf(orca.host, request);
+  const workspace = await workspaceOf(orca.workspaces, request);
   const runner = bindings.runner(workspace.path);
-  const picked = await agentPick(orca.settings, runner.defaultAgent);
+  const picked = await agentPick(orca.userSettings, runner.defaultAgent);
   if (picked.kind === "setting") return picked;
   try {
     const { handle } = await runner.launchAgent({

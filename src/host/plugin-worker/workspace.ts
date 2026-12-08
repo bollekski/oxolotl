@@ -6,7 +6,12 @@ import type {
   ProjectRequest,
   WorkspaceProblem,
 } from "../plugin-worker.contract/index.ts";
-import type { OrcaHost, OrcaWorker, Workspace } from "./orca.ts";
+import {
+  type Workspace,
+  WorkspaceNotFoundError,
+  type Workspaces,
+} from "../workspaces.contract/index.ts";
+import type { OrcaWorker } from "./orca.ts";
 
 /** The project's workspace and any worktrees of the same project. */
 export function projectWorkspaces(
@@ -31,55 +36,22 @@ export async function projectAgents(
   return listed.flat();
 }
 
-/** Orca shows no workspace this request can mean; the editor words `problem` for the user. */
-export class WorkspaceNotFoundError extends Error {
-  readonly problem: WorkspaceProblem;
-
-  constructor(problem: WorkspaceProblem) {
-    super(`No Orca workspace fits the request: ${JSON.stringify(problem)}`);
-    this.name = "WorkspaceNotFoundError";
-    this.problem = problem;
-  }
-}
-
-/**
- * The workspace of the focused project. `workspace.readContext` names its id and, on older Orca,
- * only branch and name, which `workspace.list` must then match exactly once
- * (docs/orca-facts.md, "Workspaces").
- */
-export async function focusedWorkspace(host: OrcaHost): Promise<Workspace> {
-  const context = await host.call("workspace.readContext", {});
-  if (context === null)
-    throw new WorkspaceNotFoundError({ problem: "none-focused" });
-  const { workspaces } = await host.call("workspace.list", {});
-  const byId = workspaces.find((w) => w.id === context.workspaceId);
-  if (byId !== undefined) return byId;
-  const named = workspaces.filter(
-    (w) => w.name === context.displayName && w.branch === context.branch,
-  );
-  const [only, ...others] = named;
-  if (only === undefined || others.length > 0)
-    throw new WorkspaceNotFoundError({
-      problem: "ambiguous",
-      count: named.length,
-      name: context.displayName,
-      branch: context.branch,
-    });
-  return only;
-}
-
-/** The Orca workspace of the project a request names, or the focused one. */
+/** The workspace of the project a request names, or the focused one. */
 export function workspaceOf(
-  host: OrcaHost,
+  workspaces: Workspaces,
   { project }: ProjectRequest,
 ): Promise<Workspace> {
-  return project === null ? focusedWorkspace(host) : workspaceAt(host, project);
+  return project === null
+    ? workspaces.focused()
+    : workspaceAt(workspaces, project);
 }
 
 /** The workspace whose folder is `path`. */
-async function workspaceAt(host: OrcaHost, path: string): Promise<Workspace> {
-  const { workspaces } = await host.call("workspace.list", {});
-  const found = workspaces.find((w) => w.path === path);
+async function workspaceAt(
+  workspaces: Workspaces,
+  path: string,
+): Promise<Workspace> {
+  const found = (await workspaces.list()).find((w) => w.path === path);
   if (found === undefined)
     throw new WorkspaceNotFoundError({ problem: "not-listed", path });
   return found;
@@ -90,7 +62,7 @@ export async function projectDirOf(
   orca: OrcaWorker,
   { project }: ProjectRequest,
 ): Promise<string> {
-  return project ?? (await focusedWorkspace(orca.host)).path;
+  return project ?? (await orca.workspaces.focused()).path;
 }
 
 /** The answer for the project the request means, or why it names no workspace. */

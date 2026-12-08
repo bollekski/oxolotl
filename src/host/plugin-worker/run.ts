@@ -1,5 +1,5 @@
 // Starts runs for the editor through the same Runs contract as `run start` of the CLI, and keeps
-// the runs it started in Orca's storage: an index that may be lost (docs/domain-model.md, "Runs").
+// the runs it started in the UI state: an index that may be lost (docs/domain-model.md, "Runs").
 import {
   PipelineError,
   type RunRequest,
@@ -15,15 +15,19 @@ import type {
   IndexedRun,
   RunsStarted,
 } from "../plugin-worker.contract/index.ts";
-import type { JsonValue, OrcaStorage, OrcaWorker } from "./orca.ts";
-import { updateEntry } from "./storage.ts";
+import type { JsonValue, UiState } from "../ui-state.contract/index.ts";
+import type { OrcaWorker } from "./orca.ts";
+import { entryName, updateEntry } from "./storage.ts";
 
 /** The runs of the project in this folder, the contract `run start` of the CLI uses; main.ts binds it. */
 export type RunsOf = (projectDir: string) => Promise<Runs>;
 
-/** The storage key of the index of runs the worker started in the project in `projectDir`. */
-export function runIndexKey(projectDir: string): string {
-  return `runs:${projectDir}`;
+/** The entry of the UI state that holds the index of runs the worker started in a project. */
+const runIndexEntry = "runs";
+
+/** How a message names the run index of the project in `projectDir`. */
+export function runIndexName(projectDir: string): string {
+  return entryName(projectDir, runIndexEntry);
 }
 
 /** Whether an error says that the project's files cannot be read; main.ts binds it to the stores. */
@@ -71,7 +75,7 @@ export async function startIndexedRun(
 }
 
 /**
- * Appends the run to the project's index. The run has started either way, so a failing storage
+ * Appends the run to the project's index. The run has started either way, so a failing UI state
  * only goes to the plugin's log; an index that is no list of runs starts anew, logged as well.
  */
 async function indexRun(
@@ -79,9 +83,9 @@ async function indexRun(
   projectDir: string,
   run: IndexedRun,
 ): Promise<void> {
-  const key = runIndexKey(projectDir);
+  const key = runIndexName(projectDir);
   try {
-    await updateEntry(orca.storage, key, (stored) => {
+    await updateEntry(orca.uiState, projectDir, runIndexEntry, (stored) => {
       const runs = stored === null ? [] : indexedRuns(stored);
       if (runs === null)
         orca.log(
@@ -91,18 +95,18 @@ async function indexRun(
     });
   } catch (error) {
     orca.log(
-      `run ${run.runId} of ${run.items.join(", ")} started, but Orca's storage did not keep it under "${key}": ${error instanceof Error ? error.message : String(error)}`,
+      `run ${run.runId} of ${run.items.join(", ")} started, but the UI state did not keep it under "${key}": ${error instanceof Error ? error.message : String(error)}`,
     );
   }
 }
 
 /** Notes in the index that the run's branch is merged. */
 export async function markMerged(
-  storage: OrcaStorage,
+  uiState: UiState,
   projectDir: string,
   runId: string,
 ): Promise<void> {
-  await updateEntry(storage, runIndexKey(projectDir), (stored) => {
+  await updateEntry(uiState, projectDir, runIndexEntry, (stored) => {
     const runs = stored === null ? null : indexedRuns(stored);
     // An index lost or broken since the list was read keeps what it holds.
     if (runs === null) return stored ?? [];
@@ -114,12 +118,12 @@ export async function markMerged(
 
 /** Keeps the final tasks of the run once, even when status reads overlap. */
 export async function keepFinalTasks(
-  storage: OrcaStorage,
+  uiState: UiState,
   projectDir: string,
   runId: string,
   finalTasks: RunTask[],
 ): Promise<void> {
-  await updateEntry(storage, runIndexKey(projectDir), (stored) => {
+  await updateEntry(uiState, projectDir, runIndexEntry, (stored) => {
     const runs = indexedRuns(stored);
     const run = runs?.findLast((entry) => entry.runId === runId);
     if (runs === null || run === undefined || run.finalTasks !== undefined)
@@ -132,15 +136,15 @@ export async function keepFinalTasks(
 
 /** Why the project's run index cannot be listed, for an index that is no list of runs. */
 export function brokenRunIndexCause(projectDir: string): string {
-  return `The index of the runs this editor started, under "${runIndexKey(projectDir)}" in the plugin's storage, is no list of runs; the next run started here starts it anew.`;
+  return `The index of the runs this editor started, under "${runIndexName(projectDir)}" in the UI state, is no list of runs; the next run started here starts it anew.`;
 }
 
 /** The runs the worker started in the project, oldest first; null when the index is no list of runs. */
 export async function readRunIndex(
-  storage: OrcaStorage,
+  uiState: UiState,
   projectDir: string,
 ): Promise<IndexedRun[] | null> {
-  const stored = await storage.get(runIndexKey(projectDir));
+  const stored = await uiState.get(projectDir, runIndexEntry);
   return stored === null ? [] : indexedRuns(stored);
 }
 

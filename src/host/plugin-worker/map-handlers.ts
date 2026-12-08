@@ -17,6 +17,7 @@ import {
   parseTerminalRequest,
   requests,
 } from "../plugin-worker.contract/index.ts";
+import { WorkspaceNotFoundError } from "../workspaces.contract/index.ts";
 import {
   focusTerminal,
   type LiveSources,
@@ -24,7 +25,7 @@ import {
   peekTerminal,
 } from "./live.ts";
 import { isHostRefusal, type OrcaWorker } from "./orca.ts";
-import { WorkspaceNotFoundError, workspaceOf } from "./workspace.ts";
+import { workspaceOf } from "./workspace.ts";
 
 /** What the map reads of a project; main.ts binds it. */
 type MapStore = Pick<LiveSources, "runsOf" | "unreadable" | "sessions"> & {
@@ -89,7 +90,7 @@ async function itemsOfWorkspace(
   if (id === null)
     return fail("Orca names no workspace for the agent's terminal.");
   try {
-    const { workspaces } = await orca.host.call("workspace.list", {});
+    const workspaces = await orca.workspaces.list();
     const workspace = workspaces.find((candidate) => candidate.id === id);
     if (workspace === undefined)
       return fail(`Orca lists no workspace ${id}, where the agent works.`);
@@ -107,7 +108,7 @@ async function live(
   sources: LiveSources,
 ): Promise<LiveWork> {
   try {
-    const workspace = await workspaceOf(orca.host, request);
+    const workspace = await workspaceOf(orca.workspaces, request);
     return await liveWork(
       orca,
       request.project ?? workspace.path,

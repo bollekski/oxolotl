@@ -1,12 +1,15 @@
 import type { OrcaFrame } from "../../src/host/plugin-ui/frame.ts";
+import {
+  hostedWorker,
+  type OrcaPluginApi,
+} from "../../src/host/plugin-worker/main.ts";
 import type {
-  FocusedContext,
-  JsonValue,
   ListedAgent,
-  OrcaHost,
   OrcaWorker,
-  Workspace,
 } from "../../src/host/plugin-worker/orca.ts";
+import type { JsonValue } from "../../src/host/ui-state.contract/index.ts";
+import type { Workspace } from "../../src/host/workspaces.contract/index.ts";
+import type { FocusedContext } from "../../src/host/workspaces.orca/index.ts";
 
 // A stand-in for the Orca host a plugin talks to: it answers the host calls the worker makes from
 // the workspaces it is given, plays the editor's plugin.request, and opens editor frames that
@@ -35,7 +38,10 @@ export type FakeOrcaHostOptions = {
 };
 
 export type FakeOrcaHost = {
-  readonly orca: OrcaWorker;
+  /** What Orca passes to the worker's `activate`. */
+  readonly orca: OrcaPluginApi;
+  /** The worker the handlers get, with workspaces, storage and settings behind the host contracts. */
+  readonly worker: OrcaWorker;
   /** Every host call that reached the host, in order, refused ones included. */
   readonly calls: { method: string; params: unknown }[];
   /** What the logs of the plugin hold. */
@@ -216,8 +222,8 @@ function hostWith(
     }
   };
 
-  const orca: OrcaWorker = {
-    host: { call: answer } as OrcaHost,
+  const orca: OrcaPluginApi = {
+    host: { call: answer } as OrcaPluginApi["host"],
     settings: { get: async (key) => options.settings?.[key] },
     commands: {
       register(id, handler) {
@@ -264,6 +270,7 @@ function hostWith(
 
   return {
     orca,
+    worker: hostedWorker(orca),
     calls,
     logs,
     posts,

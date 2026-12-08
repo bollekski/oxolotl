@@ -14,7 +14,7 @@ function worker(settings: Record<string, string>, cli = "bundled-oxo") {
       { id: "ws-1", path: project, name: "project", branch: "main" },
     ],
   });
-  handleProjectSettings(host.orca, {
+  handleProjectSettings(host.worker, {
     runnerOf: () => runner,
     agents,
     read: async () => ({

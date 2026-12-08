@@ -6,7 +6,7 @@ import {
   UnknownRunError,
 } from "../../logic/runner.contract/index.ts";
 import type { IndexedRun, RunNow } from "../plugin-worker.contract/index.ts";
-import type { OrcaStorage } from "./orca.ts";
+import type { UiState } from "../ui-state.contract/index.ts";
 import {
   brokenRunIndexCause,
   type IsUnreadableStore,
@@ -26,22 +26,22 @@ export type RunStatusSources = {
 
 /** The run's tasks, coordinator and merge status; unknown when the index or runner no longer has it. */
 export async function readRunNow(
-  storage: OrcaStorage,
+  uiState: UiState,
   projectDir: string,
   runId: string,
   sources: RunStatusSources,
 ): Promise<RunNow> {
-  const index = await readRunIndex(storage, projectDir);
+  const index = await readRunIndex(uiState, projectDir);
   if (index === null)
     return { kind: "unreadable", cause: brokenRunIndexCause(projectDir) };
   const run = index.findLast((entry) => entry.runId === runId);
   return run === undefined
     ? { kind: "unknown" }
-    : runNow(storage, projectDir, run, sources);
+    : runNow(uiState, projectDir, run, sources);
 }
 
 async function runNow(
-  storage: OrcaStorage,
+  uiState: UiState,
   projectDir: string,
   run: IndexedRun,
   { runnerReadsOf, isRunBranchMerged, unreadable }: RunStatusSources,
@@ -52,7 +52,7 @@ async function runNow(
         ? await runnerStatus(run, runnerReadsOf(projectDir))
         : { tasks: run.finalTasks, coordinatorClosed: true };
     if (run.finalTasks === undefined && hasEnded(coordinatorClosed, tasks))
-      await keepFinalTasks(storage, projectDir, run.runId, tasks);
+      await keepFinalTasks(uiState, projectDir, run.runId, tasks);
     const merged =
       run.merged ||
       (run.worktree &&

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { Workspace } from "../../src/host/plugin-worker/orca.ts";
 import { handleRunRequests } from "../../src/host/plugin-worker/runs-handlers.ts";
 import type { RunsStarted } from "../../src/host/plugin-worker.contract/index.ts";
+import type { Workspace } from "../../src/host/workspaces.contract/index.ts";
 import {
   PipelineError,
   type Runs,
@@ -71,7 +71,7 @@ function workerWith(
 }
 
 function handle(host: FakeOrcaHost, runs: ReturnType<typeof fakeRuns>) {
-  handleRunRequests(host.orca, {
+  handleRunRequests(host.worker, {
     runsOf: runs.runsOf,
     isRunBranchMerged: () =>
       Promise.reject(new Error("a start reads no merge status")),

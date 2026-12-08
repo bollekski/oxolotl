@@ -14,7 +14,7 @@ import {
   markMerged,
   type RunsOf,
   readRunIndex,
-  runIndexKey,
+  runIndexName,
 } from "./run.ts";
 
 /** The work of the project in this folder; main.ts binds it. */
@@ -30,7 +30,7 @@ export async function listRuns(
   projectDir: string,
   store: ListStore,
 ): Promise<RunsList> {
-  const index = await readRunIndex(orca.storage, projectDir);
+  const index = await readRunIndex(orca.uiState, projectDir);
   if (index === null)
     return {
       kind: "error",
@@ -95,17 +95,17 @@ export async function mergeRun(
   }
 }
 
-/** The branch is merged either way, so a failing storage only goes to the plugin's log. */
+/** The branch is merged either way, so a failing UI state only goes to the plugin's log. */
 async function keepMerged(
   orca: OrcaWorker,
   projectDir: string,
   runId: string,
 ): Promise<void> {
   try {
-    await markMerged(orca.storage, projectDir, runId);
+    await markMerged(orca.uiState, projectDir, runId);
   } catch (error) {
     orca.log(
-      `run ${runId} is merged, but Orca's storage did not note it under "${runIndexKey(projectDir)}": ${error instanceof Error ? error.message : String(error)}`,
+      `run ${runId} is merged, but the UI state did not note it under "${runIndexName(projectDir)}": ${error instanceof Error ? error.message : String(error)}`,
     );
   }
 }

@@ -2,9 +2,9 @@
 // workspace and creates the workspace's marker file first when it lacks one
 // (docs/orca-facts.md, "Plugin worker").
 import { editorMarker } from "../../cross-cutting/product.model/index.ts";
+import { WorkspaceNotFoundError } from "../workspaces.contract/index.ts";
 import type { OrcaWorker } from "./orca.ts";
 import type { StatusBar } from "./status-bar.ts";
-import { focusedWorkspace, WorkspaceNotFoundError } from "./workspace.ts";
 
 /** The command's id in `contributes.commands`, which the status-bar item names. */
 export const OPEN_COMMAND_ID = "open";
@@ -23,7 +23,7 @@ export function handleOpenCommand(
 ): void {
   orca.commands.register(OPEN_COMMAND_ID, async () => {
     try {
-      const workspace = await focusedWorkspace(orca.host);
+      const workspace = await orca.workspaces.focused();
       await ensureMarker(workspace.path);
       await orca.host.call("editor.open", {
         workspaceId: workspace.id,

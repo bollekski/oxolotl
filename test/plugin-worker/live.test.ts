@@ -12,12 +12,10 @@ import { createMarkdownWorkStore } from "../../src/data/work-store.markdown/inde
 import { waitingAgentCount } from "../../src/host/plugin-ui/map/live-model.ts";
 import { handleRequests } from "../../src/host/plugin-worker/handlers.ts";
 import { handleMap } from "../../src/host/plugin-worker/map-handlers.ts";
-import type {
-  ListedAgent,
-  Workspace,
-} from "../../src/host/plugin-worker/orca.ts";
+import type { ListedAgent } from "../../src/host/plugin-worker/orca.ts";
 import { createSessionTracker } from "../../src/host/plugin-worker/sessions.ts";
 import type { LiveWork } from "../../src/host/plugin-worker.contract/index.ts";
+import type { Workspace } from "../../src/host/workspaces.contract/index.ts";
 import { createBuiltinAgentCatalog } from "../../src/logic/agent-catalog.builtin/index.ts";
 import { createAgentFocus } from "../../src/logic/agent-focus/index.ts";
 import { createPipelines, createRuns } from "../../src/logic/pipeline/index.ts";
@@ -97,7 +95,7 @@ function workerWith(options: FakeOrcaHostOptions) {
   };
   const unreadable = (error: unknown): error is Error =>
     error instanceof WorkStoreError;
-  handleRequests(host.orca, {
+  handleRequests(host.worker, {
     read: () => Promise.reject(new Error("not read here")),
     watch: () => Promise.reject(new Error("not watched here")),
     locationOf: () => Promise.reject(new Error("not opened here")),
@@ -105,12 +103,12 @@ function workerWith(options: FakeOrcaHostOptions) {
   });
   const agentsChanged = vi.fn();
   const observation = createOrcaSessionObservation(host.orca);
-  handleMap(host.orca, {
+  handleMap(host.worker, {
     focusOf: createAgentFocus,
     itemsOf: (projectDir) => workOf(projectDir).status(),
     runsOf,
     unreadable,
-    sessions: createSessionTracker(host.orca, observation),
+    sessions: createSessionTracker(host.worker, observation),
     agentsChanged,
     observation,
   });

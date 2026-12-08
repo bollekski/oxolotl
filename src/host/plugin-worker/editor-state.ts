@@ -1,5 +1,5 @@
-// How the user left the editor, kept with the map settings in the project's entry of Orca's
-// storage, under `editor`: it holds after the editor closes and the worker restarts.
+// How the user left the editor, kept with the map settings in the project's entry of the UI
+// state, under `editor`: it holds after the editor closes and the worker restarts.
 import {
   DEFAULT_MAP_SETTINGS,
   type EditorState,
@@ -7,23 +7,22 @@ import {
   parseEditorState,
   parseMapSettings,
 } from "../plugin-worker.contract/index.ts";
-import { mapSettingsKey } from "./map-settings.ts";
-import type { JsonValue, OrcaStorage } from "./orca.ts";
-import { updateEntry } from "./storage.ts";
+import type { JsonValue, UiState } from "../ui-state.contract/index.ts";
+import { mapEntry } from "./map-settings.ts";
+import { entryName, updateEntry } from "./storage.ts";
 
 /** The state stored for the project; null on the first start. Throws on a broken entry. */
 export async function readEditorState(
-  storage: OrcaStorage,
+  uiState: UiState,
   projectDir: string,
 ): Promise<EditorState | null> {
-  const key = mapSettingsKey(projectDir);
-  const stored = await storage.get(key);
+  const stored = await uiState.get(projectDir, mapEntry);
   if (stored === null) return null;
   try {
     const part = editorPartOf(stored);
     return part === undefined ? null : parseEditorState(part);
   } catch (error) {
-    throw new BrokenEditorStateError(key, error);
+    throw new BrokenEditorStateError(entryName(projectDir, mapEntry), error);
   }
 }
 
@@ -32,11 +31,11 @@ export async function readEditorState(
  * replaced with the defaults: the editor showed why when it opened.
  */
 export async function writeEditorState(
-  storage: OrcaStorage,
+  uiState: UiState,
   projectDir: string,
   state: EditorState,
 ): Promise<void> {
-  await updateEntry(storage, mapSettingsKey(projectDir), (stored) => ({
+  await updateEntry(uiState, projectDir, mapEntry, (stored) => ({
     ...usableMapSettings(stored),
     editor: state,
   }));
@@ -63,7 +62,7 @@ function usableMapSettings(stored: JsonValue | null): MapSettings {
 export class BrokenEditorStateError extends Error {
   constructor(key: string, cause: unknown) {
     super(
-      `Orca's storage holds an unusable editor state under "${key}": ${cause instanceof Error ? cause.message : String(cause)}`,
+      `The UI state holds an unusable editor state under "${key}": ${cause instanceof Error ? cause.message : String(cause)}`,
     );
     this.name = "BrokenEditorStateError";
   }

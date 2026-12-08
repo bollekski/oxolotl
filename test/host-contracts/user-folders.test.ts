@@ -1,0 +1,128 @@
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createFileUiState } from "../../src/host/ui-state.json/index.ts";
+import { UserSettingsError } from "../../src/host/user-settings.contract/index.ts";
+import { createFileUserSettings } from "../../src/host/user-settings.json/index.ts";
+
+// Story portable-views/040: without a host's own storage, UI state lives per project folder in the
+// user's state folder and settings in one file of the user's config folder (feature
+// portable-views, "Decisions"); nothing goes into the project's repository.
+
+let home: string;
+beforeEach(async () => {
+  home = await mkdtemp(join(tmpdir(), "oxolotl-home-"));
+});
+afterEach(() => rm(home, { recursive: true, force: true }));
+
+const linux = (env: Record<string, string> = {}) => ({
+  platform: "linux",
+  home,
+  env,
+});
+
+const project = "/work/shop";
+
+describe("UI state in files", () => {
+  it("keeps a value per project folder in ~/.local/state/oxolotl/ across a restart", async () => {
+    await createFileUiState(linux()).set(project, "map.settings", {
+      level: "release-1",
+    });
+
+    const restarted = createFileUiState(linux());
+    expect(await restarted.get(project, "map.settings")).toEqual({
+      level: "release-1",
+    });
+    expect(await restarted.get(project, "sessions")).toBeNull();
+    expect(await restarted.get("/work/other", "map.settings")).toBeNull();
+    const files = await readdir(join(home, ".local", "state", "oxolotl"));
+    expect(files).toEqual([expect.stringMatching(/^shop-[0-9a-f]{16}\.json$/)]);
+  });
+
+  it("keeps every entry of concurrent changes of one project", async () => {
+    const state = createFileUiState(linux());
+    await Promise.all([
+      state.set(project, "runs", [1]),
+      state.set(project, "sessions", [2]),
+    ]);
+    const restarted = createFileUiState(linux());
+    expect([
+      await restarted.get(project, "runs"),
+      await restarted.get(project, "sessions"),
+    ]).toEqual([[1], [2]]);
+  });
+
+  it("follows XDG_STATE_HOME", async () => {
+    const xdg = join(home, "xdg-state");
+    await createFileUiState(linux({ XDG_STATE_HOME: xdg })).set(
+      project,
+      "runs",
+      [],
+    );
+    expect(await readdir(join(xdg, "oxolotl"))).toHaveLength(1);
+  });
+
+  it("names the file of an unusable state", async () => {
+    const state = createFileUiState(linux());
+    await state.set(project, "runs", []);
+    const [file] = await readdir(join(home, ".local", "state", "oxolotl"));
+    const path = join(home, ".local", "state", "oxolotl", file as string);
+    await writeFile(path, "[]");
+    await expect(state.get(project, "runs")).rejects.toThrow(
+      `The UI state in ${path} is unusable`,
+    );
+  });
+});
+
+describe("user settings in a file", () => {
+  const settingsFolder = () => join(home, ".config", "oxolotl");
+
+  it("reads ~/.config/oxolotl/settings.json, also after a restart, and nothing while it is missing", async () => {
+    expect(await createFileUserSettings(linux()).get("agent")).toBeUndefined();
+
+    await mkdir(settingsFolder(), { recursive: true });
+    await writeFile(
+      join(settingsFolder(), "settings.json"),
+      JSON.stringify({ agent: "codex", codexModel: "gpt-5" }),
+    );
+
+    const restarted = createFileUserSettings(linux());
+    expect(await restarted.get("agent")).toBe("codex");
+    expect(await restarted.get("claudeModel")).toBeUndefined();
+  });
+
+  it("follows XDG_CONFIG_HOME", async () => {
+    const xdg = join(home, "xdg-config");
+    await mkdir(join(xdg, "oxolotl"), { recursive: true });
+    await writeFile(join(xdg, "oxolotl", "settings.json"), '{"agent":"agy"}');
+    expect(
+      await createFileUserSettings(linux({ XDG_CONFIG_HOME: xdg })).get(
+        "agent",
+      ),
+    ).toBe("agy");
+  });
+
+  it("names the file of unusable settings", async () => {
+    await mkdir(settingsFolder(), { recursive: true });
+    const file = join(settingsFolder(), "settings.json");
+    await writeFile(file, '"codex"');
+    const read = createFileUserSettings(linux()).get("agent");
+    await expect(read).rejects.toThrow(UserSettingsError);
+    await expect(read).rejects.toThrow(`The settings in ${file} are unusable`);
+  });
+
+  it("keeps state and settings apart", async () => {
+    await createFileUiState(linux()).set(project, "runs", []);
+    await expect(
+      readFile(join(settingsFolder(), "settings.json")),
+    ).rejects.toThrow();
+  });
+});

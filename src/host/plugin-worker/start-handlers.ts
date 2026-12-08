@@ -26,6 +26,7 @@ import {
   type StepPrompts,
   startRequests,
 } from "../plugin-worker.contract/index.ts";
+import { WorkspaceNotFoundError } from "../workspaces.contract/index.ts";
 import { agentOffers } from "./agent-offers.ts";
 import { sessionDefaults } from "./agent-settings.ts";
 import type { PipelinesOf } from "./compose.ts";
@@ -33,11 +34,7 @@ import { isHostRefusal, type OrcaWorker } from "./orca.ts";
 import type { IsUnreadableStore, RunsOf } from "./run.ts";
 import type { RunnerOf } from "./run-now.ts";
 import { BrokenSessionsError, type SessionTracker } from "./sessions.ts";
-import {
-  handleInProject,
-  WorkspaceNotFoundError,
-  workspaceOf,
-} from "./workspace.ts";
+import { handleInProject, workspaceOf } from "./workspace.ts";
 
 /** What these answers need of the project; main.ts binds it. */
 export type StartStore = {
@@ -154,7 +151,7 @@ async function settingsOf(
 ): Promise<StartSettings> {
   const { defaultAgent } = store.runnerOf(projectDir);
   const [defaults, steps] = await Promise.all([
-    sessionDefaults(orca.settings, defaultAgent, item),
+    sessionDefaults(orca.userSettings, defaultAgent, item),
     stepPrompts(projectDir, item, store),
   ]);
   return { kind: "settings", defaults, steps };
@@ -183,7 +180,7 @@ async function launch(
   store: StartStore,
 ): Promise<SessionLaunch> {
   try {
-    const workspace = await workspaceOf(orca.host, { project });
+    const workspace = await workspaceOf(orca.workspaces, { project });
     const sessions = await store.sessionsOf(projectDir);
     const started = await sessions.start({
       ...request,

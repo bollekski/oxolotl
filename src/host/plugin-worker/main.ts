@@ -68,6 +68,18 @@ import {
   hasBundledSkill,
   installProjectSkills,
 } from "../project-skills/index.ts";
+import {
+  createOrcaUiState,
+  type OrcaStorageApi,
+} from "../ui-state.orca/index.ts";
+import {
+  createOrcaUserSettings,
+  type OrcaSettingsApi,
+} from "../user-settings.orca/index.ts";
+import {
+  createOrcaWorkspaces,
+  type OrcaWorkspacesApi,
+} from "../workspaces.orca/index.ts";
 import { handleRequests } from "./handlers.ts";
 import { handleMap } from "./map-handlers.ts";
 import { BrokenMapSettingsError, readMapSettings } from "./map-settings.ts";
@@ -99,8 +111,17 @@ const STATUS_EVERY_MS = 5_000;
 /** How often the worker asks whether the single sessions' terminals are still open. */
 const SESSIONS_EVERY_MS = 5_000;
 
-export default function activate(host: OrcaWorker): void {
-  const orca = withLoggedRequestFailures(host);
+/** The object Orca passes to `activate`: its API with workspaces, storage and settings. */
+export type OrcaPluginApi = Omit<
+  OrcaWorker,
+  "workspaces" | "uiState" | "userSettings"
+> &
+  OrcaWorkspacesApi &
+  OrcaStorageApi &
+  OrcaSettingsApi;
+
+export default function activate(host: OrcaPluginApi): void {
+  const orca = hostedWorker(withLoggedRequestFailures(host));
   const runnerCache = createRunnerCache(runnerOf);
   const observation = createOrcaSessionObservation(host);
   let agentStatePost: ReturnType<typeof setTimeout> | undefined;
@@ -119,7 +140,7 @@ export default function activate(host: OrcaWorker): void {
       const selection = await workSelectionOf(projectDir);
       if (typeof selection === "string")
         return watchedStore(projectDir, selection, 0);
-      const settings = await readMapSettings(orca.storage, projectDir).catch(
+      const settings = await readMapSettings(orca.uiState, projectDir).catch(
         (error: unknown) => {
           if (error instanceof BrokenMapSettingsError)
             return DEFAULT_MAP_SETTINGS;
@@ -465,7 +486,7 @@ function isUnreadableStore(error: unknown): error is Error {
  * The worker whose requests log every error they throw, stack included: the editor shows only
  * that the plugin failed, so the log is the one place that names the cause.
  */
-function withLoggedRequestFailures(orca: OrcaWorker): OrcaWorker {
+function withLoggedRequestFailures(orca: OrcaPluginApi): OrcaPluginApi {
   return {
     ...orca,
     log: (message) => orca.log(message),
@@ -484,5 +505,23 @@ function withLoggedRequestFailures(orca: OrcaWorker): OrcaWorker {
           }
         }),
     },
+  };
+}
+
+/**
+ * The worker the handlers get: Orca's API with its workspaces, storage and plugin settings behind
+ * the host contracts, which only the Orca implementations call.
+ */
+export function hostedWorker(api: OrcaPluginApi): OrcaWorker {
+  return {
+    host: api.host,
+    commands: api.commands,
+    panels: api.panels,
+    events: api.events,
+    hooks: api.hooks,
+    log: (message) => api.log(message),
+    workspaces: createOrcaWorkspaces(api),
+    uiState: createOrcaUiState(api),
+    userSettings: createOrcaUserSettings(api),
   };
 }

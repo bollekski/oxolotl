@@ -1,13 +1,13 @@
 // The plugin's settings for an agent session: the default agent, each agent's default model and
 // effort, and the prompts of the capture buttons and of a single session (orca-plugin.json,
-// "settings").
+// "settings"), read through the user settings of the host.
 import type {
   AgentDefault,
   CaptureKind,
   SessionDefaults,
   SettingFault,
 } from "../plugin-worker.contract/index.ts";
-import type { OrcaSettings } from "./orca.ts";
+import type { UserSettings } from "../user-settings.contract/index.ts";
 
 /** The agents the setting `agent` names, each with the settings of its model and effort. */
 const agentSettings = {
@@ -64,11 +64,10 @@ const noText = { kind: "text" as const, text: "" };
 
 /** A setting of the plugin as text; empty while the user never set it. */
 async function textSetting(
-  settings: OrcaSettings,
+  settings: UserSettings,
   setting: string,
 ): Promise<{ kind: "text"; text: string } | Faulty> {
   const value = await settings.get(setting);
-  // Orca's settings.get knows no default of the manifest: a setting never set answers nothing.
   if (value === undefined || value === null) return { kind: "text", text: "" };
   if (typeof value !== "string") return faulty({ fault: "not-text", setting });
   return { kind: "text", text: value.trim() };
@@ -76,7 +75,7 @@ async function textSetting(
 
 /** The operator's overrides, with the selected agent's single-session defaults for empty fields. */
 export async function operatorPick(
-  settings: OrcaSettings,
+  settings: UserSettings,
   fallback: string,
 ): Promise<{ kind: "pick"; pick: AgentPick } | Faulty> {
   const named = await textSetting(settings, "operatorAgent");
@@ -93,7 +92,7 @@ export async function operatorPick(
  * and effort; `overrides` name settings that take precedence.
  */
 export async function agentPick(
-  settings: OrcaSettings,
+  settings: UserSettings,
   fallback: string,
   overrides?: { agent: string; model: string; effort: string },
 ): Promise<{ kind: "pick"; pick: AgentPick } | Faulty> {
@@ -131,7 +130,7 @@ export async function agentPick(
 }
 
 async function preferredSetting(
-  settings: OrcaSettings,
+  settings: UserSettings,
   override: string | undefined,
   base: string | null,
 ): Promise<{ kind: "text"; text: string; setting: string | null } | Faulty> {
@@ -149,7 +148,7 @@ async function preferredSetting(
  * while it is empty, every agent's default model and effort, and the prompt of `promptSession`.
  */
 export async function sessionDefaults(
-  settings: OrcaSettings,
+  settings: UserSettings,
   fallback: string,
   item: string,
 ): Promise<SessionDefaults> {
@@ -181,7 +180,7 @@ export async function sessionDefaults(
 
 /** The prompt of a capture button with `text` filled in. */
 export async function capturePrompt(
-  settings: OrcaSettings,
+  settings: UserSettings,
   capture: CaptureKind,
   text: string,
 ): Promise<{ kind: "prompt"; prompt: string } | Faulty> {

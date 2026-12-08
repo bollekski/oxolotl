@@ -128,7 +128,7 @@ function importsOf(source: string): (string | undefined)[] {
 
 // Blanks comments, the text of template literals and the quotes inside string literals, so import
 // syntax inside any of them is not read as an import; a plain specifier string survives intact.
-function withoutComments(source: string): string {
+export function withoutComments(source: string): string {
   let code = "";
   let index = 0;
   while (index < source.length) {

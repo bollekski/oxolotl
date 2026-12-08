@@ -1,16 +1,14 @@
 import { execFile } from "node:child_process";
 import { describe, expect, it, vi } from "vitest";
 import activate from "../../src/host/plugin-worker/main.ts";
-import type {
-  ListedAgent,
-  Workspace,
-} from "../../src/host/plugin-worker/orca.ts";
+import type { ListedAgent } from "../../src/host/plugin-worker/orca.ts";
 import {
   BAR_TEXT_MAX,
   barItem,
   createStatusBar,
   failedItem,
 } from "../../src/host/plugin-worker/status-bar.ts";
+import type { Workspace } from "../../src/host/workspaces.contract/index.ts";
 import { createOrcaSessionObservation } from "../../src/logic/runner.orca/index.ts";
 import {
   type FakeOrcaHostOptions,
@@ -139,7 +137,7 @@ describe("status bar", () => {
     });
 
     await createStatusBar(
-      host.orca,
+      host.worker,
       createOrcaSessionObservation(host.orca),
     ).refresh();
 
@@ -167,7 +165,7 @@ describe("status bar", () => {
       },
     });
     const bar = createStatusBar(
-      host.orca,
+      host.worker,
       createOrcaSessionObservation(host.orca),
     );
 
@@ -204,7 +202,7 @@ describe("status bar", () => {
       },
     });
     const bar = createStatusBar(
-      host.orca,
+      host.worker,
       createOrcaSessionObservation(host.orca),
     );
 
@@ -235,7 +233,7 @@ describe("status bar", () => {
     });
 
     await createStatusBar(
-      host.orca,
+      host.worker,
       createOrcaSessionObservation(host.orca),
     ).refresh();
 
@@ -260,7 +258,7 @@ describe("status bar", () => {
             : { workspaceId, branch: "main", displayName: workspaceId },
       });
       await createStatusBar(
-        host.orca,
+        host.worker,
         createOrcaSessionObservation(host.orca),
       ).refresh();
       return updates(host);
@@ -277,7 +275,7 @@ describe("status bar", () => {
   it("shows a failure instead of the run until it is cleared", async () => {
     const host = hostWithRun();
     const bar = createStatusBar(
-      host.orca,
+      host.worker,
       createOrcaSessionObservation(host.orca),
     );
 
@@ -299,7 +297,7 @@ describe("status bar", () => {
     };
     const host = hostWithRun({ refusals });
     const bar = createStatusBar(
-      host.orca,
+      host.worker,
       createOrcaSessionObservation(host.orca),
     );
 
@@ -318,7 +316,7 @@ describe("status bar", () => {
     vi.mocked(execFile).mockClear();
 
     await createStatusBar(
-      host.orca,
+      host.worker,
       createOrcaSessionObservation(host.orca),
     ).refresh();
 

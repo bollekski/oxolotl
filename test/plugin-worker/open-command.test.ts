@@ -37,10 +37,10 @@ function clickable(options: FakeOrcaHostOptions) {
     ...options,
   });
   const bar = createStatusBar(
-    host.orca,
+    host.worker,
     createOrcaSessionObservation(host.orca),
   );
-  handleOpenCommand(host.orca, {
+  handleOpenCommand(host.worker, {
     statusBar: bar,
     ensureMarker: ensureEditorMarker,
   });

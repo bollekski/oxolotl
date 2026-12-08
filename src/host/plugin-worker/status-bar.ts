@@ -11,14 +11,11 @@ import {
   type IndexedRun,
   LISTED_RUNS,
 } from "../plugin-worker.contract/index.ts";
-import type { OrcaWorker, StatusBarItem, Workspace } from "./orca.ts";
+import type { Workspace } from "../workspaces.contract/index.ts";
+import { WorkspaceNotFoundError } from "../workspaces.contract/index.ts";
+import type { OrcaWorker, StatusBarItem } from "./orca.ts";
 import { readRunIndex } from "./run.ts";
-import {
-  focusedWorkspace,
-  projectAgents,
-  projectWorkspaces,
-  WorkspaceNotFoundError,
-} from "./workspace.ts";
+import { projectAgents, projectWorkspaces } from "./workspace.ts";
 
 /** The id of the item in the plugin's manifest. */
 const STATUS_BAR_ID = "run";
@@ -149,7 +146,7 @@ export function createStatusBar(
     workspaces: Workspace[],
     listTerminals: ListTerminals,
   ): Promise<Running | null> {
-    const index = await readRunIndex(orca.storage, workspace.path);
+    const index = await readRunIndex(orca.uiState, workspace.path);
     if (index === null) return null;
     const unfinished = index
       .slice(-LISTED_RUNS)
@@ -190,7 +187,7 @@ export function createStatusBar(
     );
     if (others.length === 0) return first;
     try {
-      const { path } = await focusedWorkspace(orca.host);
+      const { path } = await orca.workspaces.focused();
       return running.find((candidate) => candidate.path === path) ?? first;
     } catch (error) {
       // Without a focused workspace the run started first shows.
@@ -200,7 +197,7 @@ export function createStatusBar(
   }
 
   async function runItem(): Promise<StatusBarItem> {
-    const { workspaces } = await orca.host.call("workspace.list", {});
+    const workspaces = await orca.workspaces.list();
     const terminalLists = new Map<string, Promise<TerminalListing>>();
     const listTerminals: ListTerminals = (workspaceId) => {
       const listed =

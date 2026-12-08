@@ -33,7 +33,7 @@ export function handleRunRequests(orca: OrcaWorker, store: RunStore): void {
     listRuns(orca, dir, store),
   );
   handle(runsRequests.runsNow, parseRunNowRequest, (dir, { runId }) =>
-    readRunNow(orca.storage, dir, runId, store),
+    readRunNow(orca.uiState, dir, runId, store),
   );
   handle(runsRequests.runsMerge, parseRunMergeRequest, (dir, { runId }) =>
     mergeRun(orca, dir, runId, store),
@@ -67,7 +67,7 @@ async function editorState(orca: OrcaWorker, projectDir: string) {
   try {
     return {
       kind: "state",
-      state: await readEditorState(orca.storage, projectDir),
+      state: await readEditorState(orca.uiState, projectDir),
     };
   } catch (error) {
     if (error instanceof BrokenEditorStateError)
@@ -82,7 +82,7 @@ async function saveEditorState(
   state: Parameters<typeof writeEditorState>[2],
 ) {
   try {
-    await writeEditorState(orca.storage, projectDir, state);
+    await writeEditorState(orca.uiState, projectDir, state);
     return { kind: "saved" };
   } catch (error) {
     if (isHostRefusal(error)) return { kind: "error", cause: error.message };

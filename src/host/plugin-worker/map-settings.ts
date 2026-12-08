@@ -1,38 +1,35 @@
-// The map settings, kept in Orca's storage per project folder, survive editor and worker restarts.
+// The map settings, kept in the UI state per project folder, survive editor and worker restarts.
 import {
   DEFAULT_MAP_SETTINGS,
   type MapSettings,
   parseMapSettings,
 } from "../plugin-worker.contract/index.ts";
-import type { JsonValue, OrcaStorage } from "./orca.ts";
-import { updateEntry } from "./storage.ts";
+import type { JsonValue, UiState } from "../ui-state.contract/index.ts";
+import { entryName, updateEntry } from "./storage.ts";
 
-/** The storage key of the map settings of the project in `projectDir`. */
-export function mapSettingsKey(projectDir: string): string {
-  return `map.settings:${projectDir}`;
-}
+/** The entry of the UI state that holds the map settings and the editor's state of a project. */
+export const mapEntry = "map.settings";
 
 /** The settings stored for the project; the defaults when none are. Throws on a broken value. */
 export async function readMapSettings(
-  storage: OrcaStorage,
+  uiState: UiState,
   projectDir: string,
 ): Promise<MapSettings> {
-  const key = mapSettingsKey(projectDir);
-  const stored = await storage.get(key);
+  const stored = await uiState.get(projectDir, mapEntry);
   if (stored === null) return DEFAULT_MAP_SETTINGS;
   try {
     return parseMapSettings(stored);
   } catch (error) {
-    throw new BrokenMapSettingsError(key, error);
+    throw new BrokenMapSettingsError(entryName(projectDir, mapEntry), error);
   }
 }
 
 export async function writeMapSettings(
-  storage: OrcaStorage,
+  uiState: UiState,
   projectDir: string,
   settings: MapSettings,
 ): Promise<void> {
-  await updateEntry(storage, mapSettingsKey(projectDir), (stored) => ({
+  await updateEntry(uiState, projectDir, mapEntry, (stored) => ({
     ...settings,
     ...editorEntryOf(stored),
   }));
@@ -52,7 +49,7 @@ function editorEntryOf(stored: JsonValue | null): { editor?: JsonValue } {
 export class BrokenMapSettingsError extends Error {
   constructor(key: string, cause: unknown) {
     super(
-      `Orca's storage holds unusable map settings under "${key}": ${cause instanceof Error ? cause.message : String(cause)}`,
+      `The UI state holds unusable map settings under "${key}": ${cause instanceof Error ? cause.message : String(cause)}`,
     );
     this.name = "BrokenMapSettingsError";
   }

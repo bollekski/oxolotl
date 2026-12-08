@@ -1,0 +1,87 @@
+// The user's settings in one JSON file of the user's config folder, for a host without settings of
+// its own (feature portable-views, "Decisions"). The file is read on every call, so an edit
+// counts at once.
+import { readFile } from "node:fs/promises";
+import { isAbsolute, join } from "node:path";
+import { name } from "../../cross-cutting/product.model/index.ts";
+import {
+  type UserSettings,
+  UserSettingsError,
+} from "../user-settings.contract/index.ts";
+
+/** Where the user's folders are: the platform, the home folder and the environment variables. */
+export type UserFolders = {
+  platform: string;
+  home: string;
+  env: Readonly<Record<string, string | undefined>>;
+};
+
+export function createFileUserSettings(folders: UserFolders): UserSettings {
+  const file = settingsFile(folders);
+  return {
+    async get(key) {
+      const settings = await readSettings(file);
+      return Object.hasOwn(settings, key) ? settings[key] : undefined;
+    },
+  };
+}
+
+/**
+ * The settings file after the platform's convention: `$XDG_CONFIG_HOME/oxolotl/settings.json`,
+ * else `~/.config/oxolotl/settings.json`; on macOS `~/Library/Application Support/oxolotl/settings.json`,
+ * on Windows `%APPDATA%\oxolotl\settings.json`.
+ */
+export function settingsFile({ platform, home, env }: UserFolders): string {
+  const fileName = "settings.json";
+  if (platform === "win32")
+    return join(required(env, "APPDATA"), name, fileName);
+  if (platform === "darwin")
+    return join(home, "Library", "Application Support", name, fileName);
+  // XDG: an unset, empty or relative value counts as unset.
+  const xdg = env.XDG_CONFIG_HOME;
+  const base =
+    xdg !== undefined && isAbsolute(xdg) ? xdg : join(home, ".config");
+  return join(base, name, fileName);
+}
+
+function required(env: UserFolders["env"], variable: string): string {
+  const value = env[variable];
+  if (value === undefined || value === "")
+    throw new UserSettingsError(
+      `The environment variable ${variable} is not set, so the user's settings have no file. Set it to the user's application data folder.`,
+    );
+  return value;
+}
+
+/** The settings of the file; none while the user has not created it. */
+async function readSettings(file: string): Promise<Record<string, unknown>> {
+  let text: string;
+  try {
+    text = await readFile(file, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return {};
+    throw new UserSettingsError(
+      `The settings in ${file} cannot be read: ${messageOf(error)}`,
+      { cause: error },
+    );
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch (error) {
+    throw unusable(file, messageOf(error));
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed))
+    throw unusable(file, "it must hold one JSON object of settings by name");
+  return parsed as Record<string, unknown>;
+}
+
+function unusable(file: string, reason: string): UserSettingsError {
+  return new UserSettingsError(
+    `The settings in ${file} are unusable: ${reason}. Correct the file.`,
+  );
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}

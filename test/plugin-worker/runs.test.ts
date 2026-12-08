@@ -56,7 +56,7 @@ afterEach(() => removeRunProject(project));
 function worker(storage: Parameters<typeof fakeOrcaHost>[0] = {}) {
   const host = fakeOrcaHost(storage);
   const cache = createRunnerCache(() => kept.runner);
-  handleRunRequests(host.orca, {
+  handleRunRequests(host.worker, {
     runsOf: async () => runsOf(project, kept),
     runnerOf: () => kept.runner,
     agents: kept.agents,

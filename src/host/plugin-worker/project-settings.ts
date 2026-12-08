@@ -15,15 +15,12 @@ import {
   parseProjectRequest,
   projectSettingsRequests,
 } from "../plugin-worker.contract/index.ts";
+import { WorkspaceNotFoundError } from "../workspaces.contract/index.ts";
 import { operatorPick } from "./agent-settings.ts";
 import type { OrcaWorker } from "./orca.ts";
 import type { IsUnreadableStore } from "./run.ts";
 import type { RunnerOf } from "./run-now.ts";
-import {
-  projectDirOf,
-  WorkspaceNotFoundError,
-  workspaceOf,
-} from "./workspace.ts";
+import { projectDirOf, workspaceOf } from "./workspace.ts";
 
 type SettingsStore = {
   read(projectDir: string): Promise<ProjectSettingsView>;
@@ -69,7 +66,7 @@ async function launchOperator(
   store: SettingsStore,
 ): Promise<OperatorLaunch> {
   try {
-    const { path } = await workspaceOf(orca.host, request);
+    const { path } = await workspaceOf(orca.workspaces, request);
     const { target } = request;
     if (typeof target !== "number")
       return await launchSkill(orca, store, path, skillCallOf(target));
@@ -138,7 +135,7 @@ async function launchSkill(
   { skill, argument }: SkillCall,
 ): Promise<OperatorLaunch> {
   const runner = store.runnerOf(workspace);
-  const chosen = await operatorPick(orca.settings, runner.defaultAgent);
+  const chosen = await operatorPick(orca.userSettings, runner.defaultAgent);
   if (chosen.kind === "setting") return chosen;
   const { pick } = chosen;
   const invocation = [store.agents.skillInvocation(pick.agent, skill), argument]

@@ -1,5 +1,5 @@
 // What the map shows live (docs/domain-model.md, "Runs"): the workers that hold a task of the runs
-// the worker started, which its index in Orca's storage names, and the agents Orca runs in the
+// the worker started, which its index in the UI state names, and the agents Orca runs in the
 // project's workspace with the work item each one works on; a peek into a terminal and a way to
 // bring it to the front.
 import type { AgentFocus } from "../../logic/agent-focus.contract/index.ts";
@@ -22,7 +22,8 @@ import type {
   TerminalPeek,
   TerminalRequest,
 } from "../plugin-worker.contract/index.ts";
-import { isHostRefusal, type OrcaWorker, type Workspace } from "./orca.ts";
+import type { Workspace } from "../workspaces.contract/index.ts";
+import { isHostRefusal, type OrcaWorker } from "./orca.ts";
 import {
   brokenRunIndexCause,
   type IsUnreadableStore,
@@ -68,7 +69,7 @@ async function workersOf(
   workspace: Workspace,
   sources: LiveSources,
 ): Promise<LiveWorkers> {
-  const index = await readRunIndex(orca.storage, projectDir);
+  const index = await readRunIndex(orca.uiState, projectDir);
   if (index === null)
     return {
       kind: "error",
@@ -76,7 +77,7 @@ async function workersOf(
     };
   if (index.length === 0) return { kind: "workers", workers: [] };
   try {
-    const { workspaces } = await orca.host.call("workspace.list", {});
+    const workspaces = await orca.workspaces.list();
     const agents = await projectAgents(
       sources.observation,
       projectWorkspaces(workspaces, workspace),
@@ -206,7 +207,7 @@ async function sessionAgents(
   if (away.length === 0) return [];
   const folders = new Set(away.map((session) => session.folder));
   const terminals = new Set(away.map((session) => session.terminal));
-  const { workspaces } = await orca.host.call("workspace.list", {});
+  const workspaces = await orca.workspaces.list();
   const listed = await Promise.all(
     workspaces
       .filter((other) => folders.has(other.path))

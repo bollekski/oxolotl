@@ -14,6 +14,7 @@ import {
   type WorkList,
   type WorkWatch,
 } from "../plugin-worker.contract/index.ts";
+import { WorkspaceNotFoundError } from "../workspaces.contract/index.ts";
 import {
   BrokenMapSettingsError,
   readMapSettings,
@@ -21,13 +22,7 @@ import {
 } from "./map-settings.ts";
 import { isHostRefusal, type OrcaWorker } from "./orca.ts";
 import type { WatchWork } from "./watch.ts";
-import {
-  focusedWorkspace,
-  inProject,
-  projectDirOf,
-  WorkspaceNotFoundError,
-  workspaceOf,
-} from "./workspace.ts";
+import { inProject, projectDirOf, workspaceOf } from "./workspace.ts";
 
 /** Reads the work list of the project in this folder. */
 type ReadWorkList = (projectDir: string) => Promise<WorkList>;
@@ -80,7 +75,7 @@ async function mapSettings(
     const projectDir = await projectDirOf(orca, request);
     return {
       kind: "settings",
-      settings: await readMapSettings(orca.storage, projectDir),
+      settings: await readMapSettings(orca.uiState, projectDir),
     };
   } catch (error) {
     if (error instanceof WorkspaceNotFoundError)
@@ -98,7 +93,7 @@ async function saveMapSettings(
 ): Promise<MapSettingsSaved> {
   try {
     const projectDir = await projectDirOf(orca, request);
-    await writeMapSettings(orca.storage, projectDir, request.settings);
+    await writeMapSettings(orca.uiState, projectDir, request.settings);
     await watch(projectDir);
     return { kind: "saved" };
   } catch (error) {
@@ -111,7 +106,7 @@ async function saveMapSettings(
 
 async function focusedProject(orca: OrcaWorker): Promise<ProjectFocused> {
   try {
-    const { id, path } = await focusedWorkspace(orca.host);
+    const { id, path } = await orca.workspaces.focused();
     return { kind: "focused", project: path, workspace: id };
   } catch (error) {
     if (error instanceof WorkspaceNotFoundError)
@@ -148,7 +143,7 @@ export async function openFile(
   file: string,
 ): Promise<ContextOpen> {
   try {
-    const workspace = await workspaceOf(orca.host, { project });
+    const workspace = await workspaceOf(orca.workspaces, { project });
     await orca.host.call("editor.open", {
       workspaceId: workspace.id,
       path: file,
