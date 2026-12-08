@@ -84,6 +84,7 @@ import {
   announceServer,
   appHome,
   checkMod,
+  createHerdrHost,
   hcCall,
   inAppTerminal,
   installMod,
@@ -1086,9 +1087,20 @@ const commands: Record<string, Command> = {
       // Listening before the address shows, so a client that stops the server at once stops it cleanly.
       const stopped = stopRequested();
       // Loaded here only: the facade would slow every other command's start.
-      const { serveLocalUi } = await import("../ui-composition/index.ts");
+      const { serveLocalUi, projectFolderHost } = await import(
+        "../ui-composition/index.ts"
+      );
       const served = await serveLocalUi({
         projectDir: dir,
+        // In a terminal of the herdr app the app's spaces, agents and navigation serve the views.
+        host: inAppTerminal(process.env)
+          ? (log) =>
+              createHerdrHost((error) =>
+                log(
+                  `following the herdr app's agents failed, trying again: ${error instanceof Error ? error.message : String(error)}`,
+                ),
+              )
+          : () => projectFolderHost(dir),
         folders: {
           platform: process.platform,
           home: homedir(),

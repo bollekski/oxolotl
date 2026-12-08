@@ -34,5 +34,27 @@ folder outside any repository, such as `/tmp/oxo-no-repo` (`mkdir -p /tmp/oxo-no
 8. Width: drag the pane to about 320 px. The tabs stay on their rows; long lines wrap, and the body
    scrolls vertically only.
 
+9. Host binding: the pane's view is not drawn yet (stories 100 to 130), so ask its server directly.
+   In the space of step 2 open a second tab with an agent: `+` in the tab bar, then `claude`
+   in the fixture project; let it stop at its trust dialog. In the first tab's shell, with the
+   server terminal `<t>` of `hc ls --label oxo.ui=<project folder>`:
+   `A=$(hc get <t> --json | jq -r '.labels["oxo.ui.address"]')`,
+   `T=$(hc get <t> --json | jq -r '.labels["oxo.ui.token"]')` and
+   `ask() { curl -s -X POST -H "Authorization: Bearer $T" --data "$2" "$A/requests/$1"; echo; }`.
+   - `ask host.capabilities '{}'` answers `{"navigation":true,"status":false}`.
+   - `ask project.focused '{}'` names the project folder and the space's id; give the space a
+     subfolder of the project as its folder and it still names the project folder.
+   - `ask work.live '{"project":"<project folder>"}'` lists the agent of the second tab under
+     `agents` with `"state":"blocked"`, and not the shell.
+   - `ask terminal.peek '{"terminal":"<agent t>","lines":5}'` shows the trust dialog's last lines.
+   - In a second shell `curl -s -N -H "Authorization: Bearer $T" "$A/events"`, then accept the
+     dialog in the agent's tab: the stream prints `event: agent-state.changed`.
+   - `ask terminal.focus '{"terminal":"<agent t>"}'` answers `{"kind":"focused"}` and the app
+     shows the agent's tab.
+   - `ask requirements.sourceControl '{"project":"<project folder>"}'` answers `{"kind":"done"}`
+     and opens the Changes panel on the right; asked again it closes it.
+   - `ask context.open '{"project":"<project folder>"}'` answers an error that the app has no
+     editor and names `.oxolotl/oxolotl.json`.
+
 Clean up: close the spaces of steps 2 and 5; `hc ls --label oxo.ui=<project folder>` names the
 server's terminal, `hc kill <t>` ends it.

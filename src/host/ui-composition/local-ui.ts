@@ -1,6 +1,7 @@
-// `oxo ui`: the UI facade of one project served on loopback, as a host without optional
-// capabilities (story portable-views/080). Without a host adapter the UI state and the settings
-// live in the user's folders, the one workspace is the project's folder, and no agent is observed.
+// `oxo ui`: the UI facade of one project served on loopback (story portable-views/080). The UI
+// state and the settings live in the user's folders. A host binding, such as the herdr app's in
+// whose terminal the server runs, brings the workspaces, the agents and the navigation; without
+// one the one workspace is the project's folder, no agent is observed and nothing navigates.
 import { randomBytes } from "node:crypto";
 import { basename } from "node:path";
 import type { AgentCatalog } from "../../logic/agent-catalog.contract/index.ts";
@@ -12,6 +13,7 @@ import {
 import { createUiFacade } from "../ui-facade/index.ts";
 import type {
   AgentSettingKeys,
+  Navigation,
   UiFacade,
   ViewHost,
 } from "../ui-facade.contract/index.ts";
@@ -22,7 +24,7 @@ import {
 } from "../ui-server/index.ts";
 import { createFileUiState, type UserFolders } from "../ui-state.json/index.ts";
 import { createFileUserSettings } from "../user-settings.json/index.ts";
-import type { Workspace } from "../workspaces.contract/index.ts";
+import type { Workspace, Workspaces } from "../workspaces.contract/index.ts";
 import { uiProjectServices } from "./ui-services.ts";
 
 /** How often the server asks whether the single sessions' terminals are still open. */
@@ -36,9 +38,18 @@ const fileAgentSettings: AgentSettingKeys = {
   agy: { model: "agyModel", effort: null },
 };
 
+/** What the program the server runs in shows of workspaces, agents and navigation. */
+export type UiHost = {
+  workspaces: Workspaces;
+  observation: SessionObservation;
+  navigation: Navigation | null;
+};
+
 export type LocalUiSettings = {
   /** The project's folder: the root of its Git repository. */
   projectDir: string;
+  /** The host the server runs in; `log` writes to the server's log. */
+  host(log: (message: string) => void): UiHost;
   folders: UserFolders;
   agents: AgentCatalog;
   runnerOf(projectDir: string): Runner;
@@ -62,7 +73,7 @@ export async function serveLocalUi(
     lines.push(message);
     settings.writeLog(message);
   };
-  const facade = localFacade(settings, {
+  const facade = localFacade(settings, settings.host(log), {
     post: (event, payload) => events.post(event, payload),
     log,
     readLog: async () => lines.join("\n"),
@@ -91,19 +102,16 @@ export async function serveLocalUi(
 
 function localFacade(
   settings: LocalUiSettings,
+  { workspaces, observation, navigation }: UiHost,
   channel: Pick<ViewHost, "post" | "log" | "readLog">,
 ): UiFacade {
   const uiState = createFileUiState(settings.folders);
-  const workspace = projectWorkspace(settings.projectDir);
   const host: ViewHost = {
-    workspaces: {
-      list: async () => [workspace],
-      focused: async () => workspace,
-    },
+    workspaces,
     uiState,
     userSettings: createFileUserSettings(settings.folders),
     agentSettings: fileAgentSettings,
-    navigation: null,
+    navigation,
     status: null,
     ...channel,
   };
@@ -111,12 +119,25 @@ function localFacade(
     host,
     uiProjectServices({
       uiState,
-      observation: unobserved,
+      observation,
       agents: settings.agents,
       runnerOf: settings.runnerOf,
       cli: settings.cli,
     }),
   );
+}
+
+/** Without a host binding: the project's folder is the one workspace, and no agent is observed. */
+export function projectFolderHost(projectDir: string): UiHost {
+  const workspace = projectWorkspace(projectDir);
+  return {
+    workspaces: {
+      list: async () => [workspace],
+      focused: async () => workspace,
+    },
+    observation: unobserved,
+    navigation: null,
+  };
 }
 
 /** The project's folder as the one workspace the server shows. */

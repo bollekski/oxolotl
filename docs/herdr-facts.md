@@ -198,6 +198,30 @@ space of a scratch project, on 2026-12-08.
   whose `init` waits on `nextCommand()` passes the check with the warning "a reload stranded script
   tasks that will never settle". (app 0.1.20, 2026-12-08)
 
+## oxolotl's host binding
+
+Measured from a claude terminal of the app with `herdr-app` and `hc` and through `oxo ui` started by
+the pane, on 2026-12-08 (hc 0.1.23, app 0.1.20).
+
+- `herdr-app status` names the shown space in `space` and its agent in `agent`. A space's
+  `folder` from `herdr-app ls` is the one given to `space.new`, a subfolder of a repository too.
+- `hc ls --label herdr.space=<space> --json` lists the live terminals of the space, a tab's agent
+  started by `tab.new` included. An entry carries `status` (`working`, `blocked`, `done`,
+  `idle`) only while its program reports one: a shell's entry has `agent: "bash"` and no
+  `status`. `hc get` adds `title` (empty until the agent names it) and `status_ms`.
+- `herdr-app do agent.focus --terminal <t>` answered `{"ok": true}` for an agent and for a
+  shell, and showed its space and tab; for an unknown terminal it exits 1 with `{"error": "no
+  running terminal \"t999\""}`.
+- `herdr-app do layout.select --stack panel-body --child changes` and then `layout.toggle --id
+  panel` showed the Changes panel of the `main` layout; toggled again it hid. Showing Files
+  first, the pair hides the panel. Other layouts lack these ids.
+- `herdr-app do tab.new --space <id> --folder <f> --argv '["less","README.md"]'` opened a tab
+  running the program. The core's environment has no `EDITOR` or `VISUAL`, so oxolotl opens no
+  file in the app.
+- `hc events --json` without filter starts with a snapshot of every terminal, its `labels`
+  included, then one line per change; accepting claude's trust dialog sent a `status` event that
+  `oxo ui` posted as `agent-state.changed`.
+
 ## Publishing a mod
 
 Read in `defaults/AGENTS.md` of `herdrdev/herdr-app` and on herdr.dev on 2026-12-07, not

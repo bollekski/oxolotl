@@ -7,6 +7,43 @@ import { cp, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { name } from "../../cross-cutting/product.model/index.ts";
+import type { SessionObservation } from "../../logic/session-observation.contract/index.ts";
+import type { Navigation } from "../ui-facade.contract/index.ts";
+import type { Workspaces } from "../workspaces.contract/index.ts";
+import { type CliJson, type CliLines, cliJson, cliLines } from "./cli.ts";
+import { createHerdrNavigation } from "./navigation.ts";
+import { createHerdrSessionObservation } from "./session-observation.ts";
+import { createHerdrWorkspaces } from "./workspaces.ts";
+
+export { HerdrRefusal } from "./cli.ts";
+export { spaceLabel } from "./session-observation.ts";
+
+/** The app's spaces, agents and navigation, as the views' facade takes them; the app shows no status. */
+export type HerdrHost = {
+  workspaces: Workspaces;
+  observation: SessionObservation;
+  navigation: Navigation;
+};
+
+/** The CLIs the host calls; by default `herdr-app` and `hc` on PATH. */
+export type HerdrClis = { app: CliJson; hc: CliJson; hcLines: CliLines };
+
+/** Binds the herdr app as the views' host; `failed` hears why following the agents failed. */
+export function createHerdrHost(
+  failed: (error: unknown) => void,
+  clis: HerdrClis = {
+    app: cliJson("herdr-app"),
+    hc: cliJson("hc"),
+    hcLines: cliLines("hc"),
+  },
+): HerdrHost {
+  const observation = createHerdrSessionObservation({ ...clis, failed });
+  return {
+    workspaces: createHerdrWorkspaces(clis.app),
+    observation,
+    navigation: createHerdrNavigation(clis.app, observation),
+  };
+}
 
 /** The mod's folder name under the app's `mods/`, and the name its palette entry opens. */
 export const modName = name;
