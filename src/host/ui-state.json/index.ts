@@ -41,6 +41,16 @@ export function createFileUiState(folders: UserFolders): UiState {
 }
 
 /**
+ * The folder where oxolotl's hooks report the agents' tool calls and a host follows them: the
+ * state folder without `XDG_STATE_HOME`, because the host that follows may not see the variable
+ * the agent's terminal sees (Orca starts its plugin worker with HOME, LANG and PATH only).
+ */
+export function activityFolder(folders: UserFolders): string {
+  const { XDG_STATE_HOME: _, ...env } = folders.env;
+  return join(stateFolder({ ...folders, env }), "activity");
+}
+
+/**
  * The state folder after the platform's convention: `$XDG_STATE_HOME/oxolotl`, else
  * `~/.local/state/oxolotl`; on macOS `~/Library/Application Support/oxolotl/state`, on Windows
  * `%LOCALAPPDATA%\oxolotl\state`.

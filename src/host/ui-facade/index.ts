@@ -120,6 +120,7 @@ function handleAll(
     sessions,
     agentsChanged: runnerCache.agentsChanged,
     observation: services.observation,
+    activity: services.activity,
   });
   handleRunRequests(ui, {
     runsOf,

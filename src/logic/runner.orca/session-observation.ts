@@ -1,6 +1,5 @@
 // Session observation through Orca's host API inside the plugin worker (docs/orca-facts.md):
-// agents.list, terminal.list, terminal.read and terminal.focus, the event agent.status.changed and
-// the hook agent.tool.after.
+// agents.list, terminal.list, terminal.read and terminal.focus, and the event agent.status.changed.
 import {
   ObservationDeniedError,
   type ObservedAgent,
@@ -52,12 +51,6 @@ export interface OrcaObservedWorker {
       }) => void | Promise<void>,
     ): unknown;
   };
-  readonly hooks: {
-    on(
-      hook: "agent.tool.after",
-      handler: (event: { terminalId?: string; input: unknown }) => void,
-    ): unknown;
-  };
 }
 
 /** Host error codes of a capability the manifest lacks or the user has not approved. */
@@ -100,11 +93,6 @@ export function createOrcaSessionObservation(
           state: event.state,
         }),
       );
-    },
-    onToolCall(listener) {
-      orca.hooks.on("agent.tool.after", ({ terminalId, input }) => {
-        if (terminalId !== undefined) listener({ terminal: terminalId, input });
-      });
     },
   };
 }

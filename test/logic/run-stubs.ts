@@ -27,6 +27,7 @@ export function slashSkills(): AgentCatalog {
       throw new Error("Run tests install no skills.");
     },
     sessionsOf: () => null,
+    hooksOf: () => null,
   };
 }
 

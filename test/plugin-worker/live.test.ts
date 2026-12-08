@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { access, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,7 +16,9 @@ import { handleRequests } from "../../src/host/ui-facade/handlers.ts";
 import { handleMap } from "../../src/host/ui-facade/map-handlers.ts";
 import { createSessionTracker } from "../../src/host/ui-facade/sessions.ts";
 import type { LiveWork } from "../../src/host/ui-facade.contract/index.ts";
+import { activityFolder } from "../../src/host/ui-state.json/index.ts";
 import type { Workspace } from "../../src/host/workspaces.contract/index.ts";
+import { createJsonlAgentActivity } from "../../src/logic/agent-activity.jsonl/index.ts";
 import { createBuiltinAgentCatalog } from "../../src/logic/agent-catalog.builtin/index.ts";
 import { createAgentFocus } from "../../src/logic/agent-focus/index.ts";
 import { createPipelines, createRuns } from "../../src/logic/pipeline/index.ts";
@@ -32,8 +35,8 @@ import { pipelinesAt, settingsAt, untouched } from "../logic/run-stubs.ts";
 
 // What the map shows live: the workers of runs from the tasks agents.list names for Orca's agents
 // (1.4.287, 2026-12-03) and the default pipeline, with test/fake-orca/orca as Orca's CLI, and the
-// agents of the workspace with the work item each one's tool calls name, from the events and the
-// tool hook of the fake of the Orca host.
+// agents of the workspace with the work item each one's tool calls name, from the events of the
+// fake of the Orca host and the tool calls oxolotl's activity hook reports.
 
 const project = join(import.meta.dirname, "../fixtures/run");
 const fakeOrca = join(import.meta.dirname, "../fake-orca/orca");
@@ -54,6 +57,14 @@ const worktree: Workspace = {
   projectId: "repo-1",
 };
 const fixer = "term_7dcbe8c6-23b9-4d16-9896-a2f1c2b26dd1";
+/** The built activity hook (test/build-cli.ts). */
+const activityHook = join(
+  import.meta.dirname,
+  "../../dist/host/activity-hook/index.js",
+);
+/** Where the activity hook of an agent whose home is `home` reports, as the worker follows it. */
+const activityFolderOf = (home: string) =>
+  activityFolder({ platform: process.platform, home, env: {} });
 
 let dir: string;
 const saved = { ...process.env };
@@ -103,6 +114,8 @@ function workerWith(options: FakeOrcaHostOptions) {
   });
   const agentsChanged = vi.fn();
   const observation = createOrcaSessionObservation(host.orca);
+  const activity = createJsonlAgentActivity({ folder: activityFolderOf(dir) });
+  let following: Promise<unknown> = Promise.resolve();
   handleMap(host.views, {
     focusOf: createAgentFocus,
     itemsOf: (projectDir) => workOf(projectDir).status(),
@@ -111,8 +124,20 @@ function workerWith(options: FakeOrcaHostOptions) {
     sessions: createSessionTracker(host.views, observation),
     agentsChanged,
     observation,
+    activity: {
+      report: activity.report,
+      follow: (follower) => {
+        const follow = activity.follow(follower);
+        following = follow;
+        return follow;
+      },
+    },
   });
-  return Object.assign(host, { agentsChanged });
+  return Object.assign(host, {
+    agentsChanged,
+    /** Resolves once the map follows the agent activity. */
+    following: () => following,
+  });
 }
 
 const workOf = (projectDir: string) =>
@@ -351,7 +376,17 @@ describe("the focus of an agent", () => {
     workspaceListId: "ws-1",
     state: "working",
   };
-  const reads = (input: unknown) => ({ terminalId: "term_1", input });
+  /** Runs the built activity hook as the agent in Orca's terminal term_1 does after a tool call. */
+  const runActivityHook = (call: unknown) =>
+    spawnSync(process.execPath, [activityHook], {
+      input: JSON.stringify(call),
+      encoding: "utf8",
+      env: {
+        PATH: process.env.PATH,
+        HOME: dir,
+        ORCA_TERMINAL_HANDLE: "term_1",
+      },
+    });
   const focusOf = async (host: ReturnType<typeof workerWith>) => {
     const answer = (await host.request("work.live", { project })) as LiveWork;
     if (answer.kind !== "live" || answer.agents.kind !== "agents")
@@ -359,20 +394,38 @@ describe("the focus of an agent", () => {
     return answer.agents.agents[0];
   };
 
-  it("places it at the item a tool call shows through oxo by its id, and tells the editor", async () => {
-    const host = workerWith({ agents: listed });
+  it.each([
+    [
+      "claude",
+      {
+        hook_event_name: "PostToolUse",
+        tool_name: "Bash",
+        tool_input: { command: `oxo show ${story} --json` },
+      },
+    ],
+    [
+      "codex",
+      {
+        hook_event_name: "PostToolUse",
+        tool_name: "shell",
+        tool_input: { command: ["bash", "-lc", `oxo show ${story} --json`] },
+      },
+    ],
+  ])(
+    "places %s at the item its activity hook reports a tool call to name, and tells the editor",
+    async (_agent, call) => {
+      const host = workerWith({ agents: listed });
+      await host.following();
 
-    await host.emit("agent.status.changed", working);
-    host.hook(
-      "agent.tool.after",
-      reads({ command: `oxo show ${story} --json` }),
-    );
+      await host.emit("agent.status.changed", working);
+      expect(runActivityHook(call)).toMatchObject({ status: 0, stderr: "" });
 
-    await vi.waitFor(() =>
-      expect(host.posts).toEqual([{ event: "focus.changed", payload: {} }]),
-    );
-    expect(await focusOf(host)).toMatchObject({ focus: story });
-  });
+      await vi.waitFor(() =>
+        expect(host.posts).toEqual([{ event: "focus.changed", payload: {} }]),
+      );
+      expect(await focusOf(host)).toMatchObject({ focus: story });
+    },
+  );
 
   it("says why it cannot place an agent whose workspace Orca does not list, and logs it", async () => {
     const host = workerWith({ agents: listed });
@@ -406,7 +459,6 @@ describe("the focus of an agent", () => {
     const host = workerWith({ agents: listed });
 
     await host.emit("agent.status.changed", { state: "working" });
-    host.hook("agent.tool.after", { input: story });
 
     expect(host.posts).toEqual([]);
     expect(host.logs).toEqual([]);

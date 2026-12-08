@@ -14,7 +14,8 @@
   "type": "module",
   "bin": {
     "oxo": "dist/host/cli/main.js",
-    "oxo-read-hook-claude-code": "dist/host/read-hooks/claude-code.js"
+    "oxo-read-hook-claude-code": "dist/host/read-hooks/claude-code.js",
+    "oxo-activity-hook": "dist/host/activity-hook/index.js"
   },
   "files": [
     "dist/",

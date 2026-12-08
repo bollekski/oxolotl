@@ -21,7 +21,6 @@
       }
     ],
     "events": [{ "on": "agent.status.changed" }],
-    "hooks": [{ "event": "agent.tool.after" }],
     "commands": [
       { "id": "open", "title": "Open the oxolotl editor", "when": "workspace" }
     ],

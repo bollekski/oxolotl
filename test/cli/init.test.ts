@@ -119,6 +119,126 @@ describe("init", () => {
     );
   });
 
+  it("sets up the read and activity hooks of claude and the activity hook of codex, and lists the hooks that do not exist", async () => {
+    await stubAgentDiscovery(project, ["claude", "codex", "antigravity"]);
+
+    const result = run(["init", "--json"]);
+
+    expect(result.status, result.stderr).toBe(0);
+    const output = JSON.parse(result.stdout);
+    expect(output.hooks).toEqual([
+      { agent: "claude", hook: "read", file: ".claude/settings.json" },
+      { agent: "claude", hook: "activity", file: ".claude/settings.json" },
+      { agent: "codex", hook: "activity", file: ".codex/hooks.json" },
+    ]);
+    expect(output.missingHooks).toEqual([
+      {
+        agent: "codex",
+        hook: "read",
+        reason: "no read hook exists for this agent yet",
+      },
+      { agent: "antigravity", hook: "read", reason: "the agent runs no hooks" },
+      {
+        agent: "antigravity",
+        hook: "activity",
+        reason: "the agent runs no hooks",
+      },
+    ]);
+    expect(
+      JSON.parse(
+        await readFile(join(project, ".claude/settings.json"), "utf8"),
+      ),
+    ).toEqual({
+      hooks: {
+        PostToolUse: [
+          {
+            matcher: "Read",
+            hooks: [{ type: "command", command: "oxo-read-hook-claude-code" }],
+          },
+          { hooks: [{ type: "command", command: "oxo-activity-hook" }] },
+        ],
+      },
+    });
+    expect(
+      JSON.parse(await readFile(join(project, ".codex/hooks.json"), "utf8")),
+    ).toEqual({
+      hooks: {
+        PostToolUse: [
+          { hooks: [{ type: "command", command: "oxo-activity-hook" }] },
+        ],
+      },
+    });
+    expect(await readdir(project)).not.toContain(".gemini");
+  });
+
+  it("names each hook it set up and each missing one in its text output", async () => {
+    await stubAgentDiscovery(project, ["codex"]);
+
+    const result = run(["init"]);
+
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain(
+      "Set up the activity hook of codex in .codex/hooks.json.\n",
+    );
+    expect(result.stdout).toContain(
+      "Missing the read hook of codex: no read hook exists for this agent yet.\n",
+    );
+  });
+
+  it("keeps the user's settings and hooks and adds no hook twice", async () => {
+    const user = {
+      model: "opus",
+      hooks: {
+        PostToolUse: [
+          { matcher: "Edit", hooks: [{ type: "command", command: "lint" }] },
+          {
+            matcher: "Read|Grep",
+            hooks: [{ type: "command", command: "oxo-read-hook-claude-code" }],
+          },
+        ],
+        Stop: [{ hooks: [{ type: "command", command: "notify" }] }],
+      },
+    };
+    await mkdir(join(project, ".claude"));
+    await writeFile(
+      join(project, ".claude/settings.json"),
+      JSON.stringify(user),
+    );
+
+    expect(run(["init"]).status).toBe(0);
+    expect(run(["init"]).status).toBe(0);
+
+    expect(
+      JSON.parse(
+        await readFile(join(project, ".claude/settings.json"), "utf8"),
+      ),
+    ).toEqual({
+      ...user,
+      hooks: {
+        ...user.hooks,
+        PostToolUse: [
+          ...user.hooks.PostToolUse,
+          { hooks: [{ type: "command", command: "oxo-activity-hook" }] },
+        ],
+      },
+    });
+  });
+
+  it("refuses hook settings it cannot read, naming the file, and leaves them as they are", async () => {
+    await mkdir(join(project, ".claude"));
+    await writeFile(join(project, ".claude/settings.json"), "{ broken");
+
+    const result = run(["init"]);
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toMatch(
+      /init: .*\.claude\/settings\.json is no JSON .* Fix the file and run init again\./,
+    );
+    expect(await readFile(join(project, ".claude/settings.json"), "utf8")).toBe(
+      "{ broken",
+    );
+  });
+
   it("skips the pointer when the installed agents read AGENTS.md directly", async () => {
     await stubAgentDiscovery(project, ["codex", "antigravity"]);
 

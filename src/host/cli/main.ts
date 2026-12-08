@@ -84,6 +84,11 @@ import {
 } from "../project-skills/index.ts";
 import { parseAddRequest, renderAddJson, renderAddLine } from "./add.ts";
 import {
+  HookSettingsError,
+  type HookSetup,
+  setUpAgentHooks,
+} from "./agent-hooks.ts";
+import {
   type CheckFinding,
   exitCodeOf,
   renderCheckJson,
@@ -102,6 +107,8 @@ import { renderEvolveJson, renderEvolveLine } from "./evolve.ts";
 import { type CommandHelp, renderCommandHelp, renderOverview } from "./help.ts";
 import {
   agentsByStartedPurpose,
+  hookAgents,
+  installedAgentsForInit,
   knownProjectAgents,
   parseStages,
   projectAgents,
@@ -275,6 +282,20 @@ type Command = {
   run(invocation: Invocation): Promise<Outcome>;
 };
 
+/** One line per hook init set up and per hook it names as missing. */
+function hookLines({ setUp, missing }: HookSetup): string {
+  return [
+    ...setUp.map(
+      ({ agent, hook, file }) =>
+        `Set up the ${hook} hook of ${agent} in ${file}.\n`,
+    ),
+    ...missing.map(
+      ({ agent, hook, reason }) =>
+        `Missing the ${hook} hook of ${agent}: ${reason}.\n`,
+    ),
+  ].join("");
+}
+
 function parseSkillMap(entries: string[]): SkillMap | null {
   const mapping = [];
   for (const entry of entries) {
@@ -340,16 +361,32 @@ const commands: Record<string, Command> = {
       const agents = await projectAgents(pipelines, runner, agentCatalog);
       const installedSkills = await installProjectSkills(dir, agents);
       const removedSkills = await removeRetiredSkills(dir, agents);
+      const installed = await installedAgentsForInit(runner);
       const diagnostics = await writeProjectInstructions(
         dir,
-        runner,
+        installed,
         agentCatalog,
       );
       await save();
       await ensureEditorMarker(dir);
+      let hooks: HookSetup;
+      try {
+        hooks = await setUpAgentHooks(
+          dir,
+          hookAgents(agents, installed, agentCatalog),
+          agentCatalog,
+        );
+      } catch (error) {
+        if (!(error instanceof HookSettingsError)) throw error;
+        return {
+          output: "",
+          exitCode: 1,
+          diagnostics: `${diagnostics}${cliName} init: ${error.message}\n`,
+        };
+      }
       const output = options.json
-        ? `${JSON.stringify({ schemaVersion: 1, file: contextFile, installedSkills, removedSkills })}\n`
-        : `Project initialized in ${dir}.\n${installedSkills.map((path) => `Installed ${path}.\n`).join("")}${removedSkills.map((path) => `Removed ${path}.\n`).join("")}`;
+        ? `${JSON.stringify({ schemaVersion: 1, file: contextFile, installedSkills, removedSkills, hooks: hooks.setUp, missingHooks: hooks.missing })}\n`
+        : `Project initialized in ${dir}.\n${installedSkills.map((path) => `Installed ${path}.\n`).join("")}${removedSkills.map((path) => `Removed ${path}.\n`).join("")}${hookLines(hooks)}`;
       return {
         output,
         exitCode: 0,

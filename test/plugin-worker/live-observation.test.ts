@@ -8,12 +8,13 @@ import {
   type ObservedAgent,
   type SessionObservation,
   type StateChange,
-  type ToolCall,
 } from "../../src/logic/session-observation.contract/index.ts";
+import { fakeAgentActivity } from "../fake-agent-activity.ts";
 import { fakeOrcaHost } from "../fake-orca-host/index.ts";
 
 // The live view fed by a session observation other than Orca's: a fake reports the agents, their
-// state changes, tool calls and terminal lines; the fake host serves only workspaces and storage.
+// state changes and terminal lines, a fake agent activity the tool calls; the fake host serves only
+// workspaces and storage.
 
 const project = "/projects/p";
 const story = "010-ready";
@@ -21,7 +22,6 @@ const story = "010-ready";
 /** A session observation that reports what the test tells it to. */
 function fakeObservation(agents: Record<string, ObservedAgent[]>) {
   const stateListeners: ((change: StateChange) => void | Promise<void>)[] = [];
-  const toolListeners: ((call: ToolCall) => void)[] = [];
   const observation: SessionObservation = {
     agents: async (workspace) => {
       const listed = agents[workspace];
@@ -37,15 +37,11 @@ function fakeObservation(agents: Record<string, ObservedAgent[]>) {
     },
     focus: async (terminal) => terminal === "term_1",
     onStateChange: (listener) => void stateListeners.push(listener),
-    onToolCall: (listener) => void toolListeners.push(listener),
   };
   return {
     observation,
     changeState: async (change: StateChange) => {
       await Promise.all(stateListeners.map((listener) => listener(change)));
-    },
-    callTool: (call: ToolCall) => {
-      for (const listener of toolListeners) listener(call);
     },
   };
 }
@@ -56,6 +52,7 @@ function workerWith(agents: Record<string, ObservedAgent[]>) {
   });
   const fake = fakeObservation(agents);
   const agentsChanged = vi.fn();
+  const activity = fakeAgentActivity();
   handleMap(host.views, {
     focusOf: createAgentFocus,
     itemsOf: async () => [{ id: story }],
@@ -64,8 +61,9 @@ function workerWith(agents: Record<string, ObservedAgent[]>) {
     sessions: createSessionTracker(host.views, fake.observation),
     agentsChanged,
     observation: fake.observation,
+    activity,
   });
-  return { host, fake, agentsChanged };
+  return { host, fake, activity, agentsChanged };
 }
 
 const agent: ObservedAgent = {
@@ -79,14 +77,16 @@ const agent: ObservedAgent = {
 
 describe("the live view on a fake session observation", () => {
   it("shows the fake's agents, placed at the item a reported tool call names, without asking Orca for agents", async () => {
-    const { host, fake, agentsChanged } = workerWith({ "ws-1": [agent] });
+    const { host, fake, activity, agentsChanged } = workerWith({
+      "ws-1": [agent],
+    });
 
     await fake.changeState({
       terminal: "term_1",
       workspace: "ws-1",
       state: "working",
     });
-    fake.callTool({
+    await activity.report({
       terminal: "term_1",
       input: { command: `oxo show ${story} --json` },
     });

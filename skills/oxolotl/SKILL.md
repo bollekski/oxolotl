@@ -62,24 +62,12 @@ Put one `Closes #<n>` line in the pull request for each returned ID.
 
 ## Debts on read
 
-A read hook hands an agent the debts of every file it reads, without a call of its own. For
-Claude Code, switch it on in `.claude/settings.json` of the project; the binary
-`oxo-read-hook-claude-code` comes with the CLI:
+A read hook hands an agent the debts of every file it reads, without a call of its own.
+`oxo init` switches it on for Claude Code in `.claude/settings.json` of the project, next to the
+activity hook `oxo-activity-hook` that reports each tool call for the map; both binaries come
+with the CLI. Its output lists each hook it set up and each hook an agent lacks.
 
-```json
-{
-  "hooks": {
-    "PostToolUse": [
-      {
-        "matcher": "Read",
-        "hooks": [{ "type": "command", "command": "oxo-read-hook-claude-code" }]
-      }
-    ]
-  }
-}
-```
-
-The hook runs `oxo debts --path <file> --json` and adds the debts as context. When the CLI
+The read hook runs `oxo debts --path <file> --json` and adds the debts as context. When the CLI
 fails, the read goes on without them.
 
 ## Building and verifying

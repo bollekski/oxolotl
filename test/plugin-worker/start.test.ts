@@ -18,6 +18,7 @@ import { createAgentFocus } from "../../src/logic/agent-focus/index.ts";
 import { createPipelines } from "../../src/logic/pipeline/index.ts";
 import { RunnerError } from "../../src/logic/runner.contract/index.ts";
 import { createOrcaSessionObservation } from "../../src/logic/runner.orca/index.ts";
+import { silentAgentActivity } from "../fake-agent-activity.ts";
 import {
   type FakeOrcaHostOptions,
   fakeOrcaHost,
@@ -82,6 +83,7 @@ function workerWith(options: FakeOrcaHostOptions = {}) {
     sessions,
     agentsChanged: () => {},
     observation,
+    activity: silentAgentActivity,
   });
   return { host, sessions };
 }

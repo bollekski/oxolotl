@@ -72,6 +72,9 @@ export const runReportOf = (item: string) => `${configDir}runs/${item}.md`;
 /** The binary of the read hook for one agent, such as `<cliName>-read-hook-<agent>`. */
 export const readHookBinOf = (agent: string) => `${cliName}-read-hook-${agent}`;
 
+/** The binary of the activity hook, which reports an agent's tool calls, for every agent alike. */
+export const activityHookBin = `${cliName}-activity-hook`;
+
 /** The plugin id. */
 export const pluginId = name;
 

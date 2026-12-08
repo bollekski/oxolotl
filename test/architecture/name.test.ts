@@ -63,17 +63,24 @@ describe("package.json matches product.model", () => {
         [],
       ),
     ).toEqual([
-      'package.json: bin names ["other"], product.model says ["oxo"]',
+      'package.json: bin names ["other"], product.model says ["oxo","oxo-activity-hook"]',
     ]);
   });
 
   it("rejects a read hook without its bin", () => {
     expect(
-      checkPackage({ ...packageJson, bin: { oxo: "dist/host/cli/main.js" } }, [
-        "some-agent",
-      ]),
+      checkPackage(
+        {
+          ...packageJson,
+          bin: {
+            oxo: "dist/host/cli/main.js",
+            "oxo-activity-hook": "dist/host/activity-hook/index.js",
+          },
+        },
+        ["some-agent"],
+      ),
     ).toEqual([
-      'package.json: bin names ["oxo"], product.model says ["oxo","oxo-read-hook-some-agent"]',
+      'package.json: bin names ["oxo","oxo-activity-hook"], product.model says ["oxo","oxo-activity-hook","oxo-read-hook-some-agent"]',
     ]);
   });
 });

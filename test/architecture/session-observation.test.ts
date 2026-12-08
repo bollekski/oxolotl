@@ -28,6 +28,15 @@ function observationOutsideAdapter(sources: Source[]): string[] {
     );
 }
 
+describe("agent activity (story portable-views/070)", () => {
+  it("orca-plugin.json subscribes to no hook of Orca: oxolotl's own hooks report the tool calls", () => {
+    const manifest = JSON.parse(
+      readFileSync(join(src, "../orca-plugin.json"), "utf8"),
+    );
+    expect(manifest.contributes.hooks).toBeUndefined();
+  });
+});
+
 describe("session observation (story exchangeable-runner/100)", () => {
   it("src/ reads agents and terminals and hears agent events only in the Orca implementation", () => {
     const sources = listSourceFiles(src).map((path) => ({

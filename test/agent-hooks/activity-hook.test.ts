@@ -1,0 +1,111 @@
+import { spawnSync } from "node:child_process";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { activityFolder } from "../../src/host/ui-state.json/index.ts";
+
+// Runs the built activity hook (test/build-cli.ts) as claude and codex do after a tool call: the
+// call as JSON on stdin, the runner's terminal in the environment.
+const hook = join(
+  import.meta.dirname,
+  "../../dist/host/activity-hook/index.js",
+);
+
+let home: string;
+
+beforeEach(async () => {
+  home = await mkdtemp(join(tmpdir(), "oxolotl-activity-hook-"));
+});
+
+afterEach(async () => {
+  await rm(home, { recursive: true, force: true });
+});
+
+function runHook(input: string, env: Record<string, string>) {
+  const result = spawnSync(process.execPath, [hook], {
+    input,
+    encoding: "utf8",
+    env: { PATH: process.env.PATH ?? "", HOME: home, ...env },
+  });
+  return {
+    stdout: result.stdout,
+    stderr: result.stderr,
+    exitCode: result.status,
+  };
+}
+
+const toolCall = JSON.stringify({
+  hook_event_name: "PostToolUse",
+  tool_name: "Bash",
+  tool_input: { command: "oxo show 010-ready" },
+});
+const folder = () =>
+  activityFolder({ platform: process.platform, home, env: {} });
+
+describe("activity hook", () => {
+  it.each([
+    ["ORCA_TERMINAL_HANDLE", "term_1"],
+    ["HC_TERMINAL_ID", "t8"],
+  ])(
+    "reports the tool input for the terminal %s names",
+    async (variable, terminal) => {
+      const result = runHook(toolCall, { [variable]: terminal });
+
+      expect(result).toEqual({ exitCode: 0, stdout: "", stderr: "" });
+      expect(await readdir(folder())).toEqual([`${terminal}.jsonl`]);
+      expect(
+        JSON.parse(await readFile(join(folder(), `${terminal}.jsonl`), "utf8")),
+      ).toEqual({ terminal, input: { command: "oxo show 010-ready" } });
+    },
+  );
+
+  it.each([
+    [
+      "input it cannot read",
+      "not json",
+      { ORCA_TERMINAL_HANDLE: "term_1" },
+      /JSON/,
+    ],
+    [
+      "input without tool_input",
+      "{}",
+      { ORCA_TERMINAL_HANDLE: "term_1" },
+      /no tool_input/,
+    ],
+    [
+      "no runner's terminal",
+      toolCall,
+      {},
+      /none of ORCA_TERMINAL_HANDLE, HC_TERMINAL_ID is set/,
+    ],
+  ])(
+    "leaves the agent's turn alone on %s: exit 0, nothing on stdout, the reason on stderr",
+    (_case, input, env, reason) => {
+      const result = runHook(input, env);
+
+      expect(result).toMatchObject({ exitCode: 0, stdout: "" });
+      expect(result.stderr).toMatch(
+        /^activity hook: the tool call is not reported, the agent's turn goes on: /,
+      );
+      expect(result.stderr).toMatch(reason);
+    },
+  );
+
+  it.runIf(process.platform === "linux")(
+    "leaves the agent's turn alone when it cannot write the report: exit 0, the folder on stderr",
+    async () => {
+      await writeFile(
+        join(home, ".local"),
+        "a file where the state folder belongs",
+      );
+
+      const result = runHook(toolCall, { ORCA_TERMINAL_HANDLE: "term_1" });
+
+      expect(result).toMatchObject({ exitCode: 0, stdout: "" });
+      expect(result.stderr).toMatch(
+        /^activity hook: the tool call is not reported, the agent's turn goes on: Cannot record a tool call in .*\.local/,
+      );
+    },
+  );
+});

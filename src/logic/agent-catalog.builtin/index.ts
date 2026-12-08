@@ -1,6 +1,11 @@
 import {
+  activityHookBin,
+  readHookBinOf,
+} from "../../cross-cutting/product.model/index.ts";
+import {
   type AgentCatalog,
   type AgentChoices,
+  type AgentHooks,
   type AgentSessions,
   type AgentSkills,
   UnknownAgentError,
@@ -17,6 +22,7 @@ export function createBuiltinAgentCatalog(): AgentCatalog {
       inSkillSyntax(agent, `/${skill.replace(/^[/$]/, "")}`),
     inSkillSyntax,
     sessionsOf: (agent) => sessionReaders.get(agent) ?? null,
+    hooksOf: (agent) => agentHooks.get(agent) ?? null,
   };
 }
 
@@ -117,6 +123,39 @@ function inSkillSyntax(agent: string, prompt: string): string {
     ? `$${prompt.slice(1)}`
     : prompt;
 }
+
+/** After each tool call, for every tool. */
+const activityEntry = {
+  event: "PostToolUse",
+  matcher: null,
+  command: activityHookBin,
+};
+
+/**
+ * The hooks of the agents that run hooks, by canonical name: claude reads `.claude/settings.json`,
+ * codex `.codex/hooks.json` (docs/components.md, "agent hooks"). oxolotl has a read hook for
+ * claude only; antigravity runs no hooks.
+ */
+const agentHooks: ReadonlyMap<string, AgentHooks> = new Map([
+  [
+    "claude",
+    {
+      file: ".claude/settings.json",
+      entries: {
+        read: {
+          event: "PostToolUse",
+          matcher: "Read",
+          command: readHookBinOf("claude-code"),
+        },
+        activity: activityEntry,
+      },
+    },
+  ],
+  [
+    "codex",
+    { file: ".codex/hooks.json", entries: { activity: activityEntry } },
+  ],
+]);
 
 /** The agents whose session files the catalog reads, by canonical name. */
 const sessionReaders: ReadonlyMap<string, AgentSessions> = new Map([

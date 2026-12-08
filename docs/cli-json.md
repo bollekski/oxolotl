@@ -30,14 +30,22 @@ Decided as compatible on 2026-11-25, with every version kept: `items[].delivery`
 Repeat `--map <purpose>=<skill>` to update individual skill mappings. The operator proposes
 these mappings from available skills and passes the approved changes to init.
 `installedSkills` lists each installed skill file and `removedSkills` each removed copy of a
-former bundled skill, both relative to the Git root.
+former bundled skill, both relative to the Git root. `hooks` lists each of oxolotl's hooks set up
+in an agent (`hook` is `read` or `activity`, `file` relative to the Git root); `missingHooks`
+lists each hook an agent lacks, with the `reason`.
 
 ```json
 {
   "schemaVersion": 1,
   "file": ".oxolotl/oxolotl.json",
   "installedSkills": [".claude/skills/stage/SKILL.md"],
-  "removedSkills": [".claude/skills/stage-sizing"]
+  "removedSkills": [".claude/skills/stage-sizing"],
+  "hooks": [
+    { "agent": "codex", "hook": "activity", "file": ".codex/hooks.json" }
+  ],
+  "missingHooks": [
+    { "agent": "codex", "hook": "read", "reason": "no read hook exists for this agent yet" }
+  ]
 }
 ```
 

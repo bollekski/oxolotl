@@ -2,6 +2,8 @@
 // (docs/components.md, "ui-facade"). A transport, such as a host's plugin worker or a local
 // server, hands it each request by name and forwards what it posts; a composition root builds
 // it from the host contracts and the project's services below.
+
+import type { AgentActivity } from "../../logic/agent-activity.contract/index.ts";
 import type { AgentCatalog } from "../../logic/agent-catalog.contract/index.ts";
 import type {
   AgentFocus,
@@ -111,6 +113,8 @@ export type ProjectServices = {
   agents: Pick<AgentCatalog, "agentChoices" | "skillInvocation">;
   focusOf(sources: AgentFocusSources): AgentFocus;
   observation: SessionObservation;
+  /** The tool calls oxolotl's own hooks report from the agents, which place them on the map. */
+  activity: AgentActivity;
   unreadable: IsUnreadableStore;
 };
 

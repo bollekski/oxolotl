@@ -23,6 +23,32 @@ export type AgentSkills = {
   readonly userPluginRoots: readonly string[];
 };
 
+/** oxolotl's own hooks: the read hook hands an agent the debts of a file it reads, the activity hook reports its tool calls. */
+export const ownHooks = ["read", "activity"] as const;
+export type OwnHook = (typeof ownHooks)[number];
+
+/** How one of oxolotl's hooks is entered in an agent's hook settings. */
+export type HookEntry = {
+  /** The agent's event the hook runs on, such as the end of a tool call. */
+  event: string;
+  /** Which tools the hook runs for, in the agent's matcher syntax; null: every tool. */
+  matcher: string | null;
+  /** The command the agent runs, a binary that comes with the CLI. */
+  command: string;
+};
+
+/**
+ * Where an agent reads the hooks of a project and which of oxolotl's hooks it runs there. Every
+ * agent with hooks takes them in one format: `hooks.<event>` lists groups of a `matcher` and
+ * `hooks` of `{type: "command", command}`.
+ */
+export type AgentHooks = {
+  /** The project file of the agent's hook settings, relative to the project root. */
+  file: string;
+  /** Each of oxolotl's hooks the agent runs; one it lacks is missing. */
+  entries: Partial<Record<OwnHook, HookEntry>>;
+};
+
 /** What to offer for an agent's model and effort; null efforts: the agent takes no effort. */
 export type AgentChoices = { models: string[]; efforts: string[] | null };
 
@@ -101,6 +127,8 @@ export interface AgentCatalog {
   inSkillSyntax(agent: string, prompt: string): string;
   /** The session files of the agent of this canonical name; null when the catalog cannot read them. */
   sessionsOf(agent: string): AgentSessions | null;
+  /** oxolotl's hooks for the agent of this canonical name; null when the agent runs no hooks. */
+  hooksOf(agent: string): AgentHooks | null;
 }
 
 /** The catalog knows no agent of the name a pipeline gave. */

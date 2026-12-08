@@ -60,8 +60,6 @@ export type FakeOrcaHost = {
   request(name: string, input: unknown): Promise<unknown>;
   /** Orca reports an event to the worker's handlers; resolves once they are done. */
   emit(event: string, payload: unknown): Promise<void>;
-  /** Orca runs a hook through the worker's handler. */
-  hook(name: string, event: unknown): void;
   /** The user runs a command the worker registered, as a click on its status-bar item does. */
   command(id: string): Promise<void>;
   /**
@@ -94,7 +92,6 @@ function hostWith(
   const logs: string[] = [];
   const posts: { event: string; payload: JsonValue }[] = [];
   const listeners = new Map<string, Set<(payload: never) => unknown>>();
-  const hooks = new Map<string, (event: never) => unknown>();
   const commands = new Map<string, () => Promise<void>>();
   let focused = options.focused ?? null;
   const frameListeners = new Map<string, Set<(payload: unknown) => void>>();
@@ -263,12 +260,6 @@ function hostWith(
         return { dispose: () => heard.delete(handler) };
       },
     },
-    hooks: {
-      on(name: string, handler: (event: never) => unknown) {
-        hooks.set(name, handler);
-        return { dispose: () => hooks.delete(name) };
-      },
-    },
     log: (message) => logs.push(message),
   };
 
@@ -304,11 +295,6 @@ function hostWith(
       const handler = commands.get(id);
       if (handler === undefined) throw new Error(`no command ${id}`);
       await handler();
-    },
-    hook(name, event) {
-      const handler = hooks.get(name);
-      if (handler === undefined) throw new Error(`no hook ${name}`);
-      handler(event as never);
     },
     request,
   };

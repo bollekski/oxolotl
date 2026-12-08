@@ -51,9 +51,6 @@ type AgentStatusEvent = {
   state: ListedAgent["state"];
 };
 
-/** The hook `agent.tool.after` as far as the worker reads it; `input` has its own shape per agent. */
-type ToolEvent = { terminalId?: string; input: unknown };
-
 /**
  * A status-bar item of the manifest as `statusBar.update` changes it. The update takes no
  * `command`: the item keeps the one the manifest gives it (docs/orca-facts.md, "Status bar").
@@ -97,13 +94,6 @@ export interface OrcaWorker {
     on(
       event: "agent.status.changed",
       handler: (payload: AgentStatusEvent) => void | Promise<void>,
-    ): { dispose(): void };
-  };
-  readonly hooks: {
-    /** Only hooks the manifest lists in `contributes.hooks` run; Orca waits at most 2 s. */
-    on(
-      hook: "agent.tool.after",
-      handler: (event: ToolEvent) => void,
     ): { dispose(): void };
   };
   /** Lands in `orca plugin logs`. */

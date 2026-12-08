@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -26,6 +27,7 @@ import {
   isRunBranchMerged,
 } from "../../data/run-checkouts.git/index.ts";
 import { WorkStoreError } from "../../data/work-store.contract/index.ts";
+import { createJsonlAgentActivity } from "../../logic/agent-activity.jsonl/index.ts";
 import { createBuiltinAgentCatalog } from "../../logic/agent-catalog.builtin/index.ts";
 import { createAgentFocus } from "../../logic/agent-focus/index.ts";
 import { createPipelines, createSessions } from "../../logic/pipeline/index.ts";
@@ -75,6 +77,7 @@ import {
   type Workbench,
   type WorkList,
 } from "../ui-facade.contract/index.ts";
+import { activityFolder } from "../ui-state.json/index.ts";
 import {
   createOrcaUiState,
   type OrcaStorageApi,
@@ -203,6 +206,13 @@ function projectServices(
     agents: agentCatalog,
     focusOf: createAgentFocus,
     observation,
+    activity: createJsonlAgentActivity({
+      folder: activityFolder({
+        platform: process.platform,
+        home: homedir(),
+        env: process.env,
+      }),
+    }),
     unreadable: isUnreadableStore,
   };
 }
@@ -508,7 +518,6 @@ export function hostedWorker(api: OrcaPluginApi): OrcaWorker {
     commands: api.commands,
     panels: api.panels,
     events: api.events,
-    hooks: api.hooks,
     log: (message) => api.log(message),
     workspaces: createOrcaWorkspaces(api),
     uiState: createOrcaUiState(api),

@@ -21,6 +21,7 @@ import type {
   ObservedAgent,
   SessionObservation,
 } from "../../src/logic/session-observation.contract/index.ts";
+import { silentAgentActivity } from "../fake-agent-activity.ts";
 
 // Story portable-views/050: the facade answers the views from fakes of every contract it takes,
 // with no host program and no project on disk.
@@ -123,7 +124,6 @@ function fakeObservation(): SessionObservation {
     },
     focus: async () => true,
     onStateChange: () => {},
-    onToolCall: () => {},
   };
 }
 
@@ -168,6 +168,7 @@ function fakeServices(runs: Runs): ProjectServices {
     agents: untouched("agents"),
     focusOf: () => focus,
     observation: fakeObservation(),
+    activity: silentAgentActivity,
     unreadable: (error): error is Error => false,
   } satisfies Omit<ProjectServices, "runsOf">);
 }

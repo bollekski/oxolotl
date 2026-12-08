@@ -58,6 +58,7 @@ export function checkPackage(
   const binaries = Object.keys(asRecord(parsed.bin, "package.json bin")).sort();
   const expected = [
     product.cliName,
+    product.activityHookBin,
     ...readHookAgents.map(product.readHookBinOf),
   ].sort();
   if (JSON.stringify(binaries) !== JSON.stringify(expected)) {

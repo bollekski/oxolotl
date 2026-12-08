@@ -31,9 +31,6 @@ export type StateChange = {
   state: ObservedState;
 };
 
-/** A tool call of the agent in `terminal` ended with this input, whose shape is the agent's own. */
-export type ToolCall = { terminal: string; input: unknown };
-
 export interface SessionObservation {
   /** The agents of the workspace. */
   agents(workspace: string): Promise<ObservedAgent[]>;
@@ -45,8 +42,6 @@ export interface SessionObservation {
   focus(terminal: string): Promise<boolean>;
   /** Hears each state change of an agent; the host waits for a returned promise. */
   onStateChange(listener: (change: StateChange) => void | Promise<void>): void;
-  /** Hears each finished tool call of an agent; returns at once, as the host grants a listener little time. */
-  onToolCall(listener: (call: ToolCall) => void): void;
 }
 
 /** Base error of the session observation: the host refused a read or a focus; `message` says why. */

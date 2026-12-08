@@ -1,6 +1,7 @@
-// The worker's side of the map: it follows where each agent works, from the agents' states and
-// tool calls the session observation reports, answers `work.live`, and peeks into and focuses an
-// agent's terminal.
+// The worker's side of the map: it follows where each agent works, from the agents' states the
+// session observation reports and the tool calls the agent activity reports, answers `work.live`,
+// and peeks into and focuses an agent's terminal.
+import type { AgentActivity } from "../../logic/agent-activity.contract/index.ts";
 import {
   type AgentFocus,
   AgentFocusError,
@@ -36,6 +37,7 @@ type MapStore = Pick<LiveSources, "runsOf" | "unreadable" | "sessions"> & {
   /** Hears each state change of an agent before the map follows it. */
   agentsChanged(): void;
   observation: SessionObservation;
+  activity: AgentActivity;
 };
 
 /** Registers the map's requests and follows the agents' states and tool calls. */
@@ -44,7 +46,7 @@ export function handleMap(ui: UiContext, store: MapStore): void {
     itemsOf: (workspace) => itemsOfWorkspace(ui, store, workspace),
     changed: () => ui.post(events.focusChanged, {}),
   });
-  followAgents(ui, store.observation, focus, store.agentsChanged);
+  followAgents(ui, store, focus);
   ui.handle(requests.workLive, async (input) =>
     live(ui, parseProjectRequest(input), { ...store, focus }),
   );
@@ -58,9 +60,12 @@ export function handleMap(ui: UiContext, store: MapStore): void {
 
 function followAgents(
   ui: UiContext,
-  observation: SessionObservation,
+  {
+    observation,
+    activity,
+    agentsChanged,
+  }: Pick<MapStore, "observation" | "activity" | "agentsChanged">,
   focus: AgentFocus,
-  agentsChanged: () => void,
 ): void {
   const logged = (error: unknown) =>
     ui.log(
@@ -71,11 +76,14 @@ function followAgents(
     if (terminal === null) return;
     return focus.status({ terminal, workspace, state }).catch(logged);
   });
-  // Returns at once: a call counts only once its turn has read the items, which may outlast the
-  // time the host grants a listener.
-  observation.onToolCall(({ terminal, input }) => {
-    void focus.tool(terminal, input).catch(logged);
-  });
+  // The worker follows as long as it runs; a failed start leaves the badges where the states put them.
+  activity
+    .follow({
+      heard: ({ terminal, input }) =>
+        void focus.tool(terminal, input).catch(logged),
+      failed: logged,
+    })
+    .catch(logged);
 }
 
 /** The work items of the project in the workspace `id` names; the failure also goes to the log. */

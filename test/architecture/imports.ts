@@ -45,6 +45,7 @@ const compositionRoots = [
   "host/cli/main.ts",
   "host/plugin-worker/main.ts",
   "host/composition/index.ts",
+  "host/activity-hook/index.ts",
 ];
 
 export const sideReferenceRule =

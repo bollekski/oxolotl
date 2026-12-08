@@ -140,11 +140,10 @@ function knownAgent(
 /** Writes the managed AGENTS.md block and each installed agent's pointer; returns diagnostics for the user. */
 export async function writeProjectInstructions(
   projectDir: string,
-  runner: Pick<Runner, "installedAgents">,
+  installed: InstalledAgents,
   catalog: Pick<AgentCatalog, "agentSkills">,
 ): Promise<string> {
   await writeAgentInstructions(projectDir);
-  const installed = await installedAgentsForInit(runner);
   if ("diagnostic" in installed) return installed.diagnostic;
   await writeAgentInstructionPointers(
     projectDir,
@@ -153,9 +152,29 @@ export async function writeProjectInstructions(
   return "";
 }
 
-async function installedAgentsForInit(
+/** The agents the runner can start, or why init could not learn them. */
+export type InstalledAgents = { agents: string[] } | { diagnostic: string };
+
+/**
+ * The canonical names of the agents whose hooks init sets up: the pipelines' agents and the
+ * installed ones, each once, in that order.
+ */
+export function hookAgents(
+  pipelineAgents: readonly AgentSkills[],
+  installed: InstalledAgents,
+  catalog: Pick<AgentCatalog, "agentSkills">,
+): string[] {
+  const names = pipelineAgents.map(({ name }) => name);
+  if ("agents" in installed)
+    names.push(
+      ...installed.agents.map((agent) => catalog.agentSkills(agent).name),
+    );
+  return [...new Set(names)];
+}
+
+export async function installedAgentsForInit(
   runner: Pick<Runner, "installedAgents">,
-): Promise<{ agents: string[] } | { diagnostic: string }> {
+): Promise<InstalledAgents> {
   try {
     return { agents: await runner.installedAgents() };
   } catch (error) {
