@@ -2,6 +2,7 @@
 // spaces"): `herdr-app ls` lists them, `herdr-app status` names the shown one. A space's folder may
 // lie anywhere in a repository; its workspace is the repository's root, as the pane's project is.
 import { execFile } from "node:child_process";
+import { stat } from "node:fs/promises";
 import { promisify } from "node:util";
 import {
   type Workspace,
@@ -15,19 +16,22 @@ const exec = promisify(execFile);
 type Space = { id: string; name: string; folder: string; local: boolean };
 
 export function createHerdrWorkspaces(app: CliJson): Workspaces {
-  const list = async () =>
-    Promise.all((await spaces(app)).map((space) => workspaceOf(space)));
   return {
-    list,
+    list: async () =>
+      Promise.all((await spaces(app)).map((space) => workspaceOf(space))),
+    // Only the shown space's folder is read, so another space's folder cannot fail it.
     async focused() {
-      const status = await app(["status"]);
+      const [status, listed] = await Promise.all([
+        app(["status"]),
+        spaces(app),
+      ]);
       const shown = isRecord(status) ? status.space : undefined;
       if (shown === null || shown === undefined)
         throw new WorkspaceNotFoundError({ problem: "none-focused" });
-      const found = (await list()).find(({ id }) => id === shown);
-      if (found === undefined)
+      const space = listed.find(({ id }) => id === shown);
+      if (space === undefined)
         throw changedAnswer("herdr-app ls", `the shown space ${String(shown)}`);
-      return found;
+      return workspaceOf(space);
     },
   };
 }
@@ -66,7 +70,11 @@ async function workspaceOf({
   return { id, name, ...repository };
 }
 
-/** The repository's root, branch and shared git folder, which its worktrees have in common. */
+/**
+ * The repository's root, branch and shared git folder, which its worktrees have in common; null
+ * for a folder outside any repository and for a folder that was moved or deleted while its space
+ * stayed open.
+ */
 async function repositoryOf(
   folder: string,
 ): Promise<Pick<Workspace, "path" | "branch" | "projectId"> | null> {
@@ -83,7 +91,7 @@ async function repositoryOf(
       ])
     ).stdout;
   } catch (error) {
-    if (outsideRepository(error)) return null;
+    if (outsideRepository(error) || (await vanished(folder))) return null;
     throw new Error(
       `git cannot read the repository of the space folder ${folder}: ${error instanceof Error ? error.message : String(error)}. Check the folder of that space in the herdr app.`,
       { cause: error },
@@ -102,6 +110,16 @@ async function repositoryOf(
   ]);
   const branch = stdout.trim();
   return { path, branch: branch === "" ? null : branch, projectId };
+}
+
+async function vanished(folder: string): Promise<boolean> {
+  try {
+    await stat(folder);
+    return false;
+  } catch (error) {
+    if (isRecord(error) && error.code === "ENOENT") return true;
+    throw error;
+  }
 }
 
 function outsideRepository(error: unknown): boolean {

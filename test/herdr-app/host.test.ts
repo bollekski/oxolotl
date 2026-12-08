@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -41,8 +41,31 @@ afterAll(async () => {
 
 type Call = string[];
 
+/** A terminal record as `hc get` answers it (docs/herdr-facts.md). */
+function record(
+  address: string,
+  state: string | null,
+  title = "",
+): Record<string, unknown> {
+  return {
+    address,
+    state: "live",
+    status: state === null ? null : { app: "claude-code", state },
+    status_ms: 1_700,
+    title,
+    labels: { "herdr.space": "sp-shop" },
+  };
+}
+
+type FakeOptions = {
+  /** Each call of `hc events` prints the next list of lines and ends; the last call stays open. */
+  streams?: string[][];
+  /** The spaces `herdr-app ls` lists after the project's space. */
+  otherSpaces?: Record<string, unknown>[];
+};
+
 /** The fakes of the two CLIs: each answers by its arguments, and every call is kept. */
-function fakeClis(lines: string[] = []) {
+function fakeClis({ streams = [], otherSpaces }: FakeOptions = {}) {
   const calls: { app: Call[]; hc: Call[] } = { app: [], hc: [] };
   const app = async (args: string[]): Promise<unknown> => {
     calls.app.push(args);
@@ -55,7 +78,9 @@ function fakeClis(lines: string[] = []) {
             folder: join(repo, "src"),
             machine: null,
           },
-          { id: "sp-notes", name: "notes", folder: outside, machine: null },
+          ...(otherSpaces ?? [
+            { id: "sp-notes", name: "notes", folder: outside, machine: null },
+          ]),
         ],
       };
     if (args[0] === "status") return { space: "sp-shop", agent: "t2" };
@@ -65,6 +90,21 @@ function fakeClis(lines: string[] = []) {
         'herdr-app do agent.focus failed: no running terminal "t404"',
       );
     return { ok: true };
+  };
+  // `hc ls` listed t2 working, but its record changed to blocked before `hc get`; t4 ended and
+  // t5 vanished between the two calls.
+  const records: Record<string, Record<string, unknown>> = {
+    t1: record("t1", null),
+    t2: record("t2", "blocked", "builds the cart"),
+    t3: record("t3", "idle"),
+    t4: {
+      address: "t4",
+      state: "finished",
+      reason: "exited",
+      exit_code: 0,
+      finished_ms: 1_900,
+      labels: { "herdr.space": "sp-shop" },
+    },
   };
   const hc = async (args: string[]): Promise<unknown> => {
     calls.hc.push(args);
@@ -78,28 +118,46 @@ function fakeClis(lines: string[] = []) {
                 address: "t2",
                 agent: "claude-code",
                 state: "live",
-                status: "blocked",
+                status: "working",
               },
               { address: "t3", agent: "codex", state: "live", status: "idle" },
+              {
+                address: "t4",
+                agent: "codex",
+                state: "live",
+                status: "working",
+              },
+              {
+                address: "t5",
+                agent: "codex",
+                state: "live",
+                status: "working",
+              },
             ],
           }
         : { terminals: [] };
-    if (command === "get")
-      return {
-        address: terminal,
-        title: terminal === "t2" ? "builds the cart" : "",
-        status_ms: 1_700,
-        labels: { "herdr.space": "sp-shop" },
-      };
+    if (command === "get") {
+      const found = records[terminal as string];
+      if (found === undefined)
+        throw new HerdrRefusal(
+          "not_found",
+          `hc get ${terminal} --json failed with not_found: no terminal "${terminal}"`,
+        );
+      return found;
+    }
     if (command === "read")
       return { complete: true, how: "screen", text: "one\ntwo\nthree\n" };
     throw new Error(`the fake hc knows no ${args.join(" ")}`);
   };
+  let stream = 0;
   const clis: HerdrClis = {
     app,
     hc,
     hcLines: async (_args, heard) => {
+      const lines = streams[stream] ?? [];
+      stream += 1;
       for (const line of lines) heard(line);
+      if (stream < streams.length) return;
       await new Promise(() => {});
     },
   };
@@ -158,7 +216,7 @@ function facadeOver(clis: HerdrClis, posted: string[] = []) {
     activity: silentAgentActivity,
     unreadable: (_error: unknown): _error is Error => false,
   } as unknown as ProjectServices;
-  return { facade: createUiFacade(view, services), failures };
+  return { facade: createUiFacade(view, services), failures, host };
 }
 
 describe("oxo ui with the herdr app as host (story portable-views/090)", () => {
@@ -278,21 +336,113 @@ describe("oxo ui with the herdr app as host (story portable-views/090)", () => {
     });
   });
 
+  it("keeps serving the project when another space's folder was moved or deleted", async () => {
+    const { facade } = facadeOver(
+      fakeClis({
+        otherSpaces: [
+          {
+            id: "sp-gone",
+            name: "gone",
+            folder: join(outside, "moved-away"),
+            machine: null,
+          },
+        ],
+      }).clis,
+    );
+
+    await expect(facade.answer(requests.projectFocused, {})).resolves.toEqual({
+      kind: "focused",
+      project: repo,
+      workspace: "sp-shop",
+    });
+    await expect(
+      facade.answer(requests.workLive, { project: repo }),
+    ).resolves.toMatchObject({
+      agents: {
+        kind: "agents",
+        agents: [{ terminal: "t2" }, { terminal: "t3" }],
+      },
+    });
+  });
+
+  it("reports any other failure of git in a space's folder", async () => {
+    const file = join(outside, "a-file");
+    await writeFile(file, "not a folder");
+    const { facade } = facadeOver(
+      fakeClis({
+        otherSpaces: [
+          { id: "sp-file", name: "file", folder: file, machine: null },
+        ],
+      }).clis,
+    );
+
+    await expect(
+      facade.answer(requests.workLive, { project: repo }),
+    ).rejects.toThrow(
+      `git cannot read the repository of the space folder ${file}`,
+    );
+  });
+
+  it("tells after a restart of herdr-core which agents changed meanwhile", async () => {
+    const snapshot = (seq: number, terminals: Record<string, unknown>[]) =>
+      JSON.stringify({ channel: null, seq, terminals });
+    const { clis } = fakeClis({
+      streams: [
+        [
+          snapshot(40, [
+            record("t1", null),
+            record("t2", "working"),
+            record("t3", "working"),
+            record("t6", "blocked"),
+          ]),
+        ],
+        // The core restarted: its new stream counts from 0 again.
+        [
+          snapshot(0, [
+            record("t1", null),
+            record("t2", "blocked"),
+            record("t3", "working"),
+            record("t7", "working"),
+          ]),
+        ],
+      ],
+    });
+    const { host, failures } = facadeOver(clis);
+    const heard: unknown[] = [];
+
+    host.observation.onStateChange((change) => {
+      heard.push(change);
+    });
+
+    await expect
+      .poll(() => heard, { timeout: 3_000 })
+      .toEqual([
+        { terminal: "t2", workspace: "sp-shop", state: "blocked" },
+        { terminal: "t7", workspace: "sp-shop", state: "working" },
+        { terminal: "t6", workspace: "sp-shop", state: "done" },
+      ]);
+    expect(failures).toEqual([]);
+  });
+
   it("tells the views when herdr-core reports an agent's new state", async () => {
     const posted: string[] = [];
-    const { clis } = fakeClis([
-      JSON.stringify({ channel: null, seq: 1, terminals: [] }),
-      JSON.stringify({
-        jsonrpc: "2.0",
-        method: "event",
-        params: {
-          seq: 2,
-          terminal: "t2",
-          type: "status",
-          data: { status: { state: "done" } },
-        },
-      }),
-    ]);
+    const { clis } = fakeClis({
+      streams: [
+        [
+          JSON.stringify({ channel: null, seq: 1, terminals: [] }),
+          JSON.stringify({
+            jsonrpc: "2.0",
+            method: "event",
+            params: {
+              seq: 2,
+              terminal: "t2",
+              type: "status",
+              data: { status: { state: "done" } },
+            },
+          }),
+        ],
+      ],
+    });
     const { failures } = facadeOver(clis, posted);
 
     await expect

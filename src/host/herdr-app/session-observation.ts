@@ -83,27 +83,59 @@ async function terminalsOf(hc: CliJson, space: string): Promise<Listed[]> {
 
 /** The terminals whose program reports a status: the agents, a shell reports none. */
 async function agentsOf(hc: CliJson, space: string): Promise<ObservedAgent[]> {
-  const agents = (await terminalsOf(hc, space)).filter(
+  const listed = (await terminalsOf(hc, space)).filter(
     ({ status }) => typeof status === "string",
   );
-  return Promise.all(
-    agents.map(async ({ address, agent, status }) => {
-      const terminal = await hc(["get", address, "--json"]);
-      if (!isRecord(terminal) || typeof terminal.status_ms !== "number")
-        throw changedAnswer(`hc get ${address}`, "status_ms");
-      return {
-        terminal: address,
-        title:
-          typeof terminal.title === "string" && terminal.title !== ""
-            ? terminal.title
-            : null,
-        agent,
-        state: observedState(status),
-        stateStartedAt: terminal.status_ms,
-        task: null,
-      };
-    }),
+  const agents = await Promise.all(
+    listed.map(({ address, agent }) => agentIn(hc, address, agent)),
   );
+  return agents.filter((agent) => agent !== null);
+}
+
+/**
+ * The agent of the terminal as one `hc get` record has it, so state and timestamp belong
+ * together; null when the terminal ended or vanished after `hc ls` listed it.
+ */
+async function agentIn(
+  hc: CliJson,
+  address: string,
+  agent: string | null,
+): Promise<ObservedAgent | null> {
+  let terminal: unknown;
+  try {
+    terminal = await hc(["get", address, "--json"]);
+  } catch (error) {
+    if (error instanceof HerdrRefusal && error.code === "not_found")
+      return null;
+    throw error;
+  }
+  if (!isRecord(terminal))
+    throw changedAnswer(`hc get ${address}`, "a terminal record");
+  const state = stateOf(terminal);
+  if (state === null) return null;
+  if (typeof terminal.status_ms !== "number")
+    throw changedAnswer(`hc get ${address}`, "status_ms");
+  return {
+    terminal: address,
+    title:
+      typeof terminal.title === "string" && terminal.title !== ""
+        ? terminal.title
+        : null,
+    agent,
+    state,
+    stateStartedAt: terminal.status_ms,
+    task: null,
+  };
+}
+
+/**
+ * The agent's state in a terminal record of `hc get` or of the snapshot of `hc events`; null
+ * when the terminal finished or its program reports no status.
+ */
+function stateOf(terminal: Record<string, unknown>): ObservedState | null {
+  if (terminal.state === "finished") return null;
+  const status = isRecord(terminal.status) ? terminal.status.state : undefined;
+  return status === null || status === undefined ? null : observedState(status);
 }
 
 /**
@@ -160,19 +192,26 @@ async function refusable<Answer>(call: () => Promise<Answer>): Promise<Answer> {
   }
 }
 
+/** What the observation knows of a terminal: its space and its agent's state, null for none. */
+type KnownTerminal = { space: string | null; state: ObservedState | null };
+
+/** The terminals the observation knows; null before the first snapshot. */
+type Known = { terminals: Map<string, KnownTerminal> | null };
+
 /**
  * Follows `hc events` as long as the server runs. It ends when the core restarts; then a new
- * stream starts with a full snapshot (docs/herdr-facts.md, "Waiting for agents").
+ * stream starts with a full snapshot, which the observation compares with what it knew and
+ * reports each change of the gap (docs/herdr-facts.md, "Waiting for agents").
  */
 async function followChanges(
   settings: HerdrObservationSettings,
   listeners: Listener[],
 ): Promise<never> {
-  const spaces = new Map<string, string | null>();
+  const known: Known = { terminals: null };
   let delivered: Promise<unknown> = Promise.resolve();
   const heard = (line: string) => {
     delivered = delivered
-      .then(() => deliver(settings.hc, spaces, listeners, line))
+      .then(() => deliver(settings.hc, known, listeners, line))
       .catch(settings.failed);
   };
   for (;;) {
@@ -183,7 +222,7 @@ async function followChanges(
 
 async function deliver(
   hc: CliJson,
-  spaces: Map<string, string | null>,
+  known: Known,
   listeners: Listener[],
   line: string,
 ): Promise<void> {
@@ -191,9 +230,11 @@ async function deliver(
   if (!isRecord(news))
     throw changedAnswer("hc events", "a JSON object per line");
   if (Array.isArray(news.terminals)) {
-    for (const terminal of news.terminals)
-      if (isRecord(terminal) && typeof terminal.address === "string")
-        spaces.set(terminal.address, spaceOf(terminal));
+    const snapshot = snapshotOf(news.terminals);
+    const changes =
+      known.terminals === null ? [] : changesBetween(known.terminals, snapshot);
+    known.terminals = snapshot;
+    for (const change of changes) await tell(listeners, change);
     return;
   }
   const event = news.params;
@@ -204,24 +245,61 @@ async function deliver(
   if (status === null || status === undefined) return;
   if (typeof event.terminal !== "string")
     throw changedAnswer("hc events", "the terminal of a status event");
-  const change: StateChange = {
-    terminal: event.terminal,
-    workspace: await knownSpace(hc, spaces, event.terminal),
-    state: observedState(status),
-  };
+  const terminal = event.terminal;
+  const workspace = await spaceOfTerminal(hc, known, terminal);
+  const state = observedState(status);
+  known.terminals?.set(terminal, { space: workspace, state });
+  await tell(listeners, { terminal, workspace, state });
+}
+
+async function tell(listeners: Listener[], change: StateChange): Promise<void> {
   for (const listener of listeners) await listener(change);
 }
 
-async function knownSpace(
+/** Each terminal of a snapshot of `hc events`, which carries the records `hc get` answers. */
+function snapshotOf(terminals: unknown[]): Map<string, KnownTerminal> {
+  const snapshot = new Map<string, KnownTerminal>();
+  for (const terminal of terminals) {
+    if (!isRecord(terminal) || typeof terminal.address !== "string")
+      throw changedAnswer(
+        "hc events",
+        "the address of a terminal in its snapshot",
+      );
+    snapshot.set(terminal.address, {
+      space: spaceOf(terminal),
+      state: stateOf(terminal),
+    });
+  }
+  return snapshot;
+}
+
+/**
+ * The agents whose state differs between what was known and a later snapshot. An agent that
+ * ended or vanished in between finished its last turn: it is reported `done`, and the views
+ * drop it when they read the agents again.
+ */
+function changesBetween(
+  before: ReadonlyMap<string, KnownTerminal>,
+  after: ReadonlyMap<string, KnownTerminal>,
+): StateChange[] {
+  const changes: StateChange[] = [];
+  for (const [terminal, now] of after)
+    if (now.state !== null && now.state !== before.get(terminal)?.state)
+      changes.push({ terminal, workspace: now.space, state: now.state });
+  for (const [terminal, then] of before)
+    if (then.state !== null && (after.get(terminal)?.state ?? null) === null)
+      changes.push({ terminal, workspace: then.space, state: "done" });
+  return changes;
+}
+
+async function spaceOfTerminal(
   hc: CliJson,
-  spaces: Map<string, string | null>,
+  known: Known,
   terminal: string,
 ): Promise<string | null> {
-  const known = spaces.get(terminal);
-  if (known !== undefined) return known;
-  const space = spaceOf(await hc(["get", terminal, "--json"]));
-  spaces.set(terminal, space);
-  return space;
+  const listed = known.terminals?.get(terminal);
+  if (listed !== undefined) return listed.space;
+  return spaceOf(await hc(["get", terminal, "--json"]));
 }
 
 function spaceOf(terminal: unknown): string | null {

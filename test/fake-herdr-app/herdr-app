@@ -1,0 +1,18 @@
+#!/usr/bin/env node
+// A fake of the herdr app's CLI `herdr-app` for tests (docs/herdr-facts.md): `ls` lists the
+// spaces of the JSON array FAKE_HERDR_APP_SPACES, `status` names FAKE_HERDR_APP_SHOWN as the shown
+// space; any other command is refused as the app refuses one.
+const [command] = process.argv.slice(2);
+const answer = (value) => process.stdout.write(`${JSON.stringify(value)}\n`);
+
+switch (command) {
+  case "ls":
+    answer({ spaces: JSON.parse(process.env.FAKE_HERDR_APP_SPACES ?? "[]") });
+    break;
+  case "status":
+    answer({ space: process.env.FAKE_HERDR_APP_SHOWN ?? null });
+    break;
+  default:
+    answer({ error: `fake herdr-app knows no command ${command}` });
+    process.exit(1);
+}

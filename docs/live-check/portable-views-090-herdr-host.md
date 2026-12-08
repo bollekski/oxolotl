@@ -56,5 +56,35 @@ folder outside any repository, such as `/tmp/oxo-no-repo` (`mkdir -p /tmp/oxo-no
    - `ask context.open '{"project":"<project folder>"}'` answers an error that the app has no
      editor and names `.oxolotl/oxolotl.json`.
 
+10. Project boundary: copy the fixture project to a second folder `<other project>` (any other Git
+    repository works) and open a space for it: `herdr-app do space.new --name other --folder
+    <other project> --focus false`, then `herdr-app do space.select --id <its space>` so it is in
+    front. With `ask` of step 9 for the server of the first project:
+    - `ask project.focused '{}'` names the first project's folder and its space, not the space in
+      front.
+    - `ask work.list '{"project":null}'` answers the same as
+      `ask work.list '{"project":"<project folder>"}'`.
+    - `ask work.list '{"project":"<other project>"}'` answers
+      `{"error":"This server serves <project folder>. Send that folder or null as the project."}`.
+    - Move the other folder away (`mv <other project> <other project>-moved`) while its space stays
+      open: `ask project.focused '{}'` and `ask work.live '{"project":"<project folder>"}'` still
+      answer. Move it back and close the space.
+
+11. Core restart, with a core of your own, never the app's: in a shell outside the app, set
+    `E="env -u HC_TERMINAL_SOCKET -u HC_TERMINAL_ID -u HC_SCOPE HC_SESSION=oxocheck
+    XDG_STATE_HOME=/tmp/oxocheck/state XDG_CONFIG_HOME=/tmp/oxocheck/config
+    XDG_DATA_HOME=/tmp/oxocheck/data XDG_CACHE_HOME=/tmp/oxocheck/cache"` and run `$E hc server
+    start`.
+    - A stand-in agent reports the state written in a file through OSC 7501:
+      `echo working > /tmp/oxocheck/state.txt`, then `$E hc run --bg --name fake -- sh -c 'last=;
+      while :; do s=$(cat /tmp/oxocheck/state.txt); [ "$s" != "$last" ] && printf "\033]7501;state=%s\033\\\\" "$s"
+      && last=$s; sleep 0.3; done'`. `$E hc get fake --json` shows `"status":{"state":"working"}`.
+    - Start the server in that core: `$E hc run --bg --name ui --cwd <project folder> -- env
+      PATH=<folder of node>:$PATH oxo ui --json`, read address and token from `$E hc get ui --json`
+      as in step 9 and open `curl -s -N -H "Authorization: Bearer $T" "$A/events"`.
+    - `$E hc server restart`, then at once `echo blocked > /tmp/oxocheck/state.txt`. Within two
+      seconds the stream prints `event: agent-state.changed`.
+    - Clean up: `$E hc kill fake`, `$E hc kill ui`, `$E hc server stop`.
+
 Clean up: close the spaces of steps 2 and 5; `hc ls --label oxo.ui=<project folder>` names the
 server's terminal, `hc kill <t>` ends it.

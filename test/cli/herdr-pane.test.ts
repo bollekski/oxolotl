@@ -16,6 +16,7 @@ import {
 // has the app check it, and `oxo ui` names itself in its terminal's labels. A fake `herdr-app` in
 // the project's bin/ records its calls; test/fake-hc stands for herdr-core.
 const fakeHcDir = join(import.meta.dirname, "../fake-hc");
+const fakeAppDir = join(import.meta.dirname, "../fake-herdr-app");
 
 let project: string;
 let appHome: string;
@@ -161,4 +162,60 @@ describe("oxo ui in a terminal of herdr-core", () => {
       }
     },
   );
+
+  it("serves its own project, not the one of the space in front, and refuses the other", async () => {
+    const other = await gitProject("basic");
+    const state = join(project, ".hc-state.json");
+    await writeFile(
+      state,
+      JSON.stringify({
+        next: 6,
+        terminals: { t5: { address: "t5", labels: {} } },
+      }),
+    );
+    const child = spawn(process.execPath, [cli, "ui", "--json"], {
+      cwd: project,
+      env: {
+        ...process.env,
+        HOME: appHome,
+        XDG_STATE_HOME: join(appHome, "state"),
+        XDG_CONFIG_HOME: join(appHome, "config"),
+        PATH: `${fakeHcDir}:${fakeAppDir}:${process.env.PATH}`,
+        HC_TERMINAL_ID: "t5",
+        ORCA_TERMINAL_HANDLE: "",
+        FAKE_HC_STATE: state,
+        FAKE_HERDR_APP_SPACES: JSON.stringify([
+          { id: "sp-own", name: "own", folder: project, machine: null },
+          { id: "sp-other", name: "other", folder: other, machine: null },
+        ]),
+        FAKE_HERDR_APP_SHOWN: "sp-other",
+      },
+    });
+    server = child;
+    const [line] = (await once(child.stdout, "data")) as [Buffer];
+    const { address, token } = JSON.parse(line.toString());
+    const ask = (name: string, input: unknown) =>
+      fetch(`${address}/requests/${name}`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}` },
+        body: JSON.stringify(input),
+      });
+
+    const focused = await ask("project.focused", {});
+    const implicit = await ask("work.list", { project: null });
+    const explicit = await ask("work.list", { project });
+    const foreign = await ask("work.list", { project: other });
+    await removeProject(other);
+
+    expect(await focused.json()).toEqual({
+      kind: "focused",
+      project,
+      workspace: "sp-own",
+    });
+    expect(await implicit.json()).toEqual(await explicit.json());
+    expect(foreign.status).toBe(400);
+    expect(await foreign.json()).toEqual({
+      error: `This server serves ${project}. Send that folder or null as the project.`,
+    });
+  });
 });

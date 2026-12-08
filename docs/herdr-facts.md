@@ -92,6 +92,12 @@ re-measure before building on it after an update. herdr's terminal program (TUI)
   command again; terminals kept running"}}`. The terminal kept its pid. A new `hc events`
   started again with a full snapshot and `seq` counted from 0, so recovery is: reconnect, read
   the snapshot, compare. (hc 0.1.23, app 0.1.20, 2026-12-07)
+- `hc events --json` without `--children-of` starts with a snapshot of every terminal of the core,
+  finished ones too, each as the record `hc get` answers. After `hc server restart` of an own
+  core (`HC_SESSION=oxocheck`, own XDG folders, `HC_TERMINAL_SOCKET` unset), a program reported
+  `blocked` within a second of the restart. The new stream's snapshot carried
+  `status: {"state": "blocked"}`, and no `status` event for it followed: a change in the gap
+  shows only in the snapshot. (hc 0.1.23, app 0.1.20, 2026-12-08)
 
 - `hc wait --children any <t>` for a terminal without children answered at once, exit 0:
   `{"children":[],"ended":true,"reason":"children","terminal":"t14",…}`. Without a terminal
@@ -102,6 +108,14 @@ re-measure before building on it after an update. herdr's terminal program (TUI)
   answering with `state: "finished"`, `reason` (`killed`, `exited`), `exit_code` or
   `signal`, `created_ms`, `finished_ms`, `cwd`, `argv` and `labels` until `hc rm`. (hc 0.1.23,
   app 0.1.20, 2026-12-08)
+- `hc ls --json` lists each terminal with `address`, `agent`, `cwd`, `state`, `status` (the word
+  alone, such as `"done"`), `turn` and `where`, without `status_ms`. `hc get <t> --json` carries
+  `status: {"app": "claude-code", "state": "done"}` and `status_ms` in one record. A finished
+  terminal's record has `status: null` and `status_ms` null or its finishing time. (hc 0.1.23,
+  app 0.1.20, 2026-12-08)
+- A plain program reports a status by printing OSC 7501: `printf '\033]7501;state=working\033\\'`
+  in a script that `hc run` started made `hc get` answer `status: {"state": "working"}` with
+  `status_ms`; `state=blocked` changed it. (hc 0.1.23, app 0.1.20, 2026-12-08)
 
 ## What hc types into a parent agent
 

@@ -24,7 +24,11 @@ import {
 } from "../ui-server/index.ts";
 import { createFileUiState, type UserFolders } from "../ui-state.json/index.ts";
 import { createFileUserSettings } from "../user-settings.json/index.ts";
-import type { Workspace, Workspaces } from "../workspaces.contract/index.ts";
+import {
+  type Workspace,
+  WorkspaceNotFoundError,
+  type Workspaces,
+} from "../workspaces.contract/index.ts";
 import { uiProjectServices } from "./ui-services.ts";
 
 /** How often the server asks whether the single sessions' terminals are still open. */
@@ -107,7 +111,7 @@ function localFacade(
 ): UiFacade {
   const uiState = createFileUiState(settings.folders);
   const host: ViewHost = {
-    workspaces,
+    workspaces: serverProjectWorkspaces(workspaces, settings.projectDir),
     uiState,
     userSettings: createFileUserSettings(settings.folders),
     agentSettings: fileAgentSettings,
@@ -125,6 +129,46 @@ function localFacade(
       cli: settings.cli,
     }),
   );
+}
+
+/**
+ * The server serves one project (story portable-views/080): a request without a project means
+ * the server's project, not the workspace the host shows in front, which may hold another one.
+ * Of several workspaces of the project folder the one in front is meant.
+ */
+function serverProjectWorkspaces(
+  workspaces: Workspaces,
+  projectDir: string,
+): Workspaces {
+  return {
+    list: () => workspaces.list(),
+    async focused() {
+      const own = (await workspaces.list()).filter(
+        ({ path }) => path === projectDir,
+      );
+      const [first] = own;
+      if (first === undefined)
+        throw new WorkspaceNotFoundError({
+          problem: "not-listed",
+          path: projectDir,
+        });
+      if (own.length === 1) return first;
+      const shown = await shownWorkspace(workspaces);
+      return own.find(({ id }) => id === shown?.id) ?? first;
+    },
+  };
+}
+
+/** The workspace the host shows in front, null when it shows none of its workspaces. */
+async function shownWorkspace(
+  workspaces: Workspaces,
+): Promise<Workspace | null> {
+  try {
+    return await workspaces.focused();
+  } catch (error) {
+    if (error instanceof WorkspaceNotFoundError) return null;
+    throw error;
+  }
 }
 
 /** Without a host binding: the project's folder is the one workspace, and no agent is observed. */
