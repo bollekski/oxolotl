@@ -23,9 +23,10 @@ its acceptance criteria by someone other than its builder.
 
 ## Supported hosts
 
-oxolotl runs as a plugin in these hosts:
+oxolotl runs in these hosts:
 
-- [Orca](https://github.com/stablyai/orca)
+- [Orca](https://github.com/stablyai/orca), as a plugin
+- [herdr app](https://herdr.dev), as a mod
 
 ## Install
 
@@ -35,6 +36,19 @@ Install oxolotl from Orca's community plugin catalog and approve it when Orca as
 Settings → Plugins → Add marketplace, add `https://github.com/stablyai/orca-community-plugins.git`
 with ref `main` once, then install oxolotl from it. That is the only step: the plugin brings its
 own command line, which runs on Orca's runtime, so you need neither Node.js nor npm.
+
+### herdr app
+
+In a terminal of the herdr app, in the folder of your project, a Git repository (Node.js 24 or
+later):
+
+```sh
+npm install -g oxolotl
+oxo init
+```
+
+Then open **oxolotl** in the command palette. It opens as a tab of the space, connected to the
+space's project.
 
 ### Optional: the command line in your own terminal
 
