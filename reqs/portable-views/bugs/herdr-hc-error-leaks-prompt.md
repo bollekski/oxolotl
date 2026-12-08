@@ -1,5 +1,6 @@
 ---
 type: bug
+built: 5f7be3679d9c21e227a66ae17d6fa584cee438ee
 ---
 # The herdr runner's error for an unreadable hc answer can contain the agent's prompt
 
