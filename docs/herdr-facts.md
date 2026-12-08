@@ -203,6 +203,15 @@ space of a scratch project, on 2026-12-08.
   "ELECTRON_RUN_AS_NODE=1", "PATH=…", <runtime>, <cli>, "ui", "--json"])` started `oxo ui` in a
   hidden terminal (`"agent": "env"`); about a second later the terminal carried the labels the
   server set. (hc 0.1.23, app 0.1.20, 2026-12-08)
+- A terminal `hc run` starts with the label `herdr.space` and without `herdr.tab` gets a tab of its
+  own in that space (`herdr-app ls`: tab `adopt:tb:<t>`), `oxo ui` included. So the pane starts
+  `oxo ui` with `oxo.space=<space>`, which the app ignores: the server stayed without a tab. One
+  server serves each space; `hc ls` combines repeated `--label` filters. `runner.herdr` reads
+  `oxo.space` where a terminal has no `herdr.space`: a session `session.launch` started and the
+  coordinator of `runs.start` each got a tab in the pane's space, and `terminal.focus` switched to
+  the session's tab. `herdr-app do space.close` of a served space left its server running.
+  Measured in an isolated app (`HERDR_APP_HOME`, own core by `HC_SESSION` and XDG folders, under
+  `xvfb-run`). (hc 0.1.23, app 0.1.21, 2026-12-08)
 - `hc label <t> k=v …` sets labels on a terminal and `k=` removes one (`hc label --help`). `hc ls
   --label oxo.ui=<folder> --json` with a folder as value listed only the live terminal carrying it;
   its entries hold no labels, `hc get <t> --json` does. (hc 0.1.23, app 0.1.20, 2026-12-08)
@@ -335,6 +344,10 @@ Measured with oxolotl's mod in a second app instance (`HERDR_APP_HOME` set to a 
 - An agent stand-in in a tab (`herdr-app do tab.new --argv '["sh", …]'` printing OSC 7501 states) plus
   the activity hook run with its `HC_TERMINAL_ID` and `{"tool_input": {"command": "oxo show <id>"}}`
   placed its badge on the star; a changed state showed on the map within one poll.
+- App 0.1.21 (2026-12-08): `"appearance": "light"` in the app's `settings.json` switched the open window
+  to the light theme without a restart; `app.theme {name: "paper"}` alone left a dark appearance dark.
+  Starting the app with `LC_ALL=de_DE.UTF-8` gave the pane German texts. A second instance under
+  `xvfb-run` with its own `HC_SESSION` and `XDG_*` folders ran without touching the user's window.
 
 ## Native requirements list
 
@@ -345,8 +358,8 @@ server, launched by herdr-core, find the test application's socket.
 - The list polls `work.list` and `requirements.details` every five seconds once opened. Moving a
   malformed requirement out of the scratch Work Store brought the tree back. A successful response
   with `kind: "error"` displayed as an error, including the path and parser message.
-- gpui-base's `Button.new(id)` took focus with Tab. A list-local focus handle and key handler let
-  Left and Right fold the tree before the pane could switch views. A retained input's `submit`
+- gpui-base's `Button.new(id)` took focus with Tab. Left and Right fold the tree when the list
+  handles the key before the pane switches views. A retained input's `submit`
   event created a todo and renamed its file through the same requests as the HTML view.
 - At roughly 320 px of list body width the German status and progress lines wrapped, and the
   controls stayed inside the pane. In Look, the **Appearance** selection sets which half of the
@@ -366,10 +379,9 @@ are in [the Runs live check](live-check/portable-views-120-native-runs.md).
 - The composition started `run_25fe04f9` with a coordinator terminal and the build and verify
   tasks. It appeared in the view and `oxo run ready run_25fe04f9 --json` returned the build
   task. The UI switched to stacked list and detail at a pane width of about 324 px.
-- The scaffold starts the UI server in a terminal without a `herdr.space` label. A run started
-  there gets a coordinator without a space. The app answered success to `agent.focus` while
-  leaving the current tab in front. With the fixture coordinator assigned a space and tab and
-  the app reopened, **Show terminal** brought that tab forward.
+- A coordinator started without a space has no tab: the app answered success to `agent.focus`
+  while leaving the current tab in front. With the coordinator assigned a space and tab and the
+  app reopened, **Show terminal** brought that tab forward.
 
 ## Native forms
 

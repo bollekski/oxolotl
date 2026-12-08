@@ -19,6 +19,12 @@ import { terminalStatusOf } from "./status.ts";
 // The primitives of the shared task graph on herdr-core (docs/herdr-facts.md): a session is a
 // terminal of the core, addressed as `t<n>`; HC_TERMINAL_ID names the terminal a process runs in.
 
+/**
+ * The label that names the space of a terminal which stays out of the app's tabs, such as the
+ * views' server: `herdr.space` would give it a tab (docs/herdr-facts.md, "oxolotl's pane").
+ */
+const servedSpaceLabel = "oxo.space";
+
 /** The labels of a terminal that name the agent catalog's agent it runs, its model and effort. */
 export const launchLabel = {
   agent: "oxo.agent",
@@ -118,8 +124,9 @@ async function createWorktree(
 }
 
 /**
- * The session goes into a tab of its own in the space of the starting terminal, so the app shows it
- * (docs/herdr-facts.md, "Starting an agent"); a starting terminal without a space leaves it hidden.
+ * The session goes into a tab of its own in the space of the starting terminal, or the one it
+ * serves, so the app shows it (docs/herdr-facts.md, "Starting an agent"); a starting terminal
+ * without either leaves it hidden.
  */
 async function launchSession(
   { hc, agents }: SessionSettings,
@@ -187,7 +194,8 @@ async function ownSpace(hc: Hc): Promise<string | null> {
   const address = process.env.HC_TERMINAL_ID;
   if (address === undefined || address === "") return null;
   const labels = (await terminalOf(hc, address))?.labels;
-  const space = isRecord(labels) ? labels["herdr.space"] : undefined;
+  if (!isRecord(labels)) return null;
+  const space = labels["herdr.space"] ?? labels[servedSpaceLabel];
   return typeof space === "string" ? space : null;
 }
 

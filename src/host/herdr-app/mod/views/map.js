@@ -23,6 +23,7 @@ import {
   isEmptyWork,
   LIVE_EVERY_MS,
   MapState,
+  startAction,
   startTarget,
   workOf,
   ZOOM_STEP,
@@ -321,8 +322,11 @@ export class MapView {
     const target = startTarget(item);
     if (target !== null)
       actions.push(
-        button(t, "map-node-start", x.start.open, () =>
-          this.pane.startAt(target),
+        button(
+          t,
+          "map-node-start",
+          x.start.open,
+          startAction(this.pane, target),
         ),
       );
     actions.push(

@@ -70,6 +70,9 @@ export function startTarget(item) {
   return open || built ? { id: item.id, title: item.title, built } : null;
 }
 
+/** The run of the node panel's "Start": the pane opens the start of `target` with the click's `cx`. */
+export const startAction = (pane, target) => (cx) => pane.startAt(target, cx);
+
 /**
  * The map's state. `work` is a `work.list` answer of kind "content"; the field of the level
  * shown is `field`, or `problem` says why the work items cannot draw it.

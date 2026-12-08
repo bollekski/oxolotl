@@ -81,12 +81,6 @@ test ! -p "$state_file" || rm "$state_file"
 Use the same path for the error check after a run writes the file. Replace only this disposable
 fixture's data and restore its backup after the check.
 
-In the 095 scaffold, the server terminal starts without a `herdr.space` label. The runner
-then starts the coordinator without a space, and **Show terminal** cannot reveal its tab even
-when the app reports success. For this fixture, before starting the run, use
-`hc ls --label "oxo.ui=$project"` to find the UI server and `herdr-app status` to find the
-space ID. Set `hc label <server-terminal> herdr.space=<space-id> >/dev/null` in the fixture.
-
 Observed with herdr-app 0.1.20 and hc 0.1.23. The captures under `/tmp/pv120-live/` include
 `loading.png`, `empty-final.png`, `keyboard-final.png`, `error.png`, `content-final.png`,
 `narrow.png`, `german-paper.png`, and `german-coordinator.png`. The real Herdr runner

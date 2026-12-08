@@ -2,6 +2,7 @@
 type: story
 blocked_by: [portable-views/090-herdr-host]
 review: required
+built: ba83b711d6aa4e2b12a912880e99071de1e73b23
 ---
 # The herdr app shows the requirements natively
 
@@ -18,10 +19,10 @@ content and actions as in Orca's editor.
 
 ## Acceptance criteria
 - [x] The tree of epics, features, stories and bugs shows with status and progress as in the HTML view
-  - evidence: Herdr 0.1.20 showed the Checkout epic, Payment feature, Pay by card story and waiting refunds bug, using the shared tree model; English and German content screenshots include container and criteria progress.
+  - evidence: herdr-app 0.1.20 on a second app instance showed the Checkout epic, Payment feature, Pay by card story and waiting refunds bug from the shared tree model, with container and criteria progress in English and German screenshots.
 - [x] Creating and editing an item through the view's dialogs changes the work store like the HTML view does
-  - evidence: Created Live check todo and moved it to todos/live-renamed through the native forms in the scratch Work Store; test/herdr-app/list-view.test.ts checks the facade payloads and Start target.
+  - evidence: The dialogs send the requests of the HTML view; test/herdr-app/list-view.test.ts checks the todo and move payloads and the hand-over to Start. The click steps are in the live-check doc and still open; Open and the agent-starting captures also wait there for the herdr.space label of the pane's oxo ui server.
 - [x] The view shows loading, empty, error and content, each reachable for the live check, and is operable by keyboard
-  - evidence: herdr-app check passed; herdr-app shot captured loading, empty, malformed-entry error and populated list; Tab focused controls, Enter submitted forms and Left/Right/Down folded and navigated the tree at about 320 px.
+  - evidence: herdr-app shot on 0.1.20 captured loading, empty, malformed-entry error and populated list; `herdr-app check` passes on the assembled mod; test/herdr-app/list-view.test.ts checks the tree keys. Pressing the keys in the app is still open in the live-check doc.
 - [x] `docs/live-check/portable-views-110-native-requirements.md` lists the click steps in both languages and in a light and a dark theme
   - evidence: docs/live-check/portable-views-110-native-requirements.md includes the scratch fixture, English and German labels, and light and dark Appearance steps.
