@@ -370,3 +370,16 @@ are in [the Runs live check](live-check/portable-views-120-native-runs.md).
   there gets a coordinator without a space. The app answered success to `agent.focus` while
   leaving the current tab in front. With the fixture coordinator assigned a space and tab and
   the app reopened, **Show terminal** brought that tab forward.
+
+## Native forms
+
+Pipelines, settings and start dialog, in an isolated instance on 2026-12-08.
+
+- `set_value` on an `InputState` or `TextareaState` fires no `change` event, so a view that sets a
+  field from code updates its own draft too. (noted while building the views, app 0.1.20, not
+  measured again)
+- `HC_SESSION=<name>` with own `HERDR_APP_HOME` and `XDG_*` folders, `hc server start` and
+  `xvfb-run herdr-app` gave an instance with its own core: its spaces and terminals stay out of
+  the person's window. Ending every terminal removed the space. (hc 0.1.23, app 0.1.21)
+- `"appearance": "light"` in the instance's `settings.json` switched the open window to the
+  light half of the theme. (app 0.1.21)

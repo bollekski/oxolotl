@@ -4,6 +4,7 @@ import {
   groupSummaries,
   launchFailure,
   projectFacts,
+  settingsGroups,
   settingsOf,
   stageRows,
 } from "../../src/host/plugin-ui/native/settings.ts";
@@ -54,6 +55,10 @@ describe("native settings", () => {
     expect(() => settingsOf({ kind: "error", cause: "broken file" })).toThrow(
       "broken file",
     );
+  });
+
+  it("has no group Appearance: theme and language come from the app", () => {
+    expect(settingsGroups).toEqual(["project", "stages", "gates", "skills"]);
   });
 
   it("names backend, size and risk, unset ones as unset", () => {

@@ -101,44 +101,46 @@ export class PipelinesView {
     const s = x.pipelines;
     this.cursor.begin();
     const f = { t, cursor: this.cursor, leave: () => this.handle.focus() };
-    return v_flex()
-      .id("pipelines")
-      .track_focus(this.handle)
-      .gap(12)
-      .child(
-        stateOf(t, this.data, {
-          loading: s.loading,
-          error: {
-            title: s.errorTitle,
-            next: x.pane.viewFailedNext,
-            retry: {
-              id: "pipelines-retry",
-              label: x.settings.retry,
-              run: (cx) => this.load(cx),
+    return (
+      v_flex()
+        .id("pipelines")
+        .track_focus(this.handle)
+        .gap(12)
+        // As in the HTML page, the action stays in every state: a project without a pipeline file
+        // answers an error.
+        .child(h_flex().justify_end().child(this.create(f, x)))
+        .child(operatorFeedback(t, x, this.operator.state))
+        .child(
+          stateOf(t, this.data, {
+            loading: s.loading,
+            error: {
+              title: s.errorTitle,
+              next: x.pane.viewFailedNext,
+              retry: {
+                id: "pipelines-retry",
+                label: x.settings.retry,
+                run: (cx) => this.load(cx),
+              },
             },
-          },
-          empty: () => this.none(f, x),
-          content: () => this.editor(f, x),
-        }),
-      );
+            empty: () => this.none(t, x),
+            content: () => this.editor(f, x),
+          }),
+        )
+    );
   }
 
   /** The empty state: the project has no pipeline yet; the operator creates one. */
-  none(f, x) {
-    const { t } = f;
+  none(t, x) {
     return v_flex()
       .gap(8)
       .child(div().font_semibold().child(x.settings.noPipelines))
-      .child(div().text_color(t.muted).child(x.pipelines.emptyWhy))
-      .child(h_flex().child(this.create(f, x, true)))
-      .child(operatorFeedback(t, x, this.operator.state));
+      .child(div().text_color(t.muted).child(x.pipelines.emptyWhy));
   }
 
-  create(f, x, main) {
+  create(f, x) {
     return formButton(f, {
       id: "pipelines-create",
       label: x.settings.createPipeline,
-      main,
       disabled: this.operator.starting,
       run: (cx) => this.operator.launch("new-pipeline", x, cx),
     });
@@ -154,12 +156,6 @@ export class PipelinesView {
     }));
     return v_flex()
       .gap(10)
-      .child(
-        h_flex()
-          .justify_end()
-          .child(this.create(f, x, false)),
-      )
-      .child(operatorFeedback(t, x, this.operator.state))
       .child(
         formChoice(f, {
           id: "pipelines-choose",
