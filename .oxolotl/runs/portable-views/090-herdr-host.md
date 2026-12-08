@@ -1,28 +1,36 @@
-# Run report of portable-views/090-herdr-host
+# Verification of portable-views/090-herdr-host
 
-The earlier finding about the missing host binding is resolved. `oxo ui` now supplies the app's
-workspaces, session observation, and navigation to the facade. Status remains unavailable as
-specified. The review used the existing live-check evidence for the desktop pane.
+`review-codex` reviewed the build recorded on the story. `npm run verify` passed all 1,577
+tests. The installed herdr-app 0.1.20 checked a fresh copy of the mod successfully. The desktop
+interactions use the recorded live-check evidence. A separate hc 0.1.23 session with its own XDG
+folders reported both agent state changes made during a core restart.
+
+The HTTP test confirms that `project.focused` and requests with `project: null` select the
+server's project even when the foreign space is in front. An explicit foreign project gets
+HTTP 400. The tests confirm that an already missing foreign folder leaves `project.focused`
+and `work.live` working, and an unrelated Git failure still surfaces. The agent read uses one
+`hc get` record for state and timestamp and omits the finished and vanished terminals. The
+reconnect tests cover changed, new and vanished agents. The findings below show where workspace
+reads and reconnect recovery still fail.
 
 ## Findings
 
-- `src/host/ui-composition/local-ui.ts:103` gives the project-scoped HTTP facade the app's global
-  focused workspace. A project-relative request can consequently read or change the project in
-  whichever space is focused, even when the server belongs to a different project. Story 080's
-  project boundary also needs to hold for implicit project selection. Scope that selection to the
-  server's project and cover two open projects in the HTTP tests.
-- `src/host/herdr-app/workspaces.ts:17` resolves every listed space's Git metadata before finding
-  the focused space. If the folder of an unrelated open space was moved or deleted, `git -C`
-  fails and `project.focused` fails for the healthy space too. Project requests such as `work.live`
-  also use the all-or-nothing list. Resolve the focused space independently and handle the known
-  missing-folder case in the list while still reporting unexpected Git errors.
-- `src/host/herdr-app/session-observation.ts:85` takes the state from `hc ls` and its timestamp
-  from a later `hc get`. A transition between the two calls pairs the old state with the new
-  timestamp. If a terminal finishes between calls, the documented finished record has no
-  `status_ms`, so the adapter rejects the entire agent list. Read state and timestamp from the
-  same record and handle terminals that end or disappear during the read.
-- `src/host/herdr-app/session-observation.ts:167` reconnects to `hc events` after the core restarts,
-  but the new snapshot only populates the terminal-to-space cache. Clients already subscribed to
-  `agent-state.changed` hear nothing about changes during the gap and can keep displaying a stale
-  state until another status event arrives. Reconcile the snapshot on reconnect and notify the
-  facade of the changes, as described in `docs/herdr-facts.md` under “Waiting for agents”.
+1. **A move during the Git read still breaks both project requests.**
+   `src/host/herdr-app/workspaces.ts:105` runs `git branch --show-current` outside the handler
+   for a vanished folder. Moving the foreign repository immediately after a successful
+   `rev-parse` made `workspaces.list()` reject at that command. Both the HTTP server's
+   `project.focused` and `work.live` depend on that list. Handle a folder that vanishes during
+   either Git command and keep reporting other failures.
+2. **The core's supported `error` status stops agent listing and snapshot reconciliation.**
+   `src/host/herdr-app/session-observation.ts:145` rejects `error`. A terminal in the isolated
+   core reported that state through OSC 7501, `hc get` returned it, and `observation.agents()`
+   rejected the whole list. The same decoder runs on every terminal before reconciliation
+   publishes any changes, so one such terminal can suppress all changes in a reconnect snapshot.
+   The runner adapter already handles this state as `blocked` in
+   `src/logic/runner.herdr/sessions.ts`.
+3. **A malformed status is silently treated as an absent agent.**
+   `src/host/herdr-app/session-observation.ts:135` treats an absent or malformed status like a
+   documented null status. Returning a live `hc get` record with a string in `status` made
+   `agents()` return an empty list. In a reconnect snapshot the same record would make a known
+   agent appear to have finished. The fail-loud rule requires reporting malformed records with
+   the source command and the next step.
