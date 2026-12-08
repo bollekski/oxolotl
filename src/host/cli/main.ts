@@ -1560,7 +1560,7 @@ function runStoreDir(dir: string): string {
   const common = execFileSync(
     "git",
     ["rev-parse", "--path-format=absolute", "--git-common-dir"],
-    { cwd: dir, encoding: "utf8" },
+    { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
   ).trim();
   return join(common, productName, "runs");
 }

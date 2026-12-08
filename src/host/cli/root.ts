@@ -5,6 +5,7 @@ export function projectRootOf(dir: string): string {
   const result = spawnSync("git", ["rev-parse", "--show-toplevel"], {
     cwd: dir,
     encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
   });
   if (result.error !== undefined) {
     throw new Error(

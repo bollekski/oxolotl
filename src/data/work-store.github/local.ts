@@ -18,7 +18,7 @@ export function gitMetadataOf(projectDir: string): string {
   const result = spawnSync(
     "git",
     ["rev-parse", "--path-format=absolute", "--git-common-dir"],
-    { cwd: projectDir, encoding: "utf8" },
+    { cwd: projectDir, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
   );
   const path = result.stdout?.trim();
   if (result.status !== 0 || !path)

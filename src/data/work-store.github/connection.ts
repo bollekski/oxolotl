@@ -13,6 +13,7 @@ function repositoryOf(cwd: string): string {
     cwd,
     encoding: "utf8",
     env: { ...process.env, LC_ALL: "C" },
+    stdio: ["ignore", "pipe", "pipe"],
   });
   const remote = origin.stdout?.trim();
   if (
@@ -55,6 +56,7 @@ function tokenOf(cwd: string): string {
     cwd,
     encoding: "utf8",
     env: { ...process.env, GITHUB_TOKEN: undefined },
+    stdio: ["ignore", "pipe", "pipe"],
   });
   const token = login.stdout?.trim();
   if (login.status === 0 && token) return token;

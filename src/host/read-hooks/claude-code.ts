@@ -36,7 +36,7 @@ function debtsOf(file: string): DebtsOutput {
   const result = spawnSync(
     process.execPath,
     [cli, "debts", "--path", file, "--json"],
-    { cwd: dirname(file), encoding: "utf8" },
+    { cwd: dirname(file), encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
   );
   if (result.error !== undefined) throw result.error;
   if (result.status !== 0) {
