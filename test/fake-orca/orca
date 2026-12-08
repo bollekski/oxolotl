@@ -131,9 +131,14 @@ if (command === "orchestration task-list" && listedRun === undefined) {
 }
 results["orchestration task-list"] = () => ({ tasks: listedRun.tasks, runId: listedRun.id });
 const workers = JSON.parse(process.env.FAKE_ORCA_WORKERS ?? "[]");
-results["orchestration worker-list"] = () => ({
-  workers: workers.map(({ details, ...row }) => row),
-});
+results["orchestration worker-list"] = () => {
+  const start = Number(option("cursor") ?? 0);
+  const end = start + 100;
+  return {
+    workers: workers.slice(start, end).map(({ details, ...row }) => row),
+    nextCursor: end < workers.length ? String(end) : null,
+  };
+};
 results["orchestration worker-show"] = () =>
   workers.find(({dispatchId}) => dispatchId === option("dispatch")).details;
 // Terminals in FAKE_ORCA_CLOSED (handles, comma separated) were closed.

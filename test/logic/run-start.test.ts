@@ -443,6 +443,7 @@ describe("run start's coordinator", () => {
       "`oxo run advance 010-ready --pipeline default --json --run run_1`",
     ])
       expect.soft(brief).toContain(command);
+    expect(brief).toContain("list ready tasks again to start its dependents");
     const words = new Set(brief.toLowerCase().match(/[a-z]+/g));
     expect(
       [...vendorBrands, "orchestration", "inbox", "check"].filter((word) =>

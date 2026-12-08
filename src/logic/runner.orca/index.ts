@@ -586,29 +586,33 @@ async function dispatchHeldBy(
   terminal: string,
 ): Promise<FinishedTask & { dispatchId: string }> {
   const command = "orchestration worker-list";
-  const result = await orca([
-    "orchestration",
-    "worker-list",
-    "--terminal-state",
-    "active",
-    "--full",
-  ]);
-  const held = arrayAt(result, "workers", command).find(
-    (worker) =>
-      valueAt(worker, ["agentTerminalHandle"]) === terminal &&
-      valueAt(worker, ["dispatchStatus"]) === "dispatched",
-  );
-  if (held === undefined) {
-    throw new RunnerError(
-      "no_held_task",
-      `The session ${terminal} holds no task of a run, so it has none to finish. Run this command in the session of the worker that holds the task.`,
+  let cursor: string | null = null;
+  do {
+    const result = await orca([
+      "orchestration",
+      "worker-list",
+      "--terminal-state",
+      "active",
+      "--full",
+      ...(cursor === null ? [] : ["--cursor", cursor]),
+    ]);
+    const held = arrayAt(result, "workers", command).find(
+      (worker) =>
+        valueAt(worker, ["agentTerminalHandle"]) === terminal &&
+        valueAt(worker, ["dispatchStatus"]) === "dispatched",
     );
-  }
-  return {
-    runId: stringAt(held, ["runId"], command),
-    taskId: stringAt(held, ["taskId"], command),
-    dispatchId: stringAt(held, ["dispatchId"], command),
-  };
+    if (held !== undefined)
+      return {
+        runId: stringAt(held, ["runId"], command),
+        taskId: stringAt(held, ["taskId"], command),
+        dispatchId: stringAt(held, ["dispatchId"], command),
+      };
+    cursor = nextCursorOf(result, command);
+  } while (cursor !== null);
+  throw new RunnerError(
+    "no_held_task",
+    `The session ${terminal} holds no task of a run, so it has none to finish. Run this command in the session of the worker that holds the task.`,
+  );
 }
 
 // From a worker, ask returns at once; Orca wakes the worker with the answer as mail
@@ -728,9 +732,8 @@ async function dispatchesOf(
       if (typeof taskId !== "string" || !remaining.delete(taskId)) continue;
       found.set(taskId, stringAt(worker, ["dispatchId"], command));
     }
-    const next = valueAt(result, ["nextCursor"]);
-    if (next === undefined || next === null) break;
-    cursor = stringAt(result, ["nextCursor"], command);
+    cursor = nextCursorOf(result, command);
+    if (cursor === null) break;
   }
   return found;
 }
@@ -778,7 +781,7 @@ async function* runIdsListing(
         yield stringAt(run, ["id"], command);
       }
     }
-    cursor = nextCursorOf(result);
+    cursor = nextCursorOf(result, command);
   } while (cursor !== null);
 }
 
@@ -789,12 +792,12 @@ function lists(objective: string, item: string): boolean {
 }
 
 /** The cursor of the next page; absent or null on the last page. */
-function nextCursorOf(result: unknown): string | null {
+function nextCursorOf(result: unknown, command: string): string | null {
   const next = isRecord(result) ? result.nextCursor : undefined;
   if (next === undefined || next === null) return null;
   if (typeof next !== "string") {
     throw new Error(
-      "orca orchestration run-list answered a nextCursor that is no string. Its answer changed; measure it again for docs/orca-facts.md.",
+      `orca ${command} answered a nextCursor that is no string. Its answer changed; measure it again for docs/orca-facts.md.`,
     );
   }
   return next;

@@ -1046,6 +1046,24 @@ describe("task commands of a run", () => {
     },
   );
 
+  it("finishes a held task listed beyond the first page of active workers", async () => {
+    process.env.ORCA_TERMINAL_HANDLE = "term_worker";
+    process.env.FAKE_ORCA_WORKERS = JSON.stringify([
+      ...Array.from({ length: 100 }, (_, index) => ({
+        dispatchStatus: "dispatched",
+        agentTerminalHandle: `term_other_${index}`,
+      })),
+      ...JSON.parse(heldWorkers),
+    ]);
+    expect(
+      await runner().finishTask({
+        outcome: "completed",
+        summary: "Done",
+        result: "Done.",
+      }),
+    ).toEqual({ runId: "run_7", taskId: "task_3" });
+  });
+
   it("refuses to finish when its terminal holds no dispatched task and sends nothing", async () => {
     process.env.ORCA_TERMINAL_HANDLE = "term_idle";
     process.env.FAKE_ORCA_WORKERS = heldWorkers;

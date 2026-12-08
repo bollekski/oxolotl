@@ -109,7 +109,7 @@ function coordinatorInstructions({
 // (story exchangeable-runner/050-briefs-speak-oxo).
 function taskCommands(cli: string, runId: string): string {
   const run = shellWord(runId);
-  return `Work the tasks with these \`run\` commands only: list the ready ones with \`${cli} run ready ${run} --json\`, start each ready task of the current item with \`${cli} run dispatch ${run} <task> --json\`, adding \`--agent\`, \`--model\` and \`--effort\` for the settings listed with it, then wait with \`${cli} run wait ${run} --json\` and act on its events; on none, wait again.`;
+  return `Work the tasks with these \`run\` commands only: list the ready ones with \`${cli} run ready ${run} --json\`, start each ready task of the current item with \`${cli} run dispatch ${run} <task> --json\`, adding \`--agent\`, \`--model\` and \`--effort\` for the settings listed with it, then wait with \`${cli} run wait ${run} --json\` and act on its events; on none, wait again. On \`finished\`, advance after a verify task or list ready tasks again to start its dependents.`;
 }
 
 function workerNews(cli: string, runId: string): string {
