@@ -876,7 +876,9 @@ export const de: Texts = {
     emptyTitle: "Noch keine Arbeitseinheiten auf der Karte.",
     emptyWhy: `Epics, Features, Stories und Bugs dieses Projekts erscheinen hier als Sterne, sobald ${cliName} sie erfasst; die Karte fragt alle zwei Sekunden erneut.`,
     reload: "Neu laden",
-    keys: "Pfeile: nächster Stern · Enter: öffnen · Esc: schließen, eine Ebene hoch · + und −: zoomen · 0: Ruhelage · T: Terminal des Agenten · 1 bis 9: ein Agent der Liste · Ziehen: verschieben · Mausrad: zoomen · Doppelklick ins Feld: Ruhelage",
+    keys: "Pfeile: nächster Stern · Enter: öffnen · Esc: schließen, eine Ebene hoch · + und −: zoomen · 0: Ruhelage · H: waagrecht · M: Bewegung · T: Terminal des Agenten · 1 bis 9: ein Agent der Liste · Ziehen: verschieben · Mausrad: zoomen · Doppelklick ins Feld: Ruhelage",
+    settingsFailed: (cause: string) =>
+      `Karteneinstellungen nicht gelesen: ${cause} Die Karte zeigt sich senkrecht mit Bewegung, bis du einen Schalter umlegst.`,
     zoomIn: "Vergrößern",
     zoomOut: "Verkleinern",
     rest: "Ruhelage",

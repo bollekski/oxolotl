@@ -79,8 +79,12 @@ const content = (
 
 const size = { width: 600, height: 420 };
 
+/** The time the map's clock tells, in ms; a test moves it forward. */
+let clockMs = 0;
+
 function mapOf(list: ItemStatus[] = items): MapState {
-  const map = new MapState(model, size);
+  clockMs = 0;
+  const map = new MapState(model, size, () => clockMs);
   map.setWork(content(list));
   return map;
 }
@@ -371,13 +375,17 @@ describe("the rest position (story portable-views/170)", () => {
   const room = { side: 112, above: 48, below: 56 };
 
   it.each([
-    [{ width: 600, height: 420 }, 112],
-    [{ width: 1600, height: 900 }, 112],
-    [{ width: 320, height: 420 }, 80],
+    [{ width: 600, height: 420 }, 112, false],
+    [{ width: 1600, height: 900 }, 112, false],
+    [{ width: 320, height: 420 }, 80, false],
+    [{ width: 600, height: 420 }, 112, true],
+    [{ width: 1600, height: 900 }, 112, true],
+    [{ width: 320, height: 420 }, 80, true],
   ])(
-    "in %j puts every point inside and spans the width or height",
-    (pane, side) => {
+    "in %j puts every point inside and spans the width or height (horizontal: %s)",
+    (pane, side, horizontal) => {
       const map = mapOf(spread);
+      map.setSwitches({ horizontal, motion: true });
       map.resize(pane.width, pane.height);
       const placed = [
         ...map.points.values(),
@@ -413,6 +421,79 @@ describe("the rest position (story portable-views/170)", () => {
         { width: 600, height: 420 },
       ),
     ).toEqual({ x: 290, y: 186, k: 1 });
+  });
+});
+
+describe("the switch Horizontal (story portable-views/190)", () => {
+  it("lays the field out as the HTML map's horizontal layout: layers from left to right, the goal on the right", () => {
+    const map = mapOf(spread);
+    map.setSwitches({ horizontal: true, motion: true });
+    const html = model.layout(model.buildField(spread, null, "shop", []), true);
+    const ids = ["a", "b", "c", "d", model.GOAL];
+    for (const id of ids) expect(map.pointOf(id)).toEqual(html.points.get(id));
+    const mod = new Map(ids.map((id) => [id, map.screen(map.pointOf(id))]));
+    const x = (id: string) => mod.get(id)?.x ?? Number.NaN;
+    // Rank 0 (a, d) leads, rank 1 (b, c) follows, the goal trails.
+    expect(Math.max(x("a"), x("d"))).toBeLessThan(Math.min(x("b"), x("c")));
+    expect(Math.max(x("b"), x("c"))).toBeLessThan(x(model.GOAL));
+  });
+
+  it("zooming out from a rest position below the smallest zoom keeps the view", () => {
+    const map = mapOf(spread);
+    map.setSwitches({ horizontal: true, motion: true });
+    map.resize(320, 420);
+    const rest = map.view();
+    expect(rest.k).toBeLessThan(model.MIN_ZOOM);
+    map.zoom(1 / 1.25);
+    expect(map.view()).toEqual(rest);
+  });
+
+  /** The screen point of the star `id` laid out upright, once the field turned. */
+  const turned = (motion: boolean) => {
+    const map = mapOf(spread);
+    map.setSwitches({ horizontal: false, motion });
+    const upright = map.pointOf("b");
+    map.turnHorizontal();
+    return { map, upright, horizontal: map.pointOf("b") };
+  };
+
+  it("with Motion on, glides every star along the eased path in 900 ms", () => {
+    const { map, upright, horizontal } = turned(true);
+    const at = (ms: number) => {
+      clockMs = ms;
+      const running = map.tick();
+      return { running, placed: map.placed("b") };
+    };
+    // The eased share of cubic-bezier(.3,.8,.2,1) at half the time.
+    const half = 0.94003;
+    expect(at(0).placed).toEqual(map.screen(upright));
+    const mid = at(450);
+    expect(mid.running).toBe(true);
+    const between = map.screen({
+      x: upright.x + (horizontal.x - upright.x) * half,
+      y: upright.y + (horizontal.y - upright.y) * half,
+    });
+    expect(mid.placed.x).toBeCloseTo(between.x, 2);
+    expect(mid.placed.y).toBeCloseTo(between.y, 2);
+    expect(at(900)).toEqual({
+      running: false,
+      placed: map.screen(horizontal),
+    });
+  });
+
+  it("with Motion off, places every star at once", () => {
+    const { map, horizontal } = turned(false);
+    expect(map.tick()).toBe(false);
+    expect(map.placed("b")).toEqual(map.screen(horizontal));
+  });
+
+  it("turning Motion off ends a glide under way at its targets", () => {
+    const { map, horizontal } = turned(true);
+    clockMs = 300;
+    map.turnMotion();
+    expect(map.tick()).toBe(false);
+    expect(map.placed("b")).toEqual(map.screen(horizontal));
+    expect(map.switches()).toEqual({ horizontal: true, motion: false });
   });
 });
 

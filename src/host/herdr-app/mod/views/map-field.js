@@ -34,6 +34,25 @@ const ALPHA = { halo: "33", glow: "1f", lane: "8c", peek: "33" };
 /** Below this zoom only the lifted stars (pointer, keyboard, node panel) keep their label. */
 const LABEL_ZOOM = 0.7;
 const BADGE_W = 7 * space.xxl;
+/** A guest from another level stands back. */
+const GUEST_OPACITY = 0.55;
+
+/**
+ * `color` (#rrggbb or #rrggbbaa from `theme()`) at `share` of its opacity, for a lane fading in
+ * behind gliding stars: a path's color has no native motion (docs/herdr-facts.md, "Motion").
+ */
+function faded(color, share) {
+  if (share === 1) return color;
+  const parts = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(color);
+  if (parts === null)
+    throw new Error(
+      `map: the theme color ${color} is no #rrggbb or #rrggbbaa; faded() in src/host/herdr-app/mod/views/map-field.js cannot fade it`,
+    );
+  const alpha = parts[2] === undefined ? 255 : Number.parseInt(parts[2], 16);
+  return `#${parts[1]}${Math.round(alpha * share)
+    .toString(16)
+    .padStart(2, "0")}`;
+}
 
 /**
  * The field box of `map` (a MapState) in the theme `t` and the texts `x`, with `overlays` over it.
@@ -96,6 +115,7 @@ const layer = () =>
 /** The lanes from each open blocker to its dependent, dashed curves; those of next work in the accent. */
 function lanes(t, map) {
   const drawn = map.lanes();
+  const behind = map.behind();
   const paint = (these, width, color) => {
     if (these.length === 0) return [];
     const builder = PathBuilder.stroke(width).dash_array(LANE.dash);
@@ -113,14 +133,14 @@ function lanes(t, map) {
       paint(
         drawn.filter((lane) => !lane.next),
         LANE.width,
-        `${t.muted}${ALPHA.lane}`,
+        faded(`${t.muted}${ALPHA.lane}`, behind),
       ),
     )
     .children(
       paint(
         drawn.filter((lane) => lane.next),
         LANE.next,
-        t.accent,
+        faded(t.accent, behind),
       ),
     );
 }
@@ -140,7 +160,7 @@ const disc = (p, r) =>
 /** The goal of the level: a filled core with a flag in a glowing ring, named below by the field's title. */
 function goal(t, x, map) {
   const f = map.field;
-  const p = map.screen(map.pointOf(GOAL));
+  const p = map.placed(GOAL);
   const tone = f.reached ? t.done : t.accent;
   return [
     disc(p, GOAL_R.glow).bg(`${tone}${ALPHA.glow}`),
@@ -162,7 +182,7 @@ function goal(t, x, map) {
  * star lifts it as the keyboard does: full title, detail line, label at full strength.
  */
 function starParts(t, x, map, star, act) {
-  const p = map.screen(map.pointOf(star.id));
+  const p = map.placed(star.id);
   const caption = starCaption(star, x);
   const shown = map.caption(star, x);
   const atStop = map.stop === star.id;
@@ -177,7 +197,7 @@ function starParts(t, x, map, star, act) {
     .when(!selected && !atStop && working, (el) =>
       el.border_1().border_color(t.working),
     )
-    .when(star.guest, (el) => el.opacity(0.55))
+    .opacity((star.guest ? GUEST_OPACITY : 1) * map.fade(star.id))
     .cursor_default()
     .tooltip(starTip(x, star, caption))
     .on_hover((hovered, cx) => {

@@ -32,6 +32,7 @@ type Problem =
 
 export const ZOOM_STEP: number;
 export const LIVE_EVERY_MS: number;
+export const FRAME_MS: number;
 export function fitField(model: object, extent: Box, size: Size): View;
 export function pathCommands(d: string): PathCommand[];
 export function isArrow(key: string): boolean;
@@ -47,7 +48,17 @@ export function startAction<Target, Cx>(
 ): (cx: Cx) => void;
 
 export class MapState {
-  constructor(model: object, size: Size);
+  constructor(model: object, size: Size, clock: () => number);
+  horizontal: boolean;
+  motion: boolean;
+  switches(): { horizontal: boolean; motion: boolean };
+  setSwitches(switches: { horizontal: boolean; motion: boolean }): void;
+  turnHorizontal(): void;
+  turnMotion(): void;
+  tick(): boolean;
+  placed(id: string): Point;
+  fade(id: string): number;
+  behind(): number;
   level: string | null;
   selected: string | null;
   stop: string | null;

@@ -9,6 +9,7 @@ import {
   shorten,
   starCaption,
 } from "./caption.ts";
+import { GLIDE, movedIds } from "./glide.ts";
 import { type Badge, doorLogos } from "./live-model.ts";
 import {
   arriving,
@@ -596,9 +597,6 @@ export function orbitNode(o: Orbit, goal: Point): SVGElement {
   });
 }
 
-/** How long a star glides to its new place, and its curve: quick to leave, soft to land. */
-const GLIDE = { ms: 900, easing: "cubic-bezier(.3,.8,.2,1)" } as const;
-
 /**
  * Lets every star and the goal that moved from `before` to `after` glide from its old place; a
  * new star fades in. The lanes, waves and pulse, drawn at once at their new places, fade in
@@ -609,19 +607,17 @@ export function glide(
   before: Map<string, Point>,
   after: Map<string, Point>,
 ): void {
-  const moved = [...after].filter(([id, p]) => {
-    const was = before.get(id);
-    return was !== undefined && Math.hypot(was.x - p.x, was.y - p.y) > 0.5;
-  });
+  const moved = movedIds(before, after);
   if (moved.length === 0) return;
   const options = { duration: GLIDE.ms, easing: GLIDE.easing };
   const nodeOf = (id: string) =>
     world.querySelector(
       id === GOAL ? ".k-goal" : `.k-star[data-id="${CSS.escape(id)}"]`,
     );
-  for (const [id, p] of moved) {
+  for (const id of moved) {
     const was = before.get(id);
-    if (was === undefined) continue;
+    const p = after.get(id);
+    if (was === undefined || p === undefined) continue;
     nodeOf(id)?.animate(
       [
         { transform: `translate(${was.x}px,${was.y}px)` },
@@ -635,7 +631,7 @@ export function glide(
       nodeOf(id)?.animate([{ opacity: 0 }, { opacity: 1 }], options);
   for (const layer of world.querySelectorAll(".k-behind, .k-pulse"))
     layer.animate(
-      [{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }],
+      [{ opacity: 0 }, { opacity: 0, offset: GLIDE.hidden }, { opacity: 1 }],
       options,
     );
 }

@@ -28,6 +28,7 @@ import {
 } from "../ui.js";
 import { agentColor, agentName, badgeText, mapField } from "./map-field.js";
 import {
+  FRAME_MS,
   isArrow,
   isEmptyWork,
   LIVE_EVERY_MS,
@@ -53,13 +54,107 @@ export class MapView {
     this.asking = false;
     /** Why the last terminal did not come to the front; null while nothing failed. */
     this.notice = null;
+    /** The map settings read with `map.settings`, the switches as last turned; null before the first answer. */
+    this.stored = null;
+    /** Why the settings were not read, or the last change was not saved; null while nothing failed. */
+    this.settingsFailure = null;
+    this.saveFailure = null;
+    /** The timer that paints the frames of a glide; null while none runs. */
+    this.frames = null;
   }
 
+  /** Opening the map reads its settings again, so a switch turned in Orca shows here. */
   show(cx) {
-    if (this.started) return;
+    if (this.started) {
+      cx.spawn(async (cx) => {
+        this.takeSettings(await this.readSettings());
+        cx.notify();
+      });
+      return;
+    }
     this.started = true;
     this.load(cx);
     cx.timer.every(LIVE_EVERY_MS, (cx) => this.poll(cx));
+  }
+
+  /** The stored map settings, the HTML map's defaults with the cause when they cannot be read. */
+  async readSettings() {
+    let answer;
+    try {
+      answer = await this.facade.request("map.settings", { project: null });
+    } catch (error) {
+      return {
+        settings: model.DEFAULT_MAP_SETTINGS,
+        failure: messageOf(error),
+      };
+    }
+    switch (answer.kind) {
+      case "settings":
+        return { settings: answer.settings, failure: null };
+      case "error":
+        return { settings: model.DEFAULT_MAP_SETTINGS, failure: answer.cause };
+      case "no-workspace":
+        return {
+          settings: model.DEFAULT_MAP_SETTINGS,
+          failure: answer.problem.kind,
+        };
+      default:
+        throw new Error(
+          `map.settings answered a kind views/map.js does not know: ${JSON.stringify(answer).slice(0, 200)}`,
+        );
+    }
+  }
+
+  takeSettings({ settings, failure }) {
+    this.stored = settings;
+    this.settingsFailure = failure;
+    this.map?.setSwitches(settings);
+  }
+
+  /** Turns the switch `key` ("horizontal" or "motion"), saves it and paints the glide it starts. */
+  turn(key, cx) {
+    const map = this.map;
+    if (key === "horizontal") map.turnHorizontal();
+    else map.turnMotion();
+    this.stored = { ...this.stored, ...map.switches() };
+    this.save(cx);
+    this.animate(cx);
+  }
+
+  /** Keeps the settings with `map.saveSettings`, so Orca's map and this one share them. */
+  save(cx) {
+    const settings = this.stored;
+    cx.spawn(async (cx) => {
+      try {
+        const answer = await this.facade.request("map.saveSettings", {
+          project: null,
+          settings,
+        });
+        this.saveFailure =
+          answer.kind === "saved"
+            ? null
+            : answer.kind === "error"
+              ? answer.cause
+              : answer.kind === "no-workspace"
+                ? answer.problem.kind
+                : `map.saveSettings answered a kind views/map.js does not know: ${JSON.stringify(answer).slice(0, 200)}`;
+      } catch (error) {
+        this.saveFailure = messageOf(error);
+      }
+      cx.notify();
+    });
+  }
+
+  /** Paints a frame every FRAME_MS while the stars glide, and stops with the glide. */
+  animate(cx) {
+    if (this.frames !== null || !this.map.tick()) return;
+    this.frames = cx.timer.every(FRAME_MS, (cx) => {
+      if (!this.map.tick()) {
+        this.frames.cancel();
+        this.frames = null;
+      }
+      cx.notify();
+    });
   }
 
   /** Loads the map anew, showing the loading state. */
@@ -86,6 +181,7 @@ export class MapView {
           kind: isEmptyWork(model, work) ? "empty" : "content",
           data: work,
         };
+        if (this.map !== null) this.animate(cx);
       } catch (error) {
         this.data.state = { kind: "error", detail: messageOf(error) };
       } finally {
@@ -104,11 +200,15 @@ export class MapView {
     ]);
     const content = workOf(work);
     if (content === null) return work;
-    if (this.map === null)
-      this.map = new MapState(model, {
-        width: START_WIDTH,
-        height: frame.field,
-      });
+    if (this.map === null) {
+      const settings = await this.readSettings();
+      this.map = new MapState(
+        model,
+        { width: START_WIDTH, height: frame.field },
+        () => Date.now(),
+      );
+      this.takeSettings(settings);
+    }
     this.map.setWork(content);
     this.map.setLive(live, sessions);
     return work;
@@ -234,6 +334,7 @@ export class MapView {
       .min_h(frame.field)
       .gap(space.sm)
       .child(this.title(t, x, map.field))
+      .child(this.switches(t, x, map))
       .children(this.notes(t, x, map))
       .child(
         mapField(t, x, map, this.pointer(), [
@@ -279,9 +380,32 @@ export class MapView {
       );
   }
 
-  /** Why a badge may sit wrong, and why a terminal did not come to the front. */
+  /** The switches "Horizontal" and "Motion" of the HTML map's head; H and M turn them too. */
+  switches(t, x, map) {
+    const turn = (id, key, label) =>
+      control(t, {
+        id,
+        label,
+        glyph: map[key] ? "square-check" : "square",
+        selected: map[key],
+        compact: true,
+        run: (cx) => this.turn(key, cx),
+      });
+    return h_flex()
+      .flex_none()
+      .flex_wrap()
+      .gap(space.sm)
+      .child(turn("map-horizontal", "horizontal", x.map.horizontal))
+      .child(turn("map-motion", "motion", x.map.motion));
+  }
+
+  /** Why a badge may sit wrong, why a terminal did not come to the front, why a setting did not land. */
   notes(t, x, map) {
     const notes = [];
+    if (this.settingsFailure !== null)
+      notes.push(x.mapPane.settingsFailed(this.settingsFailure));
+    if (this.saveFailure !== null)
+      notes.push(x.map.saveFailed(this.saveFailure));
     const failure = map.placeFailure();
     if (failure !== null)
       notes.push(
@@ -509,6 +633,8 @@ export class MapView {
     else if (typed === "+" || typed === "=") map.zoom(ZOOM_STEP);
     else if (typed === "-") map.zoom(1 / ZOOM_STEP);
     else if (typed === "0") map.home();
+    else if (typed === "h") this.turn("horizontal", cx);
+    else if (typed === "m") this.turn("motion", cx);
     else if (typed === "t") {
       const badge = map.stop === null ? null : map.badge(map.stop);
       if (badge === null) return false;

@@ -949,7 +949,9 @@ export const en = {
     emptyTitle: "No work items on the map yet.",
     emptyWhy: `Epics, features, stories and bugs of this project appear here as stars once ${cliName} records them; the map asks again every two seconds.`,
     reload: "Reload",
-    keys: "Arrows: next star · Enter: open · Esc: close, one level up · + and −: zoom · 0: rest position · T: the agent's terminal · 1 to 9: an agent of the list · Drag: pan · Wheel: zoom · Double-click the field: rest position",
+    keys: "Arrows: next star · Enter: open · Esc: close, one level up · + and −: zoom · 0: rest position · H: horizontal · M: motion · T: the agent's terminal · 1 to 9: an agent of the list · Drag: pan · Wheel: zoom · Double-click the field: rest position",
+    settingsFailed: (cause: string) =>
+      `Map settings not read: ${cause} The map shows upright with motion until you turn a switch.`,
     zoomIn: "Zoom in",
     zoomOut: "Zoom out",
     rest: "Rest position",

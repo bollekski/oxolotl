@@ -26,6 +26,8 @@ const DRAG_PX = 4;
 const WHEEL_ZOOM = 0.0015;
 /** How often the map asks again; the HTML map rests as long after each answer. */
 export const LIVE_EVERY_MS = 2000;
+/** How often the map paints a frame while its stars glide: 24 a second (docs/herdr-facts.md, "Motion"). */
+export const FRAME_MS = 40;
 
 /** The app's names of the arrow keys, as the HTML map's model names them. */
 const ARROWS = {
@@ -85,8 +87,9 @@ export const startAction = (pane, target) => (cx) => pane.startAt(target, cx);
 
 /**
  * The view that spreads `extent` (world px) over a field `size` (the pane's px) with
- * `FIELD_ROOM` around it, zoomed as far as the field's width or height allows within the HTML
- * map's zoom range, and centred.
+ * `FIELD_ROOM` around it, zoomed as far as the field's width or height allows up to the HTML
+ * map's largest zoom, and centred. It may go below the smallest zoom, which bounds the user's
+ * zoom only: a horizontal field in a narrow pane fits no other way.
  */
 export function fitField(model, extent, size) {
   const side = Math.min(FIELD_ROOM.side, size.width / 4);
@@ -100,10 +103,7 @@ export function fitField(model, extent, size) {
     ...(w === 0 ? [] : [inner.width / w]),
     ...(h === 0 ? [] : [inner.height / h]),
   ];
-  const k =
-    fits.length === 0
-      ? 1
-      : Math.min(model.MAX_ZOOM, Math.max(model.MIN_ZOOM, Math.min(...fits)));
+  const k = fits.length === 0 ? 1 : Math.min(model.MAX_ZOOM, ...fits);
   return {
     x: side + inner.width / 2 - ((extent.minX + extent.maxX) / 2) * k,
     y:
@@ -139,12 +139,23 @@ export function pathCommands(d) {
 
 /**
  * The map's state. `work` is a `work.list` answer of kind "content"; the field of the level
- * shown is `field`, or `problem` says why the work items cannot draw it.
+ * shown is `field`, or `problem` says why the work items cannot draw it. `clock()` tells the
+ * time in ms that a glide of the stars runs on.
  */
 export class MapState {
-  constructor(model, size) {
+  constructor(model, size, clock) {
     this.model = model;
     this.size = size;
+    this.clock = clock;
+    /** The switches "Horizontal" and "Motion" of the map's head. */
+    this.horizontal = false;
+    this.motion = true;
+    /** The points of the level drawn last, by level, which a glide starts from; null before the first. */
+    this.shown = null;
+    /** The glide under way: where each star started, the stars that fade in, when it began; null while none runs. */
+    this.glide = null;
+    /** The time of the frame painted, from `tick()`. */
+    this.now = clock();
     /** The level shown: an epic's or feature's id, null for the project. */
     this.level = null;
     /** The star whose node panel is open; null while none is. */
@@ -193,8 +204,11 @@ export class MapState {
       this.problem = error.problem;
       return;
     }
-    const drawn = model.layout(this.field, false);
+    const before = this.shownPoints();
+    const drawn = model.layout(this.field, this.horizontal);
     this.points = drawn.points;
+    this.glide = this.glideFrom(before);
+    this.shown = { level: this.level, points: drawn.points };
     this.via = drawn.via;
     this.extent = model.bounds([
       ...drawn.points.values(),
@@ -210,6 +224,104 @@ export class MapState {
         stars.find((star) => star.state === "free" && !star.guest) ?? stars[0];
       this.stop = first === undefined ? null : first.id;
     }
+  }
+
+  // --- switches and glide ---
+
+  /** The switches as the map's settings name them. */
+  switches() {
+    return { horizontal: this.horizontal, motion: this.motion };
+  }
+
+  /** Takes the stored switches; a changed layout shows at once, at its rest position. */
+  setSwitches({ horizontal, motion }) {
+    this.motion = motion;
+    if (!motion) this.glide = null;
+    if (horizontal === this.horizontal) return;
+    this.horizontal = horizontal;
+    this.moved.clear();
+    this.shown = null;
+    if (this.work !== undefined) this.draw();
+  }
+
+  /** Turns "Horizontal": the field lays out the other way, and with "Motion" on every star glides there. */
+  turnHorizontal() {
+    this.horizontal = !this.horizontal;
+    // Every view the user moved belongs to the other layout, as in the HTML map's `relayout`.
+    this.moved.clear();
+    this.draw();
+  }
+
+  /** Turns "Motion"; off, a glide under way ends at its targets. */
+  turnMotion() {
+    this.motion = !this.motion;
+    if (!this.motion) this.glide = null;
+  }
+
+  /** Takes the time of the next frame; whether a glide still runs, so another frame is due. */
+  tick() {
+    this.now = this.clock();
+    if (
+      this.glide !== null &&
+      this.now - this.glide.start >= this.model.GLIDE.ms
+    )
+      this.glide = null;
+    return this.glide !== null;
+  }
+
+  /** Where the stars of the level drawn last stand now, mid-glide included; null for another level. */
+  shownPoints() {
+    const shown = this.shown;
+    if (shown === null || shown.level !== this.level) return null;
+    return new Map(
+      [...shown.points.keys()].map((id) => [id, this.worldPoint(id)]),
+    );
+  }
+
+  /**
+   * The glide from `before` to the points just laid out, as the HTML map's `glide`: with
+   * "Motion" on, within one level, once a star moved; a star new to the field fades in.
+   */
+  glideFrom(before) {
+    if (!this.motion || before === null) return null;
+    if (this.model.movedIds(before, this.points).length === 0) return null;
+    this.now = this.clock();
+    return {
+      from: before,
+      fresh: new Set([...this.points.keys()].filter((id) => !before.has(id))),
+      start: this.now,
+    };
+  }
+
+  /** The ms since the glide under way began. */
+  glided() {
+    return this.now - this.glide.start;
+  }
+
+  /** The world point of the star `id` or `GOAL` in the frame painted. */
+  worldPoint(id) {
+    const to = this.pointOf(id);
+    const from = this.glide?.from.get(id);
+    return from === undefined
+      ? to
+      : this.model.glidePoint(from, to, this.glided());
+  }
+
+  /** Where the star `id` or `GOAL` lies in the field's box in the frame painted. */
+  placed(id) {
+    return this.screen(this.worldPoint(id));
+  }
+
+  /** The opacity of the star `id` in the frame painted: a star new to the field fades in. */
+  fade(id) {
+    return this.glide?.fresh.has(id) === true
+      ? this.model.glideShare(this.glided())
+      : 1;
+  }
+
+  /** The opacity of the lanes in the frame painted: hidden early in a glide, then fading in. */
+  behind() {
+    return this.glide === null ? 1 : this.model.behindOpacity(this.glided());
   }
 
   /** The world point of a star of the field drawn, or of `GOAL`. */
@@ -336,7 +448,11 @@ export class MapState {
 
   /** Zooms by `factor` around the box point (px, py), by default its middle. */
   zoom(factor, px = this.size.width / 2, py = this.size.height / 2) {
-    this.keep(this.model.zoomAt(this.view(), factor, px, py));
+    const now = this.view();
+    const next = this.model.zoomAt(now, factor, px, py);
+    // Below the smallest zoom, as a rest position may be, zoomAt's clamp would zoom in on "zoom out".
+    if ((next.k - now.k) * (factor - 1) < 0) return;
+    this.keep(next);
   }
 
   /** The wheel scrolled `dy` pixels at the box point `at`: up zooms in. */
