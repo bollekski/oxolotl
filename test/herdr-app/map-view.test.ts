@@ -9,6 +9,7 @@ import {
   workOf,
 } from "../../src/host/herdr-app/mod/views/map-state.js";
 import * as model from "../../src/host/plugin-ui/native/map.ts";
+import { en } from "../../src/host/plugin-ui/texts/en.ts";
 import type {
   LiveWork,
   WorkList,
@@ -447,4 +448,49 @@ describe("the lanes (story portable-views/170)", () => {
       'the lane path "M0,0 A5,5 0 0 1 9,9" holds "A5,5 0 0 1 9,9"',
     );
   });
+});
+
+describe("the caption of a star (story portable-views/180)", () => {
+  const long = "Refunds reach the customer within three working days";
+  const field = (): MapState => {
+    const map = mapOf([
+      { ...item("r", "story", null), title: long },
+      item("s", "story", null),
+    ]);
+    map.stop = "s";
+    return map;
+  };
+  const star = (map: MapState) => {
+    const found = map.field?.stars.find((s) => s.id === "r");
+    if (found === undefined) throw new Error("the field lacks the star r");
+    return found;
+  };
+  const short = "Refunds reach the customer within…";
+
+  it.each([
+    ["at rest", (_map: MapState) => {}, short, []],
+    ["hovered", (map: MapState) => map.hover("r", true), long, ["r"]],
+    [
+      "left again",
+      (map: MapState) => {
+        map.hover("r", true);
+        map.hover("r", false);
+      },
+      short,
+      [],
+    ],
+    [
+      "with the keyboard on it",
+      (map: MapState) => (map.stop = "r"),
+      long,
+      ["r"],
+    ],
+  ] as [string, (map: MapState) => void, string, string[]][])(
+    "%s shows the label %j",
+    (_case, pointer, label, detail) => {
+      const map = field();
+      pointer(map);
+      expect(map.caption(star(map), en)).toMatchObject({ label, detail });
+    },
+  );
 });

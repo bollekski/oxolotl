@@ -170,11 +170,18 @@ function head(
 function listRows(t, x, view, list, filtered) {
   const active = list.rows.find(({ id }) => id === view.active) ?? list.rows[0];
   return list.rows.map((row) =>
-    "type" in row
+    ("type" in row
       ? treeLine(t, x, view, row, active.id === row.id, filtered)
-      : flatLine(t, x, view, row, active.id === row.id),
+      : flatLine(t, x, view, row, active.id === row.id)
+    ).on_hover((hovered, cx) => view.hover(row.id, hovered, cx)),
   );
 }
+
+/**
+ * Whether a line shows its id, progress and buttons in place of its mark, as the HTML view's
+ * `.r-row:is(:hover,:focus-within)`: while the pointer or the keyboard (the selected line) is on it.
+ */
+const isOpen = (view, id, selected) => selected || view.hovered === id;
 
 function treeLine(t, x, view, row, selected, filtered) {
   const words = x.requirements.row;
@@ -218,7 +225,7 @@ function treeLine(t, x, view, row, selected, filtered) {
       row.finished === null || filtered
         ? []
         : [finished(t, x, view, row.finished, row.id)],
-    trailing: selected
+    trailing: isOpen(view, row.id, selected)
       ? [
           ...facts(t, row.id, row.progress, words),
           ...rowActions(t, x, view, row),
@@ -245,13 +252,13 @@ function flatLine(t, x, view, row, selected) {
     ],
     title: lineTitle(t, row.title, { strong: false, quiet: row.done }),
     after: [],
-    trailing: selected
+    trailing: isOpen(view, row.id, selected)
       ? [...facts(t, row.id, null, words), ...rowActions(t, x, view, row)]
       : markOf(t, x, row.mark),
   });
 }
 
-/** The id and progress a selected line shows at its trailing edge. */
+/** The id and progress an open line shows at its trailing edge. */
 function facts(t, id, progress, words) {
   const parts = [mark(t, id)];
   if (progress !== null) {

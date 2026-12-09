@@ -151,6 +151,8 @@ export class MapState {
     this.selected = null;
     /** The star the keyboard stands on; null in a field without stars. */
     this.stop = null;
+    /** The star under the pointer; null while the pointer is on none. */
+    this.hovered = null;
     /** The view of each level the user moved, by level ("" for the project). */
     this.moved = new Map();
     this.live = null;
@@ -268,13 +270,38 @@ export class MapState {
     });
   }
 
-  /** Whether the star carries its label: every open one; a closed one while the keyboard or the node panel is on it. */
+  /** Whether the star carries its label: every open one; a closed one while it is lifted. */
   labelled(star) {
-    return (
-      star.state !== "closed" ||
-      this.stop === star.id ||
-      this.selected === star.id
-    );
+    return star.state !== "closed" || this.lifted(star.id);
+  }
+
+  /** The pointer entered (`on`) or left the star `id`. */
+  hover(id, on) {
+    if (on) this.hovered = id;
+    else if (this.hovered === id) this.hovered = null;
+  }
+
+  /**
+   * Whether the star `id` shows itself in full, as the HTML map's star under
+   * `:is(:hover,:focus-visible,.k-sel)`: the pointer, the keyboard or the node panel is on it.
+   */
+  lifted(id) {
+    return this.hovered === id || this.stop === id || this.selected === id;
+  }
+
+  /**
+   * What the star's label shows in the texts `words`: `label`, the full title while the star is
+   * lifted and the shortened one at rest (a guest's id either way); `detail`, the line below it,
+   * on a door always and on any other star while lifted, else empty; `lifted` itself.
+   */
+  caption(star, words) {
+    const { label, detail } = this.model.starCaption(star, words);
+    const lifted = this.lifted(star.id);
+    return {
+      label: lifted && !star.guest ? star.title : label,
+      detail: lifted || star.ring !== null ? detail : [],
+      lifted,
+    };
   }
 
   /**

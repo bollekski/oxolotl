@@ -51,6 +51,7 @@ export class MapState {
   level: string | null;
   selected: string | null;
   stop: string | null;
+  hovered: string | null;
   size: Size;
   field: { stars: Star[] } | null;
   problem: Problem | null;
@@ -64,6 +65,12 @@ export class MapState {
   pointOf(id: string): Point;
   lanes(): Lane[];
   labelled(star: Star): boolean;
+  hover(id: string, on: boolean): void;
+  lifted(id: string): boolean;
+  caption(
+    star: Star,
+    words: object,
+  ): { label: string; detail: string[]; lifted: boolean };
   labelWidth(): number;
   view(): View;
   rest(): View;

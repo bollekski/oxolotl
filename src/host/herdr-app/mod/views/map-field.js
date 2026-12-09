@@ -6,7 +6,7 @@
 
 import { div, PathBuilder } from "gpui-kit";
 import { GOAL, shorten, starCaption } from "../bridge/map.js";
-import { frame, icon, pill, space, type } from "../ui.js";
+import { frame, icon, pill, radius, space, type } from "../ui.js";
 
 /** The radii of a star's parts: a free star's core and halo, a waiting star's dashed ring, a closed star's dot, a door's ring. */
 const STAR = {
@@ -29,9 +29,9 @@ const LANE = {
   next: space.xxs,
   dash: [space.xs, space.xs],
 };
-/** The alpha suffixes of a theme color: the halo of a free star and the goal's glow, a lane that is not next work. */
-const ALPHA = { halo: "33", glow: "1f", lane: "8c" };
-/** Below this zoom only the star the keyboard stands on and the selected one keep their label. */
+/** The alpha suffixes of a theme color: the halo of a free star and the goal's glow, a lane that is not next work, a badge under the pointer or the keyboard. */
+const ALPHA = { halo: "33", glow: "1f", lane: "8c", peek: "33" };
+/** Below this zoom only the lifted stars (pointer, keyboard, node panel) keep their label. */
 const LABEL_ZOOM = 0.7;
 const BADGE_W = 7 * space.xxl;
 
@@ -73,9 +73,19 @@ export function mapField(t, x, map, act, overlays) {
     .on_window_mouse_up("left", () => map.release())
     .child(lanes(t, map))
     .children(goal(t, x, map))
-    .children(f.stars.flatMap((star) => starParts(t, x, map, star, act)))
+    .children(
+      liftedLast(map, f.stars).flatMap((star) =>
+        starParts(t, x, map, star, act),
+      ),
+    )
     .children(overlays);
 }
+
+/** The stars in drawing order: the lifted ones last, so their full label lies over every neighbour. */
+const liftedLast = (map, stars) => [
+  ...stars.filter((star) => !map.lifted(star.id)),
+  ...stars.filter((star) => map.lifted(star.id)),
+];
 
 const middle = (map) => ({ x: map.size.width / 2, y: map.size.height / 2 });
 
@@ -147,10 +157,14 @@ function goal(t, x, map) {
   ];
 }
 
-/** A star, its label below and the sign of who works on it or below it above. */
+/**
+ * A star, its label below and the sign of who works on it or below it above. The pointer on the
+ * star lifts it as the keyboard does: full title, detail line, label at full strength.
+ */
 function starParts(t, x, map, star, act) {
   const p = map.screen(map.pointOf(star.id));
   const caption = starCaption(star, x);
+  const shown = map.caption(star, x);
   const atStop = map.stop === star.id;
   const selected = map.selected === star.id;
   const working = map.badge(star.id) !== null;
@@ -166,6 +180,10 @@ function starParts(t, x, map, star, act) {
     .when(star.guest, (el) => el.opacity(0.55))
     .cursor_default()
     .tooltip(starTip(x, star, caption))
+    .on_hover((hovered, cx) => {
+      map.hover(star.id, hovered);
+      act.changed(cx);
+    })
     .on_click((_event, cx) => {
       if (map.dragged()) return;
       map.activate(star.id);
@@ -173,9 +191,8 @@ function starParts(t, x, map, star, act) {
     })
     .child(body(t, star));
   const parts = [node];
-  const strong = atStop || selected;
-  if (map.labelled(star) && (strong || map.view().k >= LABEL_ZOOM))
-    parts.push(label(t, x, map, star, caption, p, strong));
+  if (map.labelled(star) && (shown.lifted || map.view().k >= LABEL_ZOOM))
+    parts.push(label(t, x, map, star, shown, p));
   const sign = signOf(t, x, map, star, p, reach, act);
   if (sign !== null) parts.push(sign);
   return parts;
@@ -245,28 +262,29 @@ const labelBox = (p, reach, width) =>
     .items_center();
 
 /**
- * The star's label below it, cut with "…"; below it the detail line with the id and what the
- * star's shape tells, on a door always and on the star the keyboard or the node panel is on.
+ * The star's label below it, `shown` by `map.caption`: at rest the shortened title within the
+ * room between neighbours, lifted the full title over the field's width on the pane's background,
+ * so a neighbour's label does not run through it. Below it the detail line.
  */
-function label(t, x, map, star, caption, p, strong) {
-  const detail = star.ring !== null || strong;
-  return labelBox(p, STAR.halo, map.labelWidth())
+function label(t, x, map, star, shown, p) {
+  const width = shown.lifted ? map.size.width : map.labelWidth();
+  const line = (text) =>
+    div()
+      .max_w_full()
+      .truncate()
+      .when(shown.lifted, (el) =>
+        el.px(space.xs).rounded(radius.sm).bg(t.background),
+      )
+      .child(text);
+  return labelBox(p, STAR.halo, width)
     .text_size(type.meta)
     .child(
-      div()
-        .max_w_full()
-        .truncate()
-        .text_color(star.state === "free" || strong ? t.foreground : t.muted)
-        .child(caption.label),
-    )
-    .when(detail && caption.detail.length > 0, (el) =>
-      el.child(
-        div()
-          .max_w_full()
-          .truncate()
-          .text_color(t.muted)
-          .child(x.map.tip(caption.detail)),
+      line(shown.label).text_color(
+        star.state === "free" || shown.lifted ? t.foreground : t.muted,
       ),
+    )
+    .when(shown.detail.length > 0, (el) =>
+      el.child(line(x.map.tip(shown.detail)).text_color(t.muted)),
     );
 }
 
@@ -290,7 +308,9 @@ function signOf(t, x, map, star, p, reach, act) {
   return place.child(
     pill(t, badgeText(x, badge), agentColor(t, badge.state))
       .id(`map-badge-${star.id}`)
-      .cursor_default()
+      .cursor_pointer()
+      .when(map.stop === star.id, (el) => el.bg(`${t.muted}${ALPHA.peek}`))
+      .hover((style) => style.bg(`${t.muted}${ALPHA.peek}`))
       .tooltip(x.mapPane.terminalHint)
       .on_click((_event, cx) => {
         cx.stop_propagation();

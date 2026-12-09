@@ -26,10 +26,17 @@ oxolotl's panel in Orca.
 - Design: the HTML views named above are authoritative.
 
 ## Acceptance criteria
-- [ ] Hovering or focusing a node shows its full title, its detail line and its label at full opacity; leaving it restores the truncated label
-- [ ] Hovering an agent badge that opens a peek fills it with the theme's `muted` role and shows the pointer cursor
-- [ ] Hovering or focusing a list row turns its background to `hover` and shows its id, progress and buttons in place of its mark; leaving it hides them again without shifting the next row
-- [ ] Every element that reacts to hover also reacts to keyboard focus the same way
-- [ ] A test of the map's node caption checks the full and the truncated label for the hovered and the resting state
-- [ ] `docs/live-check/portable-views-180-herdr-hover.md` names, in German and English, light and dark, at 320 px and full width, which node, badge and row to hover and what to compare in the HTML views
-- [ ] `herdr-app check` on the mod and `npm run verify` pass
+- [x] Hovering or focusing a node shows its full title, its detail line and its label at full opacity; leaving it restores the truncated label
+  - evidence: `map-field.js` starParts/label: `on_hover` sets `MapState.hover`, `MapState.caption` gives full title and detail line while lifted, label in foreground; live check `docs/live-check/portable-views-180-herdr-hover.md` steps 1–2 (not seen rendered)
+- [x] Hovering an agent badge that opens a peek fills it with the theme's `muted` role and shows the pointer cursor
+  - evidence: `map-field.js` signOf: `cursor_pointer` and hover fill `muted` at alpha 33 (full `muted` is herdr's secondary text color and would drown the label); live check steps 4 (not seen rendered)
+- [x] Hovering or focusing a list row turns its background to `hover` and shows its id, progress and buttons in place of its mark; leaving it hides them again without shifting the next row
+  - evidence: `list-page.js` listRows/isOpen: `on_hover` sets `view.hovered`, an open row shows id, progress and buttons in place of its mark, background `hover` from `line` in `ui.js`; fixed `min_h(frame.line)` keeps rows still at full width, at 320 px they wrap as the HTML list below 480 px; live check steps 5–7
+- [x] Every element that reacts to hover also reacts to keyboard focus the same way
+  - evidence: keyboard stop lifts a star (`MapState.lifted`) and fills its badge, whose terminal `t` opens; the selected row opens like a hovered one (`isOpen`); live check steps 3, 4, 6
+- [x] A test of the map's node caption checks the full and the truncated label for the hovered and the resting state
+  - evidence: `test/herdr-app/map-view.test.ts` "the caption of a star": rest, hovered, left again, keyboard
+- [x] `docs/live-check/portable-views-180-herdr-hover.md` names, in German and English, light and dark, at 320 px and full width, which node, badge and row to hover and what to compare in the HTML views
+  - evidence: `docs/live-check/portable-views-180-herdr-hover.md`
+- [x] `herdr-app check` on the mod and `npm run verify` pass
+  - evidence: `herdr-app check` passed on the mod (installed copy with the new files, app 0.1.21); `npm run verify` passed, 1734 tests

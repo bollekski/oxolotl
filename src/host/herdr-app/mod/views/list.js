@@ -32,6 +32,8 @@ export class ListView {
     this.page = null;
     this.dialog = null;
     this.active = null;
+    /** The row under the pointer; it shows its id, progress and buttons as the active row does. */
+    this.hovered = null;
     this.lastError = null;
     this.action = null;
     this.ticket = 0;
@@ -312,6 +314,13 @@ export class ListView {
 
   start(row, cx) {
     startAt(this.pane, row, cx);
+  }
+
+  /** The pointer entered (`on`) or left the row `id`. */
+  hover(id, on, cx) {
+    if (on) this.hovered = id;
+    else if (this.hovered === id) this.hovered = null;
+    cx.notify();
   }
 
   select(id, cx) {
