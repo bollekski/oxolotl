@@ -2,6 +2,7 @@
 type: story
 blocked_by: [portable-views/175-herdr-kit-motion-spike]
 built: e63231d
+verified: e63231d micha
 ---
 # The herdr app mod's map lays out horizontally on a switch, and nodes glide to their new place
 
