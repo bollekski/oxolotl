@@ -2,10 +2,11 @@
 // since it began: the HTML map hands its timing to the browser (svg.ts, `glide`), the herdr app's
 // map paints each frame from it (views/map-state.js).
 
+import { type Curve, cssEasing, easeAt } from "./easing.ts";
 import type { Point } from "./model.ts";
 
 /** The control points of the glide's cubic Bézier easing, as CSS names them. */
-const CURVE = [0.3, 0.8, 0.2, 1] as const;
+const CURVE: Curve = [0.3, 0.8, 0.2, 1];
 
 /**
  * How a star glides: `ms` long on the CSS `easing`; the layers behind the stars (lanes, waves,
@@ -13,7 +14,7 @@ const CURVE = [0.3, 0.8, 0.2, 1] as const;
  */
 export const GLIDE = {
   ms: 900,
-  easing: `cubic-bezier(${CURVE.join(",")})`,
+  easing: cssEasing(CURVE),
   hidden: 0.4,
 } as const;
 
@@ -39,7 +40,7 @@ export function movedIds(
 export function glideShare(ms: number): number {
   if (ms <= 0) return 0;
   if (ms >= GLIDE.ms) return 1;
-  return bezierAt(ms / GLIDE.ms);
+  return easeAt(CURVE, ms / GLIDE.ms);
 }
 
 /** Where a star gliding from `from` to `to` stands `ms` after the glide began. */
@@ -57,22 +58,4 @@ export function behindOpacity(ms: number): number {
   return share <= GLIDE.hidden
     ? 0
     : (share - GLIDE.hidden) / (1 - GLIDE.hidden);
-}
-
-/**
- * The eased share at the time share `time` (0 to 1): the curve's y where its x is `time`, found
- * by bisection, as a browser computes `cubic-bezier()`.
- */
-function bezierAt(time: number): number {
-  const [x1, y1, x2, y2] = CURVE;
-  const along = (s: number, a: number, b: number) =>
-    3 * (1 - s) ** 2 * s * a + 3 * (1 - s) * s ** 2 * b + s ** 3;
-  let low = 0;
-  let high = 1;
-  for (let i = 0; i < 40; i += 1) {
-    const middle = (low + high) / 2;
-    if (along(middle, x1, x2) < time) low = middle;
-    else high = middle;
-  }
-  return along((low + high) / 2, y1, y2);
 }

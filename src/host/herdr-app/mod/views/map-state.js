@@ -26,8 +26,10 @@ const DRAG_PX = 4;
 const WHEEL_ZOOM = 0.0015;
 /** How often the map asks again; the HTML map rests as long after each answer. */
 export const LIVE_EVERY_MS = 2000;
-/** How often the map paints a frame while its stars glide: 24 a second (docs/herdr-facts.md, "Motion"). */
+/** How often the map paints a frame while anything moves: 24 a second (docs/herdr-facts.md, "Motion"). */
 export const FRAME_MS = 40;
+/** The pane px between two points the pulse samples along a lane. */
+const PULSE_SAMPLE_PX = 4;
 
 /** The app's names of the arrow keys, as the HTML map's model names them. */
 const ARROWS = {
@@ -138,9 +140,48 @@ export function pathCommands(d) {
 }
 
 /**
+ * The points along the lane `path` (commands with world points, from `pathCommands`), its curves
+ * cut so no step is longer than about `PULSE_SAMPLE_PX` at the zoom `k`.
+ */
+export function lanePoints(path, k) {
+  const points = [];
+  for (const { op, points: given } of path) {
+    if (op === "M") {
+      points.push(given[0]);
+      continue;
+    }
+    const start = points.at(-1);
+    if (start === undefined)
+      throw new Error(
+        `map: a lane path starts with "${op}" instead of "M"; a bug in pathCommands() of src/host/herdr-app/mod/views/map-state.js, report it`,
+      );
+    const hull = [start, ...given];
+    let reach = 0;
+    for (let i = 1; i < hull.length; i += 1)
+      reach += Math.hypot(hull[i].x - hull[i - 1].x, hull[i].y - hull[i - 1].y);
+    const steps = Math.max(4, Math.ceil((reach * k) / PULSE_SAMPLE_PX));
+    for (let i = 1; i <= steps; i += 1)
+      points.push(bezierPoint(hull, i / steps));
+  }
+  return points;
+}
+
+/** The point at `s` (0 to 1) of the Bézier curve with the control points `hull`, by de Casteljau. */
+function bezierPoint(hull, s) {
+  let row = hull;
+  while (row.length > 1)
+    row = row.slice(1).map((p, i) => ({
+      x: row[i].x + (p.x - row[i].x) * s,
+      y: row[i].y + (p.y - row[i].y) * s,
+    }));
+  return row[0];
+}
+
+/**
  * The map's state. `work` is a `work.list` answer of kind "content"; the field of the level
  * shown is `field`, or `problem` says why the work items cannot draw it. `clock()` tells the
- * time in ms that a glide of the stars runs on.
+ * time in ms that the motion runs on: the glide of the stars, the camera's ride, pulse, waves and
+ * glints.
  */
 export class MapState {
   constructor(model, size, clock) {
@@ -150,6 +191,15 @@ export class MapState {
     /** The switches "Horizontal" and "Motion" of the map's head. */
     this.horizontal = false;
     this.motion = true;
+    /** The pulse of the map's settings, which pulse, waves and glints follow. */
+    this.pulse = model.DEFAULT_PULSE;
+    /** When the motion began: pulse, waves and glints run on one clock from here. */
+    this.origin = clock();
+    /** The camera's ride under way: the view it started from and when; null while none runs. */
+    this.ride = null;
+    /** The lanes of the field drawn with world points, and their pulse tracks at a zoom; null until asked. */
+    this.routes = null;
+    this.tracks = null;
     /** The points of the level drawn last, by level, which a glide starts from; null before the first. */
     this.shown = null;
     /** The glide under way: where each star started, the stars that fade in, when it began; null while none runs. */
@@ -206,6 +256,7 @@ export class MapState {
     }
     const before = this.shownPoints();
     const drawn = model.layout(this.field, this.horizontal);
+    this.routes = null;
     this.points = drawn.points;
     this.glide = this.glideFrom(before);
     this.shown = { level: this.level, points: drawn.points };
@@ -236,10 +287,11 @@ export class MapState {
   /** Takes the stored switches; a changed layout shows at once, at its rest position. */
   setSwitches({ horizontal, motion }) {
     this.motion = motion;
-    if (!motion) this.glide = null;
+    if (!motion) this.stopMotion();
     if (horizontal === this.horizontal) return;
     this.horizontal = horizontal;
     this.moved.clear();
+    this.ride = null;
     this.shown = null;
     if (this.work !== undefined) this.draw();
   }
@@ -249,24 +301,38 @@ export class MapState {
     this.horizontal = !this.horizontal;
     // Every view the user moved belongs to the other layout, as in the HTML map's `relayout`.
     this.moved.clear();
+    this.ride = null;
     this.draw();
   }
 
-  /** Turns "Motion"; off, a glide under way ends at its targets. */
+  /** Turns "Motion"; off, a glide or ride under way ends at its targets. */
   turnMotion() {
     this.motion = !this.motion;
-    if (!this.motion) this.glide = null;
+    if (!this.motion) this.stopMotion();
   }
 
-  /** Takes the time of the next frame; whether a glide still runs, so another frame is due. */
+  stopMotion() {
+    this.glide = null;
+    this.ride = null;
+  }
+
+  /** Takes the pulse of the map's settings. */
+  setPulse(pulse) {
+    this.pulse = pulse;
+  }
+
+  /**
+   * Takes the time of the next frame; whether another frame is due: a glide or ride still runs,
+   * or pulse, waves and glints move.
+   */
   tick() {
     this.now = this.clock();
-    if (
-      this.glide !== null &&
-      this.now - this.glide.start >= this.model.GLIDE.ms
-    )
+    const { model } = this;
+    if (this.glide !== null && this.now - this.glide.start >= model.GLIDE.ms)
       this.glide = null;
-    return this.glide !== null;
+    if (this.ride !== null && this.now - this.ride.start >= model.RIDE.ms)
+      this.ride = null;
+    return this.glide !== null || this.ride !== null || this.pulsing();
   }
 
   /** Where the stars of the level drawn last stand now, mid-glide included; null for another level. */
@@ -334,11 +400,164 @@ export class MapState {
     return point;
   }
 
+  // --- pulse, waves and glints ---
+
+  /** The seconds since the motion began, in the frame painted. */
+  seconds() {
+    return (this.now - this.origin) / 1000;
+  }
+
+  /** Whether pulse, waves or glints move in the field drawn: "Motion" is on and a lane, free star, closed star or reached goal is there. */
+  pulsing() {
+    const field = this.field;
+    if (!this.motion || field === null || field === undefined) return false;
+    return (
+      field.reached ||
+      this.via.size > 0 ||
+      field.stars.some(
+        (star) =>
+          star.state === "closed" || (star.state === "free" && !star.guest),
+      )
+    );
+  }
+
+  /**
+   * The pulse in the frame painted, in the field's box, as runs `{light, points}` along each open
+   * lane and round the ring (`look.ring` px) of each waiting star an open lane reaches. Each path is
+   * cut into steps of `look.period` px from its start, so a run starts on a dash of a pattern that
+   * long; a run joins the steps of one brightness, `light` rounded to `look.levels` levels above 0
+   * and faded with the lanes in a glide. Dark steps are left out. Nothing with "Motion" off.
+   */
+  litPulse(look) {
+    if (!this.motion || this.field === null) return { lanes: [], rings: [] };
+    const { model, field } = this;
+    const fade = this.behind();
+    const seconds = this.seconds();
+    const level = (p) =>
+      Math.round(
+        model.pulseLight(p, this.horizontal, seconds, this.pulse) *
+          fade *
+          look.levels,
+      );
+    const v = this.view();
+    const toBox = (p) => ({ x: p.x * v.k + v.x, y: p.y * v.k + v.y });
+    const lanes = this.pulseTracks(v.k, look.period).map((track) =>
+      litRuns(track, level, look.levels, toBox),
+    );
+    const steps = Math.max(
+      3,
+      Math.round((2 * Math.PI * look.ring) / look.period),
+    );
+    const rings = field.stars
+      .filter(
+        (star) =>
+          star.state === "blocked" &&
+          !star.guest &&
+          model.arriving(field, star.id),
+      )
+      .map((star) => {
+        const centre = this.worldPoint(star.id);
+        const round = Array.from({ length: steps + 1 }, (_, i) => {
+          const angle = (2 * Math.PI * i) / steps;
+          return {
+            x: centre.x + (Math.cos(angle) * look.ring) / v.k,
+            y: centre.y + (Math.sin(angle) * look.ring) / v.k,
+          };
+        });
+        return litRuns(round, level, look.levels, toBox);
+      });
+    return { lanes, rings };
+  }
+
+  /**
+   * The open lanes as world points `period` px apart at the zoom `k`, measured along each lane
+   * from its start; kept while the field drawn and the zoom stay, as a frame needs them anew only then.
+   */
+  pulseTracks(k, period) {
+    const routes = this.laneRoutes();
+    const kept = this.tracks;
+    if (kept?.routes === routes && kept.k === k && kept.period === period)
+      return kept.lanes;
+    const lanes = routes.map((lane) =>
+      evenPoints(lanePoints(lane.path, k), period / k),
+    );
+    this.tracks = { routes, k, period, lanes };
+    return lanes;
+  }
+
+  /**
+   * The waves in the frame painted, as the HTML map's `waveNode` and `goalNode` send them: each
+   * `{id, kind, at, scale, opacity}`, `kind` "star", "bug", "goal" (an open lane arrives) or
+   * "reached" (two, half a period apart), `at` its centre in the field's box, `scale` its radius
+   * as a multiple of where it starts. Nothing with "Motion" off.
+   */
+  waves() {
+    if (!this.motion || this.field === null) return [];
+    const { model, field } = this;
+    const { GOAL } = model;
+    const fade = this.behind();
+    const seconds = this.seconds();
+    const wave = (id, kind, shift = 0) => {
+      const share = model.beatShare(
+        this.pointOf(id),
+        this.horizontal,
+        seconds,
+        this.pulse,
+        shift,
+      );
+      const { scale, opacity } = model.waveAt(share);
+      return {
+        id,
+        kind,
+        at: this.placed(id),
+        scale,
+        opacity: opacity * fade * this.fade(id),
+      };
+    };
+    const reached = field.reached
+      ? [0, model.pulsePeriod(this.pulse) / 2].map((shift) =>
+          wave(GOAL, "reached", shift),
+        )
+      : [];
+    const goal = model.arriving(field, GOAL) ? [wave(GOAL, "goal")] : [];
+    const stars = field.stars
+      .filter((star) => star.state === "free" && !star.guest)
+      .map((star) => wave(star.id, star.bug ? "bug" : "star"));
+    return [...reached, ...goal, ...stars];
+  }
+
+  /**
+   * The glint of the closed star `star` in the frame painted, `{scale, lit}` as `glintAt` of the
+   * HTML map's model; null for any other star and with "Motion" off.
+   */
+  glint(star) {
+    if (!this.motion || star.state !== "closed") return null;
+    const { model } = this;
+    return model.glintAt(
+      model.beatShare(
+        this.pointOf(star.id),
+        this.horizontal,
+        this.seconds(),
+        this.pulse,
+      ),
+    );
+  }
+
   // --- camera ---
 
-  /** The view of the level shown: where the user moved it, else the rest position. */
+  /** The view of the level shown: where the user moved it, else the rest position; mid-ride on the way there. */
   view() {
-    return this.moved.get(this.level ?? "") ?? this.rest();
+    const target = this.moved.get(this.level ?? "") ?? this.rest();
+    return this.ride === null
+      ? target
+      : this.model.rideView(this.ride.from, target, this.now - this.ride.start);
+  }
+
+  /** With "Motion" on, the camera rides from `from` to the view of the level shown. */
+  rideFrom(from) {
+    if (!this.motion) return;
+    this.now = this.clock();
+    this.ride = { from, start: this.now };
   }
 
   rest() {
@@ -356,29 +575,44 @@ export class MapState {
    * its blocker is next work, which the map marks in the accent. A closed star's lanes are not drawn.
    */
   lanes() {
-    const { model, field } = this;
+    return this.laneRoutes().map(({ next, path }) => ({
+      next,
+      path: path.map(({ op, points }) => ({
+        op,
+        points: points.map((p) => this.screen(p)),
+      })),
+    }));
+  }
+
+  /**
+   * The lanes of the field drawn as `lanes()`, with world points: the open lanes, which the pulse
+   * runs along. Kept until the field is drawn anew.
+   */
+  laneRoutes() {
+    if (this.routes === null) this.routes = this.routesOfField();
+    return this.routes;
+  }
+
+  routesOfField() {
+    const { model, field, horizontal } = this;
     return field.edges.flatMap((edge, index) => {
       const via = this.via.get(model.laneKey(edge));
       if (via === undefined) return [];
       const route = [this.pointOf(edge.from), ...via];
       const d =
         edge.to === model.GOAL
-          ? model.goalLanePath(route, this.pointOf(model.GOAL), false)
-          : model.lanePath([...route, this.pointOf(edge.to)], index, false);
+          ? model.goalLanePath(route, this.pointOf(model.GOAL), horizontal)
+          : model.lanePath(
+              [...route, this.pointOf(edge.to)],
+              index,
+              horizontal,
+            );
       const blocker = field.stars.find((star) => star.id === edge.from);
       if (blocker === undefined)
         throw new Error(
           `map: lane from ${edge.from} has no star in the field; a bug in buildField() of src/host/plugin-ui/map/model.ts, report it`,
         );
-      return [
-        {
-          next: blocker.state === "free",
-          path: pathCommands(d).map(({ op, points }) => ({
-            op,
-            points: points.map((p) => this.screen(p)),
-          })),
-        },
-      ];
+      return [{ next: blocker.state === "free", path: pathCommands(d) }];
     });
   }
 
@@ -460,12 +694,16 @@ export class MapState {
     this.zoom(Math.exp(-dy * WHEEL_ZOOM), at.x, at.y);
   }
 
-  /** Returns the level to its rest position. */
+  /** Returns the level to its rest position, riding there. */
   home() {
+    const from = this.view();
     this.moved.delete(this.level ?? "");
+    this.rideFrom(from);
   }
 
+  /** Keeps `view` for the level shown, where the user moved it; a ride under way ends. */
   keep(view) {
+    this.ride = null;
     this.moved.set(this.level ?? "", view);
   }
 
@@ -479,7 +717,9 @@ export class MapState {
       this.size.height,
       FOLLOW_MARGIN,
     );
-    if (next !== now) this.keep(next);
+    if (next === now) return;
+    this.keep(next);
+    this.rideFrom(now);
   }
 
   // --- pointer ---
@@ -550,6 +790,7 @@ export class MapState {
 
   /** Shows the level `next`; up a level the keyboard stands on the door it came out of. */
   go(next) {
+    const from = this.field === null ? null : this.view();
     const before = this.level;
     const door =
       before === null
@@ -559,6 +800,7 @@ export class MapState {
     this.selected = null;
     if (door !== null) this.stop = door;
     this.draw();
+    if (from !== null && this.field !== null) this.rideFrom(from);
   }
 
   parentOf(level) {
@@ -677,4 +919,54 @@ export class MapState {
     const lost = this.model.focusFailure(this.inputs().agents);
     return lost === null ? null : { kind: "focus", ...lost };
   }
+}
+
+/** The points of the polyline `points` `step` apart along it, from its first to its last. */
+function evenPoints(points, step) {
+  const even = [points[0]];
+  let left = step;
+  for (let i = 1; i < points.length; i += 1) {
+    let a = points[i - 1];
+    const b = points[i];
+    let length = Math.hypot(b.x - a.x, b.y - a.y);
+    while (length >= left) {
+      const share = left / length;
+      a = { x: a.x + (b.x - a.x) * share, y: a.y + (b.y - a.y) * share };
+      even.push(a);
+      length -= left;
+      left = step;
+    }
+    left -= length;
+  }
+  const last = points.at(-1);
+  if (even.at(-1) !== last && left < step) even.push(last);
+  return even;
+}
+
+/**
+ * The runs `{light, points}` of the polyline `world` whose steps `level` (of a world point, 0 to
+ * `levels`) lights, each at the level of its steps' middles as a share of `levels`; `toBox` places
+ * the points in the field's box.
+ */
+function litRuns(world, level, levels, toBox) {
+  const runs = [];
+  let run = null;
+  for (let i = 1; i < world.length; i += 1) {
+    const a = world[i - 1];
+    const b = world[i];
+    const lit = level({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+    if (lit <= 0) {
+      run = null;
+      continue;
+    }
+    if (run === null || run.level !== lit) {
+      run = { level: lit, points: [toBox(a)] };
+      runs.push(run);
+    }
+    run.points.push(toBox(b));
+  }
+  return runs.map(({ level: lit, points }) => ({
+    light: lit / levels,
+    points,
+  }));
 }

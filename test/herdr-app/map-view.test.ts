@@ -260,6 +260,7 @@ describe("the camera", () => {
     expect(map.screen(before).x).toBeCloseTo(200);
     expect(map.screen(before).y).toBeCloseTo(100);
     map.home();
+    rideOver(map);
     expect(map.view()).toEqual(rest);
   });
 
@@ -268,9 +269,123 @@ describe("the camera", () => {
     map.pan(40, 0);
     const moved = map.view();
     map.go("e");
+    rideOver(map);
     expect(map.view()).toEqual(map.rest());
     map.go(null);
+    rideOver(map);
     expect(map.view()).toEqual(moved);
+  });
+});
+
+/** Moves the clock past the camera's ride and takes the frame. */
+function rideOver(map: MapState) {
+  clockMs += model.RIDE.ms;
+  map.tick();
+}
+
+describe("the camera's ride (story portable-views/200)", () => {
+  it("rides from where it stood to the new level's rest position in 320 ms", () => {
+    const map = mapOf();
+    const from = map.view();
+    map.go("e");
+    const rest = map.rest();
+    const at = (ms: number) => {
+      clockMs = ms;
+      map.tick();
+      return map.view();
+    };
+    expect(at(0)).toEqual(from);
+    expect(at(160)).toEqual(model.rideView(from, rest, 160));
+    expect(at(320)).toEqual(rest);
+  });
+
+  it("rides a star the keyboard reached out of sight into sight", () => {
+    const map = mapOf();
+    map.pan(-2000, 0);
+    const away = map.view();
+    map.select("s");
+    expect(map.view()).toEqual(away);
+    rideOver(map);
+    const s = map.screen(map.pointOf("s"));
+    expect(s.x).toBeGreaterThan(0);
+    expect(s.x).toBeLessThan(size.width);
+  });
+
+  it("with Motion off, jumps to the new level", () => {
+    const map = mapOf();
+    map.setSwitches({ horizontal: false, motion: false });
+    map.go("e");
+    expect(map.view()).toEqual(map.rest());
+  });
+});
+
+describe("pulse, waves and glints (story portable-views/200)", () => {
+  const cut = { ring: 8, period: 8, levels: 4 };
+  const period = model.pulsePeriod(model.DEFAULT_PULSE);
+  /** The map of `spread` with its clock at the second the pulse head reaches the star `id`, plus `share` of a period. */
+  const beat = (id: string, share = 0) => {
+    const map = mapOf(spread);
+    const start = model.pulseStart(map.pointOf(id), false, model.DEFAULT_PULSE);
+    clockMs = (start + share * period) * 1000;
+    map.tick();
+    return map;
+  };
+
+  it("lights the open lanes and the rings of the waiting stars an open lane reaches", () => {
+    const map = beat("a", 0.5);
+    const { lanes, rings } = map.litPulse(cut);
+    expect(lanes).toHaveLength(map.lanes().length);
+    // b and c wait for a.
+    expect(rings).toHaveLength(2);
+    const runs = [...lanes, ...rings].flat();
+    expect(runs.length).toBeGreaterThan(0);
+    for (const run of runs) {
+      expect([0.25, 0.5, 0.75, 1]).toContain(run.light);
+      expect(run.points.length).toBeGreaterThan(1);
+    }
+  });
+
+  it("sends a wave from a free star when the pulse head reaches it, and from the goal where an open lane arrives", () => {
+    const map = beat("d");
+    const waves = map.waves();
+    expect(waves.map((wave) => [wave.id, wave.kind])).toEqual([
+      [model.GOAL, "goal"],
+      ["a", "star"],
+      ["d", "star"],
+    ]);
+    expect(waves[2]).toMatchObject({ scale: 1, opacity: 0.6 });
+    expect(waves[2]?.at).toEqual(map.placed("d"));
+  });
+
+  it("sends two waves from a reached goal, half a period apart", () => {
+    const map = mapOf([item("z", "story", null, { delivery: "verified" })]);
+    const start = model.pulseStart(
+      map.pointOf(model.GOAL),
+      false,
+      model.DEFAULT_PULSE,
+    );
+    clockMs = start * 1000;
+    map.tick();
+    const reached = map.waves().filter((wave) => wave.kind === "reached");
+    expect(reached.map((wave) => wave.scale)).toEqual([1, 2.2]);
+  });
+
+  it("lets a closed star glint in the accent at 6 % of its period", () => {
+    const map = beat("z", 0.06);
+    const z = map.field?.stars.find((star) => star.id === "z");
+    if (z === undefined) throw new Error("spread has the closed star z");
+    const glint = map.glint(z);
+    expect(glint?.scale).toBeCloseTo(1.8, 5);
+    expect(glint?.lit).toBeCloseTo(1, 5);
+  });
+
+  it("asks for frames while they move and draws none with Motion off", () => {
+    const map = beat("a");
+    expect(map.tick()).toBe(true);
+    map.turnMotion();
+    expect(map.tick()).toBe(false);
+    expect(map.litPulse(cut)).toEqual({ lanes: [], rings: [] });
+    expect(map.waves()).toEqual([]);
   });
 });
 
@@ -475,10 +590,8 @@ describe("the switch Horizontal (story portable-views/190)", () => {
     });
     expect(mid.placed.x).toBeCloseTo(between.x, 2);
     expect(mid.placed.y).toBeCloseTo(between.y, 2);
-    expect(at(900)).toEqual({
-      running: false,
-      placed: map.screen(horizontal),
-    });
+    expect(at(900).placed).toEqual(map.screen(horizontal));
+    expect(map.behind()).toBe(1);
   });
 
   it("with Motion off, places every star at once", () => {

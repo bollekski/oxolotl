@@ -41,11 +41,19 @@ when the level changes.
 - Design: the HTML map is authoritative; compare with Orca's panel live.
 
 ## Acceptance criteria
-- [ ] On every open lane, pulses of `length` px move at `speed` px/s, `gap` px apart, upward or to the right as the layout runs, in the accent; closed lanes carry none
-- [ ] Every free node sends a wave when the pulse head reaches it; the goal sends one where an open lane arrives; a reached field sends two gold waves half a period apart
-- [ ] Nodes with a glint light up in the accent once per period
-- [ ] Changing the level rides the camera to the new rest position in 320 ms; keyboard focus on a node out of sight rides it into sight
-- [ ] With "Motion" off, or the pane hidden, no pulse or wave is drawn and no frame is requested
-- [ ] Tests of the pure functions check the wave at 0 %, 20 % and 45 % of a period, the glint at 0 %, 6 % and 36 %, and the camera at 0, 160 and 320 ms against computed values
-- [ ] `docs/live-check/portable-views-200-herdr-map-motion.md` names, in German and English, light and dark, at 320 px and full width, which level to open and what to compare side by side with Orca's map
-- [ ] `herdr-app check` on the mod and `npm run verify` pass
+- [x] On every open lane, pulses of `length` px move at `speed` px/s, `gap` px apart, upward or to the right as the layout runs, in the accent; closed lanes carry none
+  - evidence: `test/herdr-app/map-view.test.ts` "lights the open lanes and the rings of the waiting stars…", `test/plugin-ui/map-motion.test.ts` "the pulse along a lane"; drawn by `pulse()` in `views/map-field.js`; live: `docs/live-check/portable-views-200-herdr-map-motion.md` step 2
+- [x] Every free node sends a wave when the pulse head reaches it; the goal sends one where an open lane arrives; a reached field sends two gold waves half a period apart
+  - evidence: `test/herdr-app/map-view.test.ts` "sends a wave from a free star…" and "sends two waves from a reached goal, half a period apart"; live-check step 3
+- [x] Nodes with a glint light up in the accent once per period
+  - evidence: `test/herdr-app/map-view.test.ts` "lets a closed star glint in the accent at 6 % of its period"; `body()` in `views/map-field.js`; live-check step 4
+- [x] Changing the level rides the camera to the new rest position in 320 ms; keyboard focus on a node out of sight rides it into sight
+  - evidence: `test/herdr-app/map-view.test.ts` "the camera's ride (story portable-views/200)": level change at 0/160/320 ms and a star out of sight ridden into sight; live-check step 5
+- [x] With "Motion" off, or the pane hidden, no pulse or wave is drawn and no frame is requested
+  - evidence: `test/herdr-app/map-view.test.ts` "asks for frames while they move and draws none with Motion off"; `animate()` in `views/map.js` stops the frame timer when `pane.showing("map")` is false (`onScreen()` in `main.js`); live-check step 6
+- [x] Tests of the pure functions check the wave at 0 %, 20 % and 45 % of a period, the glint at 0 %, 6 % and 36 %, and the camera at 0, 160 and 320 ms against computed values
+  - evidence: `test/plugin-ui/map-motion.test.ts`: wave at 0/0.2/0.45, glint at 0/0.06/0.36, ride at 0/160/320 ms against computed values
+- [x] `docs/live-check/portable-views-200-herdr-map-motion.md` names, in German and English, light and dark, at 320 px and full width, which level to open and what to compare side by side with Orca's map
+  - evidence: `docs/live-check/portable-views-200-herdr-map-motion.md` (German and English, Graphite and Paper, 320 px and full width)
+- [x] `herdr-app check` on the mod and `npm run verify` pass
+  - evidence: `herdr-app check` on the mod installed by `oxo init` (app 0.1.21) passed; `npm run verify` passed (1785 tests)

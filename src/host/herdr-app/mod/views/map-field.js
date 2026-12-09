@@ -31,6 +31,22 @@ const LANE = {
 };
 /** The alpha suffixes of a theme color: the halo of a free star and the goal's glow, a lane that is not next work, a badge under the pointer or the keyboard. */
 const ALPHA = { halo: "33", glow: "1f", lane: "8c", peek: "33" };
+/**
+ * How the pulse is cut: steps one dash period long, so a lit run starts on a lane's dash, and
+ * this many levels of brightness, since a path has one color.
+ */
+const PULSE_CUT = {
+  period: LANE.dash[0] + LANE.dash[1],
+  levels: 4,
+  ring: STAR.waiting,
+};
+/** The radius a wave starts at, by its kind (`MapState.waves`): a star's halo, the goal's glow or its core. */
+const WAVE_R = {
+  star: STAR.halo,
+  bug: STAR.halo,
+  goal: GOAL_R.glow,
+  reached: GOAL_R.core,
+};
 /** Below this zoom only the lifted stars (pointer, keyboard, node panel) keep their label. */
 const LABEL_ZOOM = 0.7;
 const BADGE_W = 7 * space.xxl;
@@ -43,16 +59,31 @@ const GUEST_OPACITY = 0.55;
  */
 function faded(color, share) {
   if (share === 1) return color;
+  const [r, g, b, alpha] = channels(color);
+  return hex([r, g, b, alpha * share]);
+}
+
+/** `from` blended `share` of the way to `to` (#rrggbb or #rrggbbaa), for a closed star's glint. */
+function blend(from, to, share) {
+  if (share === 0) return from;
+  const a = channels(from);
+  const b = channels(to);
+  return hex(a.map((value, i) => value + (b[i] - value) * share));
+}
+
+/** The red, green, blue and alpha (0 to 255) of a theme color. */
+function channels(color) {
   const parts = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(color);
   if (parts === null)
     throw new Error(
-      `map: the theme color ${color} is no #rrggbb or #rrggbbaa; faded() in src/host/herdr-app/mod/views/map-field.js cannot fade it`,
+      `map: the theme color ${color} is no #rrggbb or #rrggbbaa; channels() in src/host/herdr-app/mod/views/map-field.js cannot read it`,
     );
-  const alpha = parts[2] === undefined ? 255 : Number.parseInt(parts[2], 16);
-  return `#${parts[1]}${Math.round(alpha * share)
-    .toString(16)
-    .padStart(2, "0")}`;
+  const rgb = parts[1].match(/../g).map((pair) => Number.parseInt(pair, 16));
+  return [...rgb, parts[2] === undefined ? 255 : Number.parseInt(parts[2], 16)];
 }
+
+const hex = (values) =>
+  `#${values.map((value) => Math.round(value).toString(16).padStart(2, "0")).join("")}`;
 
 /**
  * The field box of `map` (a MapState) in the theme `t` and the texts `x`, with `overlays` over it.
@@ -61,43 +92,50 @@ function faded(color, share) {
  */
 export function mapField(t, x, map, act, overlays) {
   const f = map.field;
-  return div()
-    .id("map-field")
-    .relative()
-    .flex_1()
-    .w_full()
-    .min_h(frame.field)
-    .overflow_hidden()
-    .on_size_change((size, cx) => act.resized(size, cx))
-    .on_scroll_wheel((event, cx) => {
-      map.wheel(
-        act.scaled(event.delta).y,
-        event.local_position === undefined
-          ? middle(map)
-          : act.scaled(event.local_position),
-      );
-      cx.stop_propagation();
-      act.changed(cx);
-    })
-    .on_mouse_down("left", (event, cx) => {
-      if (event.click_count === 2) map.home();
-      else map.pressAt(act.scaled(event.position));
-      act.changed(cx);
-    })
-    .on_mouse_move((event, cx) => {
-      if (event.pressed_button !== "left") return;
-      map.dragTo(act.scaled(event.position));
-      act.changed(cx);
-    })
-    .on_window_mouse_up("left", () => map.release())
-    .child(lanes(t, map))
-    .children(goal(t, x, map))
-    .children(
-      liftedLast(map, f.stars).flatMap((star) =>
-        starParts(t, x, map, star, act),
-      ),
-    )
-    .children(overlays);
+  const lit = map.litPulse(PULSE_CUT);
+  return (
+    div()
+      .id("map-field")
+      .relative()
+      .flex_1()
+      .w_full()
+      .min_h(frame.field)
+      .overflow_hidden()
+      .on_size_change((size, cx) => act.resized(size, cx))
+      .on_scroll_wheel((event, cx) => {
+        map.wheel(
+          act.scaled(event.delta).y,
+          event.local_position === undefined
+            ? middle(map)
+            : act.scaled(event.local_position),
+        );
+        cx.stop_propagation();
+        act.changed(cx);
+      })
+      .on_mouse_down("left", (event, cx) => {
+        if (event.click_count === 2) map.home();
+        else map.pressAt(act.scaled(event.position));
+        act.changed(cx);
+      })
+      .on_mouse_move((event, cx) => {
+        if (event.pressed_button !== "left") return;
+        map.dragTo(act.scaled(event.position));
+        act.changed(cx);
+      })
+      .on_window_mouse_up("left", () => map.release())
+      .child(lanes(t, map))
+      .child(layer().children(pulse(t, map, lit.lanes)))
+      .children(waves(t, map))
+      .children(goal(t, x, map))
+      .children(
+        liftedLast(map, f.stars).flatMap((star) =>
+          starParts(t, x, map, star, act),
+        ),
+      )
+      // A waiting star's outline would cover its lit dashes, so its ring's pulse lies above the stars.
+      .child(layer().children(pulse(t, map, lit.rings)))
+      .children(overlays)
+  );
 }
 
 /** The stars in drawing order: the lifted ones last, so their full label lies over every neighbour. */
@@ -142,6 +180,59 @@ function lanes(t, map) {
         LANE.next,
         faded(t.accent, behind),
       ),
+    );
+}
+
+/**
+ * The lit runs of the pulse (`MapState.litPulse`) in the accent: a glow `glow` wide at the
+ * pulse's `opacity`, and over it a core `core` wide in the lanes' dashes, as the HTML map's
+ * `.k-pulse-glow` and `.k-pulse-core`. A path has one color, so one path per stroke and level.
+ */
+function pulse(t, map, tracks) {
+  const levels = new Map();
+  for (const runs of tracks)
+    for (const run of runs) {
+      const same = levels.get(run.light) ?? [];
+      same.push(run.points.map((p) => [p.x, p.y]));
+      levels.set(run.light, same);
+    }
+  const { glow, core, opacity } = map.pulse;
+  return [...levels].flatMap(([light, lines]) => [
+    paintLines(
+      PathBuilder.stroke(glow),
+      lines,
+      faded(t.accent, light * opacity),
+    ),
+    paintLines(
+      PathBuilder.stroke(core).dash_array(LANE.dash),
+      lines,
+      faded(t.accent, light),
+    ),
+  ]);
+}
+
+/** The open polylines `lines` stroked by `builder` in `color`. */
+function paintLines(builder, lines, color) {
+  for (const line of lines) builder.add_polygon(line, false);
+  return window.paint_path(builder.build(), color).absolute().size_full();
+}
+
+/** The waves the free stars and the goal send (`MapState.waves`), rings growing and fading. */
+function waves(t, map) {
+  const colors = {
+    star: t.accent,
+    bug: t.blocked,
+    goal: t.accent,
+    reached: t.done,
+  };
+  return map
+    .waves()
+    .filter((wave) => wave.opacity > 0)
+    .map((wave) =>
+      disc(wave.at, WAVE_R[wave.kind] * wave.scale)
+        .border_1()
+        .border_color(colors[wave.kind])
+        .opacity(wave.opacity),
     );
 }
 
@@ -209,7 +300,7 @@ function starParts(t, x, map, star, act) {
       map.activate(star.id);
       act.changed(cx);
     })
-    .child(body(t, star));
+    .child(body(t, map, star));
   const parts = [node];
   if (map.labelled(star) && (shown.lifted || map.view().k >= LABEL_ZOOM))
     parts.push(label(t, x, map, star, shown, p));
@@ -218,8 +309,11 @@ function starParts(t, x, map, star, act) {
   return parts;
 }
 
-/** The star itself: a free star's filled core, a waiting star's dashed ring, a closed star's dot, a door's ring. */
-function body(t, star) {
+/**
+ * The star itself: a free star's filled core, a waiting star's dashed ring, a closed star's dot
+ * (grown and in the accent while it glints), a door's ring.
+ */
+function body(t, map, star) {
   const color =
     star.state === "closed"
       ? t.done
@@ -251,11 +345,14 @@ function body(t, star) {
       .size(STAR.core * 2)
       .rounded(STAR.core)
       .bg(color);
-  if (star.state === "closed")
+  if (star.state === "closed") {
+    const glint = map.glint(star);
+    const r = glint === null ? STAR.closed : STAR.closed * glint.scale;
     return div()
-      .size(STAR.closed * 2)
-      .rounded(STAR.closed)
-      .bg(color);
+      .size(r * 2)
+      .rounded(r)
+      .bg(glint === null ? color : blend(color, t.accent, glint.lit));
+  }
   return div()
     .size(STAR.waiting * 2)
     .rounded(STAR.waiting)

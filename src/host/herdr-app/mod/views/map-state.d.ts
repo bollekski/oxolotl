@@ -18,7 +18,23 @@ type View = Point & { k: number };
 type Box = { minX: number; minY: number; maxX: number; maxY: number };
 type PathCommand = { op: "M" | "Q" | "C"; points: Point[] };
 type Lane = { next: boolean; path: PathCommand[] };
-type Star = { id: string };
+type LitRun = { light: number; points: Point[] };
+type Wave = {
+  id: string;
+  kind: "star" | "bug" | "goal" | "reached";
+  at: Point;
+  scale: number;
+  opacity: number;
+};
+type Pulse = {
+  length: number;
+  speed: number;
+  gap: number;
+  core: number;
+  glow: number;
+  opacity: number;
+};
+type Star = { id: string; state?: string };
 type Badge = {
   terminal: string;
   agent: string;
@@ -35,6 +51,7 @@ export const LIVE_EVERY_MS: number;
 export const FRAME_MS: number;
 export function fitField(model: object, extent: Box, size: Size): View;
 export function pathCommands(d: string): PathCommand[];
+export function lanePoints(path: PathCommand[], k: number): Point[];
 export function isArrow(key: string): boolean;
 export function workOf(answer: WorkList): Content | null;
 export function isEmptyWork(model: object, answer: WorkList): boolean;
@@ -55,7 +72,17 @@ export class MapState {
   setSwitches(switches: { horizontal: boolean; motion: boolean }): void;
   turnHorizontal(): void;
   turnMotion(): void;
+  setPulse(pulse: Pulse): void;
+  pulse: Pulse;
   tick(): boolean;
+  seconds(): number;
+  pulsing(): boolean;
+  litPulse(look: { ring: number; period: number; levels: number }): {
+    lanes: LitRun[][];
+    rings: LitRun[][];
+  };
+  waves(): Wave[];
+  glint(star: Star): { scale: number; lit: number } | null;
   placed(id: string): Point;
   fade(id: string): number;
   behind(): number;

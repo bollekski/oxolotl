@@ -126,7 +126,7 @@ function location(t, x, { page, view, map, mapReady, project, narrow }) {
         control(t, {
           id: "head-parent",
           label: x.shell.back,
-          run: () => map.map.go(up.level),
+          run: (cx) => map.go(up.level, cx),
           glyph: "chevron-left",
           variant: "icon",
           compact: true,
@@ -141,7 +141,7 @@ function location(t, x, { page, view, map, mapReady, project, narrow }) {
             ? control(t, {
                 id: `head-crumb-${level ?? "project"}`,
                 label,
-                run: () => map.map.go(level),
+                run: (cx) => map.go(level, cx),
                 variant: "ghost",
                 compact: true,
               })

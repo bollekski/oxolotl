@@ -8,6 +8,7 @@
 import { v_flex } from "gpui-base";
 import { div, View } from "gpui-kit";
 import {
+  window as appWindow,
   checking,
   closeOverlay,
   exec,
@@ -26,7 +27,7 @@ import { connect, PaneFault, projectOf, stopServer } from "./connection.js";
 import { facadeClient } from "./facade.js";
 import { launch } from "./launch.js";
 import { messageOf } from "./message.js";
-import { openOxolotl } from "./opening.js";
+import { openOxolotl, openTabOf } from "./opening.js";
 import { paneHead } from "./shell.js";
 import { errorNote, frame, loadingNote, space, statePage, type } from "./ui.js";
 import { viewModules } from "./views/index.js";
@@ -100,6 +101,8 @@ export default class OxolotlPane extends View {
           facade: facadeClient(server, fetch),
           /** Shows `view`, as the HTML editor's links between its pages do. */
           show: (view, cx) => this.pick(view, cx),
+          /** Whether `view` is in sight: the pane shows it and the pane is on screen. */
+          showing: (view) => this.view === view && this.onScreen(),
           capture: (cx) => {
             this.pick("list", cx);
             shown.list.create(cx, this.text);
@@ -124,6 +127,20 @@ export default class OxolotlPane extends View {
       }
       cx.notify();
     });
+  }
+
+  /**
+   * Whether the pane is on screen: the window is presented and shows the space's oxolotl tab. A
+   * hidden tab renders nothing while its timers run on (docs/herdr-facts.md, "Motion").
+   */
+  onScreen() {
+    const shown = focused();
+    return (
+      appWindow()?.visible !== false &&
+      shown !== null &&
+      shown.space === this.spaceId &&
+      shown.tab === openTabOf(this.spaceId, spaces(), panes())
+    );
   }
 
   /** The app calls this once when the pane, its tab or its space goes, and when it quits. */

@@ -5,3 +5,4 @@ export * from "../map/caption.ts";
 export * from "../map/glide.ts";
 export * from "../map/live-model.ts";
 export * from "../map/model.ts";
+export * from "../map/motion.ts";

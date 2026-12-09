@@ -59,7 +59,7 @@ export class MapView {
     /** Why the settings were not read, or the last change was not saved; null while nothing failed. */
     this.settingsFailure = null;
     this.saveFailure = null;
-    /** The timer that paints the frames of a glide; null while none runs. */
+    /** The timer that paints the frames while anything moves; null while none runs. */
     this.frames = null;
   }
 
@@ -68,6 +68,7 @@ export class MapView {
     if (this.started) {
       cx.spawn(async (cx) => {
         this.takeSettings(await this.readSettings());
+        this.animate(cx);
         cx.notify();
       });
       return;
@@ -109,6 +110,7 @@ export class MapView {
     this.stored = settings;
     this.settingsFailure = failure;
     this.map?.setSwitches(settings);
+    this.map?.setPulse(settings.pulse);
   }
 
   /** Turns the switch `key` ("horizontal" or "motion"), saves it and paints the glide it starts. */
@@ -145,16 +147,28 @@ export class MapView {
     });
   }
 
-  /** Paints a frame every FRAME_MS while the stars glide, and stops with the glide. */
+  /**
+   * Paints a frame every FRAME_MS while anything moves and the map is in sight; stops with the
+   * last move, with "Motion" off or once the map is out of sight: a hidden pane's timer keeps
+   * ticking (docs/herdr-facts.md, "Motion"). The poll starts it again when the map is back.
+   */
   animate(cx) {
-    if (this.frames !== null || !this.map.tick()) return;
+    if (this.frames !== null || this.map === null) return;
+    if (!this.pane.showing("map") || !this.map.tick()) return;
     this.frames = cx.timer.every(FRAME_MS, (cx) => {
-      if (!this.map.tick()) {
+      const shown = this.pane.showing("map");
+      if (!shown || !this.map.tick()) {
         this.frames.cancel();
         this.frames = null;
       }
-      cx.notify();
+      if (shown) cx.notify();
     });
+  }
+
+  /** Shows the level `level`, the camera riding there. */
+  go(level, cx) {
+    this.map.go(level);
+    this.animate(cx);
   }
 
   /** Loads the map anew, showing the loading state. */
@@ -166,6 +180,7 @@ export class MapView {
         (work) => isEmptyWork(model, work),
       );
       this.asking = false;
+      this.animate(cx);
       cx.notify();
     });
   }
@@ -181,7 +196,7 @@ export class MapView {
           kind: isEmptyWork(model, work) ? "empty" : "content",
           data: work,
         };
-        if (this.map !== null) this.animate(cx);
+        this.animate(cx);
       } catch (error) {
         this.data.state = { kind: "error", detail: messageOf(error) };
       } finally {
@@ -262,7 +277,10 @@ export class MapView {
         const zoom = appZoom();
         return { x: x / zoom, y: y / zoom };
       },
-      changed: (cx) => cx.notify(),
+      changed: (cx) => {
+        this.animate(cx);
+        cx.notify();
+      },
       focusTerminal: (terminal, cx) => this.focusTerminal(terminal, cx),
     };
   }
@@ -443,7 +461,12 @@ export class MapView {
           map.zoom(ZOOM_STEP),
         ),
       )
-      .child(tool("map-rest", "house", x.mapPane.rest, () => map.home()));
+      .child(
+        tool("map-rest", "house", x.mapPane.rest, (cx) => {
+          map.home();
+          this.animate(cx);
+        }),
+      );
   }
 
   /** The node panel of the selected star: what it is, who works on it, and its actions. */
@@ -615,7 +638,9 @@ export class MapView {
       this.load(cx);
       return true;
     }
-    return this.mapKey(event, cx);
+    const handled = this.mapKey(event, cx);
+    if (handled) this.animate(cx);
+    return handled;
   }
 
   /** The HTML map's keys on the field, and the pane's own for zoom, pan, terminals. */

@@ -1,7 +1,7 @@
 // The CSS of the map (map.ts): `MAP_CSS` once for the page, `pulseCss` for the settings' pulse.
 import type { Pulse } from "../../ui-facade.contract/index.ts";
-import { RIDE_MS } from "./camera.ts";
 import { pulsePeriod } from "./model.ts";
+import { GLINT, RIDE, WAVE } from "./motion.ts";
 import { GOLD_LO } from "./svg.ts";
 
 /**
@@ -14,6 +14,9 @@ const LANE_DASH = "3 5";
 const STAR_DASH = "3 3.6";
 /** The width of a door's ring and its track. */
 const RING_WIDTH = 3;
+
+/** A keyframe selector at `share` of an animation. */
+const percent = (share: number) => `${Math.round(share * 1000) / 10}%`;
 
 export const MAP_CSS = `
 .k-root{height:100%;display:flex;flex-direction:column;min-height:0}
@@ -34,7 +37,7 @@ button.k-btn.k-primary:hover{background:var(--orca-primary);opacity:.9}
 .k-svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;cursor:grab}
 .k-svg:active{cursor:grabbing}
 .k-world{transform-origin:0 0}
-.k-world.k-ride{transition:transform ${RIDE_MS}ms cubic-bezier(.2,.7,.25,1)}
+.k-world.k-ride{transition:transform ${RIDE.ms}ms ${RIDE.easing}}
 .k-title{position:absolute;left:24px;top:12px;display:flex;flex-direction:column;gap:4px;pointer-events:none}
 .k-eyebrow{font-size:calc(11rem / 13);letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--orca-muted-foreground)}
 .k-name-big{font-size:calc(24rem / 13);font-weight:600;letter-spacing:-.014em;color:var(--orca-foreground)}
@@ -103,7 +106,7 @@ button.k-switch[aria-checked="true"] .k-sw::after{left:14px}
 .k-wave{pointer-events:none;fill:none;stroke:var(--orca-primary);stroke-width:1.5;opacity:0;transform-box:fill-box;transform-origin:center}
 .k-wave.k-bug{stroke:var(--orca-destructive)}
 .k-wave.k-gold{stroke:${GOLD_LO}}
-@keyframes k-wave{0%{transform:scale(1);opacity:.6}45%,100%{transform:scale(2.2);opacity:0}}
+@keyframes k-wave{0%{transform:scale(1);opacity:${WAVE.opacity}}${percent(WAVE.end)},100%{transform:scale(${WAVE.scale});opacity:0}}
 .k-root.k-paused .k-anim{animation-play-state:paused}
 .k-root.k-still .k-anim{animation:none}
 .k-still .k-pulse,.k-still .k-wave{display:none}
@@ -205,8 +208,8 @@ export function pulseCss(pulse: Pulse): string {
 .k-pulse-run{animation:k-run-up ${period}s ${steps(1)} infinite}
 @keyframes k-run-up{to{transform:translateY(-${pulse.gap}px)}}
 @keyframes k-run-right{to{transform:translateX(${pulse.gap}px)}}
-.k-wave{animation:k-wave ${period}s ${steps(0.45)} infinite}
+.k-wave{animation:k-wave ${period}s ${steps(WAVE.end)} infinite}
 .k-glint{animation:k-glint ${period}s infinite}
-@keyframes k-glint{0%{transform:scale(1);fill:var(--orca-muted-foreground);animation-timing-function:${steps(0.06)}}6%{transform:scale(1.8);fill:var(--orca-primary);animation-timing-function:${steps(0.3)}}36%,100%{transform:scale(1);fill:var(--orca-muted-foreground)}}
+@keyframes k-glint{0%{transform:scale(1);fill:var(--orca-muted-foreground);animation-timing-function:${steps(GLINT.peak)}}${percent(GLINT.peak)}{transform:scale(${GLINT.scale});fill:var(--orca-primary);animation-timing-function:${steps(GLINT.end - GLINT.peak)}}${percent(GLINT.end)},100%{transform:scale(1);fill:var(--orca-muted-foreground)}}
 `;
 }

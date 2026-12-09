@@ -3,9 +3,8 @@
 // arithmetic comes from model.ts; this module only holds the state and the listeners.
 import { signLift } from "./live-model.ts";
 import { type Point, reveal, sightWidth, type View, zoomAt } from "./model.ts";
+import { RIDE } from "./motion.ts";
 
-/** The camera ride when the level changes; the CSS transition of `.k-world.k-ride` in css.ts lasts as long. */
-export const RIDE_MS = 320;
 /** A press that moves farther than this pans instead of clicking. */
 const DRAG_PX = 4;
 /** Two taps on the empty field within this time and distance return it to the rest position. */
@@ -30,7 +29,7 @@ type CameraHost = {
 export type Camera = {
   /** Shows `next` at once. */
   apply: (next: View) => void;
-  /** Moves from `start` (null: from where it stands) to `end` in `RIDE_MS`; without motion it jumps. */
+  /** Moves from `start` (null: from where it stands) to `end` in `RIDE.ms`; without motion it jumps. */
   ride: (start: View | null, end: View) => void;
   /** Ends a ride under way. */
   stop: () => void;
@@ -82,7 +81,7 @@ export function createCamera(host: CameraHost): Camera {
     apply(end);
     rideEnd = window.setTimeout(
       () => world.classList.remove("k-ride"),
-      RIDE_MS,
+      RIDE.ms,
     );
   }
   const target = () => views.get(host.key()) ?? host.rest();

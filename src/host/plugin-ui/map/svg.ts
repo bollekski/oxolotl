@@ -23,12 +23,11 @@ import {
   type Ring,
   type Star,
 } from "./model.ts";
+import { pulseFront } from "./motion.ts";
 
 /** The gold of the goal, the map's one colour of its own. */
 const GOLD_HI = "#f6d58a";
 export const GOLD_LO = "#c99a3a";
-/** The field pixels over which a pulse's head fades in at its front. */
-const PULSE_FRONT = 18;
 /** Labels of the field take about this many field pixels per character, at 12 px and at a guest's 10 px. */
 const CHAR_PX = 6.8;
 const GUEST_CHAR_PX = 6.1;
@@ -657,8 +656,7 @@ export function pulseNodes(
   const y = box.minY - reach;
   const width = box.maxX - box.minX + 2 * reach;
   const height = box.maxY - box.minY + 2 * reach;
-  // A short pulse fades in over its front half at most.
-  const front = Math.min(PULSE_FRONT, length / 2);
+  const front = pulseFront(pulse);
   // From the tail to the head; the gradient repeats every gap along the timeline.
   const gradient = svg(
     "linearGradient",
