@@ -1,6 +1,7 @@
 ---
 type: story
 blocked_by: [portable-views/175-herdr-kit-motion-spike, portable-views/190-herdr-map-horizontal]
+built: 7e9393c6dd9421d6620d17766f8d235b0221e9c3
 ---
 # The herdr app mod's map pulses along open lanes, sends and answers waves and rides between levels
 
