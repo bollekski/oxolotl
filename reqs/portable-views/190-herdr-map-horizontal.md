@@ -1,6 +1,7 @@
 ---
 type: story
 blocked_by: [portable-views/175-herdr-kit-motion-spike]
+built: e63231d
 ---
 # The herdr app mod's map lays out horizontally on a switch, and nodes glide to their new place
 
@@ -30,11 +31,19 @@ it lets every node glide to its new place.
 - Design: the HTML map and the shot above are authoritative.
 
 ## Acceptance criteria
-- [ ] The map's head shows the switches "Horizontal" and "Motion" with the texts of `texts.map.horizontal` and its motion text, reachable by mouse and by a mod command
-- [ ] With "Horizontal" on, the map lays the field out with `layout(field, true)`: the goal on the trailing side, the layers from leading to trailing, as in `map-feature-horizontal.png`
-- [ ] Both switches are read with `map.settings` on opening and saved with `map.saveSettings` on change; a switch turned in Orca shows in herdr after reopening the map
-- [ ] Turning "Horizontal" with "Motion" on moves every node along the eased path in 900 ms; a test of the pure easing function checks the point at 0, 450 and 900 ms against computed values
-- [ ] With "Motion" off, turning "Horizontal" places every node at once
-- [ ] The fit test of story 170 also passes for the horizontal layout at 600x420, 1600x900 and 320x420
-- [ ] `docs/live-check/portable-views-190-herdr-map-horizontal.md` names, in German and English, light and dark, at 320 px and full width, the switch to turn, the glide to watch and `map-feature-horizontal.png` to compare
-- [ ] `herdr-app check` on the mod and `npm run verify` pass
+- [x] The map's head shows the switches "Horizontal" and "Motion" with the texts of `texts.map.horizontal` and its motion text, reachable by mouse and by a mod command
+  - evidence: `switches()` in `src/host/herdr-app/mod/views/map.js` draws "Horizontal" and "Motion" from `x.map.horizontal`/`x.map.motion` below the title block; keys H and M in `mapKey`; live check `docs/live-check/portable-views-190-herdr-map-horizontal.md` step 2
+- [x] With "Horizontal" on, the map lays the field out with `layout(field, true)`: the goal on the trailing side, the layers from leading to trailing, as in `map-feature-horizontal.png`
+  - evidence: `test/herdr-app/map-view.test.ts` "lays the field out as the HTML map's horizontal layout"; live check `docs/live-check/portable-views-190-herdr-map-horizontal.md` step 3
+- [x] Both switches are read with `map.settings` on opening and saved with `map.saveSettings` on change; a switch turned in Orca shows in herdr after reopening the map
+  - evidence: `readSettings()`, `takeSettings()` and `save()` in `src/host/herdr-app/mod/views/map.js` send `map.settings` on opening and on each return to the map, `map.saveSettings` on each change; live check `docs/live-check/portable-views-190-herdr-map-horizontal.md` step 5
+- [x] Turning "Horizontal" with "Motion" on moves every node along the eased path in 900 ms; a test of the pure easing function checks the point at 0, 450 and 900 ms against computed values
+  - evidence: `test/plugin-ui/map-glide.test.ts` "stands 0/450/900 ms after it began"; `test/herdr-app/map-view.test.ts` "with Motion on, glides every star along the eased path in 900 ms"; live check `docs/live-check/portable-views-190-herdr-map-horizontal.md` step 3
+- [x] With "Motion" off, turning "Horizontal" places every node at once
+  - evidence: `test/herdr-app/map-view.test.ts` "with Motion off, places every star at once"; live check `docs/live-check/portable-views-190-herdr-map-horizontal.md` step 4
+- [x] The fit test of story 170 also passes for the horizontal layout at 600x420, 1600x900 and 320x420
+  - evidence: `test/herdr-app/map-view.test.ts` "the rest position" with horizontal true at 600x420, 1600x900 and 320x420
+- [x] `docs/live-check/portable-views-190-herdr-map-horizontal.md` names, in German and English, light and dark, at 320 px and full width, the switch to turn, the glide to watch and `map-feature-horizontal.png` to compare
+  - evidence: `docs/live-check/portable-views-190-herdr-map-horizontal.md`
+- [x] `herdr-app check` on the mod and `npm run verify` pass
+  - evidence: `herdr-app check ~/.config/herdr-app/mods/oxolotl`: check passed; `npm run verify`: 132 files, 1751 tests passed
