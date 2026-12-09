@@ -1,5 +1,5 @@
 // The view "start" of the pane (story portable-views/130-native-forms), the native counterpart of
-// src/host/plugin-ui/start/: the start dialog of one entry, which the map or the list hands over
+// src/host/plugin-ui/start/: the start dialog of one entry, which the list hands over
 // with `pane.startAt(target)`. It starts a run along a pipeline or a single session with agent,
 // model, effort and prompt; a failed start shows its cause and keeps the inputs. What it decides
 // comes from the bridge's StartForm (src/host/plugin-ui/native/start.ts).
@@ -271,7 +271,7 @@ export class StartView {
     return v_flex().id("start").track_focus(this.handle).child(column(body));
   }
 
-  /** The empty state: no entry handed over yet; the map and the list hand one over. */
+  /** The empty state: no entry handed over yet; the list hands one over. */
   none(f, x) {
     const { t } = f;
     const s = x.start;
@@ -286,16 +286,9 @@ export class StartView {
           .flex_wrap()
           .child(
             formButton(f, {
-              id: "start-to-map",
-              label: s.toMap,
-              main: true,
-              run: (cx) => this.pane.show("map", cx),
-            }),
-          )
-          .child(
-            formButton(f, {
               id: "start-to-list",
               label: s.toList,
+              main: true,
               run: (cx) => this.pane.show("list", cx),
             }),
           ),

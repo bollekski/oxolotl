@@ -165,8 +165,8 @@ export default class OxolotlPane extends View {
   }
 
   key(event, cx) {
-    // The shown view hears a key first, so the map's stars and the requirements tree take the
-    // arrows; left and right switch views only when the view leaves them.
+    // The shown view hears a key first, so the requirements tree takes the arrows; left and right
+    // switch views only when the view leaves them.
     if (
       this.state.kind === "connected" &&
       this.state.shown[this.view].key(event, cx)

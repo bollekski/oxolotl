@@ -491,8 +491,7 @@ export const en = {
     // The herdr app's pane (story portable-views/130-native-forms): the start is a view of its own.
     paneEmpty: "No entry to start",
     paneEmptyWhy:
-      "A start begins at an entry: choose Start on an entry in the Map or the List, and its start shows here.",
-    toMap: "To the Map",
+      "A start begins at an entry: choose Start on an entry in the List, and its start shows here.",
     toList: "To the List",
   },
   workStates: {
@@ -942,37 +941,6 @@ export const en = {
       `plugin.request ${method}: the worker answered in a shape this editor does not know. Run "orca plugin restart local.${name}", then open this editor again.`,
     requestFailed:
       "The plugin ran into an error; its log in Orca names the cause. Open this editor again.",
-  },
-  // The map of the herdr app's pane (story portable-views/100-native-map), beside its HTML view's texts.
-  mapPane: {
-    loading: "Loading the map …",
-    emptyTitle: "No work items on the map yet.",
-    emptyWhy: `Epics, features, stories and bugs of this project appear here as stars once ${cliName} records them; the map asks again every two seconds.`,
-    reload: "Reload",
-    keys: "Arrows: next star · Enter: open · Esc: close, one level up · + and −: zoom · 0: rest position · H: horizontal · M: motion · T: the agent's terminal · 1 to 9: an agent of the list · Drag: pan · Wheel: zoom · Double-click the field: rest position",
-    settingsFailed: (cause: string) =>
-      `Map settings not read: ${cause} The map shows upright with motion until you turn a switch.`,
-    zoomIn: "Zoom in",
-    zoomOut: "Zoom out",
-    rest: "Rest position",
-    terminal: "Show terminal",
-    terminalHint: "Brings the agent's terminal to the front",
-    terminalFailed: (cause: string) =>
-      `The terminal did not come to the front: ${cause} Switch to its tab yourself.`,
-    terminalNotFocused:
-      "The app did not move to the terminal. Try again, or switch to its tab yourself.",
-    agentsEmpty:
-      "No agent without a work item. Agents you start in this space appear here.",
-    agentsFailed: (reason: string) =>
-      `Agents not read: ${reason} The map asks again in two seconds.`,
-    noTerminal: "No terminal known for this agent.",
-    workersFailed: (reason: string) =>
-      `Workers of runs not read: ${reason} The map asks again in two seconds.`,
-    errorNext:
-      "Fix the work item the message names; the map draws again within two seconds.",
-    // A badge names the agent in words, where the HTML map shows its logo.
-    badge: (agent: string, work: string, state: string | null) =>
-      state === null ? `${agent} · ${work}` : `${agent} · ${work} · ${state}`,
   },
 };
 

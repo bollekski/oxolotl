@@ -3,14 +3,14 @@
 /** The part of the text modules that labels the pages and views. */
 type Texts = {
   shell: { work: string };
-  views: { map: string; list: string };
+  views: { list: string };
   runs: { tab: string };
   settings: { tab: string };
   pipelines: { tab: string };
   start: { title: string };
 };
 
-export type View = "map" | "list" | "runs" | "settings" | "pipelines" | "start";
+export type View = "list" | "runs" | "settings" | "pipelines" | "start";
 export type Page = "work" | "runs" | "settings" | "start";
 
 export const pages: readonly { page: Page; views: View[] }[];

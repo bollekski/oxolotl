@@ -62,10 +62,10 @@ describe("installMod", () => {
     ]);
     const { texts } = await import(join(folder, "bridge", "texts.js"));
     expect([
-      texts.en.views.map,
+      texts.en.views.list,
       texts.de.pane.retry,
-      texts.de.map.reviewsOpen(2),
-    ]).toEqual(["Map", "Erneut versuchen", "◎ 2 Reviews offen"]);
+      texts.de.requirements.tabs.tree,
+    ]).toEqual(["List", "Erneut versuchen", "Baum"]);
     const { initialPage } = await import(join(folder, "bridge", "list.js"));
     expect(typeof initialPage).toBe("function");
     expect((await import(join(folder, "launch.js"))).launch).toEqual(launch);
@@ -76,8 +76,10 @@ describe("installMod", () => {
 });
 
 describe("the pane's views", () => {
-  it("hold every page of the HTML editor and its start dialog, with Pipelines under Settings", () => {
-    expect([...views].sort()).toEqual([...editorPages, "start"].sort());
+  it("hold every page of the HTML editor but the map, and its start dialog, with Pipelines under Settings", () => {
+    expect([...views].sort()).toEqual(
+      [...editorPages.filter((page) => page !== "map"), "start"].sort(),
+    );
     expect(pages.map(({ page }) => page)).toEqual([
       "work",
       "runs",
@@ -85,7 +87,6 @@ describe("the pane's views", () => {
       "start",
     ]);
     expect(views.map(pageOf)).toEqual([
-      "work",
       "work",
       "runs",
       "settings",
@@ -103,7 +104,6 @@ describe("the pane's views", () => {
       "Starten",
     ]);
     expect(views.map((view) => viewLabel(view, en))).toEqual([
-      "Map",
       "List",
       "Runs",
       "Settings",
@@ -117,22 +117,22 @@ describe("the pane's views", () => {
   });
 
   it.each([
-    ["map", -1, "start"],
+    ["list", -1, "start"],
     ["list", 1, "runs"],
     ["settings", 1, "pipelines"],
-    ["start", 1, "map"],
+    ["start", 1, "list"],
   ])("step from %s by %i to %s", (view, by, next) => {
     expect(stepped(view, by)).toBe(next);
   });
 
   it.each([
-    ["de_DE.UTF-8", "Karte"],
-    ["de-AT", "Karte"],
-    ["fr_FR.UTF-8", "Map"],
-    ["C.UTF-8", "Map"],
-    ["", "Map"],
-  ])("take the texts of locale %j", (locale, map) => {
-    expect(textsIn({ en, de }, locale).views.map).toBe(map);
+    ["de_DE.UTF-8", "Liste"],
+    ["de-AT", "Liste"],
+    ["fr_FR.UTF-8", "List"],
+    ["C.UTF-8", "List"],
+    ["", "List"],
+  ])("take the texts of locale %j", (locale, list) => {
+    expect(textsIn({ en, de }, locale).views.list).toBe(list);
   });
 });
 

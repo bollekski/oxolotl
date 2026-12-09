@@ -1,10 +1,11 @@
 // The views of the pane in the order of the HTML editor's head (src/host/plugin-ui/editor-head.ts):
-// the page Work with its views Map and List, then Runs, then Settings with its section Pipelines,
-// then the start dialog, which the HTML editor opens from its head's Start button.
+// the page Work with its view List, then Runs, then Settings with its section Pipelines, then the
+// start dialog, which the HTML editor opens from its head's Start button. The HTML editor's Map is
+// left out: herdr draws neither HTML nor transforms, and its field outran a render's time limit.
 // Each view's module lies in views/ (ui.js, "How to add a native view").
 
 export const pages = [
-  { page: "work", views: ["map", "list"] },
+  { page: "work", views: ["list"] },
   { page: "runs", views: ["runs"] },
   { page: "settings", views: ["settings", "pipelines"] },
   { page: "start", views: ["start"] },
@@ -20,7 +21,6 @@ const pageLabels = {
   start: (x) => x.start.title,
 };
 const viewLabels = {
-  map: (x) => x.views.map,
   list: (x) => x.views.list,
   runs: (x) => x.runs.tab,
   settings: (x) => x.settings.tab,

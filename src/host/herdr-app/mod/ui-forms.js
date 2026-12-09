@@ -30,7 +30,7 @@ export function formButton(
 }
 
 /** A label above its control. */
-export function labelled(t, label, control) {
+function labelled(t, label, control) {
   return v_flex()
     .gap(space.xs)
     .min_w(frame.flexible)
