@@ -14,7 +14,7 @@ import {
   failureBox,
   formButton,
   formChoice,
-  formText,
+  formCombo,
   frame,
   hint,
   icon,
@@ -267,31 +267,23 @@ export class PipelinesView {
       .children(row.source.map((line) => hint(t, line)));
   }
 
-  /** Model or effort: free text, and the runner's offers for the agent as a list below. */
+  /** Model or effort: one combobox, free text with the runner's offers for the agent floating below. */
   setupField(f, pipeline, row, field, label, offers, x) {
-    const state = this.field(pipeline, row.key, field);
-    const id = `pipelines-${pipeline.name}-${row.key}-${field}`;
-    const text = formText(f, { id, label, state });
-    if (offers.length === 0) return text;
-    const value = row.setup[field] ?? "";
-    return v_flex()
-      .gap(space.xs)
-      .child(text)
-      .child(
-        formChoice(f, {
-          id: `${id}-offers`,
-          label: null,
-          value,
-          options: [
+    const options =
+      offers.length === 0
+        ? []
+        : [
             { value: "", label: x.pipelines.agentDefault },
             ...offers.map((offer) => ({ value: offer, label: offer })),
-          ],
-          pick: (picked) => {
-            this.form.type(pipeline, row.key, field, picked);
-            state.set_value(picked);
-          },
-        }),
-      );
+          ];
+    return formCombo(f, {
+      id: `pipelines-${pipeline.name}-${row.key}-${field}`,
+      label,
+      toggle: x.start.showOptions(label),
+      state: this.field(pipeline, row.key, field),
+      options,
+      pick: (picked) => this.form.type(pipeline, row.key, field, picked),
+    });
   }
 
   foot(f, x, pipeline) {

@@ -1,10 +1,10 @@
 // The kit's form controls, which ui.js hands to the views. The controls of the pane's form views (settings, pipelines, start; story
-// portable-views/130-native-forms), drawn in the app's theme: a button, a select whose list opens
-// below it, a text field, a switch, a section and a failure box. Each control places itself on the
+// portable-views/130-native-forms), drawn in the app's theme: a button, a select and a combobox
+// whose lists float below them, a text field, a switch, a section and a failure box. Each control places itself on the
 // view's KeyCursor (form-keys.js) and shows its highlight with the accent; `f` is `{t, cursor,
 // leave}`: the theme, the cursor and what takes the keyboard back from a text field.
 
-import { h_flex, Textarea, v_flex } from "gpui-base";
+import { h_flex, Input, Popup, Textarea, v_flex } from "gpui-base";
 import { div } from "gpui-kit";
 import { control, frame, icon, radius, space, textField, type } from "./ui.js";
 
@@ -39,7 +39,7 @@ export function labelled(t, label, control) {
 }
 
 /**
- * A select over `options` ({value, label}) whose list opens below it, by click or by Enter;
+ * A select over `options` ({value, label}) whose list floats below it, by click or by Enter;
  * `pick(value, cx)` hears a new value.
  */
 export function formChoice(f, { id, label, value, options, pick }) {
@@ -72,8 +72,67 @@ export function formChoice(f, { id, label, value, options, pick }) {
         .child(current === undefined ? value : current.label),
     )
     .child(icon(cursor.opened(id) ? "chevron-up" : "chevron-down", t.muted));
+  const control = floatingList(f, choice, trigger);
+  return label === null ? control : labelled(t, label, control);
+}
+
+/**
+ * A combobox: one text field over an InputState the view made outside render (`watchText`), with
+ * `options` ({value, label}) floating below it. Typing keeps free text; the chevron or Alt+↓ opens
+ * the list, and a pick sets the field's text. `toggle` names the chevron for its tooltip.
+ * Without options it is the plain text field.
+ */
+export function formCombo(f, { id, label, toggle, state, options, pick }) {
+  if (options.length === 0) return formText(f, { id, label, state });
+  const { t, cursor } = f;
+  const combo = {
+    id,
+    kind: "combo",
+    options,
+    value: state.value().trim(),
+    pick: (value, cx) => {
+      state.set_value(value);
+      pick(value, cx);
+    },
+    focus: () => state.focus(),
+  };
+  const lit = cursor.place(combo);
+  const chevron = div()
+    .id(`${id}-toggle`)
+    .flex_none()
+    .px(space.sm)
+    .h_full()
+    .flex()
+    .items_center()
+    .cursor_default()
+    .tooltip(toggle)
+    .on_click((_event, cx) => {
+      cursor.toggle(combo);
+      state.focus();
+      cx.notify();
+    })
+    .child(icon(cursor.opened(id) ? "chevron-up" : "chevron-down", t.muted));
+  const field = h_flex()
+    .id(`${id}-field`)
+    .h(frame.regular)
+    .items_center()
+    .rounded(radius.md)
+    .border_1()
+    .border_color(lit ? t.accent : t.input)
+    .when(lit, (el) => el.border_2())
+    .bg(t.surface)
+    .child(Input.new(state).id(id).flex_1().min_w(frame.flexible).pl(space.sm))
+    .child(chevron);
+  return labelled(t, label, floatingList(f, combo, field));
+}
+
+/** The list of a select or combobox, floating over what follows `trigger` while it is open. */
+function floatingList(f, control, trigger) {
+  const { t, cursor } = f;
+  const { id, options, value, pick } = control;
   const highlighted = cursor.optionAt(id);
   const list = v_flex()
+    .min_w(frame.cell)
     .p(space.xs)
     .rounded(radius.md)
     .bg(t.popover)
@@ -91,18 +150,17 @@ export function formChoice(f, { id, label, value, options, pick }) {
           .when(index === highlighted, (el) => el.bg(t.selected))
           .hover((style) => style.bg(t.hover))
           .on_click((_event, cx) => {
-            cursor.toggle(choice);
+            cursor.toggle(control);
             if (option.value !== value) pick(option.value, cx);
             cx.notify();
           })
           .child(option.label),
       ),
     );
-  const control = v_flex()
-    .gap(space.xxs)
-    .child(trigger)
-    .when(cursor.opened(id), (el) => el.child(list));
-  return label === null ? control : labelled(t, label, control);
+  // The popup paints the list in a layer above the window, so no row below moves (docs/herdr-facts.md).
+  return Popup.new(`${id}-list`, trigger)
+    .anchor("top_left")
+    .when(cursor.opened(id), (el) => el.content(list));
 }
 
 /** A one-line text field over an InputState the view made outside render (`watchText`). */

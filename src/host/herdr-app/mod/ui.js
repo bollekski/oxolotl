@@ -37,6 +37,7 @@ export {
   formArea,
   formButton,
   formChoice,
+  formCombo,
   formSwitch,
   formText,
   labelled,

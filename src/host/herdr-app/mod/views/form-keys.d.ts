@@ -11,7 +11,15 @@ export type Control =
       value: string;
       pick(value: string, cx: unknown): void;
     }
-  | { id: string; kind: "text"; focus(): void };
+  | { id: string; kind: "text"; focus(): void }
+  | {
+      id: string;
+      kind: "combo";
+      options: Option[];
+      value: string;
+      pick(value: string, cx: unknown): void;
+      focus(): void;
+    };
 
 export class KeyCursor {
   at: string | null;
@@ -21,7 +29,7 @@ export class KeyCursor {
   opened(id: string): boolean;
   optionAt(id: string): number;
   point(id: string): void;
-  toggle(choice: Extract<Control, { kind: "choice" }>): void;
+  toggle(choice: Extract<Control, { kind: "choice" | "combo" }>): void;
   edit(id: string, editing: boolean): void;
   key(
     event: { key: string; keystroke: string },

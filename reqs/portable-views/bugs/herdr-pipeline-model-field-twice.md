@@ -22,11 +22,19 @@ blocked_by: [portable-views/175-herdr-kit-motion-spike]
 - Design: `src/host/plugin-ui/pipelines/page.ts` is authoritative (no draft of its own).
 
 ## Acceptance criteria
-- [ ] Model and effort of every role each show one control: an input with a chevron, no second field
-- [ ] Typing in the input keeps free text; the chevron or Alt+Down opens the offers, Up/Down move, Enter picks, Esc closes and keeps the typed text
-- [ ] The open list floats over the rows below it: no row of the page changes its position while the list opens or closes
-- [ ] Picking "agent's default" empties the field and saves no model or effort, as in the HTML view
-- [ ] A role whose agent has no offers shows the plain input without a chevron
-- [ ] A test of the form state checks that picking an offer and typing text both reach `pipelines.save` with the shown value
-- [ ] `docs/live-check/portable-views-bugs-herdr-pipeline-model-field-twice.md` names the steps in German and English, light and dark, at 320 px and full width
-- [ ] `herdr-app check` on the mod and `npm run verify` pass
+- [x] Model and effort of every role each show one control: an input with a chevron, no second field
+  - evidence: `src/host/herdr-app/mod/views/pipelines.js` setupField draws one `formCombo` (`ui-forms.js`); live check steps 1, to be accepted by the user
+- [x] Typing in the input keeps free text; the chevron or Alt+Down opens the offers, Up/Down move, Enter picks, Esc closes and keeps the typed text
+  - evidence: `test/herdr-app/form-keys.test.ts` "KeyCursor over a combobox"; chevron in `formCombo`; live check steps 2 to 4
+- [x] The open list floats over the rows below it: no row of the page changes its position while the list opens or closes
+  - evidence: `floatingList` in `src/host/herdr-app/mod/ui-forms.js` draws every select and combobox list through `Popup.anchor("top_left")` (docs/herdr-facts.md); live check step 5
+- [x] Picking "agent's default" empties the field and saves no model or effort, as in the HTML view
+  - evidence: first option `agentDefault` with value ""; `test/herdr-app/pipelines-view.test.ts` "saves a picked offer and typed text…" saves the effort as null; live check step 6
+- [x] A role whose agent has no offers shows the plain input without a chevron
+  - evidence: `formCombo` falls back to `formText` without options; live check step 8
+- [x] A test of the form state checks that picking an offer and typing text both reach `pipelines.save` with the shown value
+  - evidence: `test/herdr-app/pipelines-view.test.ts` "saves a picked offer and typed text as the field shows them, and the default as none"
+- [x] `docs/live-check/portable-views-bugs-herdr-pipeline-model-field-twice.md` names the steps in German and English, light and dark, at 320 px and full width
+  - evidence: `docs/live-check/portable-views-bugs-herdr-pipeline-model-field-twice.md`
+- [x] `herdr-app check` on the mod and `npm run verify` pass
+  - evidence: `herdr-app check` passed on the installed mod copy with the new files; `npm run verify` passed (1730 tests)

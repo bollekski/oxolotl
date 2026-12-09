@@ -126,3 +126,88 @@ describe("KeyCursor", () => {
     expect(cursor.opened("agent")).toBe(false);
   });
 });
+
+// Bug portable-views/bugs/herdr-pipeline-model-field-twice: model and effort as one combobox.
+describe("KeyCursor over a combobox", () => {
+  function combo(value: string) {
+    const done: string[] = [];
+    const cursor = new KeyCursor();
+    const model: Extract<Control, { kind: "combo" }> = {
+      id: "model",
+      kind: "combo",
+      value,
+      options: [
+        { value: "", label: "agent's default" },
+        { value: "small", label: "small" },
+        { value: "large", label: "large" },
+      ],
+      pick: (picked) => done.push(`picked ${picked}`),
+      focus: () => done.push("focused model"),
+    };
+    cursor.begin();
+    cursor.place({ id: "save", kind: "action", run: () => done.push("saved") });
+    cursor.place(model);
+    const press = (keystroke: string) =>
+      cursor.key({ keystroke, key: keystroke.replace("alt-", "") }, null, () =>
+        done.push("left"),
+      );
+    return { cursor, model, done, press };
+  }
+
+  it("leaves typing to the field and opens the list on Alt+Down at the typed value", () => {
+    const { cursor, press } = combo("small");
+    cursor.edit("model", true);
+    expect([press("down"), press("enter")]).toEqual([false, false]);
+    expect(press("alt-down")).toBe(true);
+    expect(cursor.optionAt("model")).toBe(1);
+  });
+
+  it("moves with Up and Down and picks with Enter, the default included", () => {
+    const { cursor, press, done } = combo("free text");
+    cursor.edit("model", true);
+    press("alt-down");
+    expect(cursor.optionAt("model")).toBe(0);
+    press("down");
+    press("down");
+    press("up");
+    press("enter");
+    press("alt-down");
+    press("enter");
+    expect(done).toEqual(["picked small", "picked "]);
+    expect(cursor.opened("model")).toBe(false);
+  });
+
+  it("closes the list on Escape and keeps the text and the keyboard", () => {
+    const { cursor, press, done } = combo("my-model");
+    cursor.edit("model", true);
+    press("alt-down");
+    press("down");
+    expect(press("escape")).toBe(true);
+    expect(cursor.opened("model")).toBe(false);
+    expect(cursor.editing).toBe(true);
+    expect(done).toEqual([]);
+    press("escape");
+    expect(done).toEqual(["left"]);
+  });
+
+  it("focuses the field with Enter and opens the list with Alt+Down when highlighted", () => {
+    const { cursor, press, done } = combo("");
+    press("tab");
+    expect(press("alt-down")).toBe(false);
+    press("tab");
+    press("enter");
+    expect(done).toEqual(["focused model"]);
+    expect(press("alt-down")).toBe(true);
+    expect(cursor.opened("model")).toBe(true);
+  });
+
+  it("opens and closes the list by its chevron", () => {
+    const { cursor, model } = combo("");
+    cursor.toggle(model);
+    expect(cursor.opened("model")).toBe(true);
+    cursor.edit("model", true);
+    expect(cursor.opened("model")).toBe(true);
+    cursor.toggle(model);
+    expect(cursor.opened("model")).toBe(false);
+  });
+});

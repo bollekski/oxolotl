@@ -132,6 +132,26 @@ describe("native pipelines", () => {
     });
   });
 
+  // Bug portable-views/bugs/herdr-pipeline-model-field-twice: the combobox hands a pick and typed
+  // text alike to `type`; "agent's default" picks the empty value.
+  it("saves a picked offer and typed text as the field shows them, and the default as none", () => {
+    const made = form();
+    made.type(usable, 0, "model", "small");
+    made.type(usable, "coordinator", "model", " my-model ");
+    made.type(usable, "coordinator", "effort", "high");
+    expect(made.startSave(usable).request).toEqual({
+      pipeline: "default",
+      coordinator: { agent: null, model: "my-model", effort: "high" },
+      steps: { build: { ...none, model: "small" } },
+    });
+    made.type(usable, "coordinator", "effort", "");
+    expect(made.startSave(usable).request.coordinator).toEqual({
+      agent: null,
+      model: "my-model",
+      effort: null,
+    });
+  });
+
   it("keeps what was typed while the save was out", () => {
     const made = form();
     made.type(usable, 0, "model", "small");

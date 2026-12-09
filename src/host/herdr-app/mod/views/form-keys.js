@@ -3,12 +3,15 @@
 // (docs/herdr-facts.md, "The form views"), so each view keeps a highlight over its controls in the
 // order it draws them: ↓ or Tab moves it on, ↑ or Shift+Tab back, Enter or Space works the
 // highlighted control, and on an open list ↑ and ↓ move through its options and Escape closes it.
-// A text field takes the keys while it has the keyboard; Escape hands them back to the view.
+// A text field takes the keys while it has the keyboard; Escape hands them back to the view. A
+// combobox is a text field with a list: Alt+↓ opens its list while typing, and Escape first closes
+// the list and keeps the text.
 
 /**
  * The controls a view drew in its last render and the highlight over them. A control is
  * `{id, kind: "action", run(cx)}`, `{id, kind: "choice", options: [{value, label}], value,
- * pick(value, cx)}` or `{id, kind: "text", focus()}`.
+ * pick(value, cx)}`, `{id, kind: "text", focus()}` or a combobox `{id, kind: "combo", options,
+ * value, pick(value, cx), focus()}`, whose value is the text typed.
  */
 export class KeyCursor {
   constructor() {
@@ -61,13 +64,14 @@ export class KeyCursor {
 
   /** Handles a key of the view; true when it did something with it. `leave()` takes the keyboard from a text field. */
   key(event, cx, leave) {
+    if (this.list !== null) return this.listKey(event, cx);
+    if (event.keystroke === "alt-down") return this.openCombo();
     if (this.editing) {
       if (event.key !== "escape") return false;
       this.editing = false;
       leave();
       return true;
     }
-    if (this.list !== null) return this.listKey(event, cx);
     switch (event.keystroke) {
       case "down":
       case "tab":
@@ -107,9 +111,18 @@ export class KeyCursor {
         this.list = listAt(control);
         return true;
       case "text":
+      case "combo":
         control.focus();
         return true;
     }
+  }
+
+  /** Alt+↓ on a highlighted combobox opens its list. */
+  openCombo() {
+    const combo = this.controls.find(({ id }) => id === this.at);
+    if (combo?.kind !== "combo") return false;
+    this.list = listAt(combo);
+    return true;
   }
 
   listKey(event, cx) {
