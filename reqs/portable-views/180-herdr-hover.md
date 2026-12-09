@@ -1,6 +1,7 @@
 ---
 type: story
 blocked_by: [portable-views/175-herdr-kit-motion-spike]
+built: 58d553a912d27ffa72a4e63dc6add9ce217c1dba
 ---
 # Map and list of the herdr app mod answer the pointer as the HTML views do
 
