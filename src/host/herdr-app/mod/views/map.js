@@ -16,20 +16,17 @@ import {
   control,
   emptyNote,
   errorNote,
+  frame,
   listRow,
   radius,
+  region,
+  regionHead,
   space,
   stateOf,
   statePage,
   type,
 } from "../ui.js";
-import {
-  agentColor,
-  agentName,
-  badgeText,
-  FIELD_HEIGHT,
-  mapField,
-} from "./map-field.js";
+import { agentColor, agentName, badgeText, mapField } from "./map-field.js";
 import {
   isArrow,
   isEmptyWork,
@@ -110,7 +107,7 @@ export class MapView {
     if (this.map === null)
       this.map = new MapState(model, {
         width: START_WIDTH,
-        height: FIELD_HEIGHT,
+        height: frame.field,
       });
     this.map.setWork(content);
     this.map.setLive(live, sessions);
@@ -233,26 +230,40 @@ export class MapView {
         }),
       );
     return v_flex()
+      .flex_1()
+      .min_h(frame.field)
       .gap(space.sm)
       .child(this.title(t, x, map.field))
       .children(this.notes(t, x, map))
-      .child(this.tools(t, x, map))
-      .child(mapField(t, x, map, this.pointer()))
+      .child(
+        mapField(t, x, map, this.pointer(), [
+          this.tools(t, x, map).absolute().top(space.sm).right(space.sm),
+          ...this.nodePanel(t, x, map),
+          this.agentsList(t, x, map),
+        ]),
+      )
       .child(
         div().text_size(type.meta).text_color(t.muted).child(x.mapPane.keys),
-      )
-      .children(this.nodePanel(t, x, map))
-      .child(this.agentsList(t, x, map));
+      );
   }
 
-  /** The level's kind and how far it is. */
+  /** The title block of the level: its kind in small caps, its title at display size and how far it is. */
   title(t, x, f) {
     return v_flex()
+      .flex_none()
+      .gap(space.xs)
       .child(
         div()
           .text_size(type.meta)
           .text_color(t.muted)
-          .child(x.map.kinds[f.kind]),
+          .child(x.map.kinds[f.kind].toLocaleUpperCase()),
+      )
+      .child(
+        div()
+          .text_size(type.display)
+          .text_color(t.foreground)
+          .truncate()
+          .child(f.title),
       )
       .child(
         div()
@@ -341,6 +352,10 @@ export class MapView {
     return [
       v_flex()
         .id("map-node")
+        .absolute()
+        .top(space.xxl + space.sm)
+        .right(space.sm)
+        .w(frame.overlay)
         .gap(space.sm)
         .p(space.md)
         .rounded(radius.lg)
@@ -393,7 +408,10 @@ export class MapView {
     ];
   }
 
-  /** The agents of the space at no star; a click or its number brings its terminal to the front. */
+  /**
+   * The list "Agents" at the field's lower leading corner: the agents of the space at no star; a
+   * click or its number brings its terminal to the front.
+   */
   agentsList(t, x, map) {
     const a = x.map.agents;
     const { shown, workersFailure } = map.agents();
@@ -422,16 +440,30 @@ export class MapView {
           this.agentRow(t, x, agent, index),
         ),
       );
-    return v_flex()
-      .gap(space.xxs)
+    return region(t)
+      .id("map-agents")
+      .absolute()
+      .left(space.sm)
+      .bottom(space.sm)
+      .w(frame.overlay)
+      .max_h(frame.field / 2)
       .child(
-        div()
-          .font_semibold()
-          .child(
-            shown.kind === "agents" ? a.count(shown.agents.length) : a.title,
-          ),
+        regionHead(
+          t,
+          shown.kind === "agents" ? a.count(shown.agents.length) : a.title,
+          null,
+          null,
+        ),
       )
-      .children(lines);
+      .child(
+        v_flex()
+          .id("map-agents-list")
+          .min_h(frame.flexible)
+          .overflow_y_scrollbar()
+          .gap(space.xxs)
+          .p(space.xs)
+          .children(lines),
+      );
   }
 
   agentRow(t, x, agent, index) {

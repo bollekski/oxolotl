@@ -1,39 +1,54 @@
 // The field of the pane's map (views/map.js): the stars of one level, their lanes, the goal and the
 // badges of the agents at work, placed by the camera of map-state.js, and the pointer on them: drag
 // pans, the wheel zooms, a double-click returns to the rest position, a click opens a star and a
-// badge brings its agent's terminal to the front.
+// badge brings its agent's terminal to the front. It draws what the HTML map's svg.ts draws, with
+// the look of oxolotl's map in Orca (docs/designs/portable-views/orca-reference/).
 
 import { div, PathBuilder } from "gpui-kit";
-import { GOAL, isOpen, laneKey } from "../bridge/map.js";
-import { frame, radius, space, badge as stateBadge, type } from "../ui.js";
+import { GOAL, shorten, starCaption } from "../bridge/map.js";
+import { frame, icon, pill, space, type } from "../ui.js";
 
-/** The field's height in the pane; its width is the pane's. */
-export const FIELD_HEIGHT = 13 * space.xxl;
-/** The radius of a star, and of a door, which holds a level of its own. */
-const STAR_R = space.sm;
-const DOOR_R = space.md;
+/** The radii of a star's parts: a free star's core and halo, a waiting star's dashed ring, a closed star's dot, a door's ring. */
+const STAR = {
+  core: space.sm,
+  halo: space.lg,
+  waiting: space.sm,
+  closed: space.xs + space.xxs,
+  door: space.md,
+  doorCore: space.xs,
+};
+/** The radii of the goal: its filled core with the flag, its ring and the glow around it. */
+const GOAL_R = {
+  core: space.lg + space.xs,
+  ring: space.xl + space.xs,
+  glow: space.xxl + space.sm,
+};
+/** The lanes: dashed, hairline thin, the lanes of next work a little stronger. */
+const LANE = {
+  width: space.xxs * 0.75,
+  next: space.xxs,
+  dash: [space.xs, space.xs],
+};
+/** The alpha suffixes of a theme color: the halo of a free star and the goal's glow, a lane that is not next work. */
+const ALPHA = { halo: "33", glow: "1f", lane: "8c" };
 /** Below this zoom only the star the keyboard stands on and the selected one keep their label. */
 const LABEL_ZOOM = 0.7;
-const LABEL_W = 5 * space.xxl;
 const BADGE_W = 7 * space.xxl;
 
 /**
- * The field box of `map` (a MapState) in the theme `t` and the texts `x`. `act` holds what the
- * pointer starts: `resized(size, cx)`, `scaled(point)` (window px to the script's px),
- * `changed(cx)`, `focusTerminal(terminal, cx)`.
+ * The field box of `map` (a MapState) in the theme `t` and the texts `x`, with `overlays` over it.
+ * `act` holds what the pointer starts: `resized(size, cx)`, `scaled(point)` (window px to the
+ * script's px), `changed(cx)`, `focusTerminal(terminal, cx)`.
  */
-export function mapField(t, x, map, act) {
+export function mapField(t, x, map, act, overlays) {
   const f = map.field;
   return div()
     .id("map-field")
     .relative()
+    .flex_1()
     .w_full()
-    .h(FIELD_HEIGHT)
+    .min_h(frame.field)
     .overflow_hidden()
-    .rounded(radius.lg)
-    .border_1()
-    .border_color(t.border)
-    .bg(t.canvas)
     .on_size_change((size, cx) => act.resized(size, cx))
     .on_scroll_wheel((event, cx) => {
       map.wheel(
@@ -57,133 +72,200 @@ export function mapField(t, x, map, act) {
     })
     .on_window_mouse_up("left", () => map.release())
     .child(lanes(t, map))
-    .child(goal(t, map))
-    .children(f.stars.flatMap((star) => starParts(t, x, map, star, act)));
+    .children(goal(t, x, map))
+    .children(f.stars.flatMap((star) => starParts(t, x, map, star, act)))
+    .children(overlays);
 }
 
 const middle = (map) => ({ x: map.size.width / 2, y: map.size.height / 2 });
 
-/** The lanes from each open blocker to its dependent, through their waypoints; open ones in the accent. */
+/** A box over the whole field. */
+const layer = () =>
+  div().absolute().top(frame.flexible).left(frame.flexible).size_full();
+
+/** The lanes from each open blocker to its dependent, dashed curves; those of next work in the accent. */
 function lanes(t, map) {
-  const f = map.field;
-  const drawn = f.edges.filter((edge) => map.via.has(laneKey(edge)));
-  const paths = [true, false].flatMap((open) => {
-    const these = drawn.filter((edge) => isOpen(f, edge) === open);
+  const drawn = map.lanes();
+  const paint = (these, width, color) => {
     if (these.length === 0) return [];
-    const builder = PathBuilder.stroke(space.xxs);
-    for (const edge of these) {
-      const route = [
-        map.pointOf(edge.from),
-        ...map.via.get(laneKey(edge)),
-        map.pointOf(edge.to),
-      ].map((p) => map.screen(p));
-      builder.move_to(route[0].x, route[0].y);
-      for (const p of route.slice(1)) builder.line_to(p.x, p.y);
-    }
-    return [
-      window
-        .paint_path(builder.build(), open ? t.accent : t.border)
-        .absolute()
-        .top(frame.flexible)
-        .left(frame.flexible)
-        .size_full(),
-    ];
-  });
-  return div()
-    .absolute()
-    .top(frame.flexible)
-    .left(frame.flexible)
-    .size_full()
-    .children(paths);
+    const builder = PathBuilder.stroke(width).dash_array(LANE.dash);
+    for (const lane of these)
+      for (const { op, points } of lane.path) {
+        const [a, b, c] = points;
+        if (op === "M") builder.move_to(a.x, a.y);
+        else if (op === "Q") builder.curve_to(b.x, b.y, a.x, a.y);
+        else builder.cubic_bezier_to(c.x, c.y, a.x, a.y, b.x, b.y);
+      }
+    return [window.paint_path(builder.build(), color).absolute().size_full()];
+  };
+  return layer()
+    .children(
+      paint(
+        drawn.filter((lane) => !lane.next),
+        LANE.width,
+        `${t.muted}${ALPHA.lane}`,
+      ),
+    )
+    .children(
+      paint(
+        drawn.filter((lane) => lane.next),
+        LANE.next,
+        t.accent,
+      ),
+    );
 }
 
-/** The goal of the level: where its lanes end, named by the field's title. */
-function goal(t, map) {
-  const p = map.screen(map.pointOf(GOAL));
-  return div()
-    .absolute()
-    .left(p.x - DOOR_R)
-    .top(p.y - DOOR_R)
-    .size(DOOR_R * 2)
-    .rounded(DOOR_R)
-    .border_2()
-    .border_color(map.field.reached ? t.done : t.dim)
-    .tooltip(map.field.title);
-}
-
-/** A star, its label below and the sign of who works on it or below it above. */
-function starParts(t, x, map, star, act) {
-  const p = map.screen(map.pointOf(star.id));
-  const r = star.ring === null ? STAR_R : DOOR_R;
-  const color = stateColor(t, star.state);
-  const atStop = map.stop === star.id;
-  const selected = map.selected === star.id;
-  const dot = div()
-    .id(`map-star-${star.id}`)
+/** A circle of radius `r` centred on the field point `p`. */
+const disc = (p, r) =>
+  div()
     .absolute()
     .left(p.x - r)
     .top(p.y - r)
     .size(r * 2)
     .rounded(r)
-    .bg(star.ring === null ? color : t.canvas)
-    .border_2()
-    .border_color(selected ? t.accent : atStop ? t.foreground : color)
+    .flex()
+    .items_center()
+    .justify_center();
+
+/** The goal of the level: a filled core with a flag in a glowing ring, named below by the field's title. */
+function goal(t, x, map) {
+  const f = map.field;
+  const p = map.screen(map.pointOf(GOAL));
+  const tone = f.reached ? t.done : t.accent;
+  return [
+    disc(p, GOAL_R.glow).bg(`${tone}${ALPHA.glow}`),
+    disc(p, GOAL_R.ring).border_2().border_color(tone),
+    disc(p, GOAL_R.core)
+      .id("map-goal")
+      .bg(tone)
+      .tooltip(f.title)
+      .child(icon("flag", t.accent_foreground)),
+    labelBox(p, GOAL_R.glow, map.labelWidth())
+      .text_size(type.body)
+      .text_color(t.foreground)
+      .child(div().max_w_full().truncate().child(shorten(f.title, x))),
+  ];
+}
+
+/** A star, its label below and the sign of who works on it or below it above. */
+function starParts(t, x, map, star, act) {
+  const p = map.screen(map.pointOf(star.id));
+  const caption = starCaption(star, x);
+  const atStop = map.stop === star.id;
+  const selected = map.selected === star.id;
+  const working = map.badge(star.id) !== null;
+  const reach = STAR.halo;
+  const node = disc(p, reach)
+    .id(`map-star-${star.id}`)
+    .when(star.state === "free", (el) => el.bg(`${t.accent}${ALPHA.halo}`))
+    .when(selected, (el) => el.border_2().border_color(t.accent))
+    .when(!selected && atStop, (el) => el.border_1().border_color(t.foreground))
+    .when(!selected && !atStop && working, (el) =>
+      el.border_1().border_color(t.working),
+    )
     .when(star.guest, (el) => el.opacity(0.55))
     .cursor_default()
-    .tooltip(starTip(x, star))
+    .tooltip(starTip(x, star, caption))
     .on_click((_event, cx) => {
       if (map.dragged()) return;
       map.activate(star.id);
       act.changed(cx);
-    });
-  const parts = [dot];
-  if (atStop || selected)
-    parts.unshift(
-      div()
-        .absolute()
-        .left(p.x - r - space.xs)
-        .top(p.y - r - space.xs)
-        .size(r * 2 + space.sm)
-        .rounded(r + space.xs)
-        .border_1()
-        .border_color(selected ? t.accent : t.foreground),
-    );
-  if (atStop || selected || map.view().k >= LABEL_ZOOM)
-    parts.push(label(t, x, star, p, r, atStop || selected));
-  const sign = signOf(t, x, map, star, p, r, act);
+    })
+    .child(body(t, star));
+  const parts = [node];
+  const strong = atStop || selected;
+  if (map.labelled(star) && (strong || map.view().k >= LABEL_ZOOM))
+    parts.push(label(t, x, map, star, caption, p, strong));
+  const sign = signOf(t, x, map, star, p, reach, act);
   if (sign !== null) parts.push(sign);
   return parts;
 }
 
-function stateColor(t, state) {
-  return state === "closed" ? t.done : state === "free" ? t.accent : t.blocked;
-}
-
-/** What the star tells besides its title: id, delivery and a door's ring. */
-function starTip(x, star) {
-  const parts = [star.id, x.map.node.states[star.state]];
-  if (star.delivery !== null) parts.push(x.map.deliveries[star.delivery]);
-  if (star.ring !== null)
-    parts.push(x.map.ring(star.ring.done, star.ring.total));
-  return x.map.starLabel(star.title, x.map.tip(parts));
-}
-
-function label(t, x, star, p, r, strong) {
+/** The star itself: a free star's filled core, a waiting star's dashed ring, a closed star's dot, a door's ring. */
+function body(t, star) {
+  const color =
+    star.state === "closed"
+      ? t.done
+      : star.state === "free"
+        ? t.accent
+        : t.muted;
+  if (star.ring !== null) {
+    const ring = div()
+      .size(STAR.door * 2)
+      .rounded(STAR.door)
+      .border_2()
+      .border_color(color)
+      .bg(t.background)
+      .flex()
+      .items_center()
+      .justify_center()
+      .when(star.state === "blocked", (el) => el.border_dashed());
+    return star.state === "free"
+      ? ring.child(
+          div()
+            .size(STAR.doorCore * 2)
+            .rounded(STAR.doorCore)
+            .bg(color),
+        )
+      : ring;
+  }
+  if (star.state === "free")
+    return div()
+      .size(STAR.core * 2)
+      .rounded(STAR.core)
+      .bg(color);
+  if (star.state === "closed")
+    return div()
+      .size(STAR.closed * 2)
+      .rounded(STAR.closed)
+      .bg(color);
   return div()
+    .size(STAR.waiting * 2)
+    .rounded(STAR.waiting)
+    .border_1()
+    .border_dashed()
+    .border_color(color)
+    .bg(t.background);
+}
+
+/** What the star tells besides its title, as the HTML map's star names it: id, delivery, state, a door's ring. */
+function starTip(x, star, caption) {
+  return x.map.starLabel(star.title, x.map.tip([star.id, ...caption.facts]));
+}
+
+/** A box `width` wide, centred below the field point `p` past `reach`, for a label. */
+const labelBox = (p, reach, width) =>
+  div()
     .absolute()
-    .left(p.x - LABEL_W / 2)
-    .top(p.y + r + space.xs)
-    .w(LABEL_W)
-    .text_center()
+    .left(p.x - width / 2)
+    .top(p.y + reach + space.xxs)
+    .w(width)
+    .flex()
+    .flex_col()
+    .items_center();
+
+/**
+ * The star's label below it, cut with "…"; below it the detail line with the id and what the
+ * star's shape tells, on a door always and on the star the keyboard or the node panel is on.
+ */
+function label(t, x, map, star, caption, p, strong) {
+  const detail = star.ring !== null || strong;
+  return labelBox(p, STAR.halo, map.labelWidth())
     .text_size(type.meta)
-    .text_color(star.state === "closed" ? t.muted : t.foreground)
-    .when(strong, (el) => el.font_semibold())
-    .child(div().truncate().child(star.title))
-    .when(star.ring !== null, (el) =>
+    .child(
+      div()
+        .max_w_full()
+        .truncate()
+        .text_color(star.state === "free" || strong ? t.foreground : t.muted)
+        .child(caption.label),
+    )
+    .when(detail && caption.detail.length > 0, (el) =>
       el.child(
         div()
+          .max_w_full()
+          .truncate()
           .text_color(t.muted)
-          .child(x.map.ring(star.ring.done, star.ring.total)),
+          .child(x.map.tip(caption.detail)),
       ),
     );
 }
@@ -192,21 +274,21 @@ function label(t, x, star, p, r, strong) {
  * Above a star: the badge of the agent at work on it, which brings its terminal to the front, or
  * on a door the count of the agents below it; null when nobody works there.
  */
-function signOf(t, x, map, star, p, r, act) {
+function signOf(t, x, map, star, p, reach, act) {
   const badge = map.badge(star.id);
   const under = star.ring === null ? [] : map.under(star.id);
   if (badge === null && under.length === 0) return null;
   const place = div()
     .absolute()
     .left(p.x - BADGE_W / 2)
-    .top(p.y - r - frame.compact)
+    .top(p.y - reach - frame.compact - space.xs)
     .w(BADGE_W)
     .flex()
     .justify_center();
   if (badge === null)
-    return place.child(stateBadge(t, x.map.badge.agents(under.length)));
+    return place.child(pill(t, x.map.badge.agents(under.length), t.accent));
   return place.child(
-    stateBadge(t, badgeText(x, badge), agentColor(t, badge.state))
+    pill(t, badgeText(x, badge), agentColor(t, badge.state))
       .id(`map-badge-${star.id}`)
       .cursor_default()
       .tooltip(x.mapPane.terminalHint)

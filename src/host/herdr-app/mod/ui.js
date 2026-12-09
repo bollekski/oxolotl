@@ -44,7 +44,8 @@ export {
 } from "./ui-forms.js";
 
 export const space = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
-export const type = { meta: 12, body: 14, title: 16 };
+/** `display` only for the title of a page's title block, as oxolotl's map in Orca draws it. */
+export const type = { meta: 12, body: 14, title: 16, display: 24 };
 export const radius = { sm: 4, md: 6, lg: 8 };
 export const frame = {
   compact: space.xl,
@@ -66,6 +67,10 @@ export const frame = {
   column: 760,
   /** The square tile that carries a group's glyph. */
   tile: space.xl + space.xs,
+  /** The least height of the map's field; a taller pane gives it the rest of its height. */
+  field: 10 * space.xxl,
+  /** A panel over the map's field: the node panel, the list "Agents". */
+  overlay: 280,
 };
 
 /** A Lucide glyph, tinted by the caller's theme role. */
@@ -120,6 +125,25 @@ export function badge(t, label, tone = null) {
     .text_size(type.meta)
     .bg(tone === null ? t.raised : `${tone}26`)
     .text_color(tone ?? t.muted)
+    .child(String(label));
+}
+
+/**
+ * A pill over a map's star: its text in the foreground on the pane's background, framed in `tone`
+ * (the accent, or the theme color of an agent's state).
+ */
+export function pill(t, label, tone) {
+  return h_flex()
+    .flex_none()
+    .items_center()
+    .h(frame.compact)
+    .px(space.sm)
+    .rounded_full()
+    .border_1()
+    .border_color(tone)
+    .bg(t.background)
+    .text_size(type.meta)
+    .text_color(t.foreground)
     .child(String(label));
 }
 

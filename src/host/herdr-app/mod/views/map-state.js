@@ -4,8 +4,18 @@
 // (src/host/plugin-ui/map/model.ts and live-model.ts, bundled to bridge/map.js), handed in as
 // `model` so the tests run on the sources.
 
-/** The room the rest position leaves around the field; less than the HTML map's, for a pane. */
-const PAD = 48;
+/**
+ * The room the rest position keeps around the field's points, in the pane's px: half a label on
+ * either side, a badge above, a label and its detail line below. A narrow pane gives up to half its
+ * side room, so the points keep half its width.
+ */
+const FIELD_ROOM = { side: 112, above: 48, below: 56 };
+/** A label is at most and at least this wide, in the pane's px. */
+const LABEL_WIDTH = { min: 96, max: 224 };
+/** The px between two labels of one row. */
+const LABEL_SPACE = 8;
+/** Stars less than this apart along the rank axis share a row, in world px. */
+const ROW_NEAR = 40;
 /** How far inside the field's edge the camera brings the star the keyboard reached. */
 const FOLLOW_MARGIN = 56;
 /** One press of + or − zooms by this factor. */
@@ -72,6 +82,60 @@ export function startTarget(item) {
 
 /** The run of the node panel's "Start": the pane opens the start of `target` with the click's `cx`. */
 export const startAction = (pane, target) => (cx) => pane.startAt(target, cx);
+
+/**
+ * The view that spreads `extent` (world px) over a field `size` (the pane's px) with
+ * `FIELD_ROOM` around it, zoomed as far as the field's width or height allows within the HTML
+ * map's zoom range, and centred.
+ */
+export function fitField(model, extent, size) {
+  const side = Math.min(FIELD_ROOM.side, size.width / 4);
+  const inner = {
+    width: size.width - 2 * side,
+    height: size.height - FIELD_ROOM.above - FIELD_ROOM.below,
+  };
+  const w = extent.maxX - extent.minX;
+  const h = extent.maxY - extent.minY;
+  const fits = [
+    ...(w === 0 ? [] : [inner.width / w]),
+    ...(h === 0 ? [] : [inner.height / h]),
+  ];
+  const k =
+    fits.length === 0
+      ? 1
+      : Math.min(model.MAX_ZOOM, Math.max(model.MIN_ZOOM, Math.min(...fits)));
+  return {
+    x: side + inner.width / 2 - ((extent.minX + extent.maxX) / 2) * k,
+    y:
+      FIELD_ROOM.above +
+      inner.height / 2 -
+      ((extent.minY + extent.maxY) / 2) * k,
+    k,
+  };
+}
+
+/**
+ * The commands of a lane's SVG path from `lanePath()` or `goalLanePath()` of the HTML map's model:
+ * `M`, `Q` and `C` with absolute points, each `{op, points}` with the points it names.
+ */
+export function pathCommands(d) {
+  const counts = { M: 1, Q: 2, C: 3 };
+  return [...d.matchAll(/([A-Za-z])([^A-Za-z]*)/g)].map(([, op, args]) => {
+    const numbers = args.match(/-?\d+(?:\.\d+)?(?:e[-+]?\d+)?/g);
+    if (
+      !Object.hasOwn(counts, op) ||
+      numbers === null ||
+      numbers.length !== counts[op] * 2
+    )
+      throw new Error(
+        `map: the lane path "${d}" holds "${op}${args}", which src/host/herdr-app/mod/views/map-state.js cannot draw; extend pathCommands() for what lanePath() in src/host/plugin-ui/map/model.ts now writes`,
+      );
+    const points = [];
+    for (let i = 0; i < numbers.length; i += 2)
+      points.push({ x: Number(numbers[i]), y: Number(numbers[i + 1]) });
+    return { op, points };
+  });
+}
 
 /**
  * The map's state. `work` is a `work.list` answer of kind "content"; the field of the level
@@ -164,18 +228,73 @@ export class MapState {
   }
 
   rest() {
-    return this.model.fitView(
-      this.extent,
-      this.size.width,
-      this.size.height,
-      PAD,
-    );
+    return fitField(this.model, this.extent, this.size);
   }
 
   /** Where the world point `p` lies in the field's box. */
   screen(p) {
     const v = this.view();
     return { x: p.x * v.k + v.x, y: p.y * v.k + v.y };
+  }
+
+  /**
+   * The lanes of the field drawn, in the field's box: `path` the commands of each, `next` whether
+   * its blocker is next work, which the map marks in the accent. A closed star's lanes are not drawn.
+   */
+  lanes() {
+    const { model, field } = this;
+    return field.edges.flatMap((edge, index) => {
+      const via = this.via.get(model.laneKey(edge));
+      if (via === undefined) return [];
+      const route = [this.pointOf(edge.from), ...via];
+      const d =
+        edge.to === model.GOAL
+          ? model.goalLanePath(route, this.pointOf(model.GOAL), false)
+          : model.lanePath([...route, this.pointOf(edge.to)], index, false);
+      const blocker = field.stars.find((star) => star.id === edge.from);
+      if (blocker === undefined)
+        throw new Error(
+          `map: lane from ${edge.from} has no star in the field; a bug in buildField() of src/host/plugin-ui/map/model.ts, report it`,
+        );
+      return [
+        {
+          next: blocker.state === "free",
+          path: pathCommands(d).map(({ op, points }) => ({
+            op,
+            points: points.map((p) => this.screen(p)),
+          })),
+        },
+      ];
+    });
+  }
+
+  /** Whether the star carries its label: every open one; a closed one while the keyboard or the node panel is on it. */
+  labelled(star) {
+    return (
+      star.state !== "closed" ||
+      this.stop === star.id ||
+      this.selected === star.id
+    );
+  }
+
+  /**
+   * How wide a label may be in the pane's px: the room between the two nearest open stars of one
+   * row, within `LABEL_WIDTH`, so neighbours' labels do not overlap where the zoom allows.
+   */
+  labelWidth() {
+    const k = this.view().k;
+    const points = this.field.stars
+      .filter((star) => star.state !== "closed")
+      .map((star) => this.pointOf(star.id));
+    let nearest = Infinity;
+    for (const [i, a] of points.entries())
+      for (const b of points.slice(i + 1))
+        if (Math.abs(a.y - b.y) < ROW_NEAR)
+          nearest = Math.min(nearest, Math.abs(a.x - b.x));
+    return Math.min(
+      LABEL_WIDTH.max,
+      Math.max(LABEL_WIDTH.min, nearest * k - LABEL_SPACE),
+    );
   }
 
   /** The field's box measured `width` x `height`. */

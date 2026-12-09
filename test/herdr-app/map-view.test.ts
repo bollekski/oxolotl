@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  fitField,
   isEmptyWork,
   MapState,
+  pathCommands,
   startAction,
   startTarget,
   workOf,
@@ -316,5 +318,133 @@ describe("the agents", () => {
       kind: "sessions",
       cause: "store locked",
     });
+  });
+});
+
+/** A project of loose stories: `a` frees `b` and `c`, `d` stands alone, `z` is done. */
+const spread: ItemStatus[] = [
+  item("a", "story", null),
+  item("b", "story", null, { blockedBy: ["a"] }),
+  item("c", "story", null, { blockedBy: ["a"] }),
+  item("d", "story", null),
+  item("z", "story", null, { delivery: "verified" }),
+];
+
+/** The ids of `points` from top to bottom and from left to right. */
+function order(points: Map<string, { x: number; y: number }>) {
+  const along = (axis: "x" | "y") =>
+    [...points].sort(([, a], [, b]) => a[axis] - b[axis]).map(([id]) => id);
+  return { down: along("y"), across: along("x") };
+}
+
+describe("the layout (story portable-views/170)", () => {
+  it("places the open stars in the HTML map's upright layers and order", () => {
+    const map = mapOf(spread);
+    const html = model.layout(
+      model.buildField(spread, null, "shop", []),
+      false,
+    );
+    const open = (points: Map<string, { x: number; y: number }>) =>
+      new Map(
+        [...points].filter(([id]) =>
+          ["a", "b", "c", "d", model.GOAL].includes(id),
+        ),
+      );
+    const mod = new Map(
+      ["a", "b", "c", "d", model.GOAL].map((id) => [
+        id,
+        map.screen(map.pointOf(id)),
+      ]),
+    );
+    expect(order(mod)).toEqual(order(open(html.points)));
+    // Upright the goal stands on top, rank 1 (b, c) above rank 0 (a, d).
+    expect(order(mod)).toEqual({
+      down: [model.GOAL, "b", "c", "a", "d"],
+      across: ["b", "a", "c", model.GOAL, "d"],
+    });
+  });
+});
+
+describe("the rest position (story portable-views/170)", () => {
+  /** The pane px the fit keeps around the points: a label's half beside, a badge above, a label below. */
+  const room = { side: 112, above: 48, below: 56 };
+
+  it.each([
+    [{ width: 600, height: 420 }, 112],
+    [{ width: 1600, height: 900 }, 112],
+    [{ width: 320, height: 420 }, 80],
+  ])(
+    "in %j puts every point inside and spans the width or height",
+    (pane, side) => {
+      const map = mapOf(spread);
+      map.resize(pane.width, pane.height);
+      const placed = [
+        ...map.points.values(),
+        ...[...map.via.values()].flat(),
+      ].map((p) => map.screen(p));
+      const xs = placed.map((p) => p.x);
+      const ys = placed.map((p) => p.y);
+      const [left, right, top, bottom] = [
+        Math.min(...xs),
+        Math.max(...xs),
+        Math.min(...ys),
+        Math.max(...ys),
+      ];
+      expect(left).toBeGreaterThanOrEqual(side - 0.01);
+      expect(right).toBeLessThanOrEqual(pane.width - side + 0.01);
+      expect(top).toBeGreaterThanOrEqual(room.above - 0.01);
+      expect(bottom).toBeLessThanOrEqual(pane.height - room.below + 0.01);
+      const spansWidth =
+        Math.abs(left - side) < 0.01 &&
+        Math.abs(right - (pane.width - side)) < 0.01;
+      const spansHeight =
+        Math.abs(top - room.above) < 0.01 &&
+        Math.abs(bottom - (pane.height - room.below)) < 0.01;
+      expect(spansWidth || spansHeight).toBe(true);
+    },
+  );
+
+  it("centres a single point at the zoom of 1", () => {
+    expect(
+      fitField(
+        model,
+        { minX: 10, minY: 20, maxX: 10, maxY: 20 },
+        { width: 600, height: 420 },
+      ),
+    ).toEqual({ x: 290, y: 186, k: 1 });
+  });
+});
+
+describe("the lanes (story portable-views/170)", () => {
+  it("draws the lane of next work as the HTML map's curve, in the field's box", () => {
+    const map = mapOf(spread);
+    const lanes = map.lanes();
+    expect(
+      lanes.map((lane) => [lane.next, lane.path.map((c) => c.op).join("")]),
+    ).toEqual([
+      [true, "MQ"],
+      [true, "MQ"],
+      [false, "MC"],
+      [false, "MC"],
+      [true, "MCC"],
+    ]);
+    const from = map.screen(map.pointOf("a"));
+    expect(lanes[0]?.path[0]?.points[0]).toEqual(from);
+  });
+
+  it("reads M, Q and C of a lane's path and names what it cannot draw", () => {
+    expect(pathCommands("M0,100 Q-22.0,50.0 0,0")).toEqual([
+      { op: "M", points: [{ x: 0, y: 100 }] },
+      {
+        op: "Q",
+        points: [
+          { x: -22, y: 50 },
+          { x: 0, y: 0 },
+        ],
+      },
+    ]);
+    expect(() => pathCommands("M0,0 A5,5 0 0 1 9,9")).toThrow(
+      'the lane path "M0,0 A5,5 0 0 1 9,9" holds "A5,5 0 0 1 9,9"',
+    );
   });
 });

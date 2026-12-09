@@ -15,6 +15,9 @@ type Failed = { kind: "failed"; cause: string };
 type Size = { width: number; height: number };
 type Point = { x: number; y: number };
 type View = Point & { k: number };
+type Box = { minX: number; minY: number; maxX: number; maxY: number };
+type PathCommand = { op: "M" | "Q" | "C"; points: Point[] };
+type Lane = { next: boolean; path: PathCommand[] };
 type Star = { id: string };
 type Badge = {
   terminal: string;
@@ -29,6 +32,8 @@ type Problem =
 
 export const ZOOM_STEP: number;
 export const LIVE_EVERY_MS: number;
+export function fitField(model: object, extent: Box, size: Size): View;
+export function pathCommands(d: string): PathCommand[];
 export function isArrow(key: string): boolean;
 export function workOf(answer: WorkList): Content | null;
 export function isEmptyWork(model: object, answer: WorkList): boolean;
@@ -54,7 +59,12 @@ export class MapState {
     live: LiveWork | Failed | null,
     sessions: SessionsList | Failed | null,
   ): void;
+  points: Map<string, Point>;
+  via: Map<string, Point[]>;
   pointOf(id: string): Point;
+  lanes(): Lane[];
+  labelled(star: Star): boolean;
+  labelWidth(): number;
   view(): View;
   rest(): View;
   screen(p: Point): Point;

@@ -31,7 +31,8 @@ Every length comes from one scale, named once in `src/host/herdr-app/mod/ui.js`.
 | xl | 24 | sections |
 | xxl | 32 | region boundary, empty-state breathing room |
 
-- Type: three sizes, 12 (meta, captions), 14 (body), 16 (titles); two weights, regular and
+- Type: three sizes, 12 (meta, captions), 14 (body), 16 (titles), and 24 (display) for the
+  title of a view's title block, as oxolotl's map in Orca draws it; two weights, regular and
   semibold. Monospace only for ids, paths and aligned numbers.
 - Control frames: 24 px (compact) or 32 px (default). List and table rows: 26 to 32 px, padded 4
   vertical and 8 to 12 horizontal.

@@ -1,9 +1,14 @@
 // The SVG parts of the map (map.ts): stars, the goal, the constellation's rings, the pulse and
 // the glide between layouts. Every function builds nodes from what it is given and holds no state.
-import type { Delivery } from "../../../logic/work.contract/index.ts";
 import type { Pulse } from "../../ui-facade.contract/index.ts";
 import { texts } from "../frame.ts";
 import { agentLogo } from "./agent-logo.ts";
+import {
+  type MarkedDelivery,
+  markedDelivery,
+  shorten,
+  starCaption,
+} from "./caption.ts";
 import { type Badge, doorLogos } from "./live-model.ts";
 import {
   arriving,
@@ -94,16 +99,6 @@ export function icon(name: keyof typeof ICONS): SVGElement {
   );
 }
 
-/** A delivery past `open`: the deliveries a star carries a mark for. */
-type MarkedDelivery = Exclude<Delivery, "open">;
-
-/** The delivery a star carries a mark for, or null for a star without delivery or still `open`. */
-function markedDelivery(star: Star): MarkedDelivery | null {
-  return star.delivery === null || star.delivery === "open"
-    ? null
-    : star.delivery;
-}
-
 /** The icon of each delivery past `open`: each differs by its shape, so no colour is needed to tell them apart. */
 const DELIVERY_ICONS = {
   built: "hammer",
@@ -161,14 +156,6 @@ function ringNodes(ring: Ring, r: number): SVGElement[] {
     }),
   ];
 }
-
-/** Titles longer than this end in `texts.map.cut`. */
-const TITLE_MAX = 34;
-
-const shorten = (text: string) =>
-  text.length > TITLE_MAX
-    ? `${text.slice(0, TITLE_MAX - 1)}${texts.map.cut}`
-    : text;
 
 /** The radii of a star's parts in field pixels, after the draft; a guest's are smaller. */
 const R = {
@@ -245,7 +232,7 @@ function reachOf(star: Star): number {
 }
 
 /** The text of a star's label, which `starNode` draws and `labelBox` measures. */
-const labelText = (star: Star) => (star.guest ? star.id : shorten(star.title));
+const labelText = (star: Star) => starCaption(star, texts).label;
 
 /** The box the label of the star at `p` covers, estimated from its characters. */
 export function labelBox(star: Star, p: Point): Box {
@@ -484,16 +471,10 @@ export function starNode(star: Star, p: Point, look: StarLook): SVGElement {
   if (star.guest) classes.push("k-guest");
   if (star.bug) classes.push("k-bug");
   const reach = reachOf(star);
-  const ringText =
-    star.ring === null ? null : texts.map.ring(star.ring.done, star.ring.total);
   const marked = markedDelivery(star);
   const { badge, agents } = look;
   // What the star's shape tells only by look; badge, agents and review stand in words above it.
-  const facts = [
-    ...(marked === null ? [] : [texts.map.deliveries[marked]]),
-    ...(star.state === "blocked" ? [texts.map.node.states.blocked] : []),
-    ...(ringText === null ? [] : [ringText]),
-  ];
+  const { label, facts, detail } = starCaption(star, texts);
   const tip = texts.map.tip([
     star.id,
     ...facts,
@@ -501,8 +482,6 @@ export function starNode(star: Star, p: Point, look: StarLook): SVGElement {
     ...(agents.length === 0 ? [] : [texts.map.badge.agents(agents.length)]),
     ...(star.review ? [texts.map.reviewSign] : []),
   ]);
-  // A guest's label already is its id.
-  const detail = star.guest ? facts : [star.id, ...facts];
   const parts: SVGElement[] = [
     svg("circle", { class: "k-hit", r: reach + R.hitMargin }),
   ];
@@ -513,7 +492,6 @@ export function starNode(star: Star, p: Point, look: StarLook): SVGElement {
     );
   parts.push(...bodyNodes(star, reach, look.glint));
   if (marked !== null) parts.push(markNode(marked, reach));
-  const label = labelText(star);
   parts.push(
     labelNode(star.guest ? label : star.title, label, reach + R.labelGap),
   );
@@ -598,7 +576,7 @@ export function goalNode(
       transform: "translate(-9,-10) scale(0.8)",
       d: "M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z M4 22v-7",
     }),
-    labelNode(field.title, shorten(field.title), R.goalLabel),
+    labelNode(field.title, shorten(field.title, texts), R.goalLabel),
   );
 }
 
