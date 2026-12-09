@@ -1,6 +1,7 @@
 ---
 type: bug
 blocked_by: [portable-views/175-herdr-kit-motion-spike]
+built: 650d62c109833260fec15e7b8678429966ca4fc5
 ---
 # The herdr settings show model and effort twice, and their lists push the page down
 
