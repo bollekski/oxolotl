@@ -1,6 +1,7 @@
 ---
 type: story
 blocked_by: [portable-views/150-herdr-look-kit]
+built: 45ea912a50fc5f1692481f9cb87c7efc62244a18
 ---
 # The herdr app mod's map shows readable, labeled work
 
