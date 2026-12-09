@@ -34,6 +34,15 @@ draws neither HTML nor transforms, and the mod's script has a time limit per ren
   only those states, next to an icon or a word.
 - Icons are Lucide SVGs in the mod folder, drawn with `svg()` and tinted from `theme()`.
 
+## Behavior
+
+Before you build a view, name the kit call that carries each response of its HTML view: motion
+with `.transition`, `.loop`, `.frames` or `.spin`; a list over the view with `Popup`; hover
+with `.hover` or `.on_hover` (`docs/herdr-facts.md`, "Motion, floating lists and hover").
+Where no call carries a response, show the user what the HTML view does and propose a form the
+kit draws itself or leaving it out; build it after the decision. Timers fetch data;
+`npm exec -- vitest run test/architecture/herdr-motion.test.ts` checks their intervals.
+
 ## Data
 
 The mod reaches oxolotl through the UI facade served by `oxo ui` and through the `oxo` CLI. A
