@@ -78,7 +78,7 @@ export function renderList(t, x, view, model) {
               filtered && list.tab === "tree" ? r.noMatch : r.empty[list.tab],
             ),
         ]
-      : listRows(t, x, view, list, filtered);
+      : listRows(t, x, view, list);
   const finishedRoot =
     list.tab === "tree" && list.rootFinished !== null
       ? finished(t, x, view, list.rootFinished, ROOT_KEY)
@@ -167,11 +167,11 @@ function head(
   );
 }
 
-function listRows(t, x, view, list, filtered) {
+function listRows(t, x, view, list) {
   const active = list.rows.find(({ id }) => id === view.active) ?? list.rows[0];
   return list.rows.map((row) =>
     ("type" in row
-      ? treeLine(t, x, view, row, active.id === row.id, filtered)
+      ? treeLine(t, x, view, row, active.id === row.id)
       : flatLine(t, x, view, row, active.id === row.id)
     ).on_hover((hovered, cx) => view.hover(row.id, hovered, cx)),
   );
@@ -183,7 +183,7 @@ function listRows(t, x, view, list, filtered) {
  */
 const isOpen = (view, id, selected) => selected || view.hovered === id;
 
-function treeLine(t, x, view, row, selected, filtered) {
+function treeLine(t, x, view, row, selected) {
   const words = x.requirements.row;
   const state = words.state[row.state];
   const ended = row.state === "done" || row.state === "wontfix";
@@ -193,13 +193,11 @@ function treeLine(t, x, view, row, selected, filtered) {
       : {
           open: row.expanded,
           hint: row.expanded ? words.collapse : words.expand,
-          run: filtered
-            ? null
-            : (cx) =>
-                view.change(
-                  { kind: "expand", id: row.id, open: !row.expanded },
-                  cx,
-                ),
+          run: (cx) =>
+            view.change(
+              { kind: "expand", id: row.id, open: !row.expanded },
+              cx,
+            ),
         };
   return line(t, `list-entry-${row.id}`, {
     depth: Math.min(row.depth, MAX_INDENT_DEPTH),
@@ -222,9 +220,7 @@ function treeLine(t, x, view, row, selected, filtered) {
     ],
     title: lineTitle(t, row.title, { strong: row.depth === 0, quiet: ended }),
     after:
-      row.finished === null || filtered
-        ? []
-        : [finished(t, x, view, row.finished, row.id)],
+      row.finished === null ? [] : [finished(t, x, view, row.finished, row.id)],
     trailing: isOpen(view, row.id, selected)
       ? [
           ...facts(t, row.id, row.progress, words),

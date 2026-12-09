@@ -140,16 +140,11 @@ export function finishedButton(
 
 /**
  * The sign ▸/▾ of a node, for the pointer; the keys fold through the row. A leaf keeps its room
- * empty. Without `fold`, under a search or chip, the sign only shows.
+ * empty.
  */
-function twisty(row: TreeRow, fold: FoldActions | null): HTMLElement {
+function twisty(row: TreeRow, fold: FoldActions): HTMLElement {
   if (row.expanded === null) return el("span", "r-twisty");
   const glyph = row.expanded ? "▾" : "▸";
-  if (fold === null) {
-    const node = el("span", "r-twisty", glyph);
-    node.setAttribute("aria-hidden", "true");
-    return node;
-  }
   const open = row.expanded;
   const node = button("r-twisty", () => fold.expand(row.id, !open), glyph);
   node.tabIndex = -1;
@@ -161,14 +156,14 @@ function twisty(row: TreeRow, fold: FoldActions | null): HTMLElement {
 export function treeRow(
   row: TreeRow,
   actions: RowActions,
-  fold: FoldActions | null,
+  fold: FoldActions,
 ): HTMLElement {
   const words = t().row;
   const state = words.state[row.state];
   const glyph = sign(row.state, row.next ? words.next(state) : state);
   if (row.next) glyph.classList.add("next");
   const finished =
-    row.finished === null || fold === null
+    row.finished === null
       ? []
       : [
           finishedButton(

@@ -2,9 +2,9 @@
 
 /**
  * The step `key` asks for in `list` ({tab, rows}) with the row `active` selected, or null when the
- * tree leaves the key to the pane. A filtered tree is unfolded and keeps its rows.
+ * tree leaves the key to the pane.
  */
-export function treeStep(key, { tab, rows }, active, filtered) {
+export function treeStep(key, { tab, rows }, active) {
   const index = Math.max(
     0,
     rows.findIndex(({ id }) => id === active),
@@ -25,17 +25,14 @@ export function treeStep(key, { tab, rows }, active, filtered) {
       return { kind: "open", id: row.id };
     case "left":
     case "right":
-      return tab === "tree"
-        ? foldStep(key === "right", rows, row, filtered)
-        : null;
+      return tab === "tree" ? foldStep(key === "right", rows, row) : null;
     default:
       return null;
   }
 }
 
-function foldStep(open, rows, row, filtered) {
-  if (!filtered && row.expanded === !open)
-    return { kind: "expand", id: row.id, open };
+function foldStep(open, rows, row) {
+  if (row.expanded === !open) return { kind: "expand", id: row.id, open };
   const adjacent = open
     ? rows.findIndex(({ parent }) => parent === row.id)
     : rows.findIndex(({ id }) => id === row.parent);

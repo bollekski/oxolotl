@@ -21,7 +21,7 @@ export type TreeActions = FoldActions & {
 type TreeView = {
   rows: TreeRow[];
   rootFinished: Finished | null;
-  /** A search or chip filters: nothing folds, and an empty tree says nothing matches. */
+  /** A search or chip filters: an empty tree says nothing matches. */
   filtered: boolean;
 };
 
@@ -76,10 +76,7 @@ export function treeGrid(
   grid.setAttribute("aria-label", t.row.treeLabel);
   for (const row of rows) {
     const siblings = rows.filter((other) => other.parent === row.parent);
-    const node = keyed(
-      treeRow(row, actions, filtered ? null : tree),
-      `row:${row.id}`,
-    );
+    const node = keyed(treeRow(row, actions, tree), `row:${row.id}`);
     node.setAttribute("role", "row");
     node.setAttribute("aria-level", String(row.depth + 1));
     node.setAttribute("aria-setsize", String(siblings.length));
@@ -109,7 +106,7 @@ export function treeGrid(
 function keys(
   event: KeyboardEvent,
   grid: HTMLElement,
-  { rows, filtered }: TreeView,
+  { rows }: TreeView,
   actions: RowActions,
   tree: TreeActions,
 ): void {
@@ -140,12 +137,11 @@ function keys(
       go(all.at(-1));
       break;
     case "ArrowRight":
-      // A search or chip shows its matches whatever is folded: the arrows only move there.
-      if (row.expanded === false && !filtered) tree.expand(row.id, true);
+      if (row.expanded === false) tree.expand(row.id, true);
       else if (rows[at + 1]?.parent === row.id) go(all[at + 1]);
       break;
     case "ArrowLeft":
-      if (row.expanded === true && !filtered) tree.expand(row.id, false);
+      if (row.expanded === true) tree.expand(row.id, false);
       else if (row.parent !== null)
         go(all.find((node) => node.dataset.id === row.parent));
       break;

@@ -11,5 +11,4 @@ export function treeStep(
     rows: { id: string; parent?: string | null; expanded?: boolean | null }[];
   },
   active: string | null,
-  filtered: boolean,
 ): TreeStep | null;

@@ -347,6 +347,57 @@ describe("the tree", () => {
     ]);
   });
 
+  it("folds a match's row under a search and opens it again", () => {
+    const search = { kind: "query", query: "search target" } as const;
+    const shut = pageAfter(search, {
+      kind: "expand",
+      id: "e/open",
+      open: false,
+    });
+    expect(treeOf(shut).rows.map((r) => [r.id, r.expanded])).toEqual([
+      ["e", true],
+      ["e/open", false],
+    ]);
+    const reopened = update(shut, { kind: "expand", id: "e/open", open: true });
+    expect(ids(reopened)).toEqual(["e", "e/open", "e/open/b"]);
+  });
+
+  it("folds under a chip as under a search", () => {
+    const shut = pageAfter(
+      { kind: "chip", chip: "bugs" },
+      { kind: "expand", id: "e", open: false },
+    );
+    expect(treeOf(shut).rows.map((r) => [r.id, r.expanded])).toEqual([
+      ["e", false],
+    ]);
+  });
+
+  it.each([
+    ["changed", { kind: "query", query: "search targe" }],
+    ["cleared", { kind: "query", query: "" }],
+  ] as const)(
+    "brings back the fold from before once the search is %s",
+    (_, next) => {
+      const before = pageAfter({ kind: "expand", id: "e/open", open: false });
+      const after = [
+        { kind: "query", query: "search target" },
+        { kind: "expand", id: "e", open: false },
+        next,
+      ] as const;
+      const page = after.reduce(update, before);
+      const fresh = update(before, next);
+      expect(treeOf(page).rows).toEqual(treeOf(fresh).rows);
+    },
+  );
+
+  it("keeps a fold under a search out of the open nodes it remembers", () => {
+    const page = pageAfter(
+      { kind: "query", query: "search target" },
+      { kind: "expand", id: "e/open", open: false },
+    );
+    expect(listMemory(page).open).toBeNull();
+  });
+
   it("finds an id, finished entries too", () => {
     expect(ids(pageAfter({ kind: "query", query: "done/a" }))).toEqual([
       "e",

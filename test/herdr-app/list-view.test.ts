@@ -85,22 +85,22 @@ describe("native requirements tree keys", () => {
   const tree = { tab: "tree", rows };
 
   it.each([
-    ["down", "e", false, { kind: "select", index: 1 }],
-    ["up", "e", false, { kind: "select", index: 0 }],
-    ["end", "e", false, { kind: "select", index: 2 }],
-    ["home", "s", false, { kind: "select", index: 0 }],
-    ["enter", "e/a", false, { kind: "open", id: "e/a" }],
-    ["left", "e", false, { kind: "expand", id: "e", open: false }],
-    ["right", "s", false, { kind: "expand", id: "s", open: true }],
-    ["right", "e", false, { kind: "select", index: 1 }],
-    ["left", "e/a", false, { kind: "select", index: 0 }],
-    ["left", "e", true, { kind: "stay" }],
-    ["x", "e", false, null],
-  ])("%s on %s (filtered: %s)", (key, active, filtered, step) => {
-    expect(treeStep(key, tree, active, filtered)).toEqual(step);
+    ["down", "e", { kind: "select", index: 1 }],
+    ["up", "e", { kind: "select", index: 0 }],
+    ["end", "e", { kind: "select", index: 2 }],
+    ["home", "s", { kind: "select", index: 0 }],
+    ["enter", "e/a", { kind: "open", id: "e/a" }],
+    ["left", "e", { kind: "expand", id: "e", open: false }],
+    ["right", "s", { kind: "expand", id: "s", open: true }],
+    ["right", "e", { kind: "select", index: 1 }],
+    ["left", "e/a", { kind: "select", index: 0 }],
+    ["left", "s", { kind: "stay" }],
+    ["x", "e", null],
+  ])("%s on %s", (key, active, step) => {
+    expect(treeStep(key, tree, active)).toEqual(step);
   });
 
   it("leaves left and right to the pane outside the tree tab", () => {
-    expect(treeStep("left", { tab: "todos", rows }, "e", false)).toBeNull();
+    expect(treeStep("left", { tab: "todos", rows }, "e")).toBeNull();
   });
 });

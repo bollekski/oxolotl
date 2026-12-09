@@ -357,8 +357,8 @@ export class ListView {
   }
 
   treeKey(key, cx) {
-    const { list, filtered } = pageView(this.page);
-    const step = treeStep(key, list, this.active, filtered);
+    const { list } = pageView(this.page);
+    const step = treeStep(key, list, this.active);
     if (step === null) return false;
     if (step.kind === "select") this.selectIndex(list.rows, step.index, cx);
     else if (step.kind === "expand") this.change(step, cx);

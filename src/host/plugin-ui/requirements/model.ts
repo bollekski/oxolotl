@@ -174,6 +174,11 @@ export type PageState = {
   readonly filter: TreeFilter;
   readonly findingsOpen: boolean;
   readonly fold: Fold;
+  /**
+   * The nodes the user closed under the current search or chip. A filter opens every match; a
+   * new filter forgets these, so the fold from before it shows again once it clears.
+   */
+  readonly filterClosed: ReadonlySet<string>;
   /** Whether the user has folded the tree, so its open nodes are theirs to remember. */
   readonly folded: boolean;
   readonly failure: Failure | null;
@@ -223,6 +228,7 @@ export function initialPage(data: PageData, memory: ListMemory): PageState {
         ? initialFold(treeOf(data))
         : { open: new Set(open), done: new Set() },
     folded: open !== null,
+    filterClosed: new Set(),
     failure: null,
     latest: {},
     finishing: new Set(),
@@ -246,19 +252,24 @@ export function update(page: PageState, event: PageEvent): PageState {
     case "showDone":
       return { ...page, showDone: !page.showDone };
     case "query":
-      return { ...page, filter: { ...page.filter, query: event.query } };
+      return refiltered(page, { ...page.filter, query: event.query });
     case "chip":
-      return {
-        ...page,
-        filter: {
-          ...page.filter,
-          chip: page.filter.chip === event.chip ? null : event.chip,
-        },
-      };
+      return refiltered(page, {
+        ...page.filter,
+        chip: page.filter.chip === event.chip ? null : event.chip,
+      });
     case "findings":
       return { ...page, findingsOpen: !page.findingsOpen };
     case "expand":
-      return folded(page, expand(page.fold, event.id, event.open));
+      return filtering(page.filter)
+        ? {
+            ...page,
+            filterClosed: withId(page.filterClosed, event.id, !event.open),
+          }
+        : folded(page, {
+            ...page.fold,
+            open: withId(page.fold.open, event.id, event.open),
+          });
     case "finished":
       return folded(page, toggleFinished(page.fold, event.key));
     case "sent":
@@ -280,6 +291,13 @@ export function update(page: PageState, event: PageEvent): PageState {
       return { ...page, finishing, failure };
     }
   }
+}
+
+/** The page under `filter`; a filter that differs opens every match again. */
+function refiltered(page: PageState, filter: TreeFilter): PageState {
+  const same =
+    filter.query === page.filter.query && filter.chip === page.filter.chip;
+  return same ? page : { ...page, filter, filterClosed: new Set() };
 }
 
 /** The page with a new fold; one that opens or closes a node is the user's own from then on. */
@@ -359,7 +377,7 @@ function tabList(
     case "tree":
       return {
         tab: "tree",
-        rows: treeRows(tree, page.fold, page.filter),
+        rows: treeRows(tree, page),
         rootFinished:
           matcher(page.filter, tree) === null
             ? finishedOf(tree, tree.childrenOf(null), page.fold, ROOT_KEY)
@@ -461,9 +479,9 @@ function matcher(
   filter: TreeFilter,
   tree: Tree,
 ): ((item: ItemStatus) => boolean) | null {
+  if (!filtering(filter)) return null;
   const query = filter.query.trim().toLowerCase();
   const { chip } = filter;
-  if (query === "" && chip === null) return null;
   return (item) =>
     (query === "" ||
       item.title.toLowerCase().includes(query) ||
@@ -471,13 +489,24 @@ function matcher(
     (chip === null || tree.passes(chip, item));
 }
 
+/** Whether a search or a chip filters the tree. */
+function filtering({ query, chip }: TreeFilter): boolean {
+  return query.trim() !== "" || chip !== null;
+}
+
+/** The rows of the tree, every entry after its parent. */
+function treeRows(tree: Tree, page: PageState): TreeRow[] {
+  const matches = matcher(page.filter, tree);
+  return matches === null
+    ? foldedRows(tree, page.fold)
+    : matchingRows(tree, matches, page.filterClosed);
+}
+
 /**
- * The rows of the tree, every entry after its parent. Without a filter, the unfinished children
- * of an open node show, the finished ones once the fold asks for them. With a search or a chip,
- * only the matches and their ancestors stay, finished matches too, whatever the fold says.
+ * The rows without a filter: the unfinished children of an open node, the finished ones once the
+ * fold asks for them.
  */
-function treeRows(tree: Tree, fold: Fold, filter: TreeFilter): TreeRow[] {
-  const matches = matcher(filter, tree);
+function foldedRows(tree: Tree, fold: Fold): TreeRow[] {
   const rows: TreeRow[] = [];
   /** Appends the rows under `parent` while `showing`; answers whether any shows. */
   const visit = (
@@ -491,21 +520,55 @@ function treeRows(tree: Tree, fold: Fold, filter: TreeFilter): TreeRow[] {
       const kids = tree.childrenOf(item.id);
       const open = fold.open.has(item.id);
       const shown =
-        matches !== null
-          ? matches(item)
-          : showing &&
-            (!tree.finished(item) || fold.done.has(parent ?? ROOT_KEY));
-      const below = visit(item.id, depth + 1, shown && open);
-      if (!shown && !(matches !== null && below)) continue;
+        showing && (!tree.finished(item) || fold.done.has(parent ?? ROOT_KEY));
+      visit(item.id, depth + 1, shown && open);
+      if (!shown) continue;
       rows.splice(at, 0, {
         ...rowOf(tree, item),
         depth,
         parent,
-        expanded: kids.length === 0 ? null : matches !== null ? below : open,
-        finished:
-          matches === null ? finishedOf(tree, kids, fold, item.id) : null,
+        expanded: kids.length === 0 ? null : open,
+        finished: finishedOf(tree, kids, fold, item.id),
       });
       any = true;
+    }
+    return any;
+  };
+  visit(null, 0, true);
+  return rows;
+}
+
+/**
+ * The rows under a search or chip: only the matches and their ancestors, finished matches too,
+ * each node open unless the user closed it under this filter.
+ */
+function matchingRows(
+  tree: Tree,
+  matches: (item: ItemStatus) => boolean,
+  closed: ReadonlySet<string>,
+): TreeRow[] {
+  const rows: TreeRow[] = [];
+  /** Appends the rows under `parent` while `showing`; answers whether any entry below matches. */
+  const visit = (
+    parent: string | null,
+    depth: number,
+    showing: boolean,
+  ): boolean => {
+    let any = false;
+    for (const item of tree.childrenOf(parent)) {
+      const at = rows.length;
+      const open = !closed.has(item.id);
+      const below = visit(item.id, depth + 1, showing && open);
+      if (!matches(item) && !below) continue;
+      any = true;
+      if (!showing) continue;
+      rows.splice(at, 0, {
+        ...rowOf(tree, item),
+        depth,
+        parent,
+        expanded: below ? open : null,
+        finished: null,
+      });
     }
     return any;
   };
@@ -609,11 +672,16 @@ function toggleFinished(fold: Fold, key: string): Fold {
   };
 }
 
-function expand(fold: Fold, id: string, open: boolean): Fold {
-  const next = new Set(fold.open);
-  if (open) next.add(id);
+/** `ids` with `id` in it or out of it. */
+function withId(
+  ids: ReadonlySet<string>,
+  id: string,
+  member: boolean,
+): ReadonlySet<string> {
+  const next = new Set(ids);
+  if (member) next.add(id);
   else next.delete(id);
-  return { ...fold, open: next };
+  return next;
 }
 
 const byId = (a: { id: string }, b: { id: string }) =>
