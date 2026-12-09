@@ -22,8 +22,13 @@ that floats over the view and a hover that reveals parts of a row.
 - Design: deliberately without design.
 
 ## Acceptance criteria
-- [ ] `docs/herdr-facts.md` states how a mod redraws a view 24 times a second (a repeating `cx.timer` with `notify`, or the kit's animation call if `gpui-kit.d.ts` has one) and whether the redraw stops when the pane is hidden
-- [ ] `docs/herdr-facts.md` states whether a box's position, scale and opacity and a path's color alpha can change per frame
-- [ ] `docs/herdr-facts.md` states which call draws a list that floats over the view below an input (anchored, deferred, popover or overlay) without moving the content after it, or that none exists
-- [ ] `docs/herdr-facts.md` states how a row shows children only while hovered (`on_hover` with state, or a style on the hovered group), or that only background styles react to hover
-- [ ] The scratch mod is not committed
+- [x] `docs/herdr-facts.md` states how a mod redraws a view 24 times a second (a repeating `cx.timer` with `notify`, or the kit's animation call if `gpui-kit.d.ts` has one) and whether the redraw stops when the pane is hidden
+  - evidence: `docs/herdr-facts.md` "Motion, floating lists and hover": `cx.timer.every` with `notify` (~21/s at 42 ms, 40 ms for 24/s), native `transition`/`spring`/`loop`; hidden tab stops render, not the timer
+- [x] `docs/herdr-facts.md` states whether a box's position, scale and opacity and a path's color alpha can change per frame
+  - evidence: `docs/herdr-facts.md` "Motion, floating lists and hover": left/top, w/h, opacity and 8-digit path color change per frame; no scale or transform in the kit
+- [x] `docs/herdr-facts.md` states which call draws a list that floats over the view below an input (anchored, deferred, popover or overlay) without moving the content after it, or that none exists
+  - evidence: `docs/herdr-facts.md` "Motion, floating lists and hover": `Popup.new(id, input).anchor("top_left")` floats the list over the next box without moving it
+- [x] `docs/herdr-facts.md` states how a row shows children only while hovered (`on_hover` with state, or a style on the hovered group), or that only background styles react to hover
+  - evidence: `docs/herdr-facts.md` "Motion, floating lists and hover": `on_hover` with state shows the child; `.hover()` styles the hovered element only, no group hover
+- [x] The scratch mod is not committed
+  - evidence: scratch mod in the session scratchpad only; `git status` lists no mod file

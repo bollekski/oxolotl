@@ -373,6 +373,53 @@ Measured with oxolotl's mod in a second app instance (`HERDR_APP_HOME` set to a 
   Starting the app with `LC_ALL=de_DE.UTF-8` gave the pane German texts. A second instance under
   `xvfb-run` with its own `HC_SESSION` and `XDG_*` folders ran without touching the user's window.
 
+## Motion, floating lists and hover
+
+Read in `gpui-kit.d.ts` and `AGENTS.md` of the app, then measured with a throwaway mod in a
+second instance (own `HERDR_APP_HOME`, own core by `HC_SESSION` and `XDG_*` folders, under
+`xvfb-run` with `WAYLAND_DISPLAY` unset, which the app otherwise tries first and panics on).
+
+- Redraw from the script: `cx.timer.every(42, (cx) => { …; cx.notify(); })` re-ran `render` once
+  per tick, 24 ticks in about 1150 ms (about 21 a second): `every` measures the interval from the
+  end of one call. For 24 a second the interval is about 40 ms. (app 0.1.21, 2026-12-09)
+- When the mod's tab was not shown (`tab.select` of another tab), the timer kept ticking (24
+  ticks a second on) and `render` stopped (renders stayed at 84); `window()?.visible` stayed
+  `true`, as it reports the window, not the pane. So a hidden pane costs no redraw, but its timer
+  keeps running; the mod stops it itself. AGENTS.md of the app: "Mod timers keep running while
+  the window is hidden". (app 0.1.21, 2026-12-09)
+- The kit's native motion: `.transition(property, ms | {duration, delay, easing})`,
+  `.spring(property, {response, damping, epsilon})` and `.loop(property, {from, to, period,
+  easing})`, for the properties `opacity`, `width`, `height`, `left` and `top` only (type
+  `MotionProperty`); also `.frames(strings, ms)` and `svg(…).spin(ms)`. They run in native code,
+  "only while drawn" (`gpui-kit.d.ts`; `loop` at about 30 fps). Measured: a box with
+  `.transition("left", {duration: 1200, easing: "linear"})` whose `left` changed every 1500 ms
+  showed at four positions between its two targets in four shots, and a box with
+  `.loop("opacity", {from: 0, to: 1, period: 1000})` at different opacities, while the script
+  rendered 4 times in total. AGENTS.md of the app asks mods to animate natively, never with a
+  timer: every redraw of a mod redraws the whole window. (app 0.1.21, 2026-12-09)
+- Per frame from the script, each rendered anew on a 42 ms timer: an `absolute()` box's
+  `left`/`top`, its `w`/`h` and `.opacity(…)`, and the color of
+  `window.paint_path(path, "#00ff00" + alpha)` with an 8-digit hex color: two shots 500 ms apart
+  showed the box at another place and size, fainter, and the line from opaque to dim. The kit has
+  no scale or transform: `MotionProperty` and the element methods offer none, so a scale is
+  `w`/`h` (and the drawn geometry) computed anew; text inside does not scale. Path color and
+  path geometry have no native motion; they change only by rendering anew. (app 0.1.21, 2026-12-09)
+- A list floating over the view below an input: `Popup.new(id, trigger).anchor("top_left")` from
+  `gpui-base`, with the list given to `.content(…)` while open (`.when(open, el =>
+  el.content(list))`). It "paints that content in a layer above the rest of the window and keeps
+  it clear of the window edges" (`gpui-kit.d.ts`). Measured with `Input.new(state)` as the
+  trigger: the list lay under the input over the next box, which stayed where it was. The anchor
+  names the content's corner pinned to the trigger: `bottom_left` put the list above the input.
+  `Popover` (opens by press) and `HoverCard` (opens by resting) are the same layer with their
+  own open state; there is no `anchored`, `deferred` or `overlay` element call. (app 0.1.21, 2026-12-09)
+- Hover: `.on_hover((hovered, cx) => { this.hovered = hovered; cx.notify(); })` on a row and
+  `.when(this.hovered, el => el.child(…))` showed the child only while the pointer was on the
+  row; the row grew by the child's height (8 px here), so reserve the space to keep the content
+  after it still. `.hover(s => s.bg(c).opacity(0.4).text_color(c2))` applied all three to the
+  hovered row, its text included; a `hover` style acts on the hovered element only, and the kit
+  has no group hover (no `group`/`group_hover` in `gpui-kit.d.ts`). Pointer moves came from
+  `xdotool` with the instance's `XAUTHORITY`; window offset `+2+40` from `xwininfo`. (app 0.1.21, 2026-12-09)
+
 ## Native requirements list
 
 Measured with herdr-app 0.1.20 in an isolated `HERDR_APP_HOME` and a scratch project installed with
