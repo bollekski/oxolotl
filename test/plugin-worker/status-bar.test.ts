@@ -256,18 +256,26 @@ describe("status bar", () => {
     expect(updates(host)).toEqual([barItem(coordinating(["run_1/item"]))]);
   });
 
-  it("prefers the focused workspace's run, else the one started first", async () => {
+  it("shows a run from the focused project, or the oldest run without a focused workspace", async () => {
     const storage = {
       "runs:/projects/a": [run("run_a", "term_a", "2026-11-25T09:00:00.000Z")],
       "runs:/projects/b": [run("run_b", "term_b", "2026-11-25T08:00:00.000Z")],
     };
-    const workspaces = [workspace("a"), workspace("b")];
+    const workspaces = [
+      workspace("a", "project-a"),
+      workspace("a-worktree", "project-a"),
+      workspace("b"),
+    ];
     const shownWith = async (workspaceId: string | null) => {
       const host = fakeOrcaHost({
         workspaces,
         storage,
-        openTerminals: { a: { ids: ["term_a"] }, b: { ids: ["term_b"] } },
-        agents: { a: [], b: [] },
+        openTerminals: {
+          a: { ids: ["term_a"] },
+          "a-worktree": { ids: [] },
+          b: { ids: ["term_b"] },
+        },
+        agents: { a: [], "a-worktree": [], b: [] },
         focused:
           workspaceId === null
             ? null
@@ -284,8 +292,32 @@ describe("status bar", () => {
     expect(await shownWith("a")).toEqual([
       barItem(coordinating(["run_a/item"])),
     ]);
+    expect(await shownWith("a-worktree")).toEqual([
+      barItem(coordinating(["run_a/item"])),
+    ]);
     expect(await shownWith(null)).toEqual([
       barItem(coordinating(["run_b/item"])),
+    ]);
+  });
+
+  it("replaces another project's running status after switching to a new project", async () => {
+    const host = hostWithRun({
+      workspaces: [workspace("a"), workspace("new")],
+      focused: { workspaceId: "a", branch: "main", displayName: "a" },
+    });
+    const bar = createStatusBar(
+      host.worker,
+      createOrcaSessionObservation(host.orca),
+      runIndexOf(host),
+    );
+
+    await bar.refresh();
+    host.focus({ workspaceId: "new", branch: "main", displayName: "new" });
+    await bar.refresh();
+
+    expect(updates(host)).toEqual([
+      barItem(coordinating(["run_1/item"])),
+      barItem(null),
     ]);
   });
 

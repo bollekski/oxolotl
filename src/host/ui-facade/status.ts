@@ -53,8 +53,8 @@ export const absentStatus: RunStatus = {
 };
 
 /**
- * The status over the runs of every workspace: the running one of the focused workspace, else
- * the one started first.
+ * The status of a run in the focused project, preferring the focused workspace. Without a focused
+ * workspace, the run started first across all projects shows.
  */
 export function createRunStatus(
   { workspaces, observation, runIndexOf, log: hostLog }: StatusSources,
@@ -117,23 +117,19 @@ export function createRunStatus(
     };
   }
 
-  async function pick(running: Running[]): Promise<Running | undefined> {
-    const [first, ...others] = running.sort((a, b) =>
-      a.run.started.localeCompare(b.run.started),
-    );
-    if (others.length === 0) return first;
+  async function focusedWorkspace(): Promise<Workspace | null> {
     try {
-      const { path } = await workspaces.focused();
-      return running.find((candidate) => candidate.path === path) ?? first;
+      return await workspaces.focused();
     } catch (error) {
-      // Without a focused workspace the run started first shows.
-      if (error instanceof WorkspaceNotFoundError) return first;
+      if (error instanceof WorkspaceNotFoundError) return null;
       throw error;
     }
   }
 
   async function runView(): Promise<StatusView> {
     const all = await workspaces.list();
+    const focused = all.length > 1 ? await focusedWorkspace() : null;
+    const relevant = focused === null ? all : projectWorkspaces(all, focused);
     const terminalLists = new Map<string, Promise<TerminalListing>>();
     const listTerminals: ListTerminals = (workspaceId) => {
       const listed =
@@ -142,9 +138,15 @@ export function createRunStatus(
       return listed;
     };
     const running = await Promise.all(
-      all.map((workspace) => runningIn(workspace, all, listTerminals)),
+      relevant.map((workspace) =>
+        runningIn(workspace, relevant, listTerminals),
+      ),
     );
-    const picked = await pick(running.filter((run) => run !== null));
+    const byStart = running
+      .filter((run) => run !== null)
+      .sort((a, b) => a.run.started.localeCompare(b.run.started));
+    const picked =
+      byStart.find(({ path }) => path === focused?.path) ?? byStart[0];
     return {
       kind: "run",
       run: picked === undefined ? null : await runningRunOf(picked),
