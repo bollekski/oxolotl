@@ -2,6 +2,7 @@
 type: story
 disposition: ready-for-agent
 review: required
+built: 709d5b879afbd5b7ca1e40d50fdefa4e4e7ca3d8
 ---
 # The operator guides setup and the stages as the setup trial and its concept round decided
 
