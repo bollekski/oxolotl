@@ -1,13 +1,19 @@
-# Stage 6: Principles and verification gates
+# Stage 6: Principles, gates and rule packages
 
-- **Read:** the project settings, the rule packages listed in `rules`, the packages stage 7
-  offers for the project's size ([stage 7](7-rules.md)), other existing rules and the available
-  build, lint and test commands.
-- **Ask:** what every change must satisfy in this project. Turn each automatable check into a
-  named command that runs from the root, and each judgement that needs review into a principle.
-  In the bundle, show which of these the rule packages of stage 7 cover. Keep the principles
-  that the project needs until a package is adopted. Agree on at least one principle and one
-  gate. A check from a software-design skill can be a gate here when its tool ships with the
-  project.
-- **Write:** the `principles` list and the `verify` mapping from names to commands in
-  `.oxolotl/oxolotl.json`.
+- **Read:** the project settings, the files listed in `rules`, other existing rules, the
+  available build, lint and test commands, and the [packages](packages/).
+- **Ask:** which packages the user wants to adopt. Offer [fail-loud](packages/fail-loud.md)
+  at every size, [clean-code](packages/clean-code.md) from `m`, and
+  [architecture](packages/architecture.md) from `l`. Without a size, offer all three and
+  explain that sizing narrows the offer. The user can deselect each package.
+- **From size `m` or risk `medium`:** ask in the same bundle what every change must satisfy.
+  Turn each automatable check into a named command that runs from the project root and each
+  judgement that needs review into a principle. Show what the packages already cover and
+  which principles the project needs if the user deselects a package. Agree on at least one
+  principle and one gate. A check from a software-design skill can be a gate here when its
+  tool ships with the project.
+- **Write:** each chosen package under the `rules` subfolder of the documentation folder by
+  default. When a file already exists at its path, show the difference and keep the user's
+  version unless they accept the package text. Write the adopted paths relative to the Git root
+  into `rules` in `.oxolotl/oxolotl.json`, with `[]` when every package was deselected.
+  Write the approved project principles and named commands into `principles` and `verify`.

@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { contextFile } from "../../src/cross-cutting/product.model/index.ts";
@@ -36,7 +36,7 @@ async function settings(value: object) {
 }
 
 it.each([
-  [{ stages: [1, 8] }],
+  [{ stages: [1, 7] }],
   [{ stages: ["2"] }],
   [{ stages: 2 }],
   [{ stages: null }],
@@ -98,7 +98,7 @@ it("leaves unconfigured stages out of the workflow even when size proposes them"
   await settings({ size: "xs" });
   expect(readJson("status")).toMatchObject({
     stages: [],
-    proposedStages: [1, 2, 3, 7],
+    proposedStages: [1, 2, 3, 6],
   });
   expect(readJson("next")).not.toHaveProperty("stage");
   expect(run("status").stdout).not.toContain("Stufe");
@@ -122,20 +122,20 @@ it("requires the records and project settings of each stage", async () => {
     );
   }
 
-  const stages = [1, 2, 3, 4, 5, 6, 7];
+  const stages = [1, 2, 3, 4, 5, 6];
   await settings({ stages });
   expect(
     readJson("status").stages.map(
       ({ reached }: { reached: boolean }) => reached,
     ),
-  ).toEqual([true, false, true, true, false, false, false]);
+  ).toEqual([true, false, true, true, false, false]);
 
   await settings({ stages, size: "m", stack: [] });
   expect(
     readJson("status").stages.map(
       ({ reached }: { reached: boolean }) => reached,
     ),
-  ).toEqual([true, true, true, true, false, false, false]);
+  ).toEqual([true, true, true, true, false, false]);
 
   await settings({
     stages,
@@ -149,6 +149,49 @@ it("requires the records and project settings of each stage", async () => {
     readJson("status").stages.map(
       ({ reached }: { reached: boolean }) => reached,
     ),
-  ).toEqual([true, true, true, true, true, true, true]);
+  ).toEqual([true, true, true, true, true, true]);
   expect(readJson("next")).not.toHaveProperty("stage");
+});
+
+it.each([
+  ["s", "low", true],
+  ["xs", "medium", false],
+  ["m", "low", false],
+])(
+  "completes stage 6 with just rule packages at size %s and risk %s: %s",
+  async (size, risk, reached) => {
+    await settings({ stages: [6], size, risk, rules: [] });
+    expect(readJson("status").stages).toMatchObject([{ number: 6, reached }]);
+  },
+);
+
+it("finds stage records in the configured documentation folder and a named root North Star", async () => {
+  await settings({ docs: "handbuch", stages: [1, 4] });
+  await mkdir(join(dir, "handbuch", "technik"), { recursive: true });
+  await rename(join(dir, "north-star.md"), join(dir, "produktziel.md"));
+  await writeFile(
+    join(dir, "handbuch", "technik", "0001-struktur.md"),
+    "---\ncategory: architecture\n---\n# Struktur\n",
+  );
+  expect(readJson("status").stages).toMatchObject([
+    { number: 1, reached: true },
+    { number: 4, reached: true },
+  ]);
+});
+
+it("reports an invalid standing decision preference through check", async () => {
+  await settings({ decisionPreference: "sometimes" });
+  const result = run("check", "--json");
+  expect(result.status).toBe(1);
+  expect(JSON.parse(result.stdout).findings).toContainEqual(
+    expect.objectContaining({
+      rule: "invalid-setting",
+      location: contextFile,
+      message: expect.stringContaining("decisionPreference"),
+    }),
+  );
+  for (const decisionPreference of ["much", "little"]) {
+    await settings({ decisionPreference });
+    expect(readJson("check").findings).toEqual([]);
+  }
 });

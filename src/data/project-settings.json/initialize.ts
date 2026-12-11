@@ -1,6 +1,9 @@
 import { mkdir, open, rename, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { contextFile } from "../../cross-cutting/product.model/index.ts";
+import {
+  contextFile,
+  defaultDocsFolder,
+} from "../../cross-cutting/product.model/index.ts";
 import {
   formerStageSkills,
   projectStages,
@@ -24,6 +27,7 @@ export function starterContextValues(): Record<string, unknown> {
   return {
     schemaVersion: projectSettingsSchemaVersion,
     work: starterWorkFolder,
+    docs: defaultDocsFolder,
     stages: [],
     verify: {},
     principles: [],

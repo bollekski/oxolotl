@@ -6,7 +6,7 @@
   neighbouring sizes and state the assumptions behind the proposed size. Ask separately what a
   defect could cost, covering the risk factors of the scale; choose the risk from them and cite
   the ones that decide it.
-- **Write:** the sizing record with `kind: sizing` under `docs/` (usually `docs/sizing.md`),
+- **Write:** the sizing record with `kind: sizing` under the configured documentation folder (usually `<docs>/sizing.md`),
   keeping earlier assessments when superseding them, and `size`, `risk` and `sizing` (the
   record's repository-relative path) in `.oxolotl/oxolotl.json`.
 - **Then:** recommend the further stages: `proposedStages` from `oxo status --json`, with the

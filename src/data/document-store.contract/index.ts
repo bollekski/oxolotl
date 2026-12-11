@@ -12,8 +12,8 @@ export type StoredDocument = {
 
 export interface DocumentStore {
   /**
-   * The target of a reference: a path relative to the project folder under `docs/`, such as
-   * `docs/architecture.md`, or a decision as `ADR-NNNN`. Null when the reference has neither form or
+   * The target of a reference: a repository-relative path under the documentation folder,
+   * or a decision as `ADR-NNNN`. Null when the reference has neither form or
    * no target.
    */
   resolve(ref: string): Promise<StoredDocument | null>;

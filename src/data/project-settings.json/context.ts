@@ -2,6 +2,7 @@ import { stat } from "node:fs/promises";
 import { isAbsolute, join, posix } from "node:path";
 import {
   contextFile,
+  defaultDocsFolder,
   formerContextFile,
   pipelinesDir,
 } from "../../cross-cutting/product.model/index.ts";
@@ -70,6 +71,7 @@ export function stageSettingsOf(
     file: contextFile,
     stages: values.stages,
     size: values.size,
+    risk: values.risk,
     stack: values.stack,
     rules: values.rules,
     ...judgementsOf(document),
@@ -217,6 +219,31 @@ export function workOf(document: Mapping): ProjectContext["work"] {
     );
   }
   return folder;
+}
+
+/** The documentation folder, with the conventional location for an unset setting. */
+export function docsOf({ path, values }: Mapping): string {
+  const value = values.docs;
+  if (value === undefined) return defaultDocsFolder;
+  if (
+    typeof value === "string" &&
+    !value.includes("\\") &&
+    !value.includes("\0")
+  ) {
+    const folder = posix.normalize(value.trim()).replace(/\/+$/, "");
+    if (
+      folder !== "" &&
+      folder !== "." &&
+      folder !== ".." &&
+      !folder.startsWith("../") &&
+      !posix.isAbsolute(folder)
+    )
+      return folder;
+  }
+  throw invalid(
+    path,
+    `docs is ${shown(value)}. Name a folder below the project root, such as {"docs": "handbuch"}.`,
+  );
 }
 
 /** The gates as an object of label to command, such as `{"test": "npm test"}`. */

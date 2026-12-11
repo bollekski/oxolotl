@@ -19,7 +19,7 @@ export type ScaleStatus = {
   size: Size | null;
   /** null until the project assessed its risk. */
   risk: Risk | null;
-  /** The stages size and risk propose, such as [1, 2, 3]; null without size. */
+  /** The stages size proposes, such as [1, 2, 3, 6]; null without size. */
   proposedStages: number[] | null;
   /** The factory decision the size proposes; null without size. */
   factory: Factory | null;

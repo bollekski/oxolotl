@@ -10,6 +10,7 @@ import {
   backendOf,
   contextOf,
   contextVersionIssue,
+  docsOf,
   readContextMapping,
   readContextMappingIfPresent,
   scaleOf,
@@ -37,6 +38,7 @@ export async function readProjectSettings(projectDir: string) {
   return {
     initialized: stored !== null,
     backend: backendOf(document),
+    docsFolder: docsOf(document),
     stage: stageSettingsOf(document),
     scale: scaleOf(document),
   };
@@ -46,6 +48,8 @@ type JsonProjectSettings = ProjectSettings &
   ProjectInitialization &
   ProjectStageSettings &
   ProjectEvolutionSettings & {
+    docsFolder(): Promise<string>;
+    decisionPreference(): Promise<unknown>;
     contextVersionIssue(): Promise<ReturnType<typeof contextVersionIssue>>;
   };
 
@@ -82,6 +86,9 @@ function settingsOver(
 ): JsonProjectSettings {
   return {
     context: async () => contextOf(await contextMapping()),
+    docsFolder: async () => docsOf(await contextMapping()),
+    decisionPreference: async () =>
+      (await contextMapping()).values.decisionPreference,
     contextVersionIssue: async () =>
       contextVersionIssue(await contextMapping()),
     scale: async () => scaleOf(await contextMapping()),

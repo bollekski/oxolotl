@@ -68,22 +68,22 @@ describe("status with settings of the ProjectContext", () => {
     expect(statusJson(dir)).toMatchObject({
       size: "m",
       risk: "high",
-      proposedStages: [1, 2, 3, 4, 5, 6, 7],
+      proposedStages: [1, 2, 3, 4, 5, 6],
       factory: "yes",
       growth: null,
     });
     expect(run(dir, "check", "--json").stdout).not.toMatch(/outgrown-size/);
   });
 
-  it("adds architecture for size s and principles for a risky small project", async () => {
+  it("proposes architecture for size s and stage 6 for every size", async () => {
     await settings({ size: "s", risk: "low" });
-    expect(statusJson(dir).proposedStages).toEqual([1, 2, 3, 4, 5, 7]);
+    expect(statusJson(dir).proposedStages).toEqual([1, 2, 3, 4, 5, 6]);
     await settings({ size: "s", risk: "medium" });
-    expect(statusJson(dir).proposedStages).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(statusJson(dir).proposedStages).toEqual([1, 2, 3, 4, 5, 6]);
     await settings({ size: "xs", risk: "high" });
-    expect(statusJson(dir).proposedStages).toEqual([1, 2, 3, 6, 7]);
+    expect(statusJson(dir).proposedStages).toEqual([1, 2, 3, 6]);
     await settings({ size: "xs" });
-    expect(statusJson(dir).proposedStages).toEqual([1, 2, 3, 7]);
+    expect(statusJson(dir).proposedStages).toEqual([1, 2, 3, 6]);
   });
 
   it("shows size and risk on the first line", async () => {

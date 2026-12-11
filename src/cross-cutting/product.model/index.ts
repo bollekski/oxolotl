@@ -87,3 +87,5 @@ export const editorExtension = `.${cliName}`;
  * and the plugin's status-bar item create it empty.
  */
 export const editorMarker = `${configDir}plugin${editorExtension}`;
+
+export const defaultDocsFolder = "docs";

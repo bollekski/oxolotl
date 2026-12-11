@@ -79,9 +79,8 @@ describe("init", () => {
     );
     const instructions = await readFile(join(project, "AGENTS.md"), "utf8");
     for (const pointer of [
-      "north-star.md",
-      "docs/rules/",
-      "rules",
+      "kind: north-star",
+      `Read the rule package files listed in \`rules\` in \`${contextFile}\``,
       "oxolotl",
       "oxo",
       `verify\` in \`${contextFile}`,
@@ -91,6 +90,7 @@ describe("init", () => {
     expect(await config()).toEqual({
       schemaVersion: 1,
       work: "reqs",
+      docs: "docs",
       stages: [],
       ...judgements,
       skills: {},
@@ -423,7 +423,7 @@ describe("init", () => {
     });
     expect(await config()).toEqual({
       ...original,
-      stages: [1, 2, 3, 4, 5, 6, 7],
+      stages: [1, 2, 3, 4, 5, 6],
     });
   });
 
@@ -459,7 +459,7 @@ describe("init", () => {
     const ownSkill = join(project, ".claude/skills/stage-rules");
     await mkdir(ownSkill, { recursive: true });
     await writeFile(join(ownSkill, "SKILL.md"), "My own rules\n");
-    const original = { work: "reqs", stages: [2, 3, 7] };
+    const original = { work: "reqs", stages: [2, 3, 6] };
     await writeContextFile(
       project,
       JSON.stringify({
@@ -467,7 +467,7 @@ describe("init", () => {
         skills: {
           "stage-2": "stage-sizing",
           "stage-3": "stage-sizing",
-          "stage-7": "my-rules",
+          "stage-6": "my-rules",
           story: "tdd",
         },
       }),
@@ -498,7 +498,7 @@ describe("init", () => {
       ...original,
       skills: {
         "stage-3": "stage-sizing",
-        "stage-7": "my-rules",
+        "stage-6": "my-rules",
         story: "tdd",
       },
     });
@@ -517,6 +517,7 @@ describe("init", () => {
       ...judgements,
       skills: {},
       work: { tracker: "github" },
+      docs: "docs",
       stages: [1, 2, 5],
     });
     await stubGh("exit 1");
@@ -526,6 +527,7 @@ describe("init", () => {
       ...judgements,
       skills: {},
       work: { tracker: "github" },
+      docs: "docs",
       stages: [],
     });
   });

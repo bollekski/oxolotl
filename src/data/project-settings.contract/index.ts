@@ -22,7 +22,6 @@ export const skillPurposes = [
   "stage-4",
   "stage-5",
   "stage-6",
-  "stage-7",
   "software-design",
 ] as const;
 export type SkillPurpose = (typeof skillPurposes)[number];
@@ -60,6 +59,7 @@ export interface ProjectStageSettings {
       file: string;
       stages: unknown;
       size: unknown;
+      risk: unknown;
       stack: unknown;
       rules: unknown;
     }

@@ -8,11 +8,11 @@
   say, not what you mean. Invest a little more time and meat tokens now: it gets you there faster
   and saves time and tech tokens."
 - **Open:** what the user has in mind themselves for the project.
-- **Read:** the supplied material, an existing `north-star.md`, the README, `docs/` and the
-  decisions under `docs/adr/`.
+- **Read:** the supplied material, the existing North Star, the README, project documentation and decisions.
 - **Ask:** the problem, who has it, their current workflow, the desired outcome, the scope and
   hard limits, and how they would recognize success.
-- **Write:** `north-star.md` in the Git root, in a few lines: the problem, for whom, the goal
+- **Write:** the North Star at the path selected as [project records](project-records.md)
+  describes. In a few lines record the problem, for whom, the goal
   with its success criteria, the scope and the hard limits. Of each sentence ask which decisions
   across the whole project it should guide. A sentence that binds only one feature goes into that
   feature's requirement or decision, or, while the feature does not exist yet, into the open

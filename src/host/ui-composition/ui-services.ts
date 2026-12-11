@@ -10,7 +10,6 @@ import {
   stepsDir,
 } from "../../cross-cutting/product.model/index.ts";
 import { DocumentStoreError } from "../../data/document-store.contract/index.ts";
-import { createMarkdownDocumentStore } from "../../data/document-store.markdown/index.ts";
 import {
   type ProjectContext,
   ProjectSettingsError,
@@ -43,6 +42,7 @@ import { WorkError } from "../../logic/work.contract/index.ts";
 import {
   createProjectRuns,
   localMinute,
+  projectDocumentsOf,
   statOf,
   workOf,
   workStoreOf,
@@ -158,11 +158,14 @@ async function prepareOperatorSkill(
 }
 
 async function settingsView(projectDir: string): Promise<ProjectSettingsView> {
-  const { stage, scale, ...project } = await readProjectSettings(projectDir);
+  const { stage, scale, docsFolder, ...project } =
+    await readProjectSettings(projectDir);
   const [stages, pipelines] = await Promise.all([
     createStages({
       settings: { stageSettings: async () => stage },
-      documents: createMarkdownDocumentStore({ projectDir }),
+      documents: projectDocumentsOf(projectDir, {
+        docsFolder: async () => docsFolder,
+      }),
     }).status(),
     createJsonProjectSettings({ projectDir }).pipelines(),
   ]);

@@ -64,8 +64,8 @@ or change a file, read every rule whose `paths:` match it.
 <!-- oxo init -->
 ## Project workflow
 
-- Read `north-star.md`, if present, before changing project direction or design.
-- Follow the rule packages under `docs/rules/`, if present.
+- Before changing project direction or design, read the Markdown file with `kind: north-star` in the Git root or the `docs` folder set in `.oxolotl/oxolotl.json`, if present.
+- Read the rule package files listed in `rules` in `.oxolotl/oxolotl.json`.
 - Before editing files, read the repository rules that apply to them and `principles` in `.oxolotl/oxolotl.json`.
 - For work items and runs, use the `oxolotl` skill and `oxo`.
 - Before committing, run every command under `verify` in `.oxolotl/oxolotl.json` from the project root.

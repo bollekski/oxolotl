@@ -121,7 +121,7 @@ current folder.
 | `schemaVersion` | integer | Version of this output, currently 4. Version 3 also carried `gates`, the review and merge gates derived from the risk. Version 2 used `stages` for the size proposal. Version 1 also carried `items[].file`, the file of the item. |
 | `size` | string or null | `size` of `.oxolotl/oxolotl.json`: `xs`, `s`, `m`, `l`, `xl` or `xxl` (`skills/stage/size-scale.md`); null without it. |
 | `risk` | string or null | `risk` of `.oxolotl/oxolotl.json`: `low`, `medium` or `high`; null until the project assessed it. |
-| `proposedStages` | array of integers or null | The stages size and risk propose, ascending, such as `[1, 2, 3, 5]`; a `medium` or `high` risk adds stage 6 to `xs` and `s`. Null without `size`. |
+| `proposedStages` | array of integers or null | The stages size proposes, ascending, such as `[1, 2, 3, 6]`. Null without `size`. |
 | `stages` | array | The selected stages in project settings order. Empty without a selection. |
 | `stages[].number` | integer | Stage number from 1 through 6. |
 | `stages[].reached` | boolean | Whether all records required for the stage exist. |
@@ -290,7 +290,7 @@ runs as canary. `run start` and `run advance` refuse while `check` reports a can
 | `invalid-record` | error | An issue from a trusted author has no recognized work item type or has an invalid facts block. It is excluded from the work store. |
 | `invalid-parent` | error | An issue names a parent that is absent from the work store or whose type does not allow this child. |
 | `unknown-blocker` | error | `blocked_by` names an id the work store does not list; once per such id. |
-| `unknown-ref` | error | A `refs` entry points to no document and no decision; once per distinct entry of an item or debt. An entry is a Markdown path relative to the project folder under `docs/`, such as `docs/architecture.md`, or a decision as `ADR-NNNN`, which names `docs/adr/NNNN-<slug>.md`; any other form has no target. An entry of a debt may also name a work item or debt by its id. |
+| `unknown-ref` | error | A `refs` entry points to no document and no decision; once per distinct entry of an item or debt. An entry is a repository-relative Markdown path under the configured documentation folder, or a decision as `ADR-NNNN`, which resolves by number across that folder; any other form has no target. An entry of a debt may also name a work item or debt by its id. |
 | `unknown-debt` | error | `pays` of a story or bug names no debt of the work store. |
 | `blocker-cycle` | error | `blocked_by` entries form a cycle, an item that blocks itself included; once per group of items that block each other, so cycles sharing an item make one finding. |
 | `unknown-line-prefix` | error | An indented line right below a criterion does not start with `- evidence:`, `- unmet:`, `- n/a:` or `- overruled:`; once per line. |

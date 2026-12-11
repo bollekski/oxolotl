@@ -63,4 +63,6 @@ recommendations in the bundle). Name the current choice in half a sentence at th
 stage, so the user can change it. After two bare approvals in a row, switch to little for the rest
 of the stage, say so in one sentence, record it in the stage's working note and recommend the
 companion unless it runs: a second agent beside the session that tells the user what does not
-fit. Keep the standing choice for the next stage.
+fit. For a change the user wants to keep across stages, update `decisionPreference` in
+`.oxolotl/oxolotl.json`, clear the stage override in the note and run `oxo check --json`.
+Keep any stage-only change in the note.

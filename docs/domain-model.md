@@ -30,7 +30,7 @@ follows; this document names concepts, not components.
 | --- | --- | --- |
 | Work item | epic, feature (containers); story, bug (units); todo | work store |
 | Document | prose: North Star, sizing, rules, glossary, raw material | document store |
-| Decision | one choice and why, with the alternatives it beat | `docs/adr/` |
+| Decision | one choice and why, with the alternatives it beat | documentation tree |
 | ProjectContext | machine-readable judgements: language, stack, verify gates, principles | project root |
 | Debt | a known shortcoming with scope, trigger and state | work store |
 
@@ -117,21 +117,22 @@ keys and stay English; the text after them is in the project language.
 ## Documents
 
 `kind` is an open list: `north-star`, `sizing`, `rule`, `glossary`, `raw`, and whatever a pipeline
-needs. The North Star is `north-star.md` at the root; every other document lies under `docs/`.
+needs. The North Star is a Markdown document with `kind: north-star` in the Git root or in the
+folder selected by `docs`. Other stage documents lie under that folder.
 Frontmatter: `kind`, `sources` (IDs of the documents it was drawn from). Raw
 material additionally carries `origin` (who, when, where from).
 
-The document store is an interface. Its first implementation is Markdown under `docs/` in the
+The document store is an interface. Its first implementation is Markdown in the configured folder in the
 project repository, searched with grep; every search result names document and location. Raw
 material lives there too in the first release. Confidentiality comes later as a second store
 behind the same interface. Project terminology is defined in the [glossary](../GLOSSARY.md).
 
 ## Decisions
 
-One decision per file, `docs/adr/NNNN-slug.md`, in the shape common ADR skills write: an H1
-and a paragraph is a valid decision. Optional frontmatter: `category` (`factory`, `architecture`, `stack`,
-`implementation`, `tradeoff`, `tooling`, `security`, `scope`), `refs` (the work items or run
-it came from), `supersedes`, `status`. Optional sections name the options considered and the
+One decision per `NNNN-slug.md` file with `category` frontmatter in the documentation tree.
+The number is unique across that tree and is addressed as `ADR-NNNN`. Categories include (`factory`, `architecture`, `stack`,
+`implementation`, `tradeoff`, `tooling`, `security`, `scope`). Optional fields are `refs` (the work
+items or run it came from), `supersedes` and `status`. Optional sections name the options and the
 consequences.
 
 - State: the `status` the decision carries, as common ADR skills write it (`proposed`,
@@ -167,9 +168,10 @@ the repository already states, because such a copy is wrong the day after.
   can be checked becomes a gate, not a prompt rule.
 - `principles`: the project's own rules for clean code, architecture and UI/UX that no gate can
   check.
-- `rules`: the adopted rule packages, each a technology-neutral rule file under `docs/rules/`
-  (fail-loud, clean code, architecture). Stage 7 offers them by size; `principles` holds only
-  what they leave out.
+- `work` and `docs`: the project’s work store and the repository-relative folder for stage documents.
+- `decisionPreference`: the user’s standing choice of `much` or `little` when making stage decisions.
+- `rules`: repository-relative paths to adopted rule packages, by default in `<docs>/rules/`.
+  Stage 6 offers the packages by size. Agent instructions point to this list.
 - `size` (`xs` to `xxl`), `risk` (`low | medium | high`) and `sizing` (the sizing document),
   each unset until the sizing. Size proposes stages and the factory decision; risk guides the
   setup of the pipelines.
@@ -177,19 +179,18 @@ the repository already states, because such a copy is wrong the day after.
 Principles and decisions reach agents through the pipeline: each step's brief gets the parts it
 needs. For interactive sessions, `AGENTS.md` points to the ProjectContext.
 
-## Stages 1 to 7
+## Stages 1 to 6
 
 Stage progress is derived. A stage is reached when all its records exist.
 
 | Stage | Required records |
 | --- | --- |
-| 1. North Star | `north-star.md` at the root with `kind: north-star`. It quotes the user's original request. |
+| 1. North Star | A document with `kind: north-star`. It quotes the user's original request. |
 | 2. Sizing | A document with `kind: sizing` and `size` set in ProjectContext. |
 | 3. Factory | A decision with `category: factory`. |
 | 4. Architecture | At least one decision with `category: architecture`. |
 | 5. Stack | At least one decision with `category: stack` and `stack` set in ProjectContext. |
-| 6. Principles | At least one principle in `principles` and one gate in `verify` in ProjectContext. |
-| 7. Rule packages | `rules` in ProjectContext, a list of rule files; an empty list deselects every package. |
+| 6. Principles, gates and rule packages | `rules` in ProjectContext, an empty list when every package was deselected. From size `m` or risk `medium`, also at least one principle and one gate. |
 
 `stages` in ProjectContext lists the stages the user chooses, in the order the project goes
 through them. An empty list starts the project at the work tree. Its items
@@ -222,8 +223,8 @@ the stages keep skills of their own (`setup`, `stage`), to which the operator po
 Two separate axes, each unset until set by hand or through the sizing in stage 2.
 
 - **Size** (`xs` to `xxl`) is a judgement against anchors in `skills/stage/size-scale.md`. It
-  proposes stages and the factory decision and never decides them; a `medium` or `high` risk
-  adds principles and gates (stage 6) to the proposal for `xs` and `s`. `check` warns when the work tree
+  proposes stages and the factory decision. Stage 6 covers rule packages for every size and adds
+  principles and gates from size `m` or risk `medium`. `check` warns when the work tree
   outgrows the guide values of the size.
 - **Risk** (`low | medium | high`) states what a defect costs. It acts on no run: the guided
   setup reads it to propose the pipeline, such as a verify step that reviews the code and

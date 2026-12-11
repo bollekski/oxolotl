@@ -11,8 +11,7 @@ Close setup or a stage with these steps.
 3. Run `oxo next --json` from the Git root.
    - With `stage`, name its command and open its working note
      `.oxolotl/notes/stage-<n>.md`, creating it as [the stage](../stage/SKILL.md) shows if absent.
-     Carry setup's standing choice of deciding much or little into the note. Preserve its
-     existing answers, including any user change for that stage. Propose a pause and give the
+     Preserve its existing answers, including any user change for that stage. Propose a pause and give the
      command that continues, such as `/stage 4`, and the note path. For stage 4, give the advice
      under **Before** in [Architecture](../stage/4-architecture.md) at the handover and record
      it in the note. Ask whether to start or pause. When setup hands stage 1 over in the same
@@ -25,7 +24,8 @@ Close setup or a stage with these steps.
      to go on here. Give another reason for a fresh session only when it holds, such as a
      context that is nearly full by its measured use.
    - Without `stage`, every selected stage is reached and the work tree is next. Offer to cut
-     the first epic with its features from the original request in `north-star.md`, or from a
+     the first epic with its features from the original request in the North Star identified
+     by [project records](../stage/project-records.md), or from a
      request the user states when the project has none, with the skill `skills` maps to
      `raw-epic`, or the bundled `shape` without one. The cut reads the project's
      [protocol of open points](../operator/open-points.md) first and closes the rows it settles.

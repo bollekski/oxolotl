@@ -1,6 +1,6 @@
 ---
 name: stage
-description: Run a project stage with the user and record its outcome. Takes the stage number, 1 to 7.
+description: Run a project stage with the user and record its outcome. Takes the stage number, 1 to 6.
 disable-model-invocation: true
 ---
 
@@ -16,8 +16,7 @@ the stage says what to read, what to ask and what to write:
 3. [Factory](3-factory.md)
 4. [Architecture](4-architecture.md)
 5. [Stack](5-stack.md)
-6. [Principles and verification gates](6-principles.md)
-7. [Rule packages](7-rules.md)
+6. [Principles, gates and rule packages](6-principles.md)
 
 Talk with the user as [the guide](../operator/guide.md) says: terms, sources, self-review,
 research, answers from outside, deciding much or little. Aim for one to three answers per stage.
@@ -54,13 +53,15 @@ agent's strongest model and high effort. At risk `low` every stage runs at the a
 
 1. Read the working note when one exists and resume at the step it records. Read the project's
    protocol as [open points](../operator/open-points.md) describes and what the stage file names.
+   Locate the North Star and decisions as [project records](project-records.md) describes.
    Done when you know what is decided, what is open and which open points this stage closes.
    On direct invocation, apply **Model** and the restart instructions in
    [the next step](../setup/next-step.md) before the interview. Prepare the note before a pause
    or restart, and carry the selected model and effort into its prompt.
 2. Offer a second opinion as [at entry](../operator/review.md#at-entry) describes. Name the
-   current choice of deciding much or little in half a sentence; it stands in the note,
-   and without one ask the user once.
+   current choice of deciding much or little in half a sentence. Read any stage override from the
+   note, otherwise use `decisionPreference` in the project settings. If neither exists, ask
+   the user and handle the answer as [the guide](../operator/guide.md#decide-much-or-little) says.
 3. Do what the stage file names under **Before**. Ask its **Open** question, or open by asking
    what the user wants to settle in this stage. Record the answer before the bundle.
    "You do it" hands you the proposal. On resumption use the opening answer already in the note.
@@ -74,14 +75,11 @@ agent's strongest model and high effort. At risk `low` every stage runs at the a
 5. Revise in response to the user until they approve the proposal. Ask separately before
    changing a previous decision, naming its old and proposed state. Record the answer when the
    user delegates a choice or approves a proposal. Keep unsupported facts open.
-6. Write what the stage file names. A decision is a new `docs/adr/NNNN-slug.md` with the next
-   free number and the stage's `category` in its frontmatter; it references a decision it
-   replaces with `supersedes`. Every decision ends with the section `## Reopens when`, which
-   names the open answers that would reopen it, or "nothing open". A change to
+6. Write what the stage file names. For a decision, follow [project records](project-records.md)
+   for its path, number and contents. A change to
    `.oxolotl/oxolotl.json` keeps every other setting. Then do what the stage file names under
    **Then**, if anything.
 7. Move the note's open list into the open points, each row with what closes it, and close the
-   rows this stage settled with their record. Carry the standing choice forward to the handover,
-   then delete the note.
+   rows this stage settled with their record, then delete the note.
 8. Report the decision and document paths and the effective settings in the user's words.
    Close with [the next step](../setup/next-step.md).

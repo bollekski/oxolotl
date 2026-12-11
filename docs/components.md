@@ -44,7 +44,7 @@ downwards, to CrossCutting, or sideways within a layer without forming a cycle (
 | `migration.rqm` | Logic | Plans the one-time lift of a project from the earlier rqm format into the work store (`docs/domain-model.md`, "Changes against the earlier rqm format"); pure, `cli migrate` reads and writes the files | yes |
 | `work-store.markdown` | Data | Work items and debt as Markdown with frontmatter; stored facts only; writes, moves and deletes their files, watches its folder for `watch` of the contract, and asks `run-checkouts` which records are uncommitted and commits them for `uncommitted` and `commit`. It alone knows the files: the contract hands out ids and a record's `location`, the place the user changes it, which this adapter fills with the file relative to the project folder; outside it, code only shows or opens a location (`test/architecture/record-files.test.ts`) | yes |
 | `work-store.github` | Data | Reads and writes GitHub Issues, including their native parent, blocker and closure facts. Uses issue URLs as record locations, and reports unreadable issues to check. The CLI and plugin worker select it from the project settings. The map refreshes on demand, and at the saved interval when the most recently updated issue changed. A marker under the common Git directory announces local writes to the editor and invalidates the 60-second snapshot used by `oxo debts --path`. See [API facts](github-facts.md). | yes |
-| `document-store.markdown` | Data | Documents under `docs/` and decisions under `docs/adr/`. Resolves references and reads document kinds, `north-star.md` at the root included, and decision categories for the stages | yes |
+| `document-store.markdown` | Data | Documents and decisions in the configured documentation tree. Resolves references and reads document kinds, including the North Star in the Git root, and decision categories for the stages | yes |
 | `product.model` | CrossCutting | The product name and everything derived from it: CLI name, ProjectContext file, config folder, plugin id (see "Product name") | yes |
 | `project-settings.json` | Data | `.oxolotl/oxolotl.json`, `.oxolotl/pipelines/*.json`, `.oxolotl/steps/*.md` and the candidates, proposals and history under `.oxolotl/evolution/` (see "Project settings") | yes |
 | `run-reports.git` | Data | The report of an item's run, `.oxolotl/runs/<id>.md` where the run works: the verifier's findings, read and saved with the end report of a deferred run, committed alone on its branch | yes |
@@ -141,14 +141,15 @@ package, and the step files with their plain `key: value` frontmatter, so the pl
 "Fix the file."
 
 - `.oxolotl/oxolotl.json` is the ProjectContext of the domain model. oxolotl reads
-  `work` (a local folder or tracker, defaulting to `reqs/`), `stages` and, for the briefs,
+  `work` (a local folder or tracker, defaulting to `reqs/`), `docs` (defaulting to `docs/`),
+  `stages`, the optional `decisionPreference` (`much` or `little`) and, for the briefs,
   `verify`, `principles` and `skills`, and the optional `language`. The `skills` object maps purposes such as
   `story` and `verify` to skill names; a purpose without a key has no skill, an unknown key fails.
   A missing settings file fails every command with "Run init". A missing required key names
   itself and an example. While an `oxolotl.json` still lies at the project root,
   oxolotl reads neither file: every command that needs the settings, `check` and `init` among them,
   fails with its path and the next step, `git mv oxolotl.json .oxolotl/oxolotl.json`.
-- `oxo init` writes `work`, `stages`, `verify`, `principles` and `skills`, and the
+- `oxo init` writes `work`, `docs`, `stages`, `verify`, `principles` and `skills`, and the
   starter pipeline `default` with the steps `build`, `verify` and `fix`, each only where no file
   exists. Without flags it keeps existing supported settings. Fresh projects use a
   local work store under `reqs/` and start with empty stages, gates, principles and skill

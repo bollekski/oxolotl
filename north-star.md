@@ -1,3 +1,7 @@
+---
+kind: north-star
+---
+
 # North Star: oxolotl
 
 oxolotl is a software factory inside [Orca](https://github.com/stablyai/orca). It carries a

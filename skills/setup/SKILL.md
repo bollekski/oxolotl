@@ -16,9 +16,13 @@ in step 5 and report the changed mappings; skip the other steps.
 Offer a second opinion as [at entry](../operator/review.md#at-entry) describes before the
 interview.
 
-1. Read `.oxolotl/oxolotl.json` if present. Recommend the existing tracker, local files for work
-   kept in Git, or GitHub if the project already uses GitHub Issues. Explain the recommendation
-   and wait for the user's choice. Pass `--tracker` for a new project or a change.
+1. Read `.oxolotl/oxolotl.json` if present. Inspect the repository for existing work items and
+   project documents as [project records](../stage/project-records.md) describes. Keep existing
+   selections as the starting point. In an empty repository use `reqs` for local work and
+   `docs` for documentation, and name both in the setup report. In an existing repository
+   propose the work store and documentation folder in one question and wait for confirmation.
+   Recommend GitHub as the work store if the project already uses GitHub Issues. Use
+   `--tracker` for a new selection or a tracker change.
 2. Keep the existing stage selection on a rerun. For a new project, select the North Star and
    sizing with `--stages 1,2`. Use `--stages none` if the user asks to skip both. A stage runs
    its bundled skill until a mapping replaces it.
@@ -28,12 +32,15 @@ interview.
    name the installation step and wait. Then ask in one question whether these agents and their
    models fit, and whether the user wants to decide much or little in the stages: much asks each
    choice as a question of its own, little brings the choices as recommendations to approve
-   together. Carry the answer into the working note of the first stage ([the next step](next-step.md)).
+   together. Offer the current standing answer if already recorded.
 4. Discover skills and agree on the mapping with the user as [skill mapping](skill-mapping.md)
    describes. Done when the user approved or declined the proposal.
 5. Run `oxo init --json` once with the tracker and stage flags that apply and one `--map` per
    approved change. If the GitHub remote or login check fails, relay the diagnostic and rerun
-   after the user resolves it. Then run `oxo check --json` and inspect its findings, including
+   after the user resolves it. Save the confirmed `docs` and local `work` paths as relative to
+   the Git root. Keep the tracker configuration when an issue tracker is selected. Save the
+   answer as `decisionPreference` (`"much"` or `"little"`) and keep every other key.
+   Then run `oxo check --json` and inspect its findings, including
    warnings. Tell the user what to resolve for each error or missing or non-invocable mapped
    skill. Apply any revised mapping they confirm and repeat the check until the errors are
    resolved and every confirmed entry passes.
@@ -57,7 +64,9 @@ interview.
    `evolution` and, for level 3, `"autonomy": 3` into `.oxolotl/oxolotl.json`; for level 2 or
    `off`, remove `autonomy`. Keep every other key and run `oxo check`. Done when `check` reports
    no finding on `evolution` or `autonomy`.
-8. Report in the user's words the saved tracker and stages, any diagnostic, the installed skills
-   and the instructions for agents that init reports, the confirmed daily-work mappings and any
+8. Report in the user's words the saved work store, documentation folder, decision folder
+   proposed in [project records](../stage/project-records.md), any North Star found, the standing
+   choice and stages, any diagnostic, the installed skills and the instructions for agents that
+   init reports, the confirmed daily-work mappings and any
    stage or shaping mappings the user requested, the test globs, the evolution and the autonomy
    level. Then continue with [the next step](next-step.md).

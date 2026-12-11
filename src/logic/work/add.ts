@@ -103,7 +103,7 @@ async function requireRefs(
   const unknown = refs.filter((_, index) => targets[index] === null);
   if (unknown.length > 0) {
     throw new WorkError(
-      `refs names ${unknown.join(", ")}, which points to no document and no decision, nothing written. Name a Markdown file under docs/ or a decision as ADR-NNNN.`,
+      `refs names ${unknown.join(", ")}, which points to no document and no decision, nothing written. Name a Markdown file under the configured documentation folder or a decision as ADR-NNNN.`,
     );
   }
 }

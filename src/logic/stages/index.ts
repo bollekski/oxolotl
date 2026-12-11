@@ -42,9 +42,7 @@ export function createStages({
       3: categories.has("factory"),
       4: categories.has("architecture"),
       5: categories.has("stack") && isSet(project.stack),
-      6: project.principles.length > 0 && project.verify.length > 0,
-      // An empty list is a record too: the user deselected every rule package.
-      7: Array.isArray(project.rules),
+      6: rulesStageReached(project),
     };
     return selection.map((number) => ({
       number,
@@ -99,4 +97,22 @@ function skillOf(number: StageNumber, skills: SkillMap): StageSkill {
   return mapped === undefined
     ? { name: bundledStageSkill, source: "bundled", stage: number }
     : { name: mapped, source: "map" };
+}
+
+function rulesStageReached(
+  project: Awaited<ReturnType<ProjectStageSettings["stageSettings"]>>,
+): boolean {
+  const { size, risk, rules, principles, verify } = project;
+  const needsPrinciples =
+    size === "m" ||
+    size === "l" ||
+    size === "xl" ||
+    size === "xxl" ||
+    risk === "medium" ||
+    risk === "high";
+  // An empty list records that the user deselected every package.
+  return (
+    Array.isArray(rules) &&
+    (!needsPrinciples || (principles.length > 0 && verify.length > 0))
+  );
 }

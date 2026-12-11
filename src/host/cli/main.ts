@@ -15,7 +15,6 @@ import {
   name as productName,
 } from "../../cross-cutting/product.model/index.ts";
 import { projectStages } from "../../cross-cutting/stage.model/index.ts";
-import { createMarkdownDocumentStore } from "../../data/document-store.markdown/index.ts";
 import {
   coordinatorPurposes,
   runPurposes,
@@ -75,6 +74,7 @@ import {
 import {
   createProjectRuns,
   localMinute,
+  projectDocumentsOf,
   projectEvolution,
   statOf,
   workOf,
@@ -1657,6 +1657,7 @@ async function openProject(
   const cli = ownInvocation();
   const inspect = store.inspect;
   const reports = createGitRunReports({ projectDir: dir });
+  const documents = projectDocumentsOf(dir, settings);
   return {
     dir,
     workDir,
@@ -1677,6 +1678,24 @@ async function openProject(
             ...issue,
           },
         ];
+      const decisionPreference = await settings.decisionPreference();
+      const preferenceFinding: CheckFinding[] =
+        decisionPreference === undefined ||
+        decisionPreference === "much" ||
+        decisionPreference === "little"
+          ? []
+          : [
+              {
+                rule: "invalid-setting",
+                severity: "error",
+                id: contextFile,
+                file: contextFile,
+                key: "decisionPreference",
+                value: JSON.stringify(decisionPreference),
+                allowed: ["much", "little"],
+              },
+            ];
+      await documents.tags();
       const { skills } = await settings.context();
       const agentPurposes = [...runPurposes, ...coordinatorPurposes];
       const mapped = agentPurposes.flatMap((purpose) => {
@@ -1700,6 +1719,7 @@ async function openProject(
       ]);
       const where = { id: contextFile, file: contextFile };
       return [
+        ...preferenceFinding,
         ...missing.map((found) => ({
           rule: "run-skill-missing" as const,
           severity: "warning" as const,
@@ -1723,7 +1743,7 @@ async function openProject(
     }),
     stages: createStages({
       settings,
-      documents: createMarkdownDocumentStore({ projectDir: dir }),
+      documents,
     }),
     reports,
     runs: createProjectRuns({

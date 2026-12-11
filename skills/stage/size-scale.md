@@ -1,8 +1,8 @@
 # Size scale and risk
 
 A project of oxolotl carries two separate axes in `.oxolotl/oxolotl.json`: its **size** (`xs` to `xxl`)
-and its **risk** (`low | medium | high`). Size proposes stages and the factory decision, and risk
-adds stages for a small project; risk also guides the setup of the pipelines. oxolotl's domain
+and its **risk** (`low | medium | high`). Size proposes stages and the factory decision. Risk
+guides the scope of stage 6 and the setup of the pipelines. oxolotl's domain
 model describes both under "Size and risk". Both are unset until
 set by hand or through the sizing in stage 2, and both apply to the whole project.
 
@@ -32,7 +32,7 @@ The anchors measure scope: features, roles and integrations.
 | `xl` | a product line with many features, roles and integrations across satellite apps | a SaaS with tenants, mobile apps and a public API | 40 epics | yes |
 | `xxl` | many products, each with its own features, roles and integrations | a global streaming platform | no bound | yes |
 
-`oxo status --json` reports the stages that size and risk propose as `proposedStages`.
+`oxo status --json` reports the stages that size proposes as `proposedStages`.
 
 `oxo check` warns (`outgrown-size`) when the work tree holds more epics or features than the
 guide values of the size; `oxo status --json` carries the same growth in `growth`. The size stays

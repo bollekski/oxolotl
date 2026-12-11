@@ -57,7 +57,7 @@ async function statusOf(
   return {
     size,
     risk,
-    ...proposalsOf(size, risk),
+    ...proposalsOf(size),
     growth: size === null ? null : growthOf(size, await store.list()),
   };
 }

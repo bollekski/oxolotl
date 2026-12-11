@@ -1,4 +1,4 @@
-export const projectStages = [1, 2, 3, 4, 5, 6, 7] as const;
+export const projectStages = [1, 2, 3, 4, 5, 6] as const;
 export type StageNumber = (typeof projectStages)[number];
 
 /** The bundled skill every stage runs with its number, unless the project maps another one. */
@@ -15,5 +15,4 @@ export const formerStageSkills: Readonly<Record<StageNumber, string>> = {
   4: "stage-architecture",
   5: "stage-stack",
   6: "stage-principles",
-  7: "stage-rules",
 };

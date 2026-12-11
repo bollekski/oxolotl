@@ -3,7 +3,6 @@ import type { StoredWorkItem } from "../../data/work-store.contract/index.ts";
 import type {
   Factory,
   Growth,
-  Risk,
   ScaleStatus,
   Size,
 } from "../scale.contract/index.ts";
@@ -20,11 +19,11 @@ type SizeRow = {
 };
 
 const table: Readonly<Record<Size, SizeRow>> = {
-  xs: { epics: 0, features: 3, stages: [1, 2, 3, 7], factory: "no" },
+  xs: { epics: 0, features: 3, stages: [1, 2, 3, 6], factory: "no" },
   s: {
     epics: 1,
     features: 8,
-    stages: [1, 2, 3, 4, 5, 7],
+    stages: [1, 2, 3, 4, 5, 6],
     factory: "user-decides",
   },
   m: { epics: 5, features: null, stages: projectStages, factory: "yes" },
@@ -33,18 +32,12 @@ const table: Readonly<Record<Size, SizeRow>> = {
   xxl: { epics: null, features: null, stages: projectStages, factory: "yes" },
 };
 
-// A small project whose defects cost something still needs principles and gates (stage 6).
-const principlesStage = 6;
-
 export function proposalsOf(
   size: Size | null,
-  risk: Risk | null,
 ): Pick<ScaleStatus, "proposedStages" | "factory"> {
   if (size === null) return { proposedStages: null, factory: null };
   const { stages, factory } = table[size];
-  const risky = risk === "medium" || risk === "high";
-  const proposed = new Set(risky ? [...stages, principlesStage] : stages);
-  return { proposedStages: [...proposed].sort((a, b) => a - b), factory };
+  return { proposedStages: [...stages], factory };
 }
 
 /** The counts against the guide values when one of them is exceeded, else null. */

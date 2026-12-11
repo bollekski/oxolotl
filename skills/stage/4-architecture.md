@@ -5,7 +5,7 @@
   Ask the opening question only when the user chooses to start. When the handover already
   recorded this advice, continue from the user's choice.
 - **Open:** what the user has in mind themselves for how the system is built.
-- **Read:** the North Star, the sizing, the README, `docs/` and the existing decisions.
+- **Read:** the North Star, the sizing, the README, project documentation and the existing decisions.
 - **Ask:** in one bundle, the system architecture (deployables, hosting, integrations, data
   ownership) and the software architecture (modules, their boundaries, the direction of
   dependencies); each open question is a choice. Recommend the coarsest cut that carries the

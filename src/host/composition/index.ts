@@ -67,14 +67,29 @@ export function workStoreOf(
   });
 }
 
+type DocumentationSettings = Pick<
+  ReturnType<typeof createJsonProjectSettings>,
+  "docsFolder"
+>;
+
+export function projectDocumentsOf(
+  projectDir: string,
+  settings: DocumentationSettings,
+) {
+  return createMarkdownDocumentStore({
+    projectDir,
+    docsFolder: () => settings.docsFolder(),
+  });
+}
+
 export function workOf(
   projectDir: string,
   store: WorkStore,
-  settings: ProjectSettings,
+  settings: ProjectSettings & DocumentationSettings,
 ): Work {
   return createWork(
     store,
-    createMarkdownDocumentStore({ projectDir }),
+    projectDocumentsOf(projectDir, settings),
     localDate,
     settings,
   );

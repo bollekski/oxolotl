@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "work": "reqs",
+  "docs": "docs",
   "stages": [],
   "verify": {
     "verify": "npm run verify"
