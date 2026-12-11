@@ -154,7 +154,7 @@ describe("skill mappings", () => {
     json(["init"]);
     json(["add", "epic", "010-launch"], "Launch\n");
     expect(json(["show", "010-launch"]).effectiveSkill).toEqual({
-      name: "shape",
+      name: "oxo-shape",
       source: "bundled",
     });
 

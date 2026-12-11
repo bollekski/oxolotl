@@ -41,6 +41,7 @@ import { workingTasksOf } from "./working.ts";
 export async function startRuns(
   dependencies: RunsDependencies,
   request: RunRequest,
+  prepareWorktree?: (path: string) => Promise<void>,
 ): Promise<StartedRun[]> {
   const setups = { coordinator: request.coordinator, steps: request.setups };
   const pipeline = withSetups(
@@ -88,6 +89,7 @@ export async function startRuns(
         checkout,
         canaries,
         setups,
+        prepareWorktree,
       }),
     );
   return started;
@@ -236,6 +238,7 @@ function reasonOutside(
 
 type Launch = {
   pipeline: Pipeline;
+  prepareWorktree?: (path: string) => Promise<void>;
   items: NonEmpty<{ content: ItemContent; steps: Step[] }>;
   worktree: boolean;
   checkout: Checkout;
@@ -291,7 +294,15 @@ function coordinatorSkillsOf(
 
 async function launch(
   dependencies: RunsDependencies,
-  { pipeline, items: planned, worktree, checkout, canaries, setups }: Launch,
+  {
+    pipeline,
+    items: planned,
+    worktree,
+    checkout,
+    canaries,
+    setups,
+    prepareWorktree,
+  }: Launch,
 ): Promise<StartedRun> {
   const { settings, runner, checkouts } = dependencies;
   const context = await settings.context();
@@ -313,6 +324,8 @@ async function launch(
       : { kind: "checkout", ...checkout },
     tasks: tasks.map(({ task }) => task),
   });
+  if (worktree && prepareWorktree !== undefined)
+    await prepareWorktree(created.worktree.path);
   const reviewed = planned.filter(isReviewed).map(({ content }) => content);
   if (reviewed.length > 0) {
     await requireReviewIn(dependencies, created.worktree.path, reviewed);

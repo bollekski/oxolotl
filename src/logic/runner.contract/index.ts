@@ -175,6 +175,7 @@ export type WorktreeAgentLaunch = Omit<AgentLaunch, "workspace"> & {
   item: string;
   /** The branch the worktree starts from. */
   base: string;
+  prepareWorktree?: (path: string) => Promise<void>;
 };
 
 /** An agent session as the runner started it in a new worktree. */

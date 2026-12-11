@@ -156,7 +156,7 @@ async function exists(path: string): Promise<boolean> {
 /** The skill per purpose; a purpose without a key has no skill, an unknown key fails. */
 export function skillsOf(document: Mapping): SkillMap {
   const skills = mappingOf(
-    required(document, "skills", '{"skills": {"cut": "shape"}}'),
+    required(document, "skills", '{"skills": {"cut": "oxo-shape"}}'),
     document.path,
     "skills",
   );

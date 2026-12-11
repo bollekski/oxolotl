@@ -1,5 +1,5 @@
 ---
-name: companion
+name: oxo-companion
 description: Watch an agent session in which a human plans or decides, check each of its turns, and tell the human only what does not fit. Use when asked to watch, accompany or second-check a session.
 ---
 

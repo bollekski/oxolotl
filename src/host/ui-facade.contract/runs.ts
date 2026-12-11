@@ -15,6 +15,11 @@ import {
   parseProjectRequest,
   type WorkspaceProblem,
 } from "./project.ts";
+import {
+  type SkillConfirmation,
+  type SkillDecision,
+  skillConfirmation,
+} from "./skills.ts";
 
 export const runsRequests = {
   runsList: "runs.list",
@@ -90,10 +95,12 @@ export type RunMerge =
   | { kind: "no-workspace"; problem: WorkspaceProblem };
 
 /** `runs.start`: any run `Runs.start` takes. */
-type RunsStartRequest = ProjectRequest & RunRequest;
+type RunsStartRequest = ProjectRequest &
+  RunRequest & { confirmation?: SkillConfirmation };
 
 /** `runs.start`: the first of the runs that started, one per group of independent items, or why none did. */
 export type RunsStarted =
+  | SkillDecision
   | { kind: "started"; runId: string }
   | {
       kind: "refused";
@@ -285,6 +292,7 @@ export function parseRunsStartRequest(input: unknown): RunsStartRequest {
   );
   return {
     project,
+    confirmation: skillConfirmation(input),
     items,
     pipeline,
     worktree,

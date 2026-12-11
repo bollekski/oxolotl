@@ -285,7 +285,7 @@ export class ListView {
     this.lastError = null;
     this.change({ kind: "sent", act: kind, ticket, subject }, cx);
     cx.spawn(async (next) => {
-      const cause = await this.send(name, input);
+      const cause = await this.send(name, input, next);
       this.action = null;
       this.lastError = cause;
       this.change(
@@ -297,12 +297,16 @@ export class ListView {
     });
   }
 
-  async send(name, input) {
+  async send(name, input, cx) {
     try {
-      const answer = await this.pane.facade.request(name, {
-        project: null,
-        ...input,
-      });
+      const answer = await this.pane.facade.request(
+        name,
+        {
+          project: null,
+          ...input,
+        },
+        cx,
+      );
       const cause = actionCause(answer, this.text);
       return cause === undefined
         ? this.text.requirements.native.unexpectedAction(answer.kind)

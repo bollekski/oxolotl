@@ -12,6 +12,7 @@ import {
 import { RunnerError } from "../../logic/runner.contract/index.ts";
 import { SessionObservationError } from "../../logic/session-observation.contract/index.ts";
 import { WorkError } from "../../logic/work.contract/index.ts";
+import type { SkillService } from "../ui-facade.contract/index.ts";
 import {
   type AgentPick,
   isHostRefusal,
@@ -39,6 +40,7 @@ import { handleInProject, workspaceOf } from "./workspace.ts";
 
 /** What these answers need of the project; index.ts binds it from ProjectServices. */
 export type StartStore = {
+  skills: Pick<SkillService, "prepare">;
   pipelinesOf: PipelinesOf;
   runnerOf: RunnerOf;
   /** What oxolotl knows of the agents the runner starts. */
@@ -177,18 +179,32 @@ async function stepPrompts(
 async function launch(
   ui: UiContext,
   projectDir: string,
-  { project, worktree, ...request }: SessionLaunchRequest,
+  { project, worktree, confirmation, ...request }: SessionLaunchRequest,
   store: StartStore,
 ): Promise<SessionLaunch> {
   try {
     const workspace = await workspaceOf(ui.workspaces, { project });
+    const prepared = await store.skills.prepare(
+      projectDir,
+      {
+        kind: "session",
+        agent: request.agent,
+        prompt: request.prompt,
+        worktree,
+      },
+      confirmation,
+    );
+    if (prepared.kind !== "ready") return prepared;
     const sessions = await store.sessionsOf(projectDir);
-    const started = await sessions.start({
-      ...request,
-      place: worktree
-        ? { kind: "worktree" }
-        : { kind: "folder", path: workspace.path },
-    });
+    const started = await sessions.start(
+      {
+        ...request,
+        place: worktree
+          ? { kind: "worktree" }
+          : { kind: "folder", path: workspace.path },
+      },
+      prepared.prepareWorktree,
+    );
     const { item, agent, model, effort } = request;
     await store.sessions.record(projectDir, {
       terminal: started.terminal,

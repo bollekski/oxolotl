@@ -8,7 +8,7 @@ import type {
 } from "../scale.contract/index.ts";
 
 // The size table of the feature spec of the size scale, "Größe", and the single source of the
-// stages a size proposes; skills/stage/size-scale.md explains the sizes.
+// stages a size proposes; skills/oxo-stage/size-scale.md explains the sizes.
 // A guide value is the most epics or features a project of the size has; null sets no bound.
 
 type SizeRow = {

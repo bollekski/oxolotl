@@ -4,6 +4,10 @@ import {
 } from "../../logic/agent-catalog.contract/index.ts";
 import { RunnerError } from "../../logic/runner.contract/index.ts";
 import type { StageSkill } from "../../logic/stages.contract/index.ts";
+import type {
+  SkillConfirmation,
+  SkillService,
+} from "../ui-facade.contract/index.ts";
 import {
   type OperatorLaunch,
   type OperatorRequest,
@@ -29,7 +33,7 @@ type SettingsStore = {
   agents: Pick<AgentCatalog, "skillInvocation">;
   unreadable: IsUnreadableStore;
   cli(): string;
-  prepareSkill(projectDir: string, agent: string, skill: string): Promise<void>;
+  skills: Pick<SkillService, "prepare">;
 };
 
 export function handleProjectSettings(
@@ -67,13 +71,19 @@ async function launchOperator(
 ): Promise<OperatorLaunch> {
   try {
     const { path } = await workspaceOf(ui.workspaces, request);
-    const { target } = request;
+    const { target, confirmation } = request;
     if (typeof target !== "number")
-      return await launchSkill(ui, store, path, skillCallOf(target));
+      return await launchSkill(
+        ui,
+        store,
+        path,
+        skillCallOf(target),
+        confirmation,
+      );
     const skill = await openStageSkill(store, path, target);
     return skill === undefined
       ? { kind: "stage-unavailable", stage: target }
-      : await launchSkill(ui, store, path, stageSkillCall(skill));
+      : await launchSkill(ui, store, path, stageSkillCall(skill), confirmation);
   } catch (error) {
     if (error instanceof WorkspaceNotFoundError)
       return { kind: "no-workspace", problem: error.problem };
@@ -98,8 +108,9 @@ const operatorTasks = {
 } as const;
 
 function skillCallOf(target: Exclude<OperatorTarget, number>): SkillCall {
-  if (target === "setup" || target === "operator") return { skill: target };
-  return { skill: "operator", argument: operatorTasks[target] };
+  if (target === "setup" || target === "operator")
+    return { skill: `oxo-${target}` };
+  return { skill: "oxo-operator", argument: operatorTasks[target] };
 }
 
 async function openStageSkill(
@@ -133,6 +144,7 @@ async function launchSkill(
   store: SettingsStore,
   workspace: string,
   { skill, argument }: SkillCall,
+  confirmation?: SkillConfirmation,
 ): Promise<OperatorLaunch> {
   const runner = store.runnerOf(workspace);
   const chosen = await operatorPick(ui, runner.defaultAgent);
@@ -144,7 +156,12 @@ async function launchSkill(
   const prompt = `${invocation} When the skill calls oxo, use ${store.cli()} with the same arguments.`;
   if (!startsAsCommand(prompt))
     return { kind: "type-yourself", command: prompt };
-  await store.prepareSkill(workspace, pick.agent, skill);
+  const prepared = await store.skills.prepare(
+    workspace,
+    { kind: "operator", agent: pick.agent, skill },
+    confirmation,
+  );
+  if (prepared.kind !== "ready") return prepared;
   const { handle } = await runner.launchAgent({
     workspace,
     ...pick,

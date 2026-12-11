@@ -16,6 +16,7 @@ import {
 } from "../../ui-facade.contract/index.ts";
 import { button, el, loadingNote } from "../element.ts";
 import { frame, texts } from "../frame.ts";
+import { withSkillConsent } from "../settings/skill-consent.ts";
 import { workspaceMessage } from "../workspace-message.ts";
 import {
   type Compose,
@@ -329,6 +330,12 @@ async function start(d: Open): Promise<void> {
     d.host.started(answer.runId);
     return;
   }
+  if (answer.kind === "cancelled") {
+    d.result = null;
+    keepDraft(d);
+    if (open === d) draw();
+    return;
+  }
   d.result = { title: texts.compose.errorTitle, message: answer.message };
   // A refused start means the conditions changed since the last check.
   recheck(d);
@@ -340,16 +347,27 @@ async function askStart(
   project: ProjectRequest,
   request: RunRequest,
 ): Promise<
-  { kind: "started"; runId: string } | { kind: "failed"; message: string }
+  | { kind: "started"; runId: string }
+  | { kind: "failed"; message: string }
+  | { kind: "cancelled" }
 > {
   const failed = (message: string) => ({ kind: "failed" as const, message });
   try {
-    const answer = (await frame.plugin.request(
-      runsRequests.runsStart,
-      { ...project, ...request },
-      { timeoutMs: START_TIMEOUT_MS },
-    )) as RunsStarted;
+    const answer = await withSkillConsent(
+      async (skillConfirmation) =>
+        (await frame.plugin.request(
+          runsRequests.runsStart,
+          {
+            ...project,
+            ...request,
+            ...(skillConfirmation === undefined ? {} : { skillConfirmation }),
+          },
+          { timeoutMs: START_TIMEOUT_MS },
+        )) as RunsStarted,
+    );
     switch (answer.kind) {
+      case "cancelled":
+        return answer;
       case "started":
         return answer;
       case "refused":

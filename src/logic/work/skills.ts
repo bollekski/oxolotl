@@ -6,7 +6,7 @@ import type { WorkItemType } from "../../data/work-store.contract/index.ts";
 import type { EffectiveSkill } from "../work.contract/index.ts";
 
 /** The bundled skill that shapes a raw epic or feature unless the project maps another one. */
-const shapingSkill = "shape";
+const shapingSkill = "oxo-shape";
 
 export function effectiveSkillOf(
   item: { type: WorkItemType | "debt"; skill?: string },

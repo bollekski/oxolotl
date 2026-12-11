@@ -12,6 +12,11 @@ import {
   type WorkspaceProblem,
 } from "./project.ts";
 import type { SettingFault } from "./requirements.ts";
+import {
+  type SkillConfirmation,
+  type SkillDecision,
+  skillConfirmation,
+} from "./skills.ts";
 
 export const startRequests = {
   startPipelines: "start.pipelines",
@@ -80,6 +85,7 @@ export type StartSettings =
 
 /** `session.launch`: one agent session on the item. */
 export type SessionLaunchRequest = ProjectRequest & {
+  confirmation?: SkillConfirmation;
   item: string;
   agent: string;
   /** null leaves it to the agent; an effort needs a model. */
@@ -91,6 +97,7 @@ export type SessionLaunchRequest = ProjectRequest & {
 };
 
 export type SessionLaunch =
+  | SkillDecision
   | { kind: "launched"; terminal: string }
   | { kind: "refused"; cause: string }
   | { kind: "runner-failed"; code: string; cause: string }
@@ -197,5 +204,14 @@ export function parseSessionLaunchRequest(
     throw new Error(
       `session.launch needs {"project", "item": <id>, "agent": <name>, "model": <text> | null, "effort": <text with a model> | null, "prompt": <text>, "worktree": <boolean>}, got ${JSON.stringify(input)}. Send the choice of the dialog.`,
     );
-  return { project, item, agent, model, effort, prompt, worktree };
+  return {
+    project,
+    item,
+    agent,
+    model,
+    effort,
+    prompt,
+    worktree,
+    confirmation: skillConfirmation(input),
+  };
 }

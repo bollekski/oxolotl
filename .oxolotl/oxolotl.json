@@ -8,9 +8,9 @@
   },
   "principles": [],
   "skills": {
-    "raw-epic": "shape",
-    "raw-feature": "shape",
-    "cut": "shape",
+    "raw-epic": "oxo-shape",
+    "raw-feature": "oxo-shape",
+    "cut": "oxo-shape",
     "story": "oxolotl",
     "bug": "oxolotl",
     "verify": "oxolotl",

@@ -75,7 +75,7 @@ it("runs the bundled stage skill with the stage number and a mapped skill instea
   const bundled = {
     number: 3,
     reached: false,
-    effectiveSkill: { name: "stage", source: "bundled", stage: 3 },
+    effectiveSkill: { name: "oxo-stage", source: "bundled", stage: 3 },
   };
   expect(readJson("next").stage).toEqual(bundled);
   expect(readJson("status").stages).toContainEqual(bundled);

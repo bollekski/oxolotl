@@ -1,6 +1,6 @@
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdtemp, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -151,7 +151,7 @@ describe("oxo ui", () => {
     const at = await served();
 
     const live = await answer(at, "work.live", { project });
-    const started = await answer(at, "runs.start", {
+    const request = {
       project,
       items: ["010-ready"],
       pipeline: "default",
@@ -161,6 +161,35 @@ describe("oxo ui", () => {
       only: {},
       setups: {},
       coordinator: null,
+    };
+    const preview = await answer(at, "runs.start", request);
+    expect(preview).toMatchObject({
+      kind: "skills-consent",
+      action: "install",
+      files: expect.arrayContaining([
+        {
+          path: ".claude/skills/oxo-operator/SKILL.md",
+          kind: "added",
+          edited: false,
+        },
+        {
+          path: ".claude/skills/oxo-operator/SKILL.md",
+          kind: "added",
+          edited: false,
+          worktree: true,
+        },
+      ]),
+    });
+    await expect(
+      readFile(join(project, ".claude/skills/oxo-operator/SKILL.md")),
+    ).rejects.toMatchObject({ code: "ENOENT" });
+    expect(await answer(at, "runs.list", { project })).toMatchObject({
+      kind: "runs",
+      runs: [],
+    });
+    const started = await answer(at, "runs.start", {
+      ...request,
+      skillConfirmation: { plan: preview.plan, overwrite: [], skip: false },
     });
     const listed = await answer(at, "runs.list", { project });
 

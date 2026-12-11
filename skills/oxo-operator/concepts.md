@@ -66,7 +66,7 @@ conflict is reported and leaves the branch as it was.
 A project goes through the stages it selected in `stages` before the work tree: 1 North Star,
 2 sizing, 3 factory, 4 architecture, 5 stack, 6 principles, gates and rule packages. A stage is
 **reached** once its records exist (such as a document with `kind: north-star`, or a decision with `category:
-factory`); nothing stores it. The bundled skill `stage` runs a stage with its number, unless
+factory`); nothing stores it. The bundled skill `oxo-stage` runs a stage with its number, unless
 `skills` maps `stage-<n>` to another skill. `oxo next` names the first open stage.
 
 A stage records each answer at once in its **working note** `.oxolotl/notes/stage-<n>.md`, so a

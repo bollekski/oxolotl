@@ -1,5 +1,5 @@
 ---
-name: cross-reader
+name: oxo-cross-reader
 description: Have a second agent on another model check a proposal for a decision that is expensive to reverse (stack, hosting, integrations, data model, an architecture cut), or a fix to one, before you show it to the human. Use before presenting such a proposal, or when asked to cross-read or second-check one.
 ---
 

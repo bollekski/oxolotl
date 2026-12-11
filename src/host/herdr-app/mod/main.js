@@ -31,11 +31,13 @@ import { openOxolotl, openTabOf } from "./opening.js";
 import { paneHead } from "./shell.js";
 import { errorNote, frame, loadingNote, space, statePage, type } from "./ui.js";
 import { viewModules } from "./views/index.js";
+import { SkillConsent } from "./views/skill-consent.js";
 import { pageOf, pages, stepped, textsIn, views } from "./views.js";
 
 export default class OxolotlPane extends View {
   init(_props, cx) {
     this.handle = cx.focus_handle();
+    this.skillConsent = new SkillConsent(() => this.handle.focus());
     this.text = texts.en;
     this.view = views[0];
     this.lastView = Object.fromEntries(
@@ -96,9 +98,15 @@ export default class OxolotlPane extends View {
             this.serverTerminal = terminal;
           },
         });
+        const client = facadeClient(server, fetch);
         const pane = {
           project,
-          facade: facadeClient(server, fetch),
+          facade: {
+            request: (name, input, cx) =>
+              cx === undefined
+                ? client.request(name, input)
+                : this.skillConsent.request(client, name, input, cx),
+          },
           /** Shows `view`, as the HTML editor's links between its pages do. */
           show: (view, cx) => this.pick(view, cx),
           /** Whether `view` is in sight: the pane shows it and the pane is on screen. */
@@ -155,6 +163,7 @@ export default class OxolotlPane extends View {
   }
 
   pick(view, cx) {
+    if (this.skillConsent.pending !== null) return;
     this.view = view;
     this.lastView[pageOf(view)] = view;
     if (this.state.kind === "connected") this.state.shown[view].show(cx);
@@ -167,7 +176,9 @@ export default class OxolotlPane extends View {
   key(event, cx) {
     // The shown view hears a key first, so the requirements tree takes the arrows; left and right
     // switch views only when the view leaves them.
-    if (
+    if (this.skillConsent.pending !== null) {
+      this.skillConsent.key(event, cx);
+    } else if (
       this.state.kind === "connected" &&
       this.state.shown[this.view].key(event, cx)
     ) {
@@ -204,18 +215,20 @@ export default class OxolotlPane extends View {
       .bg(t.background)
       .text_color(t.foreground)
       .text_size(type.body)
-      .child(
-        paneHead(t, this.text, {
-          view: this.view,
-          workView: this.lastView.work,
-          project:
-            this.project?.split(/[/\\]/).filter(Boolean).at(-1) ??
-            this.text.shell.project,
-          connection: this.state,
-          narrow: this.narrow,
-          shown: this.state.kind === "connected" ? this.state.shown : null,
-          pick: (view, cx) => this.pick(view, cx),
-        }),
+      .when(this.skillConsent.pending === null, (pane) =>
+        pane.child(
+          paneHead(t, this.text, {
+            view: this.view,
+            workView: this.lastView.work,
+            project:
+              this.project?.split(/[/\\]/).filter(Boolean).at(-1) ??
+              this.text.shell.project,
+            connection: this.state,
+            narrow: this.narrow,
+            shown: this.state.kind === "connected" ? this.state.shown : null,
+            pick: (view, cx) => this.pick(view, cx),
+          }),
+        ),
       )
       .child(
         div()
@@ -226,7 +239,11 @@ export default class OxolotlPane extends View {
           .min_h(frame.flexible)
           .overflow_y_scrollbar()
           .p(space.lg)
-          .child(this.body(t)),
+          .child(
+            this.skillConsent.pending === null
+              ? this.body(t)
+              : this.skillConsent.render(t, this.text.skillFiles),
+          ),
       );
   }
 

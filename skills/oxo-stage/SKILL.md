@@ -1,12 +1,12 @@
 ---
-name: stage
+name: oxo-stage
 description: Run a project stage with the user and record its outcome. Takes the stage number, 1 to 6.
 disable-model-invocation: true
 ---
 
 # Stage
 
-Work from the Git root. Read and report [open findings](../operator/review.md#open-findings).
+Work from the Git root. Read and report [open findings](../oxo-operator/review.md#open-findings).
 The argument is the stage number. Without one, run `oxo next --json` and
 take the number of its `stage`; when it has none, ask the user which stage to revise. The file of
 the stage says what to read, what to ask and what to write:
@@ -18,7 +18,7 @@ the stage says what to read, what to ask and what to write:
 5. [Stack](5-stack.md)
 6. [Principles, gates and rule packages](6-principles.md)
 
-Talk with the user as [the guide](../operator/guide.md) says: terms, sources, self-review,
+Talk with the user as [the guide](../oxo-operator/guide.md) says: terms, sources, self-review,
 research, answers from outside, deciding much or little. Aim for one to three answers per stage.
 
 ## Working note
@@ -29,7 +29,7 @@ next session needs, so the note alone serves as its prompt:
 ```markdown
 # Stage 4: working note
 
-Continue with `/stage 4` from the Git root. Read `.oxolotl/notes/stage-4.md` first.
+Continue with `/oxo-stage 4` from the Git root. Read `.oxolotl/notes/stage-4.md` first.
 
 Decide: much (setup); little for the rest of this stage since 2026-12-10 (two bare approvals)
 
@@ -52,16 +52,16 @@ agent's strongest model and high effort. At risk `low` every stage runs at the a
 ## Procedure
 
 1. Read the working note when one exists and resume at the step it records. Read the project's
-   protocol as [open points](../operator/open-points.md) describes and what the stage file names.
+   protocol as [open points](../oxo-operator/open-points.md) describes and what the stage file names.
    Locate the North Star and decisions as [project records](project-records.md) describes.
    Done when you know what is decided, what is open and which open points this stage closes.
    On direct invocation, apply **Model** and the restart instructions in
-   [the next step](../setup/next-step.md) before the interview. Prepare the note before a pause
+   [the next step](../oxo-setup/next-step.md) before the interview. Prepare the note before a pause
    or restart, and carry the selected model and effort into its prompt.
-2. Offer a second opinion as [at entry](../operator/review.md#at-entry) describes. Name the
+2. Offer a second opinion as [at entry](../oxo-operator/review.md#at-entry) describes. Name the
    current choice of deciding much or little in half a sentence. Read any stage override from the
    note, otherwise use `decisionPreference` in the project settings. If neither exists, ask
-   the user and handle the answer as [the guide](../operator/guide.md#decide-much-or-little) says.
+   the user and handle the answer as [the guide](../oxo-operator/guide.md#decide-much-or-little) says.
 3. Do what the stage file names under **Before**. Ask its **Open** question, or open by asking
    what the user wants to settle in this stage. Record the answer before the bundle.
    "You do it" hands you the proposal. On resumption use the opening answer already in the note.
@@ -82,4 +82,4 @@ agent's strongest model and high effort. At risk `low` every stage runs at the a
 7. Move the note's open list into the open points, each row with what closes it, and close the
    rows this stage settled with their record, then delete the note.
 8. Report the decision and document paths and the effective settings in the user's words.
-   Close with [the next step](../setup/next-step.md).
+   Close with [the next step](../oxo-setup/next-step.md).

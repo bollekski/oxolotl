@@ -15,6 +15,7 @@ import { button, el } from "../element.ts";
 import { frame, messageOf, texts } from "../frame.ts";
 import { settingFaultText } from "../setting-fault.ts";
 import { launchOperator } from "../settings/operator.ts";
+import { withSkillConsent } from "../settings/skill-consent.ts";
 import { workspaceMessage } from "../workspace-message.ts";
 import {
   type ChecksAnswer,
@@ -184,7 +185,8 @@ function change(d: Open, draft: StartDraft): void {
 
 type Sent =
   | { kind: "started"; runId: string | null }
-  | { kind: "failed"; message: string };
+  | { kind: "failed"; message: string }
+  | { kind: "cancelled" };
 
 /** Sends the start; a refusal comes back in its own words. */
 async function send(project: ProjectRequest, call: StartCall): Promise<Sent> {
@@ -194,12 +196,21 @@ async function send(project: ProjectRequest, call: StartCall): Promise<Sent> {
   }[call.kind];
   const failed = (message: string): Sent => ({ kind: "failed", message });
   try {
-    const answer = (await frame.plugin.request(
-      method,
-      { ...project, ...call.request },
-      { timeoutMs: START_TIMEOUT_MS },
-    )) as RunsStarted | SessionLaunch;
+    const answer = await withSkillConsent(
+      async (skillConfirmation) =>
+        (await frame.plugin.request(
+          method,
+          {
+            ...project,
+            ...call.request,
+            ...(skillConfirmation === undefined ? {} : { skillConfirmation }),
+          },
+          { timeoutMs: START_TIMEOUT_MS },
+        )) as RunsStarted | SessionLaunch,
+    );
     switch (answer.kind) {
+      case "cancelled":
+        return answer;
       case "started":
         return { kind: "started", runId: answer.runId };
       case "launched":
@@ -229,6 +240,10 @@ async function start(d: Open): Promise<void> {
   draw();
   const sent = await send(d.host.project, call);
   d.busy = false;
+  if (sent.kind === "cancelled") {
+    if (open === d) draw();
+    return;
+  }
   if (sent.kind === "failed") {
     d.failure = sent.message;
     // A refused start means the conditions changed since the last check.
@@ -254,6 +269,10 @@ async function startDirectChange(d: Open): Promise<void> {
   draw();
   const cause = await launchOperator(d.host.project, "direct-change");
   d.busy = false;
+  if (cause === false) {
+    draw();
+    return;
+  }
   if (cause !== null) {
     d.failure = cause;
     draw();

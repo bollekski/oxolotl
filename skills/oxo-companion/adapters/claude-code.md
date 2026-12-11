@@ -18,6 +18,6 @@ Measured with Claude Code 2.1.341 on Linux, 2026-12-10.
   `Write` or `Edit` with `input.file_path`. With code mode on (`repl-mode` line), tool calls
   sit inside the `REPL` call's `input.code` and reach the transcript only when it returns.
 - **Companion check**: assistant entries of a session that runs this skill carry
-  `"attributionSkill":"companion"`.
+  `"attributionSkill":"oxo-companion"`.
 - **Background events**: the `Monitor` tool turns each stdout line of a command into a
   notification, when the session has it.

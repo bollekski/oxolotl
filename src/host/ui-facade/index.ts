@@ -23,6 +23,7 @@ import { readRunIndex } from "./run.ts";
 import { createRunnerCache } from "./runner-reads.ts";
 import { handleRunRequests } from "./runs-handlers.ts";
 import { createSessionTracker } from "./sessions.ts";
+import { handleSkillRequests } from "./skills.ts";
 import { handleStartRequests } from "./start-handlers.ts";
 import { absentStatus, createRunStatus } from "./status.ts";
 
@@ -149,7 +150,9 @@ function handleAll(
     observation: services.observation,
     activity: services.activity,
   });
+  handleSkillRequests(ui, services.skills);
   handleRunRequests(ui, {
+    skills: services.skills,
     runsOf,
     runnerOf,
     agents,
@@ -160,6 +163,7 @@ function handleAll(
     unreadable,
   });
   handleStartRequests(ui, {
+    skills: services.skills,
     pipelinesOf,
     runnerOf,
     agents,
@@ -177,7 +181,7 @@ function handleAll(
       unreadable(error) ||
       error instanceof ScaleError ||
       error instanceof StagesError,
-    prepareSkill: services.prepareSkill.bind(services),
+    skills: services.skills,
     cli: services.cli.bind(services),
   });
 }

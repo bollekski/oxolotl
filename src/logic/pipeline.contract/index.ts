@@ -356,7 +356,10 @@ export interface Runs {
    * without a branch, and without a worktree while a run works in the checkout. Work's and the
    * runner's errors pass through; runs started before such an error keep running.
    */
-  start(request: RunRequest): Promise<StartedRun[]>;
+  start(
+    request: RunRequest,
+    prepareWorktree?: (path: string) => Promise<void>,
+  ): Promise<StartedRun[]>;
   /**
    * Merges the run's branch into the branch the run started from. A conflict changes nothing and
    * names the files. Throws PipelineError, naming why and the next step, for a run this clone
@@ -430,7 +433,10 @@ export interface Sessions {
    * why and changing nothing, for a checkout without a branch and for an item file that differs
    * from the last commit. Work's and the runner's errors pass through.
    */
-  start(request: SessionRequest): Promise<StartedSession>;
+  start(
+    request: SessionRequest,
+    prepareWorktree?: (path: string) => Promise<void>,
+  ): Promise<StartedSession>;
 }
 
 /** Base error of the pipeline logic: a pipeline that is unknown or invalid. */

@@ -15,6 +15,8 @@ import type {
   IndexedRun,
   IsUnreadableStore,
   RunsStarted,
+  SkillConfirmation,
+  SkillService,
 } from "../ui-facade.contract/index.ts";
 import type { JsonValue, UiState } from "../ui-state.contract/index.ts";
 import type { UiContext } from "./context.ts";
@@ -33,7 +35,11 @@ export function runIndexName(projectDir: string): string {
 
 export type { IsUnreadableStore } from "../ui-facade.contract/index.ts";
 
-type StartStore = { runsOf: RunsOf; unreadable: IsUnreadableStore };
+type StartStore = {
+  runsOf: RunsOf;
+  unreadable: IsUnreadableStore;
+  skills: Pick<SkillService, "prepare">;
+};
 
 /** Starts the runs and adds each to the index; says why when the project, its files or the runner refuse it. */
 export async function startIndexedRun(
@@ -41,10 +47,20 @@ export async function startIndexedRun(
   projectDir: string,
   request: RunRequest,
   store: StartStore,
+  confirmation?: SkillConfirmation,
 ): Promise<RunsStarted> {
   let started: StartedRun[];
   try {
-    started = await (await store.runsOf(projectDir)).start(request);
+    const prepared = await store.skills.prepare(
+      projectDir,
+      { kind: "run", request },
+      confirmation,
+    );
+    if (prepared.kind !== "ready") return prepared;
+    started = await (await store.runsOf(projectDir)).start(
+      request,
+      prepared.prepareWorktree,
+    );
   } catch (error) {
     if (error instanceof RunnerError)
       return { kind: "runner-failed", code: error.code, cause: error.message };

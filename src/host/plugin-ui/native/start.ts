@@ -28,15 +28,23 @@ export * from "../start/model.ts";
 /** What a start came to: started (with its run, null for a session), or why not in words. */
 export type Sent =
   | { kind: "started"; runId: string | null }
-  | { kind: "failed"; message: string };
+  | { kind: "failed"; message: string }
+  | { kind: "cancelled" };
 
 /** The answer of `runs.start` or `session.launch` as the dialog words it. */
 export function sentOf(
-  answer: RunsStarted | SessionLaunch,
+  answer:
+    | Exclude<
+        RunsStarted | SessionLaunch,
+        import("../../ui-facade.contract/index.ts").SkillDecision
+      >
+    | { kind: "cancelled" },
   texts: Texts,
 ): Sent {
   const failed = (message: string): Sent => ({ kind: "failed", message });
   switch (answer.kind) {
+    case "cancelled":
+      return answer;
     case "started":
       return { kind: "started", runId: answer.runId };
     case "launched":

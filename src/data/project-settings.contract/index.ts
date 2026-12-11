@@ -244,7 +244,7 @@ export interface ProjectInitialization {
   /** Reads the settings and prepares the write for after the project skills are installed. */
   prepareInitialization(
     settings: InitializationSettings,
-  ): Promise<() => Promise<void>>;
+  ): Promise<() => Promise<string[]>>;
 }
 
 /** Base error of the project settings: a file that cannot be read or holds an invalid value. */

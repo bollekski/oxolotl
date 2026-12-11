@@ -69,10 +69,18 @@ export function requestMove(id: string, value: string) {
 }
 
 export function actionCause(
-  answer: ActionAnswer | CaptureAnswer | OperatorLaunch,
+  answer:
+    | ActionAnswer
+    | CaptureAnswer
+    | Exclude<
+        OperatorLaunch,
+        import("../../ui-facade.contract/index.ts").SkillDecision
+      >
+    | { kind: "cancelled" },
   x: Texts,
 ): string | null {
   switch (answer.kind) {
+    case "cancelled":
     case "done":
     case "launched":
       return null;

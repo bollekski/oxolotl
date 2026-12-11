@@ -6,12 +6,17 @@ import { editorMarker } from "../../cross-cutting/product.model/index.ts";
 // and a click on the plugin's status-bar item create it; empty, it means the project it lies in.
 
 /** Creates the empty marker file in the project; an existing one stays as it is. */
-export async function ensureEditorMarker(projectDir: string): Promise<void> {
+export async function ensureEditorMarker(
+  projectDir: string,
+): Promise<string | null> {
   const path = join(projectDir, editorMarker);
   await mkdir(dirname(path), { recursive: true });
-  await writeFile(path, "", { flag: "wx" }).catch((error: unknown) => {
+  try {
+    await writeFile(path, "", { flag: "wx" });
+    return editorMarker;
+  } catch (error) {
     if (error instanceof Error && "code" in error && error.code === "EEXIST")
-      return;
+      return null;
     throw error;
-  });
+  }
 }

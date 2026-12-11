@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { cp, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
@@ -20,13 +20,13 @@ const judgements = { verify: {}, principles: [] };
 const sourceCli = new URL("../../src/host/cli/main.ts", import.meta.url);
 
 const installedSkills = [
-  "companion",
-  "cross-reader",
-  "operator",
+  "oxo-companion",
+  "oxo-cross-reader",
+  "oxo-operator",
+  "oxo-setup",
+  "oxo-shape",
+  "oxo-stage",
   "oxolotl",
-  "setup",
-  "shape",
-  "stage",
 ];
 
 let project: string;
@@ -99,10 +99,13 @@ describe("init", () => {
       installedSkills,
     );
     expect(
-      await readFile(join(project, ".claude/skills/shape/levels.md"), "utf8"),
+      await readFile(
+        join(project, ".claude/skills/oxo-shape/levels.md"),
+        "utf8",
+      ),
     ).toBe(
       await readFile(
-        new URL("../../skills/shape/levels.md", import.meta.url),
+        new URL("../../skills/oxo-shape/levels.md", import.meta.url),
         "utf8",
       ),
     );
@@ -338,10 +341,10 @@ describe("init", () => {
       ).toBe(await readFile(source, "utf8"));
     }
     expect(
-      await readFile(join(skillsFolder, "stage", "size-scale.md"), "utf8"),
+      await readFile(join(skillsFolder, "oxo-stage", "size-scale.md"), "utf8"),
     ).toBe(
       await readFile(
-        new URL("../../skills/stage/size-scale.md", import.meta.url),
+        new URL("../../skills/oxo-stage/size-scale.md", import.meta.url),
         "utf8",
       ),
     );
@@ -367,7 +370,6 @@ describe("init", () => {
     await writeContextFile(project, source);
     const localSkill = join(project, ".claude/skills/oxolotl");
     await mkdir(localSkill, { recursive: true });
-    await writeFile(join(localSkill, "SKILL.md"), "Local edits\n");
     await writeFile(join(localSkill, "local.md"), "Keep this\n");
 
     const pipelineFile = join(project, ".oxolotl/pipelines/default.json");
@@ -377,12 +379,14 @@ describe("init", () => {
     const installed = initialized.stdout
       .split("\n")
       .filter((line) => line.startsWith("Installed "));
-    expect(installed).toContain("Installed .claude/skills/shape/levels.md.");
     expect(installed).toContain(
-      "Installed .agents/skills/shape/agents/openai.yaml.",
+      "Installed .claude/skills/oxo-shape/levels.md.",
     );
     expect(installed).toContain(
-      "Installed .agents/skills/stage/size-scale.md.",
+      "Installed .agents/skills/oxo-shape/agents/openai.yaml.",
+    );
+    expect(installed).toContain(
+      "Installed .agents/skills/oxo-stage/size-scale.md.",
     );
     expect(new Set(installed).size).toBe(installed.length);
     expect(await readFile(pipelineFile, "utf8")).toBe(pipelineBefore);
@@ -390,12 +394,7 @@ describe("init", () => {
       await readFile(join(project, ".oxolotl/steps/build.md"), "utf8"),
     ).toBe("---\nkind: build\nagent: claude\n---\n\nBuild\n");
     expect(await readFile(join(project, contextFile), "utf8")).toBe(source);
-    expect(await readFile(join(localSkill, "SKILL.md"), "utf8")).toBe(
-      await readFile(
-        new URL("../../skills/oxolotl/SKILL.md", import.meta.url),
-        "utf8",
-      ),
-    );
+    await writeFile(join(localSkill, "SKILL.md"), "Local edits\n");
     expect(await readFile(join(localSkill, "local.md"), "utf8")).toBe(
       "Keep this\n",
     );
@@ -413,18 +412,56 @@ describe("init", () => {
     expect(repeated.status, repeated.stderr).toBe(0);
     expect(JSON.parse(repeated.stdout)).toMatchObject({
       file: contextFile,
-      installedSkills: installed.map((line) =>
-        line.slice("Installed ".length, -1),
-      ),
+      installedSkills: [],
+      written: [contextFile],
       skillVersions: {
-        companion: "de671a111fd3e5f36d9b58ff1e1f3d8cefb6ac2a",
-        "cross-reader": "de671a111fd3e5f36d9b58ff1e1f3d8cefb6ac2a",
+        "oxo-companion": "de671a111fd3e5f36d9b58ff1e1f3d8cefb6ac2a",
+        "oxo-cross-reader": "de671a111fd3e5f36d9b58ff1e1f3d8cefb6ac2a",
       },
     });
     expect(await config()).toEqual({
       ...original,
       stages: [1, 2, 3, 4, 5, 6],
     });
+    expect(await readFile(join(localSkill, "SKILL.md"), "utf8")).toBe(
+      "Local edits\n",
+    );
+  });
+
+  it("reports a foreign target, then removes only unchanged files it installed", async () => {
+    const folder = join(project, ".claude/skills/oxo-operator");
+    const target = join(folder, "SKILL.md");
+    const notes = join(folder, "personal.md");
+    await mkdir(folder, { recursive: true });
+    await writeFile(target, "Personal operator\n");
+    await writeFile(notes, "My notes\n");
+    const refused = run(["init"]);
+    expect(refused.status).toBe(1);
+    expect(refused.stderr).toContain(".claude/skills/oxo-operator/SKILL.md");
+    expect(refused.stderr).toContain("Move or rename");
+    expect(await readdir(join(project, ".claude/skills"))).toEqual([
+      "oxo-operator",
+    ]);
+    await rm(target);
+
+    const initialized = run(["init", "--json"]);
+    expect(initialized.status, initialized.stderr).toBe(0);
+    expect(JSON.parse(initialized.stdout).written).toEqual(
+      expect.arrayContaining([
+        "AGENTS.md",
+        ".oxolotl/plugin.oxo",
+        ".oxolotl/installed-skills.json",
+        ".claude/skills/oxo-operator/SKILL.md",
+      ]),
+    );
+    await writeFile(target, "Edited operator\n");
+    const removed = run(["skills", "remove", "--json"]);
+    expect(removed.status, removed.stderr).toBe(0);
+    expect(JSON.parse(removed.stdout).removed).toContain(
+      ".claude/skills/oxo-operator/guide.md",
+    );
+    expect(await readFile(target, "utf8")).toBe("Edited operator\n");
+    expect(await readFile(notes, "utf8")).toBe("My notes\n");
   });
 
   it("removes former bundled skills and their stage mappings and keeps the user's own", async () => {
@@ -456,6 +493,8 @@ describe("init", () => {
         join(project, ".claude/skills", skill),
         { recursive: true },
       );
+    const userFile = join(project, ".claude/skills/stage-sizing/personal.md");
+    await writeFile(userFile, "My notes\n");
     const ownSkill = join(project, ".claude/skills/stage-rules");
     await mkdir(ownSkill, { recursive: true });
     await writeFile(join(ownSkill, "SKILL.md"), "My own rules\n");
@@ -480,17 +519,15 @@ describe("init", () => {
         .split("\n")
         .filter((line) => line.startsWith("Removed ")),
     ).toEqual([
-      "Removed .claude/skills/create-pipeline.",
-      "Removed .claude/skills/override.",
-      "Removed .claude/skills/stage-sizing.",
-      "Removed .agents/skills/map-skills.",
+      "Removed .agents/skills/map-skills/SKILL.md.",
+      "Removed .claude/skills/create-pipeline/SKILL.md.",
+      "Removed .claude/skills/override/SKILL.md.",
+      "Removed .claude/skills/stage-sizing/SKILL.md.",
     ]);
-    expect(await readdir(join(project, ".claude/skills"))).toEqual(
-      [...installedSkills, "stage-rules"].sort(),
-    );
-    expect(await readdir(join(project, ".agents/skills"))).toEqual(
-      installedSkills,
-    );
+    expect(await readFile(userFile, "utf8")).toBe("My notes\n");
+    await expect(
+      readFile(join(project, ".claude/skills/stage-sizing/SKILL.md")),
+    ).rejects.toMatchObject({ code: "ENOENT" });
     expect(await readFile(join(ownSkill, "SKILL.md"), "utf8")).toBe(
       "My own rules\n",
     );

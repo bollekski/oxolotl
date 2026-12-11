@@ -2,6 +2,7 @@
 // Composition root of the CLI.
 import { execFileSync } from "node:child_process";
 import { readFileSync, realpathSync } from "node:fs";
+import { readdir } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -94,13 +95,14 @@ import {
   type ServerLaunch,
 } from "../herdr-app/index.ts";
 import {
+  applyProjectSkills,
   bundledSkillVersions,
   companionSkillFile,
   hasBundledSkill,
-  installProjectSkills,
   lockedSkills,
   missingSkills,
-  removeRetiredSkills,
+  planProjectSkills,
+  skillLedger,
 } from "../project-skills/index.ts";
 import type { LocalUi } from "../ui-composition/index.ts";
 import { parseAddRequest, renderAddJson, renderAddLine } from "./add.ts";
@@ -384,19 +386,22 @@ const commands: Record<string, Command> = {
         skills,
       });
       const pipelines = createPipelines(settings);
-      await pipelines.writeStarter();
+      const starterFiles = await pipelines.writeStarter();
       const runner = runnerFor(dir);
       const agents = await projectAgents(pipelines, runner, agentCatalog);
-      const installedSkills = await installProjectSkills(dir, agents);
-      const removedSkills = await removeRetiredSkills(dir, agents);
+      const plan = await planProjectSkills(dir, agents, "install");
+      const { written: skillFiles, removed: removedSkills } =
+        await applyProjectSkills(dir, plan);
+      const installedSkills = skillFiles.filter((path) => path !== skillLedger);
       const installed = await installedAgentsForInit(runner);
-      const diagnostics = await writeProjectInstructions(
+      const instructions = await writeProjectInstructions(
         dir,
         installed,
         agentCatalog,
       );
-      await save();
-      await ensureEditorMarker(dir);
+      const { diagnostics } = instructions;
+      const settingsFiles = await save();
+      const marker = await ensureEditorMarker(dir);
       let hooks: HookSetup;
       try {
         hooks = await setUpAgentHooks(
@@ -420,13 +425,41 @@ const commands: Record<string, Command> = {
           exitCode: 1,
           diagnostics: `${diagnostics}${cliName} init: ${pane.failure}\n`,
         };
+      const written = [
+        ...starterFiles,
+        ...skillFiles,
+        ...instructions.written,
+        ...settingsFiles,
+        ...(marker === null ? [] : [marker]),
+        ...hooks.written,
+        ...(pane === null ? [] : await installedPaneFiles(pane.folder)),
+      ];
       const output = options.json
-        ? `${JSON.stringify({ schemaVersion: 1, file: contextFile, installedSkills, removedSkills, skillVersions: bundledSkillVersions, hooks: hooks.setUp, missingHooks: hooks.missing, pane })}\n`
-        : `Project initialized in ${dir}.\n${installedSkills.map((path) => `Installed ${path}.\n`).join("")}${removedSkills.map((path) => `Removed ${path}.\n`).join("")}${skillVersionLines()}${hookLines(hooks)}${pane === null ? "" : paneLine(pane.folder)}`;
+        ? `${JSON.stringify({ schemaVersion: 1, file: contextFile, installedSkills, removedSkills, written, skillVersions: bundledSkillVersions, hooks: hooks.setUp, missingHooks: hooks.missing, pane })}\n`
+        : `Project initialized in ${dir}.\n${written.map((path) => `${installedSkills.includes(path) ? "Installed" : "Wrote"} ${path}.\n`).join("")}${removedSkills.map((path) => `Removed ${path}.\n`).join("")}${skillVersionLines()}${hookLines(hooks)}${pane === null ? "" : paneLine(pane.folder)}`;
       return {
         output,
         exitCode: 0,
         diagnostics,
+      };
+    },
+  },
+  "skills remove": {
+    summary: "Removes installed bundled skill files, keeping edited files.",
+    synopsis: "[--json]",
+    options: [],
+    positionals: 0,
+    run: async ({ options }) => {
+      const dir = projectRootOf(process.cwd());
+      const plan = await planProjectSkills(dir, [], "remove");
+      const { removed } = await applyProjectSkills(dir, plan);
+      return {
+        output: options.json
+          ? `${JSON.stringify({ schemaVersion: 1, removed })}\n`
+          : removed.length === 0
+            ? "No bundled skill files to remove.\n"
+            : removed.map((path) => `Removed ${path}.\n`).join(""),
+        exitCode: 0,
       };
     },
   },
@@ -538,7 +571,7 @@ const commands: Record<string, Command> = {
       const workspace = projectRootOf(process.cwd());
       const runner = runnerFor(workspace);
       const session = runner.ownSession();
-      if (!(await hasBundledSkill("companion"))) {
+      if (!(await hasBundledSkill("oxo-companion"))) {
         throw new Error(
           `${companionSkillFile}: companion skill is missing. Reinstall ${cliName} and try again.`,
         );
@@ -1447,6 +1480,17 @@ async function installAppPane(): Promise<
     : {
         failure: `herdr-app check refused the pane in ${folder}:\n${check.output}\nReport it with the output above; the pane stays installed but may not open.`,
       };
+}
+
+async function installedPaneFiles(folder: string): Promise<string[]> {
+  const entries = await readdir(folder, {
+    recursive: true,
+    withFileTypes: true,
+  });
+  return entries
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name))
+    .sort();
 }
 
 function paneLine(folder: string): string {

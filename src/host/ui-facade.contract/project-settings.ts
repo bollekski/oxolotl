@@ -10,6 +10,11 @@ import {
   type WorkspaceProblem,
 } from "./project.ts";
 import type { SettingFault } from "./requirements.ts";
+import {
+  type SkillConfirmation,
+  type SkillDecision,
+  skillConfirmation,
+} from "./skills.ts";
 
 export const projectSettingsRequests = {
   read: "project.settings",
@@ -44,8 +49,12 @@ export type OperatorTarget =
   | "direct-change"
   | "new-pipeline"
   | StageNumber;
-export type OperatorRequest = ProjectRequest & { target: OperatorTarget };
+export type OperatorRequest = ProjectRequest & {
+  target: OperatorTarget;
+  confirmation?: SkillConfirmation;
+};
 export type OperatorLaunch =
+  | SkillDecision
   | { kind: "launched"; terminal: string }
   | { kind: "setting"; fault: SettingFault }
   | { kind: "stage-unavailable"; stage: StageNumber }
@@ -61,9 +70,10 @@ export function parseOperatorRequest(input: unknown): OperatorRequest {
     target === "direct-change" ||
     target === "new-pipeline"
   )
-    return { project, target };
+    return { project, target, confirmation: skillConfirmation(input) };
   const stage = projectStages.find((stage) => stage === target);
-  if (stage !== undefined) return { project, target: stage };
+  if (stage !== undefined)
+    return { project, target: stage, confirmation: skillConfirmation(input) };
   throw new Error(
     "operator.launch: send setup, operator, direct-change, new-pipeline or the number of an open stage as target.",
   );

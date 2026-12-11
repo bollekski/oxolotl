@@ -112,8 +112,14 @@ export function createHerdrRunner({
     userMessages: (runId, taskIds) =>
       userMessages(graph, sessions, agents, runId, taskIds),
     launchAgent: launch,
-    launchAgentInWorktree: async ({ item, base, ...launchRequest }) => {
+    launchAgentInWorktree: async ({
+      item,
+      base,
+      prepareWorktree,
+      ...launchRequest
+    }) => {
       const worktree = await sessions.createWorktree({ item, base });
+      await prepareWorktree?.(worktree.path);
       const started = await launch({
         ...launchRequest,
         workspace: worktree.path,

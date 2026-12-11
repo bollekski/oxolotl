@@ -117,9 +117,10 @@ async function launchAgentInWorktree(
   orca: Orca,
   agents: AgentCatalog,
   repoDir: string,
-  { item, base, ...agent }: WorktreeAgentLaunch,
+  { item, base, prepareWorktree, ...agent }: WorktreeAgentLaunch,
 ): Promise<StartedWorktreeAgent> {
   const worktree = await createWorktree(orca, repoDir, "session", item, base);
+  await prepareWorktree?.(worktree.path);
   const started = await launchAgent(orca, agents, {
     ...agent,
     workspace: worktree.path,

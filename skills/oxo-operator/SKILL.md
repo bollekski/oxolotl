@@ -1,5 +1,5 @@
 ---
-name: operator
+name: oxo-operator
 description: Answer questions about oxolotl's flows (runs, verdicts, fix rounds, merging, stages, debts, evolution) and where the project stands; carry out a direct change or create a new pipeline when the user asks for one.
 ---
 
@@ -15,7 +15,7 @@ its branch:
   [direct change](direct-change.md).
 - **New pipeline**: the user asks for a pipeline. Follow [new pipeline](new-pipeline.md).
 - **Setup or a stage**: the tracker, the stages, the skill mapping or a project stage. Point to the
-  skill `setup`, or to `stage` with the stage number, and offer to invoke it here or in a fresh
+  skill `oxo-setup`, or to `oxo-stage` with the stage number, and offer to invoke it here or in a fresh
   session. A request that changes the project's direction leads to stage 1, which updates the
   North Star.
 - **Answer from outside**: the user brings an answer from a client or another outside person.

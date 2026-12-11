@@ -1,23 +1,23 @@
 ---
-name: setup
+name: oxo-setup
 description: Set up the project tracker and stages, or revise the skill mapping, with the operator.
 disable-model-invocation: true
 ---
 
 # Set up the project
 
-Work from the Git root and talk with the user as [the guide](../operator/guide.md) says. A rerun
+Work from the Git root and talk with the user as [the guide](../oxo-operator/guide.md) says. A rerun
 changes only what the user changes: `oxo init` keeps every
 setting and mapping it is not told to change, and refreshes oxolotl's bundled skills. When the
 user asks only to revise the skill mapping, a rerun revises only the mapping: run step 4, then
 `oxo init --json` with one `--map` per approved change and no other flag. Validate the result as
 in step 5 and report the changed mappings; skip the other steps.
 
-Offer a second opinion as [at entry](../operator/review.md#at-entry) describes before the
+Offer a second opinion as [at entry](../oxo-operator/review.md#at-entry) describes before the
 interview.
 
 1. Read `.oxolotl/oxolotl.json` if present. Inspect the repository for existing work items and
-   project documents as [project records](../stage/project-records.md) describes. Keep existing
+   project documents as [project records](../oxo-stage/project-records.md) describes. Keep existing
    selections as the starting point. In an empty repository use `reqs` for local work and
    `docs` for documentation, and name both in the setup report. In an existing repository
    propose the work store and documentation folder in one question and wait for confirmation.
@@ -65,7 +65,7 @@ interview.
    `off`, remove `autonomy`. Keep every other key and run `oxo check`. Done when `check` reports
    no finding on `evolution` or `autonomy`.
 8. Report in the user's words the saved work store, documentation folder, decision folder
-   proposed in [project records](../stage/project-records.md), any North Star found, the standing
+   proposed in [project records](../oxo-stage/project-records.md), any North Star found, the standing
    choice and stages, any diagnostic, the installed skills and the instructions for agents that
    init reports, the confirmed daily-work mappings and any
    stage or shaping mappings the user requested, the test globs, the evolution and the autonomy

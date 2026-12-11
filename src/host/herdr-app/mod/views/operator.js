@@ -23,10 +23,19 @@ export class OperatorLaunches {
     this.state = { kind: "starting" };
     cx.spawn(async (cx) => {
       try {
-        const answer = await this.facade.request("operator.launch", {
-          project: null,
-          target,
-        });
+        const answer = await this.facade.request(
+          "operator.launch",
+          {
+            project: null,
+            target,
+          },
+          cx,
+        );
+        if (answer.kind === "cancelled") {
+          this.state = { kind: "idle" };
+          cx.notify();
+          return;
+        }
         const cause = launchFailure(answer, x);
         this.state =
           cause === null ? { kind: "started" } : { kind: "failed", cause };

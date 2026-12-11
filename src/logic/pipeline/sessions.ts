@@ -31,7 +31,8 @@ export type SessionsDependencies = {
 export function createSessions(dependencies: SessionsDependencies): Sessions {
   return {
     stepPrompts: (item) => stepPrompts(dependencies, item),
-    start: (request) => startSession(dependencies, request),
+    start: (request, prepareWorktree) =>
+      startSession(dependencies, request, prepareWorktree),
   };
 }
 
@@ -74,6 +75,7 @@ async function usablePipeline(
 async function startSession(
   dependencies: SessionsDependencies,
   { item, place, ...agent }: SessionRequest,
+  prepareWorktree?: (path: string) => Promise<void>,
 ): Promise<StartedSession> {
   const { runner, work, checkouts } = dependencies;
   if (place.kind === "folder") {
@@ -90,6 +92,7 @@ async function startSession(
     ...agent,
     item,
     base: checkout.branch,
+    ...(prepareWorktree === undefined ? {} : { prepareWorktree }),
   });
   return { terminal: handle, folder: worktree.path };
 }

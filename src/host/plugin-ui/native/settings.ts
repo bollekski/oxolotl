@@ -137,7 +137,10 @@ export function gateRows(
 
 /** Why the operator did not start, in words; null when it started. */
 export function launchFailure(
-  answer: OperatorLaunch,
+  answer: Exclude<
+    OperatorLaunch,
+    import("../../ui-facade.contract/index.ts").SkillDecision
+  >,
   texts: Texts,
 ): string | null {
   const s = texts.settings;

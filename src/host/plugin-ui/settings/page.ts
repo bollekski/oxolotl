@@ -11,6 +11,7 @@ import { svg } from "../map/svg.ts";
 import { mountPipelines, noPipelinesNotes } from "../pipelines/page.ts";
 import { workspaceMessage } from "../workspace-message.ts";
 import { operatorActions } from "./operator.ts";
+import { projectSkillActions } from "./skill-removal.ts";
 
 const s = texts.settings;
 
@@ -109,6 +110,11 @@ export function mountSettings(
     pipelines: makeGroup("pipelines"),
   };
   const groups = Object.values(panels);
+  const skills = projectSkillActions(project, (installed) => {
+    const count = current === null ? 0 : Object.keys(current.skills).length;
+    const t = texts.skillFiles;
+    panels.skills.summary.textContent = `${s.skillCount(count)} · ${installed ? t.installed : t.missing}`;
+  });
   const pipelineRoot = el("div", "settings-pipeline");
   const noPipelines = el(
     "div",
@@ -149,6 +155,7 @@ export function mountSettings(
       group.panel.hidden = !expanded;
     }
     if (openedPipelines) reloadPipelines();
+    if (section === "skills") void skills.reload();
   }
 
   function reloadPipelines(): void {
@@ -186,9 +193,13 @@ export function mountSettings(
         stageDetails(settings.stages, operator.action),
       );
       panels.gates.panel.replaceChildren(gateDetails(settings.gates));
-      panels.skills.panel.replaceChildren(skillDetails(settings.skills));
+      panels.skills.panel.replaceChildren(
+        skillDetails(settings.skills),
+        skills.panel,
+      );
       current = settings;
     }
+    if (shown === "skills") void skills.reload();
     reloadPipelines();
   }
 

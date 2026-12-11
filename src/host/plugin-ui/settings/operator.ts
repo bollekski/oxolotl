@@ -9,6 +9,7 @@ import { frame, messageOf, texts } from "../frame.ts";
 import { logo } from "../logo.ts";
 import { settingFaultText } from "../setting-fault.ts";
 import { workspaceMessage } from "../workspace-message.ts";
+import { withSkillConsent } from "./skill-consent.ts";
 
 const s = texts.settings;
 const LAUNCH_TIMEOUT_MS = 120_000;
@@ -17,14 +18,21 @@ const LAUNCH_TIMEOUT_MS = 120_000;
 export async function launchOperator(
   project: ProjectRequest,
   target: OperatorTarget,
-): Promise<string | null> {
+): Promise<string | null | false> {
   try {
-    const answer = (await frame.plugin.request(
-      projectSettingsRequests.launch,
-      { ...project, target },
-      { timeoutMs: LAUNCH_TIMEOUT_MS },
-    )) as OperatorLaunch;
-    return launchFailure(answer);
+    const answer = await withSkillConsent(
+      async (skillConfirmation) =>
+        (await frame.plugin.request(
+          projectSettingsRequests.launch,
+          {
+            ...project,
+            target,
+            ...(skillConfirmation === undefined ? {} : { skillConfirmation }),
+          },
+          { timeoutMs: LAUNCH_TIMEOUT_MS },
+        )) as OperatorLaunch,
+    );
+    return answer.kind === "cancelled" ? false : launchFailure(answer);
   } catch (error) {
     return `${messageOf(error)} ${s.launchNext}`;
   }
@@ -59,6 +67,7 @@ export function operatorActions(root: HTMLElement, project: ProjectRequest) {
     try {
       const cause = await launchOperator(project, target);
       if (cause === null) status.textContent = s.started;
+      else if (cause === false) feedback.hidden = true;
       else showFailure(cause);
     } finally {
       setStarting(false);
@@ -111,7 +120,12 @@ export function operatorActions(root: HTMLElement, project: ProjectRequest) {
   return { action, logoAction, feedback };
 }
 
-function launchFailure(answer: OperatorLaunch): string | null {
+function launchFailure(
+  answer: Exclude<
+    OperatorLaunch,
+    import("../../ui-facade.contract/index.ts").SkillDecision
+  >,
+): string | null {
   switch (answer.kind) {
     case "launched":
       return null;

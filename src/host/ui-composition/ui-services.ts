@@ -47,10 +47,7 @@ import {
   workOf,
   workStoreOf,
 } from "../composition/index.ts";
-import {
-  hasBundledSkill,
-  installProjectSkills,
-} from "../project-skills/index.ts";
+import { projectSkillService } from "../project-skills/index.ts";
 import { BrokenMapSettingsError, readMapSettings } from "../ui-facade/index.ts";
 import {
   DEFAULT_MAP_SETTINGS,
@@ -88,6 +85,8 @@ export type UiServicesHost = {
 /** The project's services of the facade over the files of the project and the given runner. */
 export function uiProjectServices(host: UiServicesHost): ProjectServices {
   const { observation, agents } = host;
+  const pipelinesOf = (projectDir: string) =>
+    createPipelines(createJsonProjectSettings({ projectDir }));
   return {
     workList: readWorkList,
     watches: (changed) =>
@@ -105,15 +104,17 @@ export function uiProjectServices(host: UiServicesHost): ProjectServices {
       (await workIn(projectDir)).locationOf(id),
     workOf: workIn,
     requirementsOf: requirementsProject,
-    pipelinesOf: (projectDir) =>
-      createPipelines(createJsonProjectSettings({ projectDir })),
+    pipelinesOf,
     runsOf: (projectDir) => runsOf(host, projectDir),
     sessionsOf: (projectDir) => sessionsOf(host, projectDir),
     runnerOf: (projectDir) => host.runnerOf(projectDir),
     isRunBranchMerged,
     settingsOf: settingsView,
-    prepareSkill: (projectDir, agent, skill) =>
-      prepareOperatorSkill(agents, projectDir, agent, skill),
+    skills: projectSkillService({
+      agents,
+      pipelinesOf,
+      defaultAgent: (projectDir) => host.runnerOf(projectDir).defaultAgent,
+    }),
     cli: () => host.cli(),
     now: localMinute,
     agents,
@@ -145,16 +146,6 @@ async function watchedStoreOf(
     },
   );
   return watchedStore(projectDir, selection, settings.refreshSeconds * 1_000);
-}
-
-async function prepareOperatorSkill(
-  agents: AgentCatalog,
-  projectDir: string,
-  agent: string,
-  skill: string,
-): Promise<void> {
-  if (await hasBundledSkill(skill))
-    await installProjectSkills(projectDir, [agents.agentSkills(agent)]);
 }
 
 async function settingsView(projectDir: string): Promise<ProjectSettingsView> {

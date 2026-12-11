@@ -173,7 +173,11 @@ function fakeServices(runs: Runs): ProjectServices {
     runnerOf: () => untouched("runner"),
     isRunBranchMerged: refuse("isRunBranchMerged"),
     settingsOf: refuse("settingsOf"),
-    prepareSkill: refuse("prepareSkill"),
+    skills: {
+      prepare: async () => ({ kind: "ready" }),
+      list: refuse("skills.list"),
+      remove: refuse("skills.remove"),
+    },
     cli: () => "oxo-under-test",
     now: () => "2026-12-08 10:00",
     agents: untouched("agents"),

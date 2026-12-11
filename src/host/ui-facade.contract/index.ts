@@ -245,3 +245,4 @@ export function parsePeekRequest(input: unknown): PeekRequest {
     );
   return { terminal, lines };
 }
+export * from "./skills.ts";

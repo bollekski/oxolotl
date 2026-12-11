@@ -737,11 +737,20 @@ export class StartView {
       let sent;
       try {
         sent = sentOf(
-          await this.facade.request(name, { project: null, ...call.request }),
+          await this.facade.request(
+            name,
+            { project: null, ...call.request },
+            cx,
+          ),
           x,
         );
       } catch (error) {
         sent = { kind: "failed", message: messageOf(error) };
+      }
+      if (sent.kind === "cancelled") {
+        form.busy = false;
+        cx.notify();
+        return;
       }
       if (sent.kind === "failed") {
         form.fail(sent.message);

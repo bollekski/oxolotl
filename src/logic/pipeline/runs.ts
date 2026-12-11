@@ -38,7 +38,8 @@ export type RunsDependencies = {
 
 export function createRuns(dependencies: RunsDependencies): Runs {
   return {
-    start: (request) => startRuns(dependencies, request),
+    start: (request, prepareWorktree) =>
+      startRuns(dependencies, request, prepareWorktree),
     merge: (runId) => mergeRun(dependencies, runId),
     advance: (item, pipeline, runId) =>
       advanceRun(dependencies, item, pipeline, runId),

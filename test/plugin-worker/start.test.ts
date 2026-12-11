@@ -66,6 +66,7 @@ function workerWith(options: FakeOrcaHostOptions = {}) {
   const observation = createOrcaSessionObservation(host.orca);
   const sessions = createSessionTracker(host.views, observation);
   handleStartRequests(host.views, {
+    skills: { prepare: async () => ({ kind: "ready" }) },
     pipelinesOf: (projectDir) =>
       createPipelines(createJsonProjectSettings({ projectDir })),
     runnerOf: () => rec.runner,
@@ -234,6 +235,7 @@ describe("session.launch and sessions.list", () => {
 
     const restarted = host.restart();
     handleStartRequests(restarted.views, {
+      skills: { prepare: async () => ({ kind: "ready" }) },
       pipelinesOf: () => {
         throw new Error("not asked");
       },

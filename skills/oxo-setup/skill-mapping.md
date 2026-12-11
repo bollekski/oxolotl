@@ -19,7 +19,7 @@
    check that it fits and allows model invocation. Show the proposed invocation name
    (including any plugin namespace), changes to existing mappings and gaps.
 3. Include stage or shaping choices only when the user asks for them. The bundled defaults
-   are `stage <n>` for `stage-1` through `stage-6` and `shape` for `raw-epic` and
+   are `oxo-stage <n>` for `stage-1` through `stage-6` and `oxo-shape` for `raw-epic` and
    `raw-feature`. For a pipeline step that names `cut`, propose a model-invocable shaping
    skill available to its agents.
 4. Look in the same sources for a model-invocable skill available to the stage's agent for

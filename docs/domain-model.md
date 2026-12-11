@@ -146,8 +146,8 @@ consequences.
 `skills` records the user's choice of skills for daily work. Setup shows which pipeline steps
 or coordinators and agents start each of `story`, `bug`, `fix`, `verify`, `review`,
 `coordinate`, `deliver` and `merge`, and marks unused purposes. It includes stage and shaping
-choices on request. The stage purposes run oxolotl's bundled `stage` with their number and the
-shaping of a raw epic or feature its bundled `shape` while the mapping names none. The optional
+choices on request. The stage purposes run oxolotl's bundled `oxo-stage` with their number and the
+shaping of a raw epic or feature its bundled `oxo-shape` while the mapping names none. The optional
 `software-design` names a skill for software design that stage 4 applies; setup proposes it only
 when it finds one, and stage 4 works without it. A step names the purpose whose skill it starts, such as `review`
 for a review step; a build or fix step still starts the item's own skill first. A step without a
@@ -196,7 +196,7 @@ Stage progress is derived. A stage is reached when all its records exist.
 through them. An empty list starts the project at the work tree. Its items
 point to project records through `refs`.
 
-A stage runs the bundled skill `stage` with its number, such as `stage 2` for the sizing; the
+A stage runs the bundled skill `oxo-stage` with its number, such as `oxo-stage 2` for the sizing; the
 mapping `skills.stage-<n>` replaces it.
 The stage skill writes its records with the user's consent in an interactive session.
 
@@ -210,19 +210,19 @@ The stage skill writes its records with the user's consent in an interactive ses
 ## Operator
 
 The **operator** is the agent session the user talks to about the project, outside runs: the
-bundled skill `operator`, which the model may invoke in any agent session and the plugin starts
+bundled skill `oxo-operator`, which the model may invoke in any agent session and the plugin starts
 from the oxolotl button in the editor's head. It answers how a flow works (runs, steps, verdicts,
 fix rounds, merging, stages, debts, evolution) from a concept summary the skill bundles, because
 oxolotl's `docs/` do not reach the user's project, and where the project stands from `oxo` and
 the end reports, naming the user's open decisions; answering changes nothing. Only on the user's
 request it carries out a direct change past work items and runs, or creates a pipeline. Setup and
-the stages keep skills of their own (`setup`, `stage`), to which the operator points.
+the stages keep skills of their own (`oxo-setup`, `oxo-stage`), to which the operator points.
 
 ## Size and risk
 
 Two separate axes, each unset until set by hand or through the sizing in stage 2.
 
-- **Size** (`xs` to `xxl`) is a judgement against anchors in `skills/stage/size-scale.md`. It
+- **Size** (`xs` to `xxl`) is a judgement against anchors in `skills/oxo-stage/size-scale.md`. It
   proposes stages and the factory decision. Stage 6 covers rule packages for every size and adds
   principles and gates from size `m` or risk `medium`. `check` warns when the work tree
   outgrows the guide values of the size.

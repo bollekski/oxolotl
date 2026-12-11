@@ -1,5 +1,5 @@
 ---
-name: shape
+name: oxo-shape
 description: Turn a request, file or issue into a requirement another session can pick up.
 ---
 
@@ -9,7 +9,7 @@ Use the user's language in conversation and the project's language for requireme
 
 ## 1. Interview the user
 
-In an oxolotl project, read the [open points](../operator/open-points.md) before cutting a work
+In an oxolotl project, read the [open points](../oxo-operator/open-points.md) before cutting a work
 tree. Use the protocol when writing the requirements and close the rows the cut settles.
 
 Read the supplied source, including the text and reference of any supplied issue. Find related work, its parent, children and prerequisites. On a repeat visit, start from the existing item and its decisions. Inspect just enough code to establish what already works.

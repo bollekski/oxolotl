@@ -17,3 +17,6 @@ deploy/
 .claude/skills/
 .archify/
 archify/
+
+# Local ownership records for the ignored skill copies above.
+.oxolotl/installed-skills.json

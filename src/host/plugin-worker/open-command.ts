@@ -13,7 +13,7 @@ export const OPEN_COMMAND_ID = "open";
 type OpenCommandDependencies = {
   statusBar: RunStatus;
   /** Creates the empty marker file in the project folder unless it exists. */
-  ensureMarker(projectDir: string): Promise<void>;
+  ensureMarker(projectDir: string): Promise<unknown>;
 };
 
 /** Registers the command; a failed click shows its cause and next step on the status-bar item. */

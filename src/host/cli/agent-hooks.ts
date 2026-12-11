@@ -13,7 +13,11 @@ import {
 export type SetUpHook = { agent: string; hook: OwnHook; file: string };
 /** A hook of an agent that init did not set up, and why. */
 export type MissingHook = { agent: string; hook: OwnHook; reason: string };
-export type HookSetup = { setUp: SetUpHook[]; missing: MissingHook[] };
+export type HookSetup = {
+  setUp: SetUpHook[];
+  missing: MissingHook[];
+  written: string[];
+};
 type HookCommands = {
   hookInvocation(bin: string): string;
   invokesHook(command: unknown, bin: string): boolean;
@@ -34,7 +38,7 @@ export async function setUpAgentHooks(
   catalog: Pick<AgentCatalog, "hooksOf">,
   commands: HookCommands,
 ): Promise<HookSetup> {
-  const setup: HookSetup = { setUp: [], missing: [] };
+  const setup: HookSetup = { setUp: [], missing: [], written: [] };
   for (const agent of agents) {
     const hooks = catalog.hooksOf(agent);
     if (hooks === null) {
@@ -52,7 +56,11 @@ export async function setUpAgentHooks(
         });
         continue;
       }
-      await enterHook(join(projectDir, hooks.file), entry, commands);
+      if (
+        (await enterHook(join(projectDir, hooks.file), entry, commands)) &&
+        !setup.written.includes(hooks.file)
+      )
+        setup.written.push(hooks.file);
       setup.setUp.push({ agent, hook, file: hooks.file });
     }
   }
@@ -66,7 +74,7 @@ async function enterHook(
   file: string,
   entry: HookEntry,
   commands: HookCommands,
-): Promise<void> {
+): Promise<boolean> {
   const settings = await readSettings(file);
   const hooks =
     settings.hooks === undefined ? {} : record(settings.hooks, file, "hooks");
@@ -78,10 +86,10 @@ async function enterHook(
     commandsOf(group, entry.command, commands.invokesHook),
   );
   if (registered.length > 0) {
-    if (registered.every((hook) => hook.command === command)) return;
+    if (registered.every((hook) => hook.command === command)) return false;
     for (const hook of registered) hook.command = command;
     await writeSettings(file, settings);
-    return;
+    return true;
   }
   const group: HookGroup = {
     ...(entry.matcher === null ? {} : { matcher: entry.matcher }),
@@ -89,6 +97,7 @@ async function enterHook(
   };
   settings.hooks = { ...hooks, [entry.event]: [...groups, group] };
   await writeSettings(file, settings);
+  return true;
 }
 
 async function writeSettings(file: string, settings: Settings): Promise<void> {

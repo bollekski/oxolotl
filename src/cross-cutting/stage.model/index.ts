@@ -2,7 +2,7 @@ export const projectStages = [1, 2, 3, 4, 5, 6] as const;
 export type StageNumber = (typeof projectStages)[number];
 
 /** The bundled skill every stage runs with its number, unless the project maps another one. */
-export const bundledStageSkill = "stage";
+export const bundledStageSkill = "oxo-stage";
 
 /**
  * The bundled skill of each stage before `stage` replaced them. init drops a mapping that still

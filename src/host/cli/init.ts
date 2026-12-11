@@ -142,14 +142,16 @@ export async function writeProjectInstructions(
   projectDir: string,
   installed: InstalledAgents,
   catalog: Pick<AgentCatalog, "agentSkills">,
-): Promise<string> {
-  await writeAgentInstructions(projectDir);
-  if ("diagnostic" in installed) return installed.diagnostic;
-  await writeAgentInstructionPointers(
+): Promise<{ written: string[]; diagnostics: string }> {
+  const main = await writeAgentInstructions(projectDir);
+  const written = main === null ? [] : [main];
+  if ("diagnostic" in installed)
+    return { written, diagnostics: installed.diagnostic };
+  const pointers = await writeAgentInstructionPointers(
     projectDir,
     installed.agents.map((agent) => catalog.agentSkills(agent)),
   );
-  return "";
+  return { written: [...written, ...pointers], diagnostics: "" };
 }
 
 /** The agents the runner can start, or why init could not learn them. */

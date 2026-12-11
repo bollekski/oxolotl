@@ -38,7 +38,7 @@ export function starterContextValues(): Record<string, unknown> {
 export async function prepareInitialization(
   projectDir: string,
   settings: InitializationSettings,
-): Promise<() => Promise<void>> {
+): Promise<() => Promise<string[]>> {
   await refuseFormerContextFile(projectDir);
   const path = join(projectDir, contextFile);
   const { values } = await readInitializationSettings(path, settings);
@@ -115,7 +115,7 @@ function isPlainMapping(value: unknown): value is Record<string, unknown> {
 }
 
 // A stage mapped to its former bundled skill would start a skill init no longer installs; without
-// the mapping the stage runs the bundled `stage`.
+// the mapping the stage runs the bundled `oxo-stage`.
 function isFormerStageSkill(purpose: string, skill: unknown): boolean {
   return projectStages.some(
     (number) =>
@@ -148,7 +148,7 @@ async function writeSettings(
   projectDir: string,
   path: string,
   settings: InitializationSettings,
-): Promise<void> {
+): Promise<string[]> {
   // Use one reservation for the read and the atomic replacement so two init calls
   // cannot overwrite each other's changes.
   const lock = `${path}.lock`;
@@ -167,11 +167,12 @@ async function writeSettings(
     );
     const work = localWorkFolder(path, values);
     if (work !== null) await mkdir(join(projectDir, work), { recursive: true });
-    if (!shouldWrite) return;
+    if (!shouldWrite) return [];
     await reserved.writeFile(`${JSON.stringify(values, null, 2)}\n`);
     await reserved.close();
     await rename(lock, path);
     published = true;
+    return [contextFile];
   } catch (error) {
     if (error instanceof ProjectSettingsError) throw error;
     throw new ProjectSettingsError(

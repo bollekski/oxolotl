@@ -3,11 +3,15 @@ import { hasBundledSkill } from "../../src/host/project-skills/index.ts";
 
 // The plugin refreshes the bundled skills before it starts one of them as operator.
 it.each([
-  ["setup", true],
-  ["stage", true],
+  ["oxo-setup", true],
+  ["setup", false],
+  ["oxo-stage", true],
+  ["stage", false],
   ["stage-sizing", false],
-  ["shape", true],
-  ["operator", true],
+  ["oxo-shape", true],
+  ["shape", false],
+  ["oxo-operator", true],
+  ["operator", false],
   ["override", false],
   ["tdd", false],
   ["plugin:shape", false],

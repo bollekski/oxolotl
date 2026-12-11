@@ -47,6 +47,7 @@ import {
   SETTINGS_CSS,
   type SettingsSection,
 } from "./settings/page.ts";
+import { SKILL_CONSENT_CSS } from "./settings/skill-consent.ts";
 import { COMBO_CSS } from "./setup-fields.ts";
 import { seen } from "./sight.ts";
 import { START_CSS } from "./start/css.ts";
@@ -74,6 +75,7 @@ document.head.append(
       START_CSS +
       PIPELINES_CSS +
       SETTINGS_CSS +
+      SKILL_CONSENT_CSS +
       COMBO_CSS,
   ),
 );

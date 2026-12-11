@@ -1,3 +1,4 @@
+import type { SkillService } from "./skills.ts";
 // The UI facade: the one place that answers every request of the views and posts their events
 // (docs/components.md, "ui-facade"). A transport, such as a host's plugin worker or a local
 // server, hands it each request by name and forwards what it posts; a composition root builds
@@ -135,7 +136,7 @@ export type ProjectServices = {
   isRunBranchMerged(projectDir: string, runId: string): Promise<boolean>;
   settingsOf(projectDir: string): Promise<ProjectSettingsView>;
   /** Installs the skill the operator starts with into the project, when the product brings it. */
-  prepareSkill(projectDir: string, agent: string, skill: string): Promise<void>;
+  skills: SkillService;
   /** How a brief calls the CLI. */
   cli(): string;
   /** The user's local time as `YYYY-MM-DD HH:MM`. */

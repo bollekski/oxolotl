@@ -1,13 +1,5 @@
-import { createHash } from "node:crypto";
-import { readFile, rm } from "node:fs/promises";
-import { join } from "node:path";
-import type { AgentSkills } from "../../logic/agent-catalog.contract/index.ts";
-
-/**
- * Each skill an earlier init installed that the bundle no longer holds, with the SHA-256 of every
- * released version of its SKILL.md. A SKILL.md with another hash is the user's own skill.
- */
-const retiredSkills: Readonly<Record<string, readonly string[]>> = {
+/** SHA-256 of SKILL.md files from bundles retired before installation records existed. */
+export const retiredSkills: Readonly<Record<string, readonly string[]>> = {
   "create-pipeline": [
     "59c6765b05c397d98223c6a4c69a451a640f5ae205618567f578c02e8098e06f",
   ],
@@ -40,43 +32,3 @@ const retiredSkills: Readonly<Record<string, readonly string[]>> = {
     "6b5aaaa6f96cdebf0f2f4586969a9458b0eacac395289c263a5ab54704f1a302",
   ],
 };
-
-/**
- * Removes the copies of retired bundled skills from each agent's project folder and returns the
- * removed skill folders, relative to the project.
- */
-export async function removeRetiredSkills(
-  projectDir: string,
-  agents: readonly AgentSkills[],
-): Promise<string[]> {
-  const removed: string[] = [];
-  for (const folder of new Set(
-    agents.map(({ projectFolders }) => projectFolders[0]),
-  )) {
-    for (const [skill, versions] of Object.entries(retiredSkills)) {
-      const skillFolder = join(folder, skill);
-      const content = await skillFileOf(join(projectDir, skillFolder));
-      if (content === null || !versions.includes(sha256(content))) continue;
-      await rm(join(projectDir, skillFolder), { recursive: true });
-      removed.push(skillFolder);
-    }
-  }
-  return removed;
-}
-
-async function skillFileOf(skillFolder: string): Promise<string | null> {
-  try {
-    return await readFile(join(skillFolder, "SKILL.md"), "utf8");
-  } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT")
-      return null;
-    throw new Error(
-      `${skillFolder}: cannot read SKILL.md. Check the folder's permissions and rerun setup.`,
-      { cause: error },
-    );
-  }
-}
-
-function sha256(text: string): string {
-  return createHash("sha256").update(text).digest("hex");
-}

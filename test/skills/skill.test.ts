@@ -41,7 +41,7 @@ describe("guided project skills", () => {
         env: { ...process.env, PATH: projectBinPath(project) },
       });
       expect(result.status, result.stderr).toBe(0);
-      for (const name of ["setup", "operator", "stage"]) {
+      for (const name of ["oxo-setup", "oxo-operator", "oxo-stage"]) {
         const folder = join(project, ".claude/skills", name);
         const skillFile = await readFile(join(folder, "SKILL.md"), "utf8");
         expect(skillFile).toMatch(new RegExp(`^---\\nname: ${name}\\n`));
@@ -63,6 +63,7 @@ describe("skills/oxolotl/SKILL.md", () => {
   it("reads the commands from the usage", () => {
     expect(known.commands).toEqual([
       "init",
+      "skills remove",
       "status",
       "next",
       "check",

@@ -16,6 +16,7 @@ import {
   stageRows,
 } from "../bridge/settings.js";
 import { Loading } from "../load.js";
+import { messageOf } from "../message.js";
 import {
   column,
   disclosure,
@@ -42,6 +43,7 @@ export class SettingsView {
     this.operator = new OperatorLaunches(pane.facade);
     this.open = null;
     this.handle = null;
+    this.skillNote = null;
   }
 
   show(cx) {
@@ -64,9 +66,56 @@ export class SettingsView {
   }
 
   async ask() {
-    return settingsOf(
-      await this.facade.request("project.settings", { project: null }),
-    );
+    const project = { project: null };
+    const [answer, skills] = await Promise.all([
+      this.facade.request("project.settings", project),
+      this.facade.request("skills.list", project),
+    ]);
+    return { ...settingsOf(answer), installedSkills: skills };
+  }
+
+  removeSkills(cx, x) {
+    cx.spawn(async (cx) => {
+      try {
+        const answer = await this.facade.request(
+          "skills.remove",
+          { project: null },
+          cx,
+        );
+        if (answer.kind === "cancelled") return;
+        this.skillNote =
+          answer.kind === "removed" ? x.skillFiles.removed : answer.cause;
+        await refresh(this.data, () => this.ask(), notSetUp);
+      } catch (error) {
+        this.skillNote = messageOf(error);
+      }
+      cx.notify();
+    });
+  }
+
+  skillFiles(f, x, installed) {
+    const { t } = f;
+    const words = x.skillFiles;
+    const notes = this.skillNote === null ? [] : [hint(t, this.skillNote)];
+    if (installed.kind !== "skills")
+      return v_flex().children([
+        ...notes,
+        hint(t, `${words.loadFailed} ${installed.cause ?? ""}`),
+      ]);
+    if (installed.paths.length === 0)
+      return v_flex().children([...notes, hint(t, words.missingNote)]);
+    return v_flex()
+      .gap(space.sm)
+      .child(hint(t, words.installedHead))
+      .children(installed.paths.map((path) => hint(t, path)))
+      .child(
+        formButton(f, {
+          id: "settings-remove-skills",
+          label: words.remove,
+          run: (cx) => this.removeSkills(cx, x),
+        }),
+      )
+      .children(notes);
   }
 
   render(t, x) {
@@ -116,6 +165,8 @@ export class SettingsView {
   groups(f, x, settings) {
     const { t } = f;
     const summary = groupSummaries(settings, x);
+    if (settings.installedSkills.kind === "skills")
+      summary.skills += ` · ${settings.installedSkills.paths.length > 0 ? x.skillFiles.installed : x.skillFiles.missing}`;
     return column(
       pageHead(x.settings.tab, this.setup(f, x, false)),
       this.feedback(t, x),
@@ -187,7 +238,10 @@ export class SettingsView {
       }
       case "skills": {
         const skills = Object.entries(settings.skills);
-        if (skills.length === 0) return hint(t, s.noSkills);
+        if (skills.length === 0)
+          return v_flex()
+            .child(hint(t, s.noSkills))
+            .child(this.skillFiles(f, x, settings.installedSkills));
         return v_flex()
           .gap(space.xs)
           .child(
@@ -207,7 +261,8 @@ export class SettingsView {
                 .child(div().flex_1().min_w(frame.flexible).child(purpose))
                 .child(div().flex_1().min_w(frame.flexible).child(skill)),
             ),
-          );
+          )
+          .child(this.skillFiles(f, x, settings.installedSkills));
       }
     }
   }

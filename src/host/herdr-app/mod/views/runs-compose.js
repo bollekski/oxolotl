@@ -95,9 +95,9 @@ export class RunComposition {
     });
   }
 
-  async request(method, input, x) {
+  async request(method, input, x, cx) {
     try {
-      const answer = await this.facade.request(method, input);
+      const answer = await this.facade.request(method, input, cx);
       return answer.kind === "no-workspace"
         ? { kind: "error", cause: workspaceCause(answer.problem, x) }
         : answer;
@@ -275,6 +275,7 @@ export class RunComposition {
         runsRequests.runsStart,
         { ...project, ...request },
         draft.x,
+        cx,
       );
       draft.busy = false;
       if (answer.kind === "started") {
@@ -282,7 +283,7 @@ export class RunComposition {
         this.last = { items, pipeline, only, max };
         this.close();
         this.started(answer.runId, cx);
-      } else {
+      } else if (answer.kind !== "cancelled") {
         draft.result =
           answer.kind === "runner-failed" && answer.code !== null
             ? draft.x.nativeRuns.runnerAnswered(answer.code, answer.cause)

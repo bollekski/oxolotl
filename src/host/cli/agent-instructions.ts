@@ -20,7 +20,7 @@ function escapeRegExp(text: string): string {
 
 export async function writeAgentInstructions(
   projectDir: string,
-): Promise<void> {
+): Promise<string | null> {
   const target = join(projectDir, "AGENTS.md");
   const previous = (await readIfPresent(target)) ?? "";
   const newline = previous.includes("\r\n") ? "\r\n" : "\n";
@@ -36,18 +36,24 @@ export async function writeAgentInstructions(
     blockEnd,
   ].join(newline);
   const next = replaceManagedBlock(target, previous, block, newline);
-  if (next !== previous) await saveSetupFile(target, next);
+  if (next === previous) return null;
+  await saveSetupFile(target, next);
+  return "AGENTS.md";
 }
 
 export async function writeAgentInstructionPointers(
   projectDir: string,
   agents: readonly AgentSkills[],
-): Promise<void> {
+): Promise<string[]> {
+  const written: string[] = [];
   for (const { instructionsFile } of agents) {
-    if (instructionsFile !== null) {
-      await writeInstructionsPointer(join(projectDir, instructionsFile));
-    }
+    if (
+      instructionsFile !== null &&
+      (await writeInstructionsPointer(join(projectDir, instructionsFile)))
+    )
+      written.push(instructionsFile);
   }
+  return written;
 }
 
 function replaceManagedBlock(
@@ -73,14 +79,15 @@ function replaceManagedBlock(
   return `${previous.slice(0, start.index)}${block}${previous.slice(end.index + blockEnd.length)}`;
 }
 
-async function writeInstructionsPointer(path: string): Promise<void> {
+async function writeInstructionsPointer(path: string): Promise<boolean> {
   const previous = (await readIfPresent(path)) ?? "";
-  if (/^@AGENTS\.md[ \t]*\r?$/m.test(previous)) return;
+  if (/^@AGENTS\.md[ \t]*\r?$/m.test(previous)) return false;
   const newline = previous.includes("\r\n") ? "\r\n" : "\n";
   await saveSetupFile(
     path,
     `${previous}${spacingAfter(previous, newline)}@AGENTS.md${newline}`,
   );
+  return true;
 }
 
 function spacingAfter(source: string, newline: string): string {

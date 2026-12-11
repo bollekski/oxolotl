@@ -1,4 +1,4 @@
-// Size and risk of a project (docs/domain-model.md, "Size and risk"; skills/stage/size-scale.md).
+// Size and risk of a project (docs/domain-model.md, "Size and risk"; skills/oxo-stage/size-scale.md).
 
 export const sizes = ["xs", "s", "m", "l", "xl", "xxl"] as const;
 export type Size = (typeof sizes)[number];

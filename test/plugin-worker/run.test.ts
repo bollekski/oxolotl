@@ -72,6 +72,7 @@ function workerWith(
 
 function handle(host: FakeOrcaHost, runs: ReturnType<typeof fakeRuns>) {
   handleRunRequests(host.views, {
+    skills: { prepare: async () => ({ kind: "ready" }) },
     runsOf: runs.runsOf,
     isRunBranchMerged: () =>
       Promise.reject(new Error("a start reads no merge status")),

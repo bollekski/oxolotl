@@ -1,4 +1,6 @@
 // The answers to the requests of the Runs page, the dialog "Compose run" and the editor's state.
+
+import type { SkillService } from "../ui-facade.contract/index.ts";
 import {
   editorStateRequests,
   isHostRefusal,
@@ -24,7 +26,8 @@ import { type RunStatusSources, readRunNow } from "./run-now.ts";
 import { handleInProject } from "./workspace.ts";
 
 /** What these answers need of the project; index.ts binds it from ProjectServices. */
-type RunStore = ComposeStore & RunStatusSources & { runsOf: RunsOf };
+type RunStore = ComposeStore &
+  RunStatusSources & { runsOf: RunsOf; skills: Pick<SkillService, "prepare"> };
 
 /** Registers the answers to the requests of runs and of the editor's state. */
 export function handleRunRequests(ui: UiContext, store: RunStore): void {
@@ -42,8 +45,8 @@ export function handleRunRequests(ui: UiContext, store: RunStore): void {
   handle(
     runsRequests.runsStart,
     parseRunsStartRequest,
-    (dir, { project: _, ...request }) =>
-      startIndexedRun(ui, dir, request, store),
+    (dir, { project: _, confirmation, ...request }) =>
+      startIndexedRun(ui, dir, request, store, confirmation),
   );
   handle(runsRequests.runsOffer, parseProjectRequest, (dir) =>
     offer(dir, store),

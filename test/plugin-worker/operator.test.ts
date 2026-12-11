@@ -38,12 +38,12 @@ function worker(settings: Record<string, string>, cli = "bundled-oxo") {
         {
           number: 3,
           reached: false,
-          effectiveSkill: { name: "stage", source: "bundled", stage: 3 },
+          effectiveSkill: { name: "oxo-stage", source: "bundled", stage: 3 },
         },
       ],
     }),
     unreadable: (error): error is Error => error instanceof Error,
-    prepareSkill: async () => {},
+    skills: { prepare: async () => ({ kind: "ready" }) },
     cli: () => cli,
   });
   return { host, runner, invocation };
@@ -53,18 +53,18 @@ describe("operator.launch", () => {
   it.each([
     {
       target: "new-pipeline",
-      skill: "operator",
-      line: "/operator Create a new pipeline with me.",
+      skill: "oxo-operator",
+      line: "/oxo-operator Create a new pipeline with me.",
     },
-    { target: "setup", skill: "setup", line: "/setup" },
+    { target: "setup", skill: "oxo-setup", line: "/oxo-setup" },
     {
       target: "direct-change",
-      skill: "operator",
-      line: "/operator Carry out a direct change to the project; ask me what to change.",
+      skill: "oxo-operator",
+      line: "/oxo-operator Carry out a direct change to the project; ask me what to change.",
     },
-    { target: "operator", skill: "operator", line: "/operator" },
+    { target: "operator", skill: "oxo-operator", line: "/oxo-operator" },
     { target: 2, skill: "personal-sizing", line: "/personal-sizing" },
-    { target: 3, skill: "stage", line: "/stage 3" },
+    { target: 3, skill: "oxo-stage", line: "/oxo-stage 3" },
   ])(
     "starts the operator for $target with its plugin settings and skill",
     async ({ target, skill, line }) => {
@@ -109,7 +109,7 @@ describe("operator.launch", () => {
         agent: "claude",
         model: "sonnet",
         effort: "medium",
-        prompt: expect.stringMatching(/^\/setup /),
+        prompt: expect.stringMatching(/^\/oxo-setup /),
       },
     ]);
   });
@@ -130,7 +130,7 @@ describe("operator.launch", () => {
         agent: "codex",
         model: "operator-model",
         effort: "high",
-        prompt: expect.stringMatching(/^\/setup /),
+        prompt: expect.stringMatching(/^\/oxo-setup /),
       },
     ]);
   });
@@ -147,7 +147,7 @@ describe("operator.launch", () => {
         await host.request("operator.launch", { project, target: "setup" }),
       ).toEqual({
         kind: "type-yourself",
-        command: `/setup When the skill calls oxo, use ${cli} with the same arguments.`,
+        command: `/oxo-setup When the skill calls oxo, use ${cli} with the same arguments.`,
       });
       expect(runner.sessions).toEqual([]);
     },

@@ -23,7 +23,7 @@ affect. A missing file means there are no recorded findings.
 
 ## Before an expensive decision
 
-If the user chose the cross-reader, apply the [cross-reader skill](../cross-reader/SKILL.md) before
+If the user chose the cross-reader, apply the [cross-reader skill](../oxo-cross-reader/SKILL.md) before
 showing a proposed stack, hosting, integration, data model or architecture cut, and again for a
 revision to one. Ask for approval before each transfer of project material to another session or
 provider. Name the material and the reader. Give the reader the proposal and relevant project

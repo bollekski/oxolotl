@@ -310,7 +310,7 @@ const configuredSettings: ProjectSettingsView = {
     {
       number: 1,
       reached: true,
-      effectiveSkill: { name: "stage", source: "bundled", stage: 1 },
+      effectiveSkill: { name: "oxo-stage", source: "bundled", stage: 1 },
     },
     {
       number: 4,
@@ -381,7 +381,7 @@ describe("Settings accordion", () => {
       )
       .press();
     expect(expanded()).toHaveLength(1);
-    expect(stages.text).toContain("Reached · stage 1");
+    expect(stages.text).toContain("Reached · oxo-stage 1");
     expect(stages.text).toContain("Open · design");
     const start = stages.descendants().filter((node) => node.tag === "button");
     expect(start.map((node) => node.text)).toEqual(["Start stage"]);
