@@ -22,3 +22,10 @@ Decided with the user on 2026-12-07:
 - `oxo init` removes the copies of skills oxolotl no longer bundles from the agents' skill folders, and the mappings that only name a former bundled default.
 
 Out of scope: a chat panel in the plugin, a form for any operator task.
+
+## State
+
+- `src/data/document-store.markdown/` discovers stage records under the configured `docs` path and resolves decisions across that tree.
+- `skills/setup/SKILL.md` records work, documentation and decision preference. `skills/stage/project-records.md` locates stage documents.
+- `src/logic/stages/index.ts` derives completion for the six stages. Stage 6 records rule packages and adds principles and gates by size and risk.
+- `src/host/cli/agent-instructions.ts` points agents to the recognized North Star and the adopted paths in `rules`.
