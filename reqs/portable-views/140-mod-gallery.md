@@ -22,7 +22,9 @@ add it, and ends with the oxolotl pane of story 090 connected to their project.
   one (axolotl principle in `north-star.md`).
 - The README lists the supported hosts side by side without ranking them (`AGENTS.md`, "Host
   listings").
-- Setting the repository topic is the user's step: it publishes the listing.
+- Setting the repository topic is the user's step: it publishes the listing. The check that the
+  gallery shows the mod moved to `catalog-review/020-release`, since it needs that release
+  (decision of the user, 2026-12-12).
 - Design: deliberately without design (gallery page and recipe; the pane's design is story 090's).
 
 ## Acceptance criteria
@@ -32,5 +34,3 @@ add it, and ends with the oxolotl pane of story 090 connected to their project.
   - evidence: Re-checked by review-sonnet at eb07e00. herdr-app check passed on mods/oxolotl and on the assembled pane; builder's live run of the recipe with the build's tarball (docs/live-check/portable-views-140-mod-gallery.md). The released npm package was not used.
 - [x] The README lists the herdr app under "Supported hosts" and has an install section for it next to Orca's, without ranking or comparing them
   - evidence: Re-checked by review-sonnet at eb07e00. README.md lists the herdr app under "Supported hosts" with its install section next to Orca's, without ranking.
-- [ ] After the user set the topic `herdr-mod`, `herdr.dev/mods/<owner>/oxolotl` shows the mod with its preview
-  - unmet: The user's step: release oxolotl with the herdr pane to npm, push main and set the topic herdr-mod; then herdr.dev/mods/<owner>/oxolotl can be checked.

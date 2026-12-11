@@ -14,6 +14,9 @@ oxolotl.
 - Waits for the herdr work, since `main` carries it (decision of the user, 2026-12-08).
 - The tag's commit must carry `build/editor.ts` built from that commit's sources
   (`docs/orca-facts.md`, "Panels"; story `release-1/050-publish/040-catalog-entry`).
+- Carries the gallery check of `portable-views/140-mod-gallery`, which needs this release
+  (decision of the user, 2026-12-12). The npm package must carry the herdr pane, since the
+  gallery's recipe installs oxolotl from npm.
 - Write the issue comment in the voice the user approved for the first reply: first person,
   friendly, short.
 
@@ -21,3 +24,4 @@ oxolotl.
 - [ ] A version tag after `v0.1.2` exists, its commit carries the fixes and a `build/editor.ts` built from its sources
 - [ ] The issue has a comment that names, per finding, the commit and the files that fix it
 - [ ] The plugin directory shows the new version, or the issue names what still blocks it
+- [ ] After the user set the topic `herdr-mod`, `herdr.dev/mods/<owner>/oxolotl` shows the mod with its preview
