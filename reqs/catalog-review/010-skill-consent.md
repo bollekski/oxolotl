@@ -2,6 +2,7 @@
 type: story
 review: required
 built: 54b4be1f309bfcb4ed521b73c856874241137bfd
+verified: a78107e90c2bda2c5d90853cbfaec7989444477b review
 ---
 # Skills install only after confirmation, in folders of their own, and can be removed
 
