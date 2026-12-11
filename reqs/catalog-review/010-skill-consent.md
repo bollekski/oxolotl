@@ -1,5 +1,6 @@
 ---
 type: story
+review: required
 ---
 # Skills install only after confirmation, in folders of their own, and can be removed
 
