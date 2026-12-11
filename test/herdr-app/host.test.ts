@@ -3,6 +3,8 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createJsonProjectSettings } from "../../src/data/project-settings.json/index.ts";
+import { workOf, workStoreOf } from "../../src/host/composition/index.ts";
 import {
   agentFocus,
   type CliJson,
@@ -246,7 +248,15 @@ function facadeOver(clis: HerdrClis, posted: string[] = []) {
     watches: () => refuse("a watch"),
     locationOf: refuse("locationOf"),
     workOf: refuse("workOf"),
-    requirementsOf: refuse("requirementsOf"),
+    requirementsOf: async (projectDir: string) => ({
+      workDir: "reqs",
+      work: workOf(
+        projectDir,
+        workStoreOf(projectDir, "reqs"),
+        createJsonProjectSettings({ projectDir }),
+      ),
+      uncommitted: refuse("requirementsOf.uncommitted"),
+    }),
     pipelinesOf: refuse("pipelines"),
     runsOf: refuse("runs"),
     sessionsOf: refuse("sessions"),
@@ -374,16 +384,33 @@ describe("oxo ui with the herdr app as host (story portable-views/090)", () => {
     ]);
   });
 
-  it("refuses to open a file, since the app has no editor", async () => {
-    const { facade } = facadeOver(fakeClis().clis);
+  it("opens a requirement in an editor tab of its project's space", async () => {
+    await mkdir(join(repo, "reqs"));
+    await writeFile(
+      join(repo, "reqs", "container-pipeline.md"),
+      "---\ntype: feature\n---\n# Pipeline für Container\n",
+    );
+    const { clis, calls } = fakeClis();
+    const { facade } = facadeOver(clis);
 
     await expect(
-      facade.answer(requests.contextOpen, { project: repo }),
-    ).resolves.toEqual({
-      kind: "error",
-      cause:
-        "The herdr app has no editor that opens a file. Open .oxolotl/oxolotl.json of the project in your editor.",
-    });
+      facade.answer(requirementRequests.open, {
+        project: repo,
+        id: "container-pipeline",
+      }),
+    ).resolves.toEqual({ kind: "done" });
+    expect(calls.app.filter(([command]) => command === "do")).toEqual([
+      [
+        "do",
+        "tab.new",
+        JSON.stringify({
+          space: "sp-shop",
+          folder: repo,
+          name: "container-pipeline.md",
+          argv: ["vi", join(repo, "reqs", "container-pipeline.md")],
+        }),
+      ],
+    ]);
   });
 
   it("keeps serving the project when another space's folder was moved or deleted", async () => {

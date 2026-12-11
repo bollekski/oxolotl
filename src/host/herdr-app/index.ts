@@ -33,10 +33,11 @@ export function createHerdrHost(
   observation: SessionObservation,
   app: CliJson = cliJson("herdr-app"),
 ): HerdrHost {
+  const workspaces = createHerdrWorkspaces(app);
   return {
-    workspaces: createHerdrWorkspaces(app),
+    workspaces,
     observation,
-    navigation: createHerdrNavigation(app, observation),
+    navigation: createHerdrNavigation(app, observation, workspaces),
   };
 }
 

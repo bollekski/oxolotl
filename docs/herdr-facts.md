@@ -310,8 +310,10 @@ the pane, on 2026-12-08 (hc 0.1.23, app 0.1.20).
   panel` showed the Changes panel of the `main` layout; toggled again it hid. Showing Files
   first, the pair hides the panel. Other layouts lack these ids.
 - `herdr-app do tab.new --space <id> --folder <f> --argv '["less","README.md"]'` opened a tab
-  running the program. The core's environment has no `EDITOR` or `VISUAL`, so oxolotl opens no
-  file in the app.
+  running the program. Oxolotl uses `tab.new` with the workspace's space, the project root and
+  `argv: ["vi", <absolute path>]` to open local files. Opening `reqs/container-pipeline.md` from
+  the requirements facade showed its heading in `vi` in the new tab (Linux, app 0.1.21,
+  hc 0.1.23, 2026-12-12).
 - `hc events --json` without filter starts with a snapshot of every terminal, its `labels`
   included, then one line per change; accepting claude's trust dialog sent a `status` event that
   `oxo ui` posted as `agent-state.changed`.
