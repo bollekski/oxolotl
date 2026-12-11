@@ -23,7 +23,7 @@ subfolders. When reporting setup, name the existing decision location or propose
 
 For a new decision use the directory already used for its category, then any established
 decision directory. If several directories qualify, include the path choice in the stage
-bundle. With no existing decisions, use the location setup proposed. Allocate the next free
+bundle. With no existing decisions, use the `adr` subfolder of the documentation folder. Allocate the next free
 number across the entire documentation tree. Set the stage's `category`, use `supersedes` for
 a replaced decision, and finish with `## Reopens when`. Name the open answers that would
 reopen the decision or write "nothing open".

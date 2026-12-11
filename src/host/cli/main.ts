@@ -1695,6 +1695,7 @@ async function openProject(
                 allowed: ["much", "little"],
               },
             ];
+      // Reading the tags fails loud on decisions that share a number.
       await documents.tags();
       const { skills } = await settings.context();
       const agentPurposes = [...runPurposes, ...coordinatorPurposes];
@@ -1719,7 +1720,6 @@ async function openProject(
       ]);
       const where = { id: contextFile, file: contextFile };
       return [
-        ...preferenceFinding,
         ...missing.map((found) => ({
           rule: "run-skill-missing" as const,
           severity: "warning" as const,
@@ -1732,6 +1732,7 @@ async function openProject(
           ...where,
           ...found,
         })),
+        ...preferenceFinding,
       ];
     },
     scale: createScale({
