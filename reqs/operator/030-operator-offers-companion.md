@@ -12,6 +12,7 @@ During setup and each stage, the user can have a second agent beside the session
 - Decided with the user on 2026-12-10: the companion is a skill of its own in the repo oxolotl-skills and runs without oxolotl; oxolotl ships a pinned copy, so its one-step install stays one step.
 - Waits for: the skill `companion` of oxolotl-skills with documented arguments for the session to watch and the findings file. Until it exists this story needs info.
 - Bundled skills are installed by `oxo init` (`src/host/project-skills`); sessions start through `src/logic/agent-sessions.contract`; the operator's launch targets are in `src/host/ui-facade.contract/project-settings.ts`.
+- Alternative to offer beside the companion (decided 2026-12-11): a cross-reader skill in oxolotl-skills (feature `cross-reader`) checks a proposal before the user sees a decision that is expensive to reverse, ideally on another model, and the user sees proposal and objections together; cheaper, since it runs only before such decisions. The operator offers both once the cross-reader exists.
 - Design: deliberately without design (the offer is a question in the session; no new view).
 
 ## Acceptance criteria
