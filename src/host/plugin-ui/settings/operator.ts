@@ -3,6 +3,7 @@ import {
   type OperatorTarget,
   type ProjectRequest,
   projectSettingsRequests,
+  type SkillDecision,
 } from "../../ui-facade.contract/index.ts";
 import { button, el } from "../element.ts";
 import { frame, messageOf, texts } from "../frame.ts";
@@ -121,10 +122,7 @@ export function operatorActions(root: HTMLElement, project: ProjectRequest) {
 }
 
 function launchFailure(
-  answer: Exclude<
-    OperatorLaunch,
-    import("../../ui-facade.contract/index.ts").SkillDecision
-  >,
+  answer: Exclude<OperatorLaunch, SkillDecision>,
 ): string | null {
   switch (answer.kind) {
     case "launched":

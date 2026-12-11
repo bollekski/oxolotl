@@ -102,6 +102,7 @@ import {
   lockedSkills,
   missingSkills,
   planProjectSkills,
+  SkillConflict,
   skillLedger,
 } from "../project-skills/index.ts";
 import type { LocalUi } from "../ui-composition/index.ts";
@@ -389,7 +390,18 @@ const commands: Record<string, Command> = {
       const starterFiles = await pipelines.writeStarter();
       const runner = runnerFor(dir);
       const agents = await projectAgents(pipelines, runner, agentCatalog);
-      const plan = await planProjectSkills(dir, agents, "install");
+      let plan: Awaited<ReturnType<typeof planProjectSkills>>;
+      try {
+        plan = await planProjectSkills(dir, agents, "install");
+      } catch (error) {
+        if (!(error instanceof SkillConflict)) throw error;
+        // The starter pipelines are already on disk, so the refusal still lists them.
+        return {
+          output: starterFiles.map((path) => `Wrote ${path}.\n`).join(""),
+          exitCode: 1,
+          diagnostics: `${cliName} init: ${error.message}\n`,
+        };
+      }
       const { written: skillFiles, removed: removedSkills } =
         await applyProjectSkills(dir, plan);
       const installedSkills = skillFiles.filter((path) => path !== skillLedger);

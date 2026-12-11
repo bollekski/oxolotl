@@ -439,6 +439,7 @@ describe("init", () => {
     expect(refused.status).toBe(1);
     expect(refused.stderr).toContain(".claude/skills/oxo-operator/SKILL.md");
     expect(refused.stderr).toContain("Move or rename");
+    expect(refused.stdout).toMatch(/^Wrote \S+\.\n/m);
     expect(await readdir(join(project, ".claude/skills"))).toEqual([
       "oxo-operator",
     ]);
