@@ -17,17 +17,17 @@ The code catches up with the concept round's decisions that skills alone cannot 
 
 ## Acceptance criteria
 - [x] **Folders (12-11 10:31).** oxolotl fixes only `.oxolotl/`. Two settings, `work` for work items and `docs` for everything the stages write; setup derives both from the repo (empty repo: named in the report; existing repo: one question). Inside `docs` a document is recognised by frontmatter: decisions are `NNNN-slug.md` with `category` anywhere under `docs`, numbers unique across `docs`, `ADR-NNNN` resolves over all subfolders; a stage writes a decision where decisions already lie, else where setup proposes. Rule packages default to `<docs>/rules/`. No other new setting.
-  - evidence: skills/setup/SKILL.md and skills/stage/project-records.md select work and documentation paths. test/data/document-store.test.ts covers recursive decision and path lookup, metadata recognition and duplicate numbers.
+  - evidence: Review: docs setting parsed in src/data/project-settings.json/context.ts (docsOf), decisions found recursively by NNNN-slug.md with category in src/data/document-store.markdown/catalog.ts, duplicate numbers fail loud (checked by hand: check names both files); skills/setup/SKILL.md asks once in an existing repo and names defaults in an empty one; skills/stage/project-records.md places decisions; test/data/document-store.test.ts.
 - [x] **North star (12-11 10:31).** Recognised by `kind: north-star` in the Git root or under `docs`, derived in an existing repo (e.g. `handbuch/ziel.md` with `docs` set to `handbuch`); every place listed above reads the recognised file, the first cut of an epic included.
-  - evidence: test/cli/stages.test.ts and test/data/document-store.test.ts cover the recognized North Star at a different root filename and under a custom documentation folder. skills/setup/next-step.md uses it for the first epic.
+  - evidence: Review: catalog.ts recognises kind: north-star in any Git-root Markdown file and under docs; stages.test.ts covers produktziel.md at the root with docs handbuch; skills/setup/next-step.md, skills/stage/1-north-star.md, skills/operator/concepts.md and agent-instructions.ts read the recognised file.
 - [x] **One stage for principles and rules (12-11 09:27).** Stages 6 and 7 merge into one stage (principles, gates and rule packages), the stages are renumbered 1-6 in code, the `stages` setting, skills and docs; the scope stays as today: rule packages for every project, principles and gates from size `m` or risk `medium`.
-  - evidence: test/cli/stages.test.ts and test/cli/scale.test.ts cover six stages, size proposals and stage 6 completion at small, higher-risk and medium sizes. skills/stage/6-principles.md records rules, principles and gates in one stage.
+  - evidence: Review: projectStages is 1-6, skills/stage/6-principles.md merges principles, gates and rule packages, 7-rules.md removed, rulesStageReached requires principles and gates from size m or risk medium; stages.test.ts and scale.test.ts cover it.
 - [x] **Rules (12-11 09:36).** `rules` in `.oxolotl/oxolotl.json` is the single source of adopted rule packages; the AGENTS.md line `oxo init` writes tells agents to read the files `rules` lists instead of pointing at `docs/rules/`.
-  - evidence: test/cli/init.test.ts checks that the generated AGENTS.md reads the package paths listed in rules. skills/stage/6-principles.md records the adopted paths.
+  - evidence: Review: agent-instructions.ts writes 'Read the rule package files listed in rules in .oxolotl/oxolotl.json'; init.test.ts asserts the line; no docs/rules/ pointer remains in src or skills.
 - [x] **Decide much or little (12-11 09:41).** A setting in `.oxolotl/oxolotl.json` holds setup's answer; `check` validates it; the operator writes it only when the user wants a change to last.
-  - evidence: skills/setup/SKILL.md saves decisionPreference; skills/operator/guide.md keeps temporary changes in the stage note. test/cli/stages.test.ts checks invalid and accepted preferences through oxo check.
+  - evidence: Review: decisionPreference much|little validated by check as invalid-setting (stages.test.ts), documented in docs/cli-json.md; skills/operator/guide.md writes it only for a lasting change.
 - [x] `npm run verify` passes.
-  - evidence: npm run verify -- -- --maxWorkers=2 --testTimeout=15000 passed editor build, typecheck, lint and all 1,752 tests.
+  - evidence: npm run verify passed after the review fixes: 134 files, 1752 tests.
 
 ## Addendum
 
