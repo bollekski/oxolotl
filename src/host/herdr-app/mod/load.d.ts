@@ -6,6 +6,14 @@ export type LoadState<Data> =
   | { kind: "content"; data: Data }
   | { kind: "error"; detail: string };
 
+export function sameAnswer(a: unknown, b: unknown): boolean;
+
+export function judgeRead(
+  failuresInRow: number,
+  shown: { kind: string } | null,
+  read: { kind: string },
+): { failuresInRow: number; replaces: boolean };
+
 export class Loading<Data = unknown> {
   state: LoadState<Data>;
   run(

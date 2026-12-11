@@ -44,18 +44,26 @@ export class PipelinesView {
   }
 
   show(cx) {
-    if (this.handle !== null) return;
+    if (this.handle !== null) {
+      // The timer asks only while the view is in sight, so what it shows may be old.
+      this.askAgain(cx);
+      return;
+    }
     this.handle = cx.focus_handle();
     this.load(cx);
     cx.timer.every(REFRESH_MS, (cx) => {
-      if (this.data.state.kind === "loading" || this.form.saving) return;
-      if (!this.pane.showing("pipelines")) return;
-      cx.spawn(async (cx) => {
-        if (await refresh(this.data, () => this.ask(), hasNone)) {
-          this.syncFields();
-          cx.notify();
-        }
-      });
+      if (this.pane.showing("pipelines")) this.askAgain(cx);
+    });
+  }
+
+  /** Asks again while the data stays in sight. */
+  askAgain(cx) {
+    if (this.data.state.kind === "loading" || this.form.saving) return;
+    cx.spawn(async (cx) => {
+      if (await refresh(this.data, () => this.ask(), hasNone)) {
+        this.syncFields();
+        cx.notify();
+      }
     });
   }
 

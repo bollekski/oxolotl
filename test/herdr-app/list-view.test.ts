@@ -4,7 +4,6 @@ import {
   readList,
   requestMove,
   requestTodo,
-  showsFailure,
   startAt,
 } from "../../src/host/plugin-ui/native/list.ts";
 import { en } from "../../src/host/plugin-ui/texts/en.ts";
@@ -75,19 +74,6 @@ describe("native requirements facade", () => {
       cx,
     );
   });
-});
-
-describe("native requirements list after a failed timed read", () => {
-  it.each([
-    ["first failure over content", 1, true, false],
-    ["second failure in a row over content", 2, true, true],
-    ["first failure without content", 1, false, true],
-  ] satisfies [string, number, boolean, boolean][])(
-    "%s shows the error page: %s",
-    (_case, failures, hasContent, expected) => {
-      expect(showsFailure(failures, hasContent)).toBe(expected);
-    },
-  );
 });
 
 describe("native requirements tree keys", () => {

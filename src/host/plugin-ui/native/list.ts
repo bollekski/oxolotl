@@ -28,16 +28,6 @@ type Facade = {
   request(name: string, input: object): Promise<unknown>;
 };
 
-/**
- * Whether the native list swaps its content for the error page after a timed read failed for the
- * `failuresInRow`th time. Agents rewrite the work store's files while the list reads them, so a
- * single failed read keeps the last content in sight and the next read decides; a second failure
- * in a row, or a failure with no content yet, shows the error.
- */
-export function showsFailure(failuresInRow: number, hasContent: boolean) {
-  return !hasContent || failuresInRow > 1;
-}
-
 /** An HTTP success can still report a store error. Leave it to the view's loading state. */
 export async function readList(facade: Facade, x: Texts) {
   const answer = (await facade.request(requests.workList, {

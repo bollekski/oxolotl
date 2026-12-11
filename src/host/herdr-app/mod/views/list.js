@@ -9,11 +9,10 @@ import {
   projectSettingsRequests,
   readList,
   requirementRequests,
-  showsFailure,
   startAt,
   update,
 } from "../bridge/list.js";
-import { Loading } from "../load.js";
+import { judgeRead, Loading, sameAnswer } from "../load.js";
 import { messageOf } from "../message.js";
 import { action, actions, emptyNote, frame, space, stateOf } from "../ui.js";
 import {
@@ -40,8 +39,8 @@ export class ListView {
     this.ticket = 0;
     this.refreshing = false;
     this.searching = false;
-    /** Timed reads that failed in a row since the last one that answered. */
-    this.failures = 0;
+    /** Reads of the list and of the details that failed in a row since the last one that answered. */
+    this.failures = { list: 0, details: 0 };
     /** The page the cached `model` was drawn from. */
     this.modelPage = null;
     this.model = null;
@@ -56,6 +55,8 @@ export class ListView {
       // the list asks again only while it is in sight, as its HTML view does.
       cx.timer.every(DETAILS_EVERY_MS, (next) => {
         if (this.pane.showing("list")) this.refresh(next);
+        // Failures before the list left sight say nothing about the files once it is back.
+        else this.failures = { list: 0, details: 0 };
       });
     }
     // render supplies the language before the first request starts, and the search its placeholder.
@@ -84,7 +85,9 @@ export class ListView {
     this.refreshing = true;
     cx.spawn(async (next) => {
       try {
-        if (await this.readList()) next.notify();
+        const shown = this.load;
+        await this.takeList();
+        if (this.load !== shown) next.notify();
         if (this.load.state.kind === "content") await this.details(next);
       } finally {
         this.refreshing = false;
@@ -93,20 +96,18 @@ export class ListView {
   }
 
   /**
-   * Reads the list and keeps what it answered; returns whether what the view shows changed. An
-   * unchanged answer keeps the page as it is, so a timed read redraws nothing.
+   * Reads the list and replaces `load` and the page with what it answered, unless the answer is
+   * unchanged or a single failure (load.js, `judgeRead`): a timed read then redraws nothing.
    */
-  async readList() {
+  async takeList() {
     const read = new Loading();
     await read.run(
       () => readList(this.pane.facade, this.text),
       (data) => data.kind !== "content",
     );
-    if (read.state.kind !== "error") this.failures = 0;
-    else if (!showsFailure(++this.failures, this.load.state.kind === "content"))
-      return false;
-    if (JSON.stringify(read.state) === JSON.stringify(this.load.state))
-      return false;
+    const judged = judgeRead(this.failures.list, this.load.state, read.state);
+    this.failures.list = judged.failuresInRow;
+    if (!judged.replaces || sameAnswer(read.state, this.load.state)) return;
     this.load = read;
     if (read.state.kind === "content") {
       const { data } = read.state;
@@ -118,7 +119,6 @@ export class ListView {
             })
           : update(this.page, { kind: "listed", data });
     }
-    return true;
   }
 
   /** What the page draws, worked out once per page state: hover and focus redraw often. */
@@ -139,7 +139,9 @@ export class ListView {
     } catch (error) {
       details = { kind: "error", cause: messageOf(error) };
     }
-    if (JSON.stringify(details) === JSON.stringify(this.page.details)) return;
+    const judged = judgeRead(this.failures.details, this.page.details, details);
+    this.failures.details = judged.failuresInRow;
+    if (!judged.replaces || sameAnswer(details, this.page.details)) return;
     this.change({ kind: "detailed", details }, cx);
   }
 
@@ -198,6 +200,7 @@ export class ListView {
   retry(cx) {
     if (this.refreshing) return;
     this.load = new Loading();
+    this.failures = { list: 0, details: 0 };
     this.refresh(cx);
     cx.notify();
   }
@@ -355,9 +358,13 @@ export class ListView {
 
   /** The pointer entered (`on`) or left the row `id`. */
   hover(id, on, cx) {
-    const hovered = on ? id : this.hovered === id ? null : this.hovered;
-    if (hovered === this.hovered) return;
-    this.hovered = hovered;
+    if (on) {
+      if (this.hovered === id) return;
+      this.hovered = id;
+    } else {
+      if (this.hovered !== id) return;
+      this.hovered = null;
+    }
     cx.notify();
   }
 

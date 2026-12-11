@@ -16,7 +16,7 @@ import {
   workspaceCause,
 } from "../bridge/runs.js";
 import { texts } from "../bridge/texts.js";
-import { Loading } from "../load.js";
+import { judgeRead, Loading, sameAnswer } from "../load.js";
 import { messageOf } from "../message.js";
 import {
   action,
@@ -74,6 +74,8 @@ export class RunsView {
     this.startedRun = null;
     this.poll = null;
     this.loading = false;
+    /** Reads of the run index that failed in a row since the last one that answered. */
+    this.failures = 0;
     this.refreshWanted = false;
     this.note = null;
     this.compose = new RunComposition(
@@ -92,7 +94,8 @@ export class RunsView {
       this.focus = cx.focus_handle();
       // A hidden pane draws nothing while its timers run on (docs/herdr-facts.md, "Motion").
       this.poll = cx.timer.every(POLL_MS, (cx) => {
-        if (!this.loading && this.pane.onScreen()) this.refresh(cx);
+        if (!this.pane.onScreen()) this.failures = 0;
+        else if (!this.loading) this.refresh(cx);
       });
     }
     this.refresh(cx);
@@ -131,9 +134,10 @@ export class RunsView {
       },
       (answer) => answer.kind === "runs" && answer.runs.length === 0,
     );
-    // An unchanged index redraws nothing: every redraw of a mod redraws the whole window.
-    const changed =
-      JSON.stringify(next.state) !== JSON.stringify(this.data.state);
+    const judged = judgeRead(this.failures, this.data.state, next.state);
+    this.failures = judged.failuresInRow;
+    if (!judged.replaces) return;
+    const changed = !sameAnswer(next.state, this.data.state);
     if (changed) this.data = next;
     const listed = next.state.data;
     if (listed?.kind === "runs") this.acceptList(listed, cx);
@@ -185,7 +189,7 @@ export class RunsView {
         return;
       const known = this.statuses.get(runId);
       this.statuses.set(runId, status);
-      if (JSON.stringify(known) !== JSON.stringify(status)) cx.notify();
+      if (!sameAnswer(known, status)) cx.notify();
     });
   }
 
