@@ -291,6 +291,17 @@ Measured on Linux in a claude worker's terminal of a run, in the run's worktree;
   a plain terminal gets no wake. claude and codex as coordinator each ran a two-task plan to the
   end (60 s, 140 s). The plan must exist before the agent's first `task-list`. (1.4.268,
   2026-11-21)
+- The typed notification leaves the message unread. In `run_6e008d5227d1`, a Claude coordinator
+  ended its turn and Orca listed it as `done`. Sending a `question` produced a typed
+  `You have 1 orchestration message` notification in the coordinator's terminal. The
+  coordinator ran the consuming `orchestration check` from the notification and received
+  `msg_b02ef222e1f8`, the ID returned by the send. (1.4.304, 2026-12-11)
+- The one-story default pipeline smoke test `run_647903e68ed2` took a readiness receipt through
+  build and verify. At 14:58:59 CET, `orca agent list` showed the Claude coordinator as `done`
+  and the Codex build worker for `task_88f299f0b359` as `working`. Both completion notices
+  woke the coordinator, which read them through `oxo run wait`. The run worktree's
+  `.oxolotl/runs/010-ready.md` records `run advance: done` with both tasks completed
+  (fixture commit `f610b67`). (1.4.304, 2026-12-11)
 - Closing the coordinator's tab leaves the Run unchanged; nothing in the Run shows the coordinator
   is gone, only `orca terminal show` does. (1.4.268, 2026-11-21)
 - A task whose dep failed stays `pending`; Orca neither fails it nor dispatches it. (1.4.272,

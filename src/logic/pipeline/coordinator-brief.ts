@@ -15,6 +15,7 @@ type CoordinatorBriefInput = {
   tasks: (PlannedStep & { taskId: string })[];
   /** The command that calls the CLI, as the host gives it. */
   cli: string;
+  waitInstruction: string;
   language: string | null;
   /**
    * Who merges the run's branch after its last successful advance without the user: advance
@@ -68,13 +69,14 @@ function coordinatorInstructions({
   runId,
   items,
   cli,
+  waitInstruction,
   autoMerge,
 }: CoordinatorBriefInput): string[] {
   const reviewed = items.some((item) => item.reviewed);
   const completion = reviewed
     ? "An item is done on `done` from advance, or after all its tasks if it has no verify step."
     : "An item is done after all its tasks.";
-  const work = `${taskCommands(cli, runId)} ${completion} Then go to the next item or end the run after the last item.`;
+  const work = `${taskCommands(cli, runId, waitInstruction)} ${completion} Then go to the next item or end the run after the last item.`;
   const [first, ...rest] = items;
   const single = first !== undefined && rest.length === 0;
   const id = single ? first.id : "<id>";
@@ -107,13 +109,17 @@ function coordinatorInstructions({
 
 // The coordinator works the task graph through the CLI alone, so the brief holds for every runner
 // (story exchangeable-runner/050-briefs-speak-oxo).
-function taskCommands(cli: string, runId: string): string {
+function taskCommands(
+  cli: string,
+  runId: string,
+  waitInstruction: string,
+): string {
   const run = shellWord(runId);
-  return `Work the tasks with these \`run\` commands only: list the ready ones with \`${cli} run ready ${run} --json\`, start each ready task of the current item with \`${cli} run dispatch ${run} <task> --json\`, adding \`--agent\`, \`--model\` and \`--effort\` for the settings listed with it, then wait with \`${cli} run wait ${run} --json\` and act on its events; on none, wait again. On \`finished\`, advance after a verify task or list ready tasks again to start its dependents.`;
+  return `Work the tasks with these \`run\` commands only: list the ready ones with \`${cli} run ready ${run} --json\` and start each ready task of the current item with \`${cli} run dispatch ${run} <task> --json\`, adding \`--agent\`, \`--model\` and \`--effort\` for the settings listed with it. ${waitInstruction} On \`finished\`, advance after a verify task or list ready tasks again to start its dependents.`;
 }
 
 function workerNews(cli: string, runId: string): string {
-  return `On \`asking\`, answer with \`${cli} run answer ${shellWord(runId)} <questionId> "<answer>"\`, asking the user first when the answer needs their decision. On \`failed\` or \`blocked\`, show the summary and reason to the user and wait for their decision. Messages about workers outside \`run wait\` need no action: \`run wait\` answers that news.`;
+  return `On \`asking\`, answer with \`${cli} run answer ${shellWord(runId)} <questionId> "<answer>"\`, asking the user first when the answer needs their decision. On \`failed\` or \`blocked\`, show the summary and reason to the user and wait for their decision.`;
 }
 
 const autoMergeText = {

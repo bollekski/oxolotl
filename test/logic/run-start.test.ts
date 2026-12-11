@@ -18,9 +18,11 @@ import {
   type Runner,
   RunnerError,
 } from "../../src/logic/runner.contract/index.ts";
+import { createOrcaRunner } from "../../src/logic/runner.orca/index.ts";
 import type { ItemContent } from "../../src/logic/work.contract/index.ts";
 import { vendorBrands } from "../architecture/brands.ts";
 import { writePipeline } from "../cli/project.ts";
+import { herdrRunnerOver } from "./herdr-runner.ts";
 import {
   type Recording,
   recording,
@@ -432,25 +434,45 @@ describe("run start's coordinator", () => {
     );
   });
 
-  // The same brief works on every runner (story exchangeable-runner/050-briefs-speak-oxo).
-  it("tells the coordinator to work the tasks with the run commands and names no runner command", async () => {
-    const brief = await coordinatorBrief(["010-ready"]);
-    for (const command of [
-      "`oxo run ready run_1 --json`",
-      "`oxo run dispatch run_1 <task> --json`",
-      "`oxo run wait run_1 --json`",
-      '`oxo run answer run_1 <questionId> "<answer>"`',
-      "`oxo run advance 010-ready --pipeline default --json --run run_1`",
-    ])
-      expect.soft(brief).toContain(command);
-    expect(brief).toContain("list ready tasks again to start its dependents");
-    const words = new Set(brief.toLowerCase().match(/[a-z]+/g));
-    expect(
-      [...vendorBrands, "orchestration", "inbox", "check"].filter((word) =>
-        words.has(word),
-      ),
-    ).toEqual([]);
-  });
+  it.each([
+    {
+      name: "Orca",
+      runner: () =>
+        createOrcaRunner({
+          cli: "orca",
+          repoDir: project,
+          agents: kept.agents,
+        }),
+      instruction:
+        "end your turn. A notification of worker news starts your next turn. On that notification, run `oxo run wait run_1 --json`",
+    },
+    {
+      name: "herdr",
+      runner: () => herdrRunnerOver(project),
+      instruction: "block in `oxo run wait run_1 --json`",
+    },
+  ])(
+    "gives the $name coordinator its wait instruction and only run commands",
+    async ({ runner, instruction }) => {
+      kept.runner.coordinatorWait = runner().coordinatorWait;
+      const brief = await coordinatorBrief(["010-ready"]);
+      expect(brief).toContain(instruction);
+      for (const command of [
+        "`oxo run ready run_1 --json`",
+        "`oxo run dispatch run_1 <task> --json`",
+        '`oxo run answer run_1 <questionId> "<answer>"`',
+        "`oxo run advance 010-ready --pipeline default --json --run run_1`",
+      ])
+        expect.soft(brief).toContain(command);
+      expect(brief).toContain("list ready tasks again to start its dependents");
+      const words = new Set(brief.toLowerCase().match(/[a-z]+/g));
+      expect(
+        [...vendorBrands, "hc", "orchestration", "inbox", "check"].filter(
+          (word) => words.has(word),
+        ),
+      ).toEqual([]);
+    },
+  );
 
   it("tells the coordinator to call run advance after every verify", async () => {
     const brief = await coordinatorBrief(["010-ready"]);

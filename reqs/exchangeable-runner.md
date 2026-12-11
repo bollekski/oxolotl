@@ -66,7 +66,9 @@ tabs, panes and a "New worktree" action. Has no run, task graph, coordinator or 
 - Axolotl principle: agents learn one command set (`oxo`) instead of `oxo` plus the runner's.
 
 ## Open (settled by story 010 or the builder)
-- How `oxo run wait` waits on each runner; whether Orca's wake-up by typed message stays.
+- Coordinator waiting is settled by story 120. On Orca the coordinator ends its turn and reads
+  the worker news with `oxo run wait` when Orca wakes it with a typed notification. On herdr
+  the coordinator blocks in `oxo run wait` until worker news arrives or the wait times out.
 - Whether a protocol section in the spec beats Orca's worker preamble for codex and agy.
 - Proposal: the CLI picks the runner from the environment it runs in (the herdr app's terminal
   variable from story 010, Orca's terminal handle); a project setting may override.

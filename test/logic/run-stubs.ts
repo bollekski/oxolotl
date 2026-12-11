@@ -31,8 +31,9 @@ export function slashSkills(): AgentCatalog {
   };
 }
 
-/** The task commands of a run, which start, advance, defer and merge never call. */
+/** The coordinator's wait instruction and task commands these test runners never execute. */
 export const noTaskCommands = {
+  coordinatorWait: (waitCommand: string) => `Wait with \`${waitCommand}\`.`,
   readyTasks: refuse("list ready tasks"),
   startWorker: refuse("start a worker"),
   waitForWorkers: refuse("wait for workers"),

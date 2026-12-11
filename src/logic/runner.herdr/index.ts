@@ -98,6 +98,8 @@ export function createHerdrRunner({
     addTasks: graph.addTasks,
     readyTasks: graph.readyTasks,
     startWorker: graph.startWorker,
+    coordinatorWait: (waitCommand) =>
+      `When the current item has no more ready tasks and workers are still running, block in \`${waitCommand}\` and act on its events. If it returns no events, run it again.`,
     waitForWorkers: graph.waitForWorkers,
     finishTask: graph.finishTask,
     askCoordinator: graph.askCoordinator,

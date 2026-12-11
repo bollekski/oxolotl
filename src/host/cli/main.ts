@@ -1690,6 +1690,9 @@ const absentRunner: Runner = {
   launchAgent: () => Promise.reject(noRunner()),
   launchAgentInWorktree: () => Promise.reject(noRunner()),
   installedAgents: () => Promise.reject(noRunner()),
+  coordinatorWait: () => {
+    throw noRunner();
+  },
   startCoordinator: () => Promise.reject(noRunner()),
   defaultAgent: "claude",
 };

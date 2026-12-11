@@ -16,11 +16,13 @@ blocks on a question or exits. For such a runner oxolotl keeps the task graph it
 component shared by every such runner, with its tasks and sessions in a run store; the adapter
 maps starting and waiting onto the runner's supervision. Decided by the user on 2026-12-07.
 
-Measured details (story `exchangeable-runner/010`, `docs/herdr-facts.md`, `docs/orca-facts.md`):
-`oxo run wait` blocks on both runners, through `hc wait --children any` from the coordinator's
-terminal on herdr and `orchestration check --wait` on the run's mailbox on Orca, so the
-coordinator needs no wake-up by typed message; whether Orca's stays is left to the facade's
-builder. A protocol section above Orca's worker preamble holds for claude, codex and antigravity.
+The runner supplies the coordinator's wait instruction through `runner.contract` (story
+`exchangeable-runner/120-orca-coordinator-idles`). On Orca the coordinator ends its turn while
+workers run. Orca types a notification into its terminal when worker news arrives. The coordinator
+then uses `oxo run wait` to take the message from the mailbox. On herdr the coordinator blocks in
+`oxo run wait`, which waits for news of its children through `hc wait --children any`. See
+`docs/orca-facts.md` and `docs/herdr-facts.md` for the measurements. A protocol section above
+Orca's worker preamble holds for claude, codex and antigravity.
 The CLI can tell the runner from the environment (`HC_TERMINAL_ID`, `ORCA_TERMINAL_HANDLE`).
 
 ## Options considered

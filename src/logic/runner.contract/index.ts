@@ -295,6 +295,8 @@ export interface Runner {
    * pipeline role take. Throws RunnerError when the runner refuses to say.
    */
   installedAgents(): Promise<string[]>;
+  /** Tells a coordinator when to use the facade's wait command and how to wait for worker news. */
+  coordinatorWait(waitCommand: string): string;
   /** Starts the coordinator of a created run. Throws RunnerError when the runner refuses it. */
   startCoordinator(start: CoordinatorStart): Promise<StartedCoordinator>;
   /** The agent the runner starts for a role that names none. */

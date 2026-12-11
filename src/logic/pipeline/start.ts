@@ -33,6 +33,7 @@ import {
 import { asRefusal } from "./refusal.ts";
 import type { RunsDependencies } from "./runs.ts";
 import { withSetups } from "./setups.ts";
+import { shellWord } from "./shell-word.ts";
 import { workingTasksOf } from "./working.ts";
 
 // Starting runs (docs/domain-model.md, "Runs"): everything that refuses them comes before the
@@ -346,6 +347,9 @@ async function launch(
       })),
       tasks: made,
       cli: dependencies.cli,
+      waitInstruction: runner.coordinatorWait(
+        `${dependencies.cli} run wait ${shellWord(created.runId)} --json`,
+      ),
       language: context.language,
       autoMerge: autoMergeOf(
         { pipeline, worktree, reviewed: planned.every(isReviewed) },
