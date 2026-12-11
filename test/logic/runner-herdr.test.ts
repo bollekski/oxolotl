@@ -31,7 +31,8 @@ beforeEach(async () => {
 
 afterEach(async () => {
   process.env = { ...saved };
-  await rm(dir, { recursive: true, force: true });
+  // A fake hc of a rejected wait can still write into dir while it is removed.
+  await rm(dir, { recursive: true, force: true, maxRetries: 5 });
 });
 
 const plan: RunPlan = {
