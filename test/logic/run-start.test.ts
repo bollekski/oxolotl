@@ -444,7 +444,7 @@ describe("run start's coordinator", () => {
           agents: kept.agents,
         }),
       instruction:
-        "end your turn. A notification of worker news starts your next turn. On that notification, run `oxo run wait run_1 --json`",
+        "end your turn. A notification of worker news starts your next turn. On that notification, run `oxo run wait run_1 --json --timeout 10`",
     },
     {
       name: "herdr",

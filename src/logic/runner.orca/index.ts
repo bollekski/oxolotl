@@ -62,7 +62,7 @@ export function createOrcaRunner(settings: OrcaRunnerSettings): Runner {
       launchAgentInWorktree(orca, agents, settings.repoDir, launch),
     installedAgents: () => installedAgents(orca, agents),
     coordinatorWait: (waitCommand) =>
-      `When the current item has no more ready tasks and workers are still running, end your turn. A notification of worker news starts your next turn. On that notification, run \`${waitCommand}\` and act on its events. If it returns no events, end your turn again.`,
+      `When the current item has no more ready tasks and workers are still running, end your turn. A notification of worker news starts your next turn. On that notification, run \`${waitCommand} --timeout 10\` and act on its events. If it returns no events, end your turn again: an earlier wait may already have read the news the notification announced.`,
     startCoordinator: (start) => startCoordinator(orca, agents, start),
     runOf: (item) => runOf(orca, item),
     runsOf: (item) => runsOf(orca, item),
