@@ -21,14 +21,16 @@ number of deployables and the integrations support it in the sizing record. When
 vague, the record states one value and the assumptions it rests on. When a project grows, a new
 sizing decision supersedes the old one; oxolotl never changes the size by itself.
 
-| `size` | Anchor | Guide value, at most | Factory |
-| --- | --- | --- | --- |
-| `xs` | A drinks app for the bar counter | 0 epics, 3 features | no |
-| `s` | A CLI tool for one person | 1 epic, 8 features | the user's judgement |
-| `m` | A personal organisation system of several apps | 5 epics | yes |
-| `l` | A customer web app with several roles and 2–3 integrations | 15 epics | yes |
-| `xl` | A SaaS with many customers and satellite apps | 40 epics | yes |
-| `xxl` | A global streaming platform | no bound | yes |
+The anchors measure scope: features, roles and integrations.
+
+| `size` | Scope | Example | Guide value, at most | Factory |
+| --- | --- | --- | --- | --- |
+| `xs` | up to 3 features, one role, no integration | a drinks list for the bar counter | 0 epics, 3 features | no |
+| `s` | one epic, about 8 features, 2–3 roles, one integration | a bakery's order app for its customers and bakers | 1 epic, 8 features | the user's judgement |
+| `m` | a few epics, several roles, 2–3 integrations | a craft business's orders, scheduling and invoicing | 5 epics | yes |
+| `l` | many epics, many roles, several integrations | a web portal of an insurer for customers, brokers and clerks | 15 epics | yes |
+| `xl` | a product line with many customers and satellite apps | a SaaS with tenants, mobile apps and a public API | 40 epics | yes |
+| `xxl` | many products and teams | a global streaming platform | no bound | yes |
 
 `oxo status --json` reports the stages that size and risk propose as `proposedStages`.
 
@@ -45,8 +47,8 @@ side tips the size one step up:
 - **Number of users**: one person, a team, one customer's staff, or many customers at once?
 - **Platforms**: one platform, or web, mobile and desktop side by side?
 - **Integrations**: does it talk to other systems, and how many of them must keep working?
-- **Money**: does it take payments, bill customers or decide over someone's money?
-- **Sensitive data**: does it hold personal, health, financial or confidential data?
+
+Money and sensitive data count toward the risk only, never toward the size.
 
 ## Risk
 

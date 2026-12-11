@@ -146,7 +146,9 @@ consequences.
 or coordinators and agents start each of `story`, `bug`, `fix`, `verify`, `review`,
 `coordinate`, `deliver` and `merge`, and marks unused purposes. It includes stage and shaping
 choices on request. The stage purposes run oxolotl's bundled `stage` with their number and the
-shaping of a raw epic or feature its bundled `shape` while the mapping names none. A step names the purpose whose skill it starts, such as `review`
+shaping of a raw epic or feature its bundled `shape` while the mapping names none. The optional
+`software-design` names a skill for software design that stage 4 applies; setup proposes it only
+when it finds one, and stage 4 works without it. A step names the purpose whose skill it starts, such as `review`
 for a review step; a build or fix step still starts the item's own skill first. A step without a
 purpose keeps the choice by kind: a build step the item's skill or the mapping of its type
 (`story`, `bug`), a verify step `verify`, a fix step the item's own skill or `fix`. A code review is
@@ -196,6 +198,13 @@ point to project records through `refs`.
 A stage runs the bundled skill `stage` with its number, such as `stage 2` for the sizing; the
 mapping `skills.stage-<n>` replaces it.
 The stage skill writes its records with the user's consent in an interactive session.
+
+- **Working note** (`.oxolotl/notes/stage-<n>.md`): a stage records each answer at once in it,
+  so a pause or a fresh session continues the stage; the stage deletes it once its records exist.
+- **Open points** (`.oxolotl/open-points.md`): one protocol per project, one row per point with
+  its origin, what closes it (a later stage, an answer from outside, a cut of the work tree) and
+  its state. Each stage and each cut of the work tree reads it first and closes what it settles;
+  a story that waits for a point carries `needs-info` and names the row.
 
 ## Operator
 

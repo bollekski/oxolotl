@@ -16,11 +16,16 @@ its branch:
 - **New pipeline**: the user asks for a pipeline. Follow [new pipeline](new-pipeline.md).
 - **Setup or a stage**: the tracker, the stages, the skill mapping or a project stage. Point to the
   skill `setup`, or to `stage` with the stage number, and offer to invoke it here or in a fresh
-  session.
+  session. A request that changes the project's direction leads to stage 1, which updates the
+  North Star.
+- **Answer from outside**: the user brings an answer from a client or another outside person.
+  Follow [the guide](guide.md), "Answers from outside", and close the row in the
+  [open points](open-points.md).
 
 Started without a task, ask what the user wants and name these branches.
 
-Flow and State are read-only: answer and leave every file as it is. When an answer suggests a
+Talk with the user as [the guide](guide.md) says. Flow and State are read-only: answer and leave
+every file as it is. When an answer suggests a
 change, offer it and wait for the user to ask for it; the request starts its branch.
 
 ## Project state
@@ -34,6 +39,7 @@ change, offer it and wait for the user to ask for it; the request starts its bra
    are, each with its item or file:
    - an open stage to run;
    - an item marked `ready-for-human` and an item that needs triage or info;
+   - an open row of `.oxolotl/open-points.md`;
    - an item with an unmet verdict whose fix rounds ended: prove or overrule its open criteria, or
      defer it;
    - a finished run whose pipeline leaves the merge to the user;

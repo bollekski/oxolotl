@@ -69,6 +69,12 @@ A project goes through the stages it selected in `stages` before the work tree: 
 factory`); nothing stores it. The bundled skill `stage` runs a stage with its number, unless
 `skills` maps `stage-<n>` to another skill. `oxo next` names the first open stage.
 
+A stage records each answer at once in its **working note** `.oxolotl/notes/stage-<n>.md`, so a
+pause or a fresh session continues where it stopped; the stage deletes the note once its records
+exist. What stays open moves into the **open points** `.oxolotl/open-points.md`: one row per point
+with its origin, what closes it (a later stage, an answer from outside, a cut of the work tree)
+and its state. A story that waits for an open point carries `needs-info` and names the row.
+
 ## Debts
 
 A **debt** is a known shortcoming in the work store, never a work item: it never enters the

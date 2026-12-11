@@ -18,18 +18,59 @@ the stage says what to read, what to ask and what to write:
 6. [Principles and verification gates](6-principles.md)
 7. [Rule packages](7-rules.md)
 
+Talk with the user as [the guide](../operator/guide.md) says: terms, sources, self-review,
+research, answers from outside, deciding much or little. Aim for one to three answers per stage.
+
+## Working note
+
+The stage keeps its working note at `.oxolotl/notes/stage-<n>.md`. It holds everything the
+next session needs, so the note alone serves as its prompt:
+
+```markdown
+# Stage 4: working note
+
+Continue this stage with the skill `stage` and the argument 4; read this note first.
+
+Decide: little (setup); little for the rest of this stage since 2026-12-10 (two bare approvals)
+
+## Decided
+- One deployable, a web app — you, 2026-12-10
+
+## Open
+- Hosting in the EU only? — closed by: answer from the client
+```
+
+Record each answer in the note as soon as the user gives it.
+
+## Model
+
+At risk `medium` or higher, and while the sizing has set no risk, stages 1 and 4 run with the
+agent's strongest model and high effort, and you recommend the companion. At risk `low` every
+stage runs at the agent's default model and you only offer the companion.
+
 ## Procedure
 
-1. Read what the stage file names. When the records already settle its questions, propose to
-   adopt them and ask only about gaps and conflicts.
-2. Ask the user what the stage file names, one question at a time.
-3. For each choice the stage file names, lay out two or three viable options with their
-   trade-offs and recommend one. Wait for the user's choice before drafting.
-4. Show the proposal: its content, the files to write and the exact settings. Ask for explicit
-   approval and wait. Revise with the user until they approve.
-5. Write what the stage file names. A decision is a new `docs/adr/NNNN-slug.md` with the next
+1. Read the working note when one exists and continue from it. Read the
+   [open points](../operator/open-points.md) and what the stage file names. Done when you know
+   what is decided, what is open and which open points this stage closes.
+2. Name the current choice of deciding much or little in half a sentence; it stands in the note,
+   and without one ask the user once.
+3. Do what the stage file names under **Before**. When it has an **Open** line, ask that open
+   question next and record the answer; "you do it" is a valid answer and brings the bundle.
+4. Show one bundle with two lists, decided and open; every item names its source. Decided holds
+   what records, material and earlier answers settle. Open holds every fact still without a
+   source and every choice the stage file names, each choice with two or three viable options,
+   their trade-offs and your recommendation. When the user decides much, ask each choice as a
+   question of its own; when little, the recommendations stand in the bundle for one answer.
+5. Show the proposal: its content, the files to write and the exact settings. Revise with the
+   user until they approve it explicitly.
+6. Write what the stage file names. A decision is a new `docs/adr/NNNN-slug.md` with the next
    free number and the stage's `category` in its frontmatter; it references a decision it
-   replaces with `supersedes`. A change to `.oxolotl/oxolotl.json` keeps every other setting.
-   Then do what the stage file names under **Then**, if anything.
-6. Report the saved paths and settings and close the stage with
+   replaces with `supersedes`. Every decision ends with the section `## Reopens when`, which
+   names the open answers that would reopen it, or "nothing open". A change to
+   `.oxolotl/oxolotl.json` keeps every other setting. Then do what the stage file names under
+   **Then**, if anything.
+7. Move the note's open list into the open points, each row with what closes it, and close the
+   rows this stage settled with their record. Then delete the note.
+8. Report the saved paths and settings in the user's words and close the stage with
    [the next step](../setup/next-step.md).

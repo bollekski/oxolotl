@@ -6,7 +6,8 @@ disable-model-invocation: true
 
 # Set up the project
 
-Work from the Git root. A rerun changes only what the user changes: `oxo init` keeps every
+Work from the Git root and talk with the user as [the guide](../operator/guide.md) says. A rerun
+changes only what the user changes: `oxo init` keeps every
 setting and mapping it is not told to change, and refreshes oxolotl's bundled skills. When the
 user asks only to revise the skill mapping, a rerun revises only the mapping: run step 4, then
 `oxo init --json` with one `--map` per approved change and no other flag. Validate the result as
@@ -21,7 +22,10 @@ in step 5 and report the changed mappings; skip the other steps.
 3. Check each pipeline agent's CLI with its version command. Read the agents of the step files
    `.oxolotl/steps/*.md` and of the coordinators in `.oxolotl/pipelines/*.json`; one without an
    explicit agent and the built-in steps use the runner's default agent. If a CLI is missing,
-   name the installation step and wait.
+   name the installation step and wait. Then ask in one question whether these agents and their
+   models fit, and whether the user wants to decide much or little in the stages: much asks each
+   choice as a question of its own, little brings the choices as recommendations to approve
+   together. Carry the answer into the working note of the first stage ([the next step](next-step.md)).
 4. Discover skills and agree on the mapping with the user as [skill mapping](skill-mapping.md)
    describes. Done when the user approved or declined the proposal.
 5. Run `oxo init --json` once with the tracker and stage flags that apply and one `--map` per
@@ -50,7 +54,7 @@ in step 5 and report the changed mappings; skip the other steps.
    `evolution` and, for level 3, `"autonomy": 3` into `.oxolotl/oxolotl.json`; for level 2 or
    `off`, remove `autonomy`. Keep every other key and run `oxo check`. Done when `check` reports
    no finding on `evolution` or `autonomy`.
-8. Report the saved tracker and stages, any diagnostic, the skill files and the `AGENTS.md`
-   block that init reports, the confirmed daily-work mappings and any stage or shaping mappings
-   the user requested, the test globs, `evolution` and the autonomy level. Then continue with
-   [the next step](next-step.md).
+8. Report in the user's words the saved tracker and stages, any diagnostic, the installed skills
+   and the instructions for agents that init reports, the confirmed daily-work mappings and any
+   stage or shaping mappings the user requested, the test globs, the evolution and the autonomy
+   level. Then continue with [the next step](next-step.md).

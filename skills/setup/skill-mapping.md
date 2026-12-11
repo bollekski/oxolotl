@@ -22,6 +22,10 @@
    are `stage <n>` for `stage-1` through `stage-7` and `shape` for `raw-epic` and
    `raw-feature`. For a pipeline step that names `cut`, propose a model-invocable shaping
    skill available to its agents.
-4. Ask the user to confirm or revise the proposal. Wait for explicit approval before passing
+4. When you found a model-invocable skill for software design (modules, boundaries, the
+   direction of dependencies; not the design of a user interface), propose it by yourself as
+   `software-design`, which stage 4 applies. Without such a skill, leave the row out; the user
+   can decline it, and stage 4 works without it.
+5. Ask the user to confirm or revise the proposal. Wait for explicit approval before passing
    one `--map <purpose>=<skill>` per approved change to init. A declined proposal keeps the
    current mapping.

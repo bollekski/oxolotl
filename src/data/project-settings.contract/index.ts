@@ -23,6 +23,7 @@ export const skillPurposes = [
   "stage-5",
   "stage-6",
   "stage-7",
+  "software-design",
 ] as const;
 export type SkillPurpose = (typeof skillPurposes)[number];
 

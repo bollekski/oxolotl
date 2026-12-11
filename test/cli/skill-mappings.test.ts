@@ -142,6 +142,14 @@ describe("skill mappings", () => {
     });
   });
 
+  it("maps a software-design skill that no run starts, without a check finding", async () => {
+    json(["init", "--map", "software-design=codebase-design"]);
+    expect(JSON.parse(await read(contextFile)).skills).toEqual({
+      "software-design": "codebase-design",
+    });
+    expect(json(["check"]).findings).toEqual([]);
+  });
+
   it("shapes a raw epic with the bundled skill until the mapping names one", async () => {
     json(["init"]);
     json(["add", "epic", "010-launch"], "Launch\n");
