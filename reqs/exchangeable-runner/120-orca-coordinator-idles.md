@@ -3,6 +3,7 @@ type: story
 refs: [ADR-0013, docs/orca-facts.md]
 review: required
 built: a5b9a8110f50ad8f15ad8d0478e9289b4356dbd4
+verified: 49468a7dcba5fca20e84ebc226efa3b6bbb4e72f review
 ---
 # The coordinator of a run on Orca idles between worker news instead of showing as working
 
