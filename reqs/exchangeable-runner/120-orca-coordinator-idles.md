@@ -1,6 +1,7 @@
 ---
 type: story
 refs: [ADR-0013, docs/orca-facts.md]
+review: required
 ---
 # The coordinator of a run on Orca idles between worker news instead of showing as working
 

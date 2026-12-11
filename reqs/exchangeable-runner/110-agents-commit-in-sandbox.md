@@ -2,6 +2,7 @@
 type: story
 refs: [docs/orca-facts.md]
 disposition: ready-for-agent
+review: required
 ---
 # Agents of a run commit in their worktree without an approval review
 
