@@ -67,6 +67,7 @@ describe("skills/oxolotl/SKILL.md", () => {
       "next",
       "check",
       "evolve",
+      "companion",
       "messages",
       "debts",
       "show",

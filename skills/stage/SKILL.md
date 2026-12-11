@@ -6,7 +6,8 @@ disable-model-invocation: true
 
 # Stage
 
-Work from the Git root. The argument is the stage number. Without one, run `oxo next --json` and
+Work from the Git root. Read and report [open findings](../operator/review.md#open-findings).
+The argument is the stage number. Without one, run `oxo next --json` and
 take the number of its `stage`; when it has none, ask the user which stage to revise. The file of
 the stage says what to read, what to ask and what to write:
 
@@ -47,8 +48,7 @@ give its command and note path so the user can resume from the note alone.
 ## Model
 
 At risk `medium` or higher, and while the sizing has set no risk, stages 1 and 4 run with the
-agent's strongest model and high effort, and you recommend the companion. At risk `low` every
-stage runs at the agent's defaults and you only offer the companion.
+agent's strongest model and high effort. At risk `low` every stage runs at the agent's defaults.
 
 ## Procedure
 
@@ -58,7 +58,8 @@ stage runs at the agent's defaults and you only offer the companion.
    On direct invocation, apply **Model** and the restart instructions in
    [the next step](../setup/next-step.md) before the interview. Prepare the note before a pause
    or restart, and carry the selected model and effort into its prompt.
-2. Name the current choice of deciding much or little in half a sentence; it stands in the note,
+2. Offer a second opinion as [at entry](../operator/review.md#at-entry) describes. Name the
+   current choice of deciding much or little in half a sentence; it stands in the note,
    and without one ask the user once.
 3. Do what the stage file names under **Before**. Ask its **Open** question, or open by asking
    what the user wants to settle in this stage. Record the answer before the bundle.

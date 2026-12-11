@@ -34,6 +34,9 @@ Show only what the check finds, inside the proposal. Risk sets the depth: at `lo
 proposal's own premises; from `medium` also read every record it touches and search for the
 breaking edge case; at `high` trace every premise to its source.
 
+Before presenting a proposal for a decision that is expensive to reverse, apply the user's
+[cross-reader choice](review.md#before-an-expensive-decision).
+
 ## Research or spike
 
 When a decision that is expensive to reverse (stack, hosting, integrations, data model) rests on

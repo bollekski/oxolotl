@@ -94,6 +94,9 @@ import {
   type ServerLaunch,
 } from "../herdr-app/index.ts";
 import {
+  bundledSkillVersions,
+  companionSkillFile,
+  hasBundledSkill,
   installProjectSkills,
   lockedSkills,
   missingSkills,
@@ -411,8 +414,16 @@ const commands: Record<string, Command> = {
           diagnostics: `${diagnostics}${cliName} init: ${pane.failure}\n`,
         };
       const output = options.json
-        ? `${JSON.stringify({ schemaVersion: 1, file: contextFile, installedSkills, removedSkills, hooks: hooks.setUp, missingHooks: hooks.missing, pane })}\n`
-        : `Project initialized in ${dir}.\n${installedSkills.map((path) => `Installed ${path}.\n`).join("")}${removedSkills.map((path) => `Removed ${path}.\n`).join("")}${hookLines(hooks)}${pane === null ? "" : paneLine(pane.folder)}`;
+        ? `${JSON.stringify({ schemaVersion: 1, file: contextFile, installedSkills, removedSkills, skillVersions: bundledSkillVersions, hooks: hooks.setUp, missingHooks: hooks.missing, pane })}\n`
+        : `Project initialized in ${dir}.\n${installedSkills.map((path) => `Installed ${path}.\n`).join("")}${removedSkills.map((path) => `Removed ${path}.\n`).join("")}${Object.entries(
+            bundledSkillVersions,
+          )
+            .map(
+              ([skill, version]) => `Bundled ${skill} version: ${version}.\n`,
+            )
+            .join(
+              "",
+            )}${hookLines(hooks)}${pane === null ? "" : paneLine(pane.folder)}`;
       return {
         output,
         exitCode: 0,
@@ -516,6 +527,37 @@ const commands: Record<string, Command> = {
         ? renderEvolveJson(started)
         : renderEvolveLine(started, texts);
       return { output, exitCode: 0 };
+    },
+  },
+  companion: {
+    summary:
+      "Starts a companion in a separate terminal to watch the calling agent session. Run it from that session after the user agrees to share its transcript and project records.",
+    synopsis: "[--agent <agent>] [--json]",
+    options: ["agent"],
+    positionals: 0,
+    run: async ({ options }) => {
+      const workspace = projectRootOf(process.cwd());
+      const runner = runnerFor(workspace);
+      const session = runner.ownSession();
+      if (!(await hasBundledSkill("companion"))) {
+        throw new Error(
+          `${companionSkillFile}: companion skill is missing. Reinstall ${cliName} and try again.`,
+        );
+      }
+      const prompt = `Read ${JSON.stringify(companionSkillFile)} and apply it with --session ${JSON.stringify(session)} --findings ".companion/findings.md". The user agreed that you may read the watched session and its project records for this watch.`;
+      const { handle } = await runner.launchAgent({
+        workspace,
+        agent: options.agent ?? null,
+        model: null,
+        effort: null,
+        prompt,
+      });
+      return {
+        output: options.json
+          ? `${JSON.stringify({ schemaVersion: 1, terminal: handle })}\n`
+          : `Companion started in ${handle}.\n`,
+        exitCode: 0,
+      };
     },
   },
   messages: {

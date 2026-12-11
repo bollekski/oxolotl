@@ -11,6 +11,15 @@ const bundledSkills = fileURLToPath(
   new URL("../../../skills/", import.meta.url),
 );
 
+// Both directories are copied verbatim from bollekski/oxolotl-skills at this revision.
+const reviewSkillsRevision = "de671a111fd3e5f36d9b58ff1e1f3d8cefb6ac2a";
+export const bundledSkillVersions = {
+  companion: reviewSkillsRevision,
+  "cross-reader": reviewSkillsRevision,
+} as const;
+
+export const companionSkillFile = join(bundledSkills, "companion", "SKILL.md");
+
 export async function hasBundledSkill(skill: string): Promise<boolean> {
   const files = await bundledSkillFiles();
   return files.includes(`${skill}${sep}SKILL.md`);

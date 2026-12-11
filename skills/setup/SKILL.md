@@ -13,6 +13,9 @@ user asks only to revise the skill mapping, a rerun revises only the mapping: ru
 `oxo init --json` with one `--map` per approved change and no other flag. Validate the result as
 in step 5 and report the changed mappings; skip the other steps.
 
+Offer a second opinion as [at entry](../operator/review.md#at-entry) describes before the
+interview.
+
 1. Read `.oxolotl/oxolotl.json` if present. Recommend the existing tracker, local files for work
    kept in Git, or GitHub if the project already uses GitHub Issues. Explain the recommendation
    and wait for the user's choice. Pass `--tracker` for a new project or a change.

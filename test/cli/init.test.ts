@@ -19,7 +19,15 @@ import {
 const judgements = { verify: {}, principles: [] };
 const sourceCli = new URL("../../src/host/cli/main.ts", import.meta.url);
 
-const installedSkills = ["operator", "oxolotl", "setup", "shape", "stage"];
+const installedSkills = [
+  "companion",
+  "cross-reader",
+  "operator",
+  "oxolotl",
+  "setup",
+  "shape",
+  "stage",
+];
 
 let project: string;
 
@@ -408,6 +416,10 @@ describe("init", () => {
       installedSkills: installed.map((line) =>
         line.slice("Installed ".length, -1),
       ),
+      skillVersions: {
+        companion: "de671a111fd3e5f36d9b58ff1e1f3d8cefb6ac2a",
+        "cross-reader": "de671a111fd3e5f36d9b58ff1e1f3d8cefb6ac2a",
+      },
     });
     expect(await config()).toEqual({
       ...original,
