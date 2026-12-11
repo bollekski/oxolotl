@@ -6,10 +6,45 @@ migration instructions.
 
 ## [Unreleased]
 
+## [0.2.0]
+
+### Added
+
+- The herdr app as a second host: an oxolotl pane in the app's space with the
+  requirements list, runs, pipelines, settings and start views, listed in the
+  app's mod gallery.
+- A herdr runner that starts and supervises the agents of a run, next to the
+  Orca runner, behind one run facade (`oxo run` task, wait and answer
+  commands).
+- `oxo ui` serves oxolotl's views on loopback with a token.
+- The operator skill, started from the editor head, and one stage skill for
+  every project stage.
+- Setup opens with what you want to achieve; `/oxo-setup factory` configures
+  automated runs: agents, skill mapping, test globs and coaching.
+- The Start dialog picks each pipeline role's agent.
+- `oxo skills remove` and **Settings → Skills → Remove skills** remove the
+  installed skills and keep edited and personal files.
+
 ### Changed
 
+- oxolotl asks before it installs, updates or removes bundled skills, lists
+  every target path, and stops at a file it did not install. It records the
+  files it installed in `.oxolotl/installed-skills.json`.
+- Bundled skill folders except `oxolotl` carry the prefix `oxo-`. On the next
+  install oxolotl offers to remove the folders under their old names.
 - The runs page reads every run's status at once again instead of only the
   selected run's, so each row shows its state without a click.
+- The status bar shows only the focused project's run.
+- Project settings accept `decisionPreference`, `tests`, `evolution` and
+  `autonomy`; existing settings need no change.
+
+### Fixed
+
+- The status-bar item opens the editor when Orca's window does not list the
+  focused workspace.
+- On Linux oxolotl calls Orca's CLI as `orca-ide`, since `orca` is the
+  screen reader.
+- `oxo` runs in Codex's sandbox.
 
 ## [0.1.2]
 
