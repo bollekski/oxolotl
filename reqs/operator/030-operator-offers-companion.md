@@ -3,6 +3,7 @@ type: story
 disposition: ready-for-agent
 review: required
 built: dfa61d7
+verified: 3424761b81df132f92ee68a74f7de70db8940fde review
 ---
 # The operator offers a companion that watches setup and stage sessions
 
