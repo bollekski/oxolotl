@@ -303,6 +303,13 @@ type Command = {
   run(invocation: Invocation): Promise<Outcome>;
 };
 
+/** One line per skill init bundles at a pinned version. */
+function skillVersionLines(): string {
+  return Object.entries(bundledSkillVersions)
+    .map(([skill, version]) => `Bundled ${skill} version: ${version}.\n`)
+    .join("");
+}
+
 /** One line per hook init set up and per hook it names as missing. */
 function hookLines({ setUp, missing }: HookSetup): string {
   return [
@@ -415,15 +422,7 @@ const commands: Record<string, Command> = {
         };
       const output = options.json
         ? `${JSON.stringify({ schemaVersion: 1, file: contextFile, installedSkills, removedSkills, skillVersions: bundledSkillVersions, hooks: hooks.setUp, missingHooks: hooks.missing, pane })}\n`
-        : `Project initialized in ${dir}.\n${installedSkills.map((path) => `Installed ${path}.\n`).join("")}${removedSkills.map((path) => `Removed ${path}.\n`).join("")}${Object.entries(
-            bundledSkillVersions,
-          )
-            .map(
-              ([skill, version]) => `Bundled ${skill} version: ${version}.\n`,
-            )
-            .join(
-              "",
-            )}${hookLines(hooks)}${pane === null ? "" : paneLine(pane.folder)}`;
+        : `Project initialized in ${dir}.\n${installedSkills.map((path) => `Installed ${path}.\n`).join("")}${removedSkills.map((path) => `Removed ${path}.\n`).join("")}${skillVersionLines()}${hookLines(hooks)}${pane === null ? "" : paneLine(pane.folder)}`;
       return {
         output,
         exitCode: 0,
