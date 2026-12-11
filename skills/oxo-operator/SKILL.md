@@ -14,14 +14,16 @@ its branch:
 - **Direct change**: the user asks for a change outside work items and runs. Follow
   [direct change](direct-change.md).
 - **New pipeline**: the user asks for a pipeline. Follow [new pipeline](new-pipeline.md).
-- **Setup or a stage**: the tracker, the stages, the skill mapping or a project stage. Point to the
-  skill `oxo-setup`, or to `oxo-stage` with the stage number, and offer to invoke it here or in a fresh
-  session. A request that changes the project's direction leads to stage 1, which updates the
-  North Star.
+- **Start a project or adopt an existing repository**: follow
+  [setup](../oxo-setup/SKILL.md) here, opening with what the user wants to achieve.
+- **Settings or a stage**: follow [setup](../oxo-setup/SKILL.md) for a requested settings change
+  or use `oxo-stage` with the stage number for a project decision. A request that changes the
+  project's direction leads to stage 1, which updates the North Star.
 - **Answer from outside**: the user brings an answer from a client or another outside person.
   Follow [the guide](guide.md), "Answers from outside", to record it and act on it.
 
-Started without a task, ask what the user wants and name these branches.
+Started without a task, ask what the user wants to achieve with the project. Use their
+answer to choose the branch.
 
 Talk with the user as [the guide](guide.md) says. Flow and State are read-only: answer and leave
 every file as it is. When an answer suggests a

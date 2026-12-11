@@ -68,15 +68,19 @@ The npm package also carries the skills for single agent sessions. See
 1. In Orca, open the workspace of your project, a Git repository, and click **oxolotl** in the
    status bar. The oxolotl editor opens.
 2. A project that is not set up yet shows **Start setup**. Click it, review the installation paths
-   and select **Install and start**. The agent asks where your work lives and shows which skills the pipeline steps and coordinators can use
-   for daily work.
-   It saves the mappings you confirm and hands over to the North Star and sizing.
-   Sizing recommends the further stages. When setup is done, the editor shows the map.
+   and select **Install and start**. The operator first asks what you want to achieve, including
+   when you bring an existing project. It uses your answer to work out the project goal and scope
+   with you in the North Star. Sizing recommends the further stages. When setup is done, the editor
+   shows the map.
 3. On the map, select a story and click **Start**. Choose **Run** and click **Start run**. Agents
    build, test and review the story; the map shows where they work.
 
-When a start needs to install or update bundled skills, oxolotl lists the files and asks for
-confirmation. To set up the project from a terminal, run `oxo init`. To remove the installed
+Use `/oxo-setup factory` in an agent session when you want to configure automated runs.
+
+When a start needs to install or update bundled skills, oxolotl lists the files for the agents
+it will start and asks for confirmation. Setup uses the **Operator agent** in Orca's oxolotl
+plugin settings. Set it to `codex` to run setup with Codex and install its skills in
+`.agents/skills`. To set up the project from a terminal, run `oxo init`. To remove the installed
 skills, use **Settings → Skills → Remove skills** or run `oxo skills remove`. Edited and personal
 files remain in the project.
 

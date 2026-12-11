@@ -11,18 +11,20 @@ Close setup or a stage with these steps.
 3. Run `oxo next --json` from the Git root.
    - With `stage`, name its command and open its working note
      `.oxolotl/notes/stage-<n>.md`, creating it as [the stage](../oxo-stage/SKILL.md) shows if absent.
-     Preserve its existing answers, including any user change for that stage. Propose a pause and give the
-     command that continues, such as `/oxo-stage 4`, and the note path. For stage 4, give the advice
-     under **Before** in [Architecture](../oxo-stage/4-architecture.md) at the handover and record
-     it in the note. Ask whether to start or pause. When setup hands stage 1 over in the same
-     session, give the slogan as [North Star](../oxo-stage/1-north-star.md) describes.
+     Preserve its existing answers, including any user change for that stage. Follow
+     `stage.effectiveSkill` from the command output. For stage 4, give the advice under **Before**
+     in [Architecture](../oxo-stage/4-architecture.md) at the handover and record it in the note.
    - Apply **Model** from [the stage](../oxo-stage/SKILL.md) for a handover or direct start.
      When the stage needs another model, propose a restart: clear the session, set the model
      and effort you name, and send the working note as the prompt. Switching the model in a
      running session rereads the whole conversation uncached. A restart reads only the records.
-     When the model fits, ask for the required effort if it still needs adjusting and offer
-     to go on here. Give another reason for a fresh session only when it holds, such as a
-     context that is nearly full by its measured use.
+     Name the model and effort with the stage's own reason: stages 1 and 4 shape every later
+     decision. Leave the unset risk out of the reason, since stage 1 always comes before sizing.
+     When the model and effort fit at the handover from setup to stage 1, continue here from
+     the opening answer and carry forward both review choices. At other handovers, offer to
+     start or pause with the command and note path. Ask for the required effort if it needs
+     adjusting. Give another reason for a fresh session only when it holds, such as a context
+     that is nearly full by its measured use.
    - Without `stage`, every selected stage is reached and the work tree is next. Offer to cut
      the first epic with its features from the original request in the North Star identified
      by [project records](../oxo-stage/project-records.md), or from a
@@ -31,3 +33,6 @@ Close setup or a stage with these steps.
      [protocol of open points](../oxo-operator/open-points.md) first and closes the rows it settles.
      Propose a pause before the cut and give the command to start it. The completed stage's
      records carry the outcome.
+   - When the user is preparing to run automated work and wants to set up its agents, skills,
+     test files or coaching, use [configure automated runs](factory.md) or give
+     `/oxo-setup factory` for a separate session.

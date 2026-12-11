@@ -2,7 +2,9 @@
 
 ## At entry
 
-At the start of setup and each stage, offer both ways to get a second opinion in one question.
+Offer two independent choices. Ask which the user wants for this work: either one, both or
+neither. In setup and stage 1, ask after the user has said what they want to achieve. Carry
+both answers through a same-session handover from setup to stage 1.
 
 - **Companion** watches this session's turns and reports gaps with suggested answers. It costs
   about as much as the operator. Recommend it when the project's risk is medium, high or not yet
@@ -17,9 +19,10 @@ and continue the interview. Keep the cross-reader choice for this setup or stage
 
 ## Open findings
 
-At a stage start or resumption, before your first question, read `.companion/findings.md` in the
-Git root if it exists. Tell the user which findings remain open, with their numbers and what they
-affect. A missing file means there are no recorded findings.
+At a stage start or resumption, read `.companion/findings.md` in the Git root if it exists. Tell
+the user which findings remain open, with their numbers and what they affect. For a fresh
+stage 1 interview, report them after the opening answer. In other stages or on resumption,
+report them before the first question. A missing file means there are no recorded findings.
 
 ## Before an expensive decision
 

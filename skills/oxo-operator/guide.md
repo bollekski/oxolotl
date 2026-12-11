@@ -59,8 +59,8 @@ the answer from the protocol when it resumes.
 ## Decide much or little
 
 The user decides much (each choice is a question of its own) or little (choices come as your
-recommendations in the bundle). Name the current choice in half a sentence at the start of each
-stage, so the user can change it. After two bare approvals in a row, switch to little for the rest
+recommendations in the bundle). Name the current choice in half a sentence before preparing the
+stage's bundle, so the user can change it. After two bare approvals in a row, switch to little for the rest
 of the stage, say so in one sentence, record it in the stage's working note and recommend the
 companion unless it runs: a second agent beside the session that tells the user what does not
 fit. For a change the user wants to keep across stages, update `decisionPreference` in

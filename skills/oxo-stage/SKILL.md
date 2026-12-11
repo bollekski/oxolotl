@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Stage
 
-Work from the Git root. Read and report [open findings](../oxo-operator/review.md#open-findings).
+Work from the Git root.
 The argument is the stage number. Without one, run `oxo next --json` and
 take the number of its `stage`; when it has none, ask the user which stage to revise. The file of
 the stage says what to read, what to ask and what to write:
@@ -55,16 +55,21 @@ agent's strongest model and high effort. At risk `low` every stage runs at the a
    protocol as [open points](../oxo-operator/open-points.md) describes and what the stage file names.
    Locate the North Star and decisions as [project records](project-records.md) describes.
    Done when you know what is decided, what is open and which open points this stage closes.
+   In stage 1, use the opening answer from setup, the working note or the current request.
+   If it is still missing, ask the **Open** question as your first question. Record the user's
+   words and the date in the note. Read and report
+   [open findings](../oxo-operator/review.md#open-findings).
    On direct invocation, apply **Model** and the restart instructions in
-   [the next step](../oxo-setup/next-step.md) before the interview. Prepare the note before a pause
+   [the next step](../oxo-setup/next-step.md) before continuing. Prepare the note before a pause
    or restart, and carry the selected model and effort into its prompt.
-2. Offer a second opinion as [at entry](../oxo-operator/review.md#at-entry) describes. Name the
+2. Offer the two review options as [at entry](../oxo-operator/review.md#at-entry) describes,
+   using the answers already given in the same session. Name the
    current choice of deciding much or little in half a sentence. Read any stage override from the
    note, otherwise use `decisionPreference` in the project settings. If neither exists, ask
    the user and handle the answer as [the guide](../oxo-operator/guide.md#decide-much-or-little) says.
-3. Do what the stage file names under **Before**. Ask its **Open** question, or open by asking
-   what the user wants to settle in this stage. Record the answer before the bundle.
-   "You do it" hands you the proposal. On resumption use the opening answer already in the note.
+3. Do what the stage file names under **Before**. Use the opening answer already recorded.
+   If it is still missing, ask the stage's **Open** question or ask what the user wants to
+   settle in this stage. Record the answer before the bundle. "You do it" hands you the proposal.
 4. Show one bundle with two lists, decided and open; every item names its source. Decided holds
    what records, material and earlier answers settle. Open holds every fact still without a
    source and each unsettled choice from the stage file, with viable options, their trade-offs

@@ -1,13 +1,16 @@
 # Stage 1: North Star
 
-- **Before:** just before the first stage 1 interview, show the working slogan in the user's
-  language and record that it was shown in the working note. Use that entry when resuming.
-  At a same-session handover from setup, give it there and record it in the same note.
+- **Open:** ask in the user's language what they want to achieve with the project. Build on what
+  they have already said or, for an existing project, ask what they want from it now.
+- **Before:** after the opening answer and before working out the North Star, show the working
+  slogan in the user's language and record that it was shown in the working note. Use that entry
+  when resuming. Give it as your own advice in plain text, introduced as advice (such as
+  "A tip before we start:") and placed before the stage heading, so it reads as advice and
+  never as the North Star. Leave out quotation marks and block quotes.
   Its sense: agents do what they are told, not what is meant, so thinking a little
   longer now is faster and cheaper than correcting later. Example wording: "Agents do what you
   say, not what you mean. Invest a little more time and meat tokens now: it gets you there faster
   and saves time and tech tokens."
-- **Open:** what the user has in mind themselves for the project.
 - **Read:** the supplied material, the existing North Star, the README, project documentation and decisions.
 - **Ask:** the problem, who has it, their current workflow, the desired outcome, the scope and
   hard limits, and how they would recognize success.
