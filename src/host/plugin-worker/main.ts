@@ -2,7 +2,10 @@ import { execFile } from "node:child_process";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { pluginId } from "../../cross-cutting/product.model/index.ts";
+import {
+  editorMarker,
+  pluginId,
+} from "../../cross-cutting/product.model/index.ts";
 import { createBuiltinAgentCatalog } from "../../logic/agent-catalog.builtin/index.ts";
 import type { Runner } from "../../logic/runner.contract/index.ts";
 import {
@@ -67,7 +70,11 @@ export default function activate(host: OrcaPluginApi): void {
     orca.panels.handle(name, (input) => facade.answer(name, input));
   const statusBar = facade.status;
   void statusBar.refresh();
-  handleOpenCommand(orca, { statusBar, ensureMarker: ensureEditorMarker });
+  handleOpenCommand(orca, {
+    statusBar,
+    ensureMarker: ensureEditorMarker,
+    openMarkerByPath,
+  });
   // Orca keeps a worker with a status-bar item running; the timer alone holds no process open.
   setInterval(() => void statusBar.refresh(), STATUS_EVERY_MS).unref();
   // A closed tab sends no event (docs/orca-facts.md, "Agent states").
@@ -126,6 +133,14 @@ function orcaCli(): string {
 }
 
 const runOrca = promisify(execFile);
+
+async function openMarkerByPath(projectDir: string): Promise<void> {
+  await runOrca(
+    orcaCli(),
+    ["plugin", "open", pluginKey(), "--editor", join(projectDir, editorMarker)],
+    { timeout: 10_000 },
+  );
+}
 
 async function readPluginLog(): Promise<string> {
   const { stdout } = await runOrca(orcaCli(), ["plugin", "logs", pluginKey()], {

@@ -1,9 +1,11 @@
+import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { editorMarker } from "../../src/cross-cutting/product.model/index.ts";
 import { ensureEditorMarker } from "../../src/host/editor-marker/index.ts";
+import activate from "../../src/host/plugin-worker/main.ts";
 import {
   handleOpenCommand,
   OPEN_COMMAND_ID,
@@ -18,6 +20,11 @@ import {
   fakeOrcaHost,
 } from "../fake-orca-host/index.ts";
 import { createStatusBar, runIndexOf } from "./run-index.ts";
+
+vi.mock("node:child_process", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("node:child_process")>()),
+  execFile: vi.fn(),
+}));
 
 let project: string;
 
@@ -44,6 +51,9 @@ function clickable(options: FakeOrcaHostOptions) {
   handleOpenCommand(host.worker, {
     statusBar: bar,
     ensureMarker: ensureEditorMarker,
+    openMarkerByPath: async () => {
+      throw new Error("Unexpected attempt to open the editor by path");
+    },
   });
   const calls = (method: string) =>
     host.calls.filter((call) => call.method === method).map((c) => c.params);
@@ -51,6 +61,43 @@ function clickable(options: FakeOrcaHostOptions) {
 }
 
 describe("a click on the status-bar item", () => {
+  it("opens a newly created marker by path even when Orca's window rejects the listed workspace ID", async () => {
+    const workspaceId = "identity:wt2:local:fresh";
+    const host = fakeOrcaHost({
+      workspaces: [
+        { id: workspaceId, path: project, name: "p", branch: "main" },
+      ],
+      focused: { ...focused, workspaceId },
+      refusals: {
+        "editor.open": {
+          code: "action_failed",
+          message: `This window does not list ${workspaceId}.`,
+        },
+      },
+    });
+    const marker = join(project, editorMarker);
+    vi.mocked(execFile).mockImplementation(
+      (_cli, _args, _options, callback) => {
+        void readFile(marker, "utf8").then(
+          (content) => callback?.(null, content, ""),
+          (error) => callback?.(error, "", ""),
+        );
+        return {} as ReturnType<typeof execFile>;
+      },
+    );
+    activate(host.orca);
+
+    await host.command(OPEN_COMMAND_ID);
+
+    expect(execFile).toHaveBeenCalledWith(
+      expect.stringMatching(/[/\\]resources[/\\]bin[/\\]orca-ide$/),
+      ["plugin", "open", "local.oxolotl", "--editor", marker],
+      expect.objectContaining({ timeout: 10_000 }),
+      expect.any(Function),
+    );
+    expect(host.logs).toEqual([]);
+  });
+
   it("creates the missing marker file empty and opens the editor on it", async () => {
     const { host, calls } = clickable({ focused });
 
