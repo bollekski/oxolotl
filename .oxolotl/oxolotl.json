@@ -14,6 +14,13 @@
     "story": "oxolotl",
     "bug": "oxolotl",
     "verify": "oxolotl",
-    "fix": "oxolotl"
-  }
+    "fix": "oxolotl",
+    "review": "oxolotl",
+    "software-design": "cocos"
+  },
+  "decisionPreference": "much",
+  "tests": [
+    "test/**/*.test.ts"
+  ],
+  "evolution": "on-demand"
 }

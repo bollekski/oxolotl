@@ -1,6 +1,7 @@
 ---
 type: feature
 blocked_by: [release-1/010-scaffold]
+first_delivered: true
 ---
 # Requirements-Kern
 
