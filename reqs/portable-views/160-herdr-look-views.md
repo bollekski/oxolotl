@@ -1,6 +1,7 @@
 ---
 type: story
 blocked_by: [portable-views/150-herdr-look-kit]
+built: c29654c
 ---
 # The herdr app mod's list, runs, pipelines, settings and start views use the kit
 
