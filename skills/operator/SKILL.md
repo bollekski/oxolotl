@@ -19,8 +19,7 @@ its branch:
   session. A request that changes the project's direction leads to stage 1, which updates the
   North Star.
 - **Answer from outside**: the user brings an answer from a client or another outside person.
-  Follow [the guide](guide.md), "Answers from outside", and close the row in the
-  [open points](open-points.md).
+  Follow [the guide](guide.md), "Answers from outside", to record it and act on it.
 
 Started without a task, ask what the user wants and name these branches.
 

@@ -1,7 +1,9 @@
 # Stage 1: North Star
 
-- **Before:** show the working slogan once, in the user's language, unless this session showed
-  it already. Its sense: agents do what they are told, not what is meant, so thinking a little
+- **Before:** just before the first stage 1 interview, show the working slogan in the user's
+  language and record that it was shown in the working note. Use that entry when resuming.
+  At a same-session handover from setup, give it there and record it in the same note.
+  Its sense: agents do what they are told, not what is meant, so thinking a little
   longer now is faster and cheaper than correcting later. Example wording: "Agents do what you
   say, not what you mean. Invest a little more time and meat tokens now: it gets you there faster
   and saves time and tech tokens."
@@ -18,6 +20,7 @@
   The file opens with `kind: north-star` in its frontmatter, names the source document IDs in
   `sources` when you drew from recorded material, and quotes the user's original request
   verbatim under `## Original request`; a revision keeps that section as written.
-- **Revise:** for an existing north star, propose the sentences that bind only one feature in one
-  bundle, each with its target; move each one only after the user's yes. When the project's
-  direction changes, update the north star.
+- **Revise:** in the stage bundle, list the sentences of an existing north star that bind only
+  one feature, each with its target. Ask for the move with the current and proposed location.
+  Move a sentence only with the user's yes. When the project's direction changes, update the
+  north star.

@@ -9,6 +9,9 @@ Use the user's language in conversation and the project's language for requireme
 
 ## 1. Interview the user
 
+In an oxolotl project, read the [open points](../operator/open-points.md) before cutting a work
+tree. Use the protocol when writing the requirements and close the rows the cut settles.
+
 Read the supplied source, including the text and reference of any supplied issue. Find related work, its parent, children and prerequisites. On a repeat visit, start from the existing item and its decisions. Inspect just enough code to establish what already works.
 
 Then interview the user before choosing a level. Ask one question at a time and give your recommended answer with it. Cover who needs what outcome and why, the scope and its exclusions, how acceptance is observed, and every choice the source leaves open whose alternatives change what the builder must deliver. Where sources disagree, look for a recorded decision that explains the change and put any remaining difference to the user. When the source already settles all of this, carry your understanding into step 2 and let the user confirm it together with the level.

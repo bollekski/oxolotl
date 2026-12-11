@@ -29,9 +29,9 @@ next session needs, so the note alone serves as its prompt:
 ```markdown
 # Stage 4: working note
 
-Continue this stage with the skill `stage` and the argument 4; read this note first.
+Continue with `/stage 4` from the Git root. Read `.oxolotl/notes/stage-4.md` first.
 
-Decide: little (setup); little for the rest of this stage since 2026-12-10 (two bare approvals)
+Decide: much (setup); little for the rest of this stage since 2026-12-10 (two bare approvals)
 
 ## Decided
 - One deployable, a web app — you, 2026-12-10
@@ -40,30 +40,39 @@ Decide: little (setup); little for the rest of this stage since 2026-12-10 (two 
 - Hosting in the EU only? — closed by: answer from the client
 ```
 
-Record each answer in the note as soon as the user gives it.
+Record each answer at once with its date, and record where to continue. Keep the standing
+choice from setup separate from any choice for this stage. When you pause an unfinished stage,
+give its command and note path so the user can resume from the note alone.
 
 ## Model
 
 At risk `medium` or higher, and while the sizing has set no risk, stages 1 and 4 run with the
 agent's strongest model and high effort, and you recommend the companion. At risk `low` every
-stage runs at the agent's default model and you only offer the companion.
+stage runs at the agent's defaults and you only offer the companion.
 
 ## Procedure
 
-1. Read the working note when one exists and continue from it. Read the
-   [open points](../operator/open-points.md) and what the stage file names. Done when you know
-   what is decided, what is open and which open points this stage closes.
+1. Read the working note when one exists and resume at the step it records. Read the project's
+   protocol as [open points](../operator/open-points.md) describes and what the stage file names.
+   Done when you know what is decided, what is open and which open points this stage closes.
+   On direct invocation, apply **Model** and the restart instructions in
+   [the next step](../setup/next-step.md) before the interview. Prepare the note before a pause
+   or restart, and carry the selected model and effort into its prompt.
 2. Name the current choice of deciding much or little in half a sentence; it stands in the note,
    and without one ask the user once.
-3. Do what the stage file names under **Before**. When it has an **Open** line, ask that open
-   question next and record the answer; "you do it" is a valid answer and brings the bundle.
+3. Do what the stage file names under **Before**. Ask its **Open** question, or open by asking
+   what the user wants to settle in this stage. Record the answer before the bundle.
+   "You do it" hands you the proposal. On resumption use the opening answer already in the note.
 4. Show one bundle with two lists, decided and open; every item names its source. Decided holds
    what records, material and earlier answers settle. Open holds every fact still without a
-   source and every choice the stage file names, each choice with two or three viable options,
-   their trade-offs and your recommendation. When the user decides much, ask each choice as a
-   question of its own; when little, the recommendations stand in the bundle for one answer.
-5. Show the proposal: its content, the files to write and the exact settings. Revise with the
-   user until they approve it explicitly.
+   source and each unsettled choice from the stage file, with viable options, their trade-offs
+   and your recommendation. Review the bundle as the guide directs. Include the proposed records
+   with their paths and the effective settings in the user's words so approval can cover them.
+   When the user decides much, ask each choice as a question of its own. When little, ask for
+   one answer to the recommendations in the bundle.
+5. Revise in response to the user until they approve the proposal. Ask separately before
+   changing a previous decision, naming its old and proposed state. Record the answer when the
+   user delegates a choice or approves a proposal. Keep unsupported facts open.
 6. Write what the stage file names. A decision is a new `docs/adr/NNNN-slug.md` with the next
    free number and the stage's `category` in its frontmatter; it references a decision it
    replaces with `supersedes`. Every decision ends with the section `## Reopens when`, which
@@ -71,6 +80,7 @@ stage runs at the agent's default model and you only offer the companion.
    `.oxolotl/oxolotl.json` keeps every other setting. Then do what the stage file names under
    **Then**, if anything.
 7. Move the note's open list into the open points, each row with what closes it, and close the
-   rows this stage settled with their record. Then delete the note.
-8. Report the saved paths and settings in the user's words and close the stage with
-   [the next step](../setup/next-step.md).
+   rows this stage settled with their record. Carry the standing choice forward to the handover,
+   then delete the note.
+8. Report the decision and document paths and the effective settings in the user's words.
+   Close with [the next step](../setup/next-step.md).

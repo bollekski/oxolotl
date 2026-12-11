@@ -5,7 +5,9 @@
   build, lint and test commands.
 - **Ask:** what every change must satisfy in this project. Turn each automatable check into a
   named command that runs from the root, and each judgement that needs review into a principle.
-  In the bundle, show which of these the rule packages of stage 7 already cover, so the principles
-  hold only the rest. Agree on at least one of each.
+  In the bundle, show which of these the rule packages of stage 7 cover. Keep the principles
+  that the project needs until a package is adopted. Agree on at least one principle and one
+  gate. A check from a software-design skill can be a gate here when its tool ships with the
+  project.
 - **Write:** the `principles` list and the `verify` mapping from names to commands in
   `.oxolotl/oxolotl.json`.

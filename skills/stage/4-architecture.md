@@ -1,7 +1,9 @@
 # Stage 4: Architecture
 
-- **Before:** unless this session said it already, call this stage heavy and recommend taking it
-  on a calm day, as a point of its own; name no times.
+- **Before:** on direct entry, call this stage heavy and recommend a pause until a calm day.
+  Give this its own sentence, without naming times, and record it in the working note.
+  Ask the opening question only when the user chooses to start. When the handover already
+  recorded this advice, continue from the user's choice.
 - **Open:** what the user has in mind themselves for how the system is built.
 - **Read:** the North Star, the sizing, the README, `docs/` and the existing decisions.
 - **Ask:** in one bundle, the system architecture (deployables, hosting, integrations, data

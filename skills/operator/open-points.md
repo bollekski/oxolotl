@@ -17,11 +17,13 @@ first point.
   person, or a cut of the work tree. A fact the work tree needs that belongs to no stage, such as
   row 2, is a point closed by the first epic.
 - **State** is `open` or `closed:` with the record that closed it. Closed rows stay.
-- Each stage and every cut of the work tree reads the protocol at its start and closes the rows it
-  settles.
+- Each stage and every cut of the work tree reads the protocol at its start if present and closes
+  the rows it settles with the relevant record. Reuse an existing row for the same point.
 - A story that hangs on an open point gets `disposition: needs-info` and names the row
-  (`open point 1`) in its context. Whoever records the answer closes the row and sets the
-  story's disposition back with `oxo set`.
+  (`open point 1`) in its context. Keep the previous disposition there if the story had one.
+  Whoever records the answer closes the row. When the story has the information it needs,
+  restore that disposition with `oxo set`, or use `oxo unset <id> disposition` if it inherited
+  the disposition.
 - A question to an outside person is a row. When such rows exist at the end of a stage, offer to
   compose them for that person in their words, to copy into mail or chat; keep the text out of the
   repository.

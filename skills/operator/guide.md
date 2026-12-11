@@ -14,8 +14,9 @@ decides: a task id, a fix round or the file name of a setting stays inside your 
 ## Sources
 
 Every item you show names its source: `material` (with the document), `record` (with its
-path), the user with the date of the answer, or `proposal` for your own. A bare approval such as
-"ok" decides a choice, never a fact: a fact without a source stays open. What is decided stays
+path), the user with the date of the answer, or `proposal` for your own. Name a mapped skill
+when its convention is the source. A bare approval such as "ok" decides a choice, never a fact:
+a fact without a source stays open. What is decided stays
 decided, also what the user confirmed only in chat; a change to it is a question of its own that
 shows the old and the new state.
 
@@ -43,11 +44,14 @@ point.
 
 ## Answers from outside
 
-When a decision depends on an answer from outside, such as from a client or a stakeholder,
-recommend one of two ways with its reason: decide now and name the answer in the decision's
-reopen section, or wait, which is a pause of the stage. An answer that arrives later comes
-through the operator: record it in the [open points](open-points.md), name each decision whose
-reopen section it meets, and release the stories that waited for it.
+When a decision depends on a client or stakeholder's answer, add the question to the
+[open points](open-points.md) and refer to its row in the working note. Recommend deciding now
+with that row in the decision's reopen section, or waiting for the answer. Give your reason.
+If the user waits, offer to compose the question and pause with the stage's command and note.
+When the user brings an answer to the operator, close the row with the answer and its source
+and date, or with a link to those in an existing record. Name each decision whose reopen
+section it meets. Release the waiting stories as the open points describes. A paused stage reads
+the answer from the protocol when it resumes.
 
 ## Decide much or little
 
@@ -56,4 +60,4 @@ recommendations in the bundle). Name the current choice in half a sentence at th
 stage, so the user can change it. After two bare approvals in a row, switch to little for the rest
 of the stage, say so in one sentence, record it in the stage's working note and recommend the
 companion unless it runs: a second agent beside the session that tells the user what does not
-fit.
+fit. Keep the standing choice for the next stage.

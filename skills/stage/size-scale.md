@@ -29,8 +29,8 @@ The anchors measure scope: features, roles and integrations.
 | `s` | one epic, about 8 features, 2–3 roles, one integration | a bakery's order app for its customers and bakers | 1 epic, 8 features | the user's judgement |
 | `m` | a few epics, several roles, 2–3 integrations | a craft business's orders, scheduling and invoicing | 5 epics | yes |
 | `l` | many epics, many roles, several integrations | a web portal of an insurer for customers, brokers and clerks | 15 epics | yes |
-| `xl` | a product line with many customers and satellite apps | a SaaS with tenants, mobile apps and a public API | 40 epics | yes |
-| `xxl` | many products and teams | a global streaming platform | no bound | yes |
+| `xl` | a product line with many features, roles and integrations across satellite apps | a SaaS with tenants, mobile apps and a public API | 40 epics | yes |
+| `xxl` | many products, each with its own features, roles and integrations | a global streaming platform | no bound | yes |
 
 `oxo status --json` reports the stages that size and risk propose as `proposedStages`.
 
