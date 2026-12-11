@@ -21,7 +21,9 @@ oxolotl.
   friendly, short.
 
 ## Acceptance criteria
-- [ ] A version tag after `v0.1.2` exists, its commit carries the fixes and a `build/editor.ts` built from its sources
-- [ ] The issue has a comment that names, per finding, the commit and the files that fix it
+- [x] A version tag after `v0.1.2` exists, its commit carries the fixes and a `build/editor.ts` built from its sources
+  - evidence: Tag v0.2.0 points at a09c132: main 8aa797e plus build/editor.ts built by scripts/publish-catalog.sh; npm carries oxolotl@0.2.0 from the Publish to npm workflow.
+- [x] The issue has a comment that names, per finding, the commit and the files that fix it
+  - evidence: Comment https://github.com/bollekski/oxolotl/issues/1#issuecomment-7638858319 names commit and files per finding.
 - [ ] The plugin directory shows the new version, or the issue names what still blocks it
 - [ ] After the user set the topic `herdr-mod`, `herdr.dev/mods/<owner>/oxolotl` shows the mod with its preview
