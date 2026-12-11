@@ -20,12 +20,12 @@ During setup and each stage, the user can have a second agent beside the session
 
 ## Acceptance criteria
 - [x] oxolotl ships pinned copies of the companion and cross-reader; `oxo init` installs them beside the bundled skills and reports their version
-  - evidence: oxo init --json copied both skills into .claude/skills and .agents/skills and reported de671a111fd3e5f36d9b58ff1e1f3d8cefb6ac2a. test/cli/init.test.ts asserts the bundle and version.
+  - evidence: Reviewed dfa61d7: src/host/project-skills pins companion and cross-reader at one revision; oxo init installs both into .claude/skills and .agents/skills and reports skillVersions; test/cli/init.test.ts asserts it. npm run verify passed.
 - [x] At the start of setup and of each stage the operator offers the companion: it recommends it when the project's risk is medium or higher or not yet sized, and offers it otherwise; the offer says in one or two sentences what the companion does and that it costs about as much as the operator
-  - evidence: skills/setup/SKILL.md and skills/stage/SKILL.md call the shared entry instructions in skills/operator/review.md. The instructions cover all risk levels and state the companion cost. Inspected in the installed copies.
+  - evidence: skills/operator/review.md#at-entry, called by skills/setup/SKILL.md before the interview and stage step 2: recommends the companion at medium, high or unassessed risk, offers it at low, and says what it does and that it costs about as much as the operator.
 - [x] On yes, the companion starts as an agent session of its own beside the operator, with the operator's session and the project's findings file as arguments, without a further question to the user
-  - evidence: test/cli/companion.test.ts runs the built CLI and checks one runner launch for the calling terminal, project and findings path. skills/operator/review.md calls it immediately after consent.
+  - evidence: oxo companion launches one runner agent in the project with the companion skill, --session <own terminal> and --findings .companion/findings.md; review.md runs it right after consent. test/cli/companion.test.ts checks the launch.
 - [x] At the start of setup and each stage the operator offers the cross-reader beside the companion; when chosen, it checks proposals for expensive decisions and presents the objections with the proposal
-  - evidence: skills/operator/review.md offers the cross-reader at entry and defines the expensive-decision check. skills/operator/guide.md calls that check before the proposal is shown. Inspected in the installed copies.
+  - evidence: review.md offers the cross-reader in the same entry question; guide.md applies review.md#before-an-expensive-decision before a proposal, which runs the cross-reader skill and shows its objections in the same message as the proposal.
 - [x] A stage started in a fresh session reads the open findings of the findings file and names them to the user before its first question
-  - evidence: skills/stage/SKILL.md makes reporting open findings its first step from the Git root. skills/operator/review.md names the file and what the operator reports. Inspected in the installed copies.
+  - evidence: skills/stage/SKILL.md opens by reading .companion/findings.md from the Git root and naming open findings with numbers before any question (review.md#open-findings).
