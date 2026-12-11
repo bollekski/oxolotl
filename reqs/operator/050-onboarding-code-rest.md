@@ -3,6 +3,7 @@ type: story
 disposition: ready-for-agent
 built: 6b9763e5eb3fb69469b5d975e32b8d488d107b91
 review: required
+verified: b1b695e2b043587b7f282baa7107bf5d688e20d5 review
 ---
 # Settings for folders and decisions, one stage for principles and rules, rules through the settings
 
