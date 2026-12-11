@@ -52,6 +52,7 @@ export class SettingsView {
     this.load(cx);
     cx.timer.every(REFRESH_MS, (cx) => {
       if (this.data.state.kind === "loading") return;
+      if (!this.pane.showing("settings")) return;
       cx.spawn(async (cx) => {
         if (await refresh(this.data, () => this.ask(), notSetUp)) cx.notify();
       });

@@ -111,6 +111,8 @@ export default class OxolotlPane extends View {
           show: (view, cx) => this.pick(view, cx),
           /** Whether `view` is in sight: the pane shows it and the pane is on screen. */
           showing: (view) => this.view === view && this.onScreen(),
+          /** Whether the pane is on screen, whichever view it shows: its head counts the runs. */
+          onScreen: () => this.onScreen(),
           capture: (cx) => {
             this.pick("list", cx);
             shown.list.create(cx, this.text);

@@ -9,6 +9,7 @@ import {
   projectSettingsRequests,
   readList,
   requirementRequests,
+  showsFailure,
   startAt,
   update,
 } from "../bridge/list.js";
@@ -39,16 +40,26 @@ export class ListView {
     this.ticket = 0;
     this.refreshing = false;
     this.searching = false;
+    /** Timed reads that failed in a row since the last one that answered. */
+    this.failures = 0;
+    /** The page the cached `model` was drawn from. */
+    this.modelPage = null;
+    this.model = null;
   }
 
   show(cx) {
-    if (this.handle !== undefined) return;
-    this.handle = cx.focus_handle();
-    this.tree = cx.focus_handle();
-    this.scroll = ScrollHandle.new();
+    if (this.handle === undefined) {
+      this.handle = cx.focus_handle();
+      this.tree = cx.focus_handle();
+      this.scroll = ScrollHandle.new();
+      // A hidden pane draws nothing while its timers run on (docs/herdr-facts.md, "Motion"), so
+      // the list asks again only while it is in sight, as its HTML view does.
+      cx.timer.every(DETAILS_EVERY_MS, (next) => {
+        if (this.pane.showing("list")) this.refresh(next);
+      });
+    }
     // render supplies the language before the first request starts, and the search its placeholder.
     cx.timer.after(0, (next) => this.refresh(next));
-    cx.timer.every(DETAILS_EVERY_MS, (next) => this.refresh(next));
   }
 
   /** Makes the search field, once the texts give its placeholder. */
@@ -73,29 +84,50 @@ export class ListView {
     this.refreshing = true;
     cx.spawn(async (next) => {
       try {
-        const load = new Loading();
-        await load.run(
-          () => readList(this.pane.facade, this.text),
-          (data) => data.kind !== "content",
-        );
-        this.load = load;
-        if (load.state.kind === "content") {
-          const { data } = load.state;
-          this.page =
-            this.page === null
-              ? initialPage(data, {
-                  ...FIRST_EDITOR_STATE.list,
-                  query: this.search.value(),
-                })
-              : update(this.page, { kind: "listed", data });
-          next.notify();
-          await this.details(next);
-        }
+        if (await this.readList()) next.notify();
+        if (this.load.state.kind === "content") await this.details(next);
       } finally {
         this.refreshing = false;
-        next.notify();
       }
     });
+  }
+
+  /**
+   * Reads the list and keeps what it answered; returns whether what the view shows changed. An
+   * unchanged answer keeps the page as it is, so a timed read redraws nothing.
+   */
+  async readList() {
+    const read = new Loading();
+    await read.run(
+      () => readList(this.pane.facade, this.text),
+      (data) => data.kind !== "content",
+    );
+    if (read.state.kind !== "error") this.failures = 0;
+    else if (!showsFailure(++this.failures, this.load.state.kind === "content"))
+      return false;
+    if (JSON.stringify(read.state) === JSON.stringify(this.load.state))
+      return false;
+    this.load = read;
+    if (read.state.kind === "content") {
+      const { data } = read.state;
+      this.page =
+        this.page === null
+          ? initialPage(data, {
+              ...FIRST_EDITOR_STATE.list,
+              query: this.search.value(),
+            })
+          : update(this.page, { kind: "listed", data });
+    }
+    return true;
+  }
+
+  /** What the page draws, worked out once per page state: hover and focus redraw often. */
+  pageModel() {
+    if (this.modelPage !== this.page) {
+      this.modelPage = this.page;
+      this.model = pageView(this.page);
+    }
+    return this.model;
   }
 
   async details(cx) {
@@ -107,6 +139,7 @@ export class ListView {
     } catch (error) {
       details = { kind: "error", cause: messageOf(error) };
     }
+    if (JSON.stringify(details) === JSON.stringify(this.page.details)) return;
     this.change({ kind: "detailed", details }, cx);
   }
 
@@ -144,7 +177,7 @@ export class ListView {
         retry: null,
       },
       empty: (data) => this.empty(t, x, data),
-      content: () => renderList(t, x, this, pageView(this.page)),
+      content: () => renderList(t, x, this, this.pageModel()),
     });
     return view
       .gap(space.sm)
@@ -322,8 +355,9 @@ export class ListView {
 
   /** The pointer entered (`on`) or left the row `id`. */
   hover(id, on, cx) {
-    if (on) this.hovered = id;
-    else if (this.hovered === id) this.hovered = null;
+    const hovered = on ? id : this.hovered === id ? null : this.hovered;
+    if (hovered === this.hovered) return;
+    this.hovered = hovered;
     cx.notify();
   }
 
@@ -361,7 +395,7 @@ export class ListView {
   }
 
   treeKey(key, cx) {
-    const { list } = pageView(this.page);
+    const { list } = this.pageModel();
     const step = treeStep(key, list, this.active);
     if (step === null) return false;
     if (step.kind === "select") this.selectIndex(list.rows, step.index, cx);

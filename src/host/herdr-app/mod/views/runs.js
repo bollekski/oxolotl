@@ -61,6 +61,7 @@ function nativeTexts(x) {
 
 export class RunsView {
   constructor(pane) {
+    this.pane = pane;
     this.facade = pane.facade;
     this.texts = texts.en;
     this.wide = false;
@@ -89,8 +90,9 @@ export class RunsView {
   show(cx) {
     if (this.poll === null) {
       this.focus = cx.focus_handle();
+      // A hidden pane draws nothing while its timers run on (docs/herdr-facts.md, "Motion").
       this.poll = cx.timer.every(POLL_MS, (cx) => {
-        if (!this.loading) this.refresh(cx);
+        if (!this.loading && this.pane.onScreen()) this.refresh(cx);
       });
     }
     this.refresh(cx);
@@ -129,10 +131,13 @@ export class RunsView {
       },
       (answer) => answer.kind === "runs" && answer.runs.length === 0,
     );
-    this.data = next;
+    // An unchanged index redraws nothing: every redraw of a mod redraws the whole window.
+    const changed =
+      JSON.stringify(next.state) !== JSON.stringify(this.data.state);
+    if (changed) this.data = next;
     const listed = next.state.data;
     if (listed?.kind === "runs") this.acceptList(listed, cx);
-    cx.notify();
+    if (changed) cx.notify();
   }
 
   acceptList(listed, cx) {
@@ -178,8 +183,9 @@ export class RunsView {
         )
       )
         return;
+      const known = this.statuses.get(runId);
       this.statuses.set(runId, status);
-      cx.notify();
+      if (JSON.stringify(known) !== JSON.stringify(status)) cx.notify();
     });
   }
 

@@ -32,6 +32,7 @@ import { operatorFeedback } from "./settings.js";
 
 export class PipelinesView {
   constructor(pane) {
+    this.pane = pane;
     this.facade = pane.facade;
     this.data = new Loading();
     this.form = new PipelinesForm();
@@ -48,6 +49,7 @@ export class PipelinesView {
     this.load(cx);
     cx.timer.every(REFRESH_MS, (cx) => {
       if (this.data.state.kind === "loading" || this.form.saving) return;
+      if (!this.pane.showing("pipelines")) return;
       cx.spawn(async (cx) => {
         if (await refresh(this.data, () => this.ask(), hasNone)) {
           this.syncFields();
