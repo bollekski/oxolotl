@@ -72,3 +72,7 @@ tabs, panes and a "New worktree" action. Has no run, task graph, coordinator or 
 - Whether a protocol section in the spec beats Orca's worker preamble for codex and agy.
 - Proposal: the CLI picks the runner from the environment it runs in (the herdr app's terminal
   variable from story 010, Orca's terminal handle); a project setting may override.
+
+## State
+
+Story 130 documents local Git write access for Codex CLI 0.177.3 in reqs/exchangeable-runner/130-codex-config-commit.md. Each linked checkout needs its exact Git directory alongside the common directory. No runner code changed.

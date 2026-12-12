@@ -1,6 +1,7 @@
 ---
 type: story
 disposition: ready-for-agent
+built: 3491ed7c131a02d9e67f1417a4aa1e7bc14bc041
 ---
 # Codex agents commit without an approval review, by codex configuration alone
 
