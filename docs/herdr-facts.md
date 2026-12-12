@@ -349,6 +349,14 @@ measured.
   holds a note naming the install commands and passes `herdr-app check` (app 0.1.21). The pane's
   source stays in `src/host/herdr-app/mod/`; copied alone it would not load, as `oxo init` adds
   `bridge/` and `launch.js`.
+- On 2026-12-12 GitHub search for `topic:herdr-mod user:bollekski` returned oxolotl.
+  The [gallery](https://herdr.dev/gallery/?type=mods) contained no oxolotl entry. Its latest
+  `data-updated` across 2,264 entries was 2026-12-05T20:55:45Z. The recipe and preview first
+  landed on December 8 (4882efd). Matching GitHub repository names against root and nested
+  `data-page="/mods/…"` paths found 39 of 55 repos for `topic:herdr-mod created:2026-12-03..2026-12-04`
+  and zero of the first 100 for `topic:herdr-mod created:2026-12-06..2026-12-12`.
+  This points to a stale public index. The dates describe entries, so the last crawler run
+  and whether it accepted this mod remain unknown.
 - A terminal of the app does not get the app's `HERDR_APP_HOME`, so `oxo init` there installs the
   mod under `~/.config/herdr-app` (second instance with its own home, app 0.1.21, hc 0.1.23,
   2026-12-08).
