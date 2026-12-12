@@ -23,6 +23,7 @@
     "src/",
     "build/editor.ts",
     "build/herdr-mod/",
+    "assets/",
     "orca-plugin.json"
   ],
   "engines": {

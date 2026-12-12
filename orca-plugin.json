@@ -4,9 +4,9 @@
   "id": "oxolotl",
   "name": "oxolotl",
   "version": "0.2.0",
-  "description": "A software factory: AI agents build, test and review your stories while a live map shows where they work.",
+  "description": "A software factory that takes you from idea to solution. Shape your stories and follow every agent on a live map as they build, test and review your software.",
   "engines": {
-    "orca": ">=1.4.256"
+    "orca": ">=1.4.259"
   },
   "pluginApi": 1,
   "main": "src/host/plugin-worker/main.ts",
@@ -129,6 +129,37 @@
     },
     {
       "kind": "agent:launch"
+    }
+  ],
+  "icon": "assets/icon.png",
+  "cover": {
+    "path": "assets/cover.png",
+    "alt": "The oxolotl axolotl above a project map with two agents working on the same feature."
+  },
+  "screenshots": [
+    {
+      "path": "assets/map.png",
+      "alt": "A project map with two agents on one branch and a flag marking the goal.",
+      "caption": "See where agents are working and which stories are ready next.",
+      "theme": "dark"
+    },
+    {
+      "path": "assets/list.png",
+      "alt": "An expanded work tree showing stories, bugs and the items they wait for.",
+      "caption": "Find the next story or see what blocks it.",
+      "theme": "dark"
+    },
+    {
+      "path": "assets/runs.png",
+      "alt": "A finished run with eight completed build and review tasks across four work items.",
+      "caption": "Follow each story through implementation and review.",
+      "theme": "light"
+    },
+    {
+      "path": "assets/dependencies.png",
+      "alt": "A horizontal map with a highlighted route from Release 1 to the project goal.",
+      "caption": "Trace a release back to the project goal.",
+      "theme": "dark"
     }
   ]
 }

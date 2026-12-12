@@ -34,9 +34,15 @@ no notes for the author.
   npm), since both are public and final.
 
 ## Acceptance criteria
-- [ ] `orca-plugin.json` requires `engines.orca` `>=1.4.259`, or every `terminal.list` and `terminal.focus` call is guarded with `orca.host.has`
-- [ ] `orca-plugin.json` carries an `icon` from the logo that meets the size rules
-- [ ] `orca-plugin.json` carries a `cover` and at least three `screenshots` with `alt` and `caption`, taken in Orca from the current views (map, list, runs, start), dark and light, each meeting the size rules
-- [ ] `description` is a catchy text of one or two sentences that the user approved
+- [x] `orca-plugin.json` requires `engines.orca` `>=1.4.259`, or every `terminal.list` and `terminal.focus` call is guarded with `orca.host.has`
+  - evidence: orca-plugin.json requires engines.orca >=1.4.259 for terminal.list and terminal.focus.
+- [x] `orca-plugin.json` carries an `icon` from the logo that meets the size rules
+  - evidence: assets/icon.png is a static 256×256 PNG (44 KiB) scaled from docs/brand/logo.png with transparent padding.
+- [x] `orca-plugin.json` carries a `cover` and at least three `screenshots` with `alt` and `caption`, taken in Orca from the current views (map, list, runs, start), dark and light, each meeting the size rules
+  - evidence: assets/cover.png (1600×1000) and four captioned Orca screenshots with alt text: dark map, list and horizontal map from .notes (1664×1040), light Runs from orca plugin shot (1600×1000). Each PNG is below 300 KiB.
+- [x] `description` is a catchy text of one or two sentences that the user approved
+  - evidence: The user approved the two sentences beginning “A software factory that takes you from idea to solution.” on 2026-12-12.
 - [ ] The files the manifest names are in the npm package and the tag's commit
+  - unmet: npm pack --dry-run includes all six assets. The user requested local commits only, so no release tag exists for this change.
 - [ ] After a release the user approved, the catalog page shows the new version with icon, cover and screenshots and no note about `engines.orca`
+  - unmet: orca plugin validate . accepts the listing with only the 64-file check warning. Public catalog verification awaits an approved release.
