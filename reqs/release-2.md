@@ -30,3 +30,6 @@ Source: `docs/software-factory-roadmap.md` (proposal of 2026-12-13), milestones 
 - Every feature keeps the axolotl principle of `north-star.md`: it removes concepts or keeps
   their number. The roadmap's working terms (mandate, assignment, controlled executor) are not
   concepts of the product unless the user decides so.
+- Added on 2026-12-13: a review of a completed feature (`release-2/025-feature-review`) and
+  events of a run that the user attaches actions to (`release-2/065-run-hooks`). A hook only
+  reacts; a step decides.
