@@ -42,7 +42,7 @@ no notes for the author.
   - evidence: assets/cover.png is 1760×1100 (16:10). The five 1647×923 Orca screenshots show the map, list, dependencies, Start and Compose run. Each has alt text and a caption. All six PNGs are under 200 KiB. orca plugin validate . accepts the manifest.
 - [x] `description` is a catchy text of one or two sentences that the user approved
   - evidence: The user approved the two sentences beginning “A software factory that takes you from idea to solution.” on 2026-12-12.
-- [ ] The files the manifest names are in the npm package and the tag's commit
-  - unmet: npm pack --ignore-scripts --dry-run includes all seven referenced images. No release tag contains this change yet.
+- [x] The files the manifest names are in the npm package and the tag's commit
+  - evidence: Tag v0.2.1 (release commit 02474d2) carries the seven referenced images and build/editor.ts; npm oxolotl@0.2.1 contains them too.
 - [ ] After a release the user approved, the catalog page shows the new version with icon, cover and screenshots and no note about `engines.orca`
-  - unmet: orca plugin validate . accepts the listing with only the 64-file check warning. Public catalog verification awaits an approved release.
+  - unmet: v0.2.1 is tagged and on npm (2026-12-13); the catalog still lists 0.2.0 and awaits its re-scan.
