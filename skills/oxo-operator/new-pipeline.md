@@ -10,9 +10,9 @@ approved it.
    which steps must wait for which, and which fix step and round limit to use after an
    unmet verdict. Confirm the brief, agent, model and effort for every step, including
    the fix step. Offer runner defaults where the user delegates a choice. Confirm how to
-   merge the result and any coordinator settings the user wants to override. For low risk,
-   suggest checking acceptance criteria and merging automatically. For medium or high risk,
-   suggest also reviewing against the spec and project rules and leaving the merge to the user.
+   merge the result and any coordinator settings the user wants to override. Propose the
+   verify step and the merge as
+   [risk and the pipelines](../oxo-stage/size-scale.md#risk-and-the-pipelines) says.
 3. Show the complete configuration and paths, with the files to be written and the steps
    to be reused. Ask for explicit approval and wait. Revise with the user until they approve.
    Give new steps and the pipeline unused names so existing pipelines keep their behavior.

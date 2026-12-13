@@ -67,7 +67,11 @@ agent's strongest model and high effort. At risk `low` every stage runs at the a
    current choice of deciding much or little in half a sentence. Read any stage override from the
    note, otherwise use `decisionPreference` in the project settings. If neither exists, ask
    the user and handle the answer as [the guide](../oxo-operator/guide.md#decide-much-or-little) says.
-3. Do what the stage file names under **Before**. Use the opening answer already recorded.
+3. In an [adopted project](project-records.md#adopted-project), take the answers its records
+   and code already support into the decided list. Preserve the team's architecture, stack and workflow.
+   Ask only about gaps, conflicts and requested changes. When recording an established choice,
+   cite its source and leave an unknown rationale open.
+   Do what the stage file names under **Before**. Use the opening answer already recorded.
    If it is still missing, ask the stage's **Open** question or ask what the user wants to
    settle in this stage. Record the answer before the bundle. "You do it" hands you the proposal.
 4. Show one bundle with two lists, decided and open; every item names its source. Decided holds

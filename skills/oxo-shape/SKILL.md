@@ -1,6 +1,6 @@
 ---
 name: oxo-shape
-description: Turn a request, file or issue into a requirement another session can pick up.
+description: Turn a request, file or issue into a requirement, or split a feature into stories.
 ---
 
 # Shape
@@ -13,6 +13,10 @@ In an oxolotl project, read the [open points](../oxo-operator/open-points.md) be
 tree. Use the protocol when writing the requirements and close the rows the cut settles.
 
 Read the supplied source, including the text and reference of any supplied issue. Find related work, its parent, children and prerequisites. On a repeat visit, start from the existing item and its decisions. Inspect just enough code to establish what already works.
+
+For a change to an existing service, start from the project's architecture records. Trace the affected contracts, consumers and data through code and tests.
+Identify which versions must coexist, any migration and rollout order, and the contract
+or integration tests that demonstrate compatibility. Take unresolved impacts into the interview.
 
 Then interview the user before choosing a level. Ask one question at a time and give your recommended answer with it. Cover who needs what outcome and why, the scope and its exclusions, how acceptance is observed, and every choice the source leaves open whose alternatives change what the builder must deliver. Where sources disagree, look for a recorded decision that explains the change and put any remaining difference to the user. When the source already settles all of this, carry your understanding into step 2 and let the user confirm it together with the level.
 
@@ -31,6 +35,12 @@ When the user asks to discuss the cut, save the requirements already settled by 
 - **Epic.** Record the common goal, source and shared decisions. Cut to independently valuable features. Each can start with a goal and source reference. Carry examples, reasons, conditions and open decisions to the feature that owns them so a later session can resume there.
 
 ## 4. Hand it over
+
+For each affected service, put its agreed behaviour and checks in the story that delivers
+them. An API request and its observable response or side effect can demonstrate a whole story.
+Keep deployment order in the spec. In an oxolotl project, record build prerequisites with
+`blocked_by`. After saving the cut, use `oxo next --json` to identify its stories available
+for a run. Leave the start to the user's request.
 
 Keep the original source reference with the result. Distinguish requirements from options, assumptions and open decisions throughout the handoff. When you infer a capability or suggest a design detail, label it as a proposal. Include it in acceptance criteria once the source or the user confirms it.
 

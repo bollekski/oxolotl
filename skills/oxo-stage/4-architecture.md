@@ -4,11 +4,13 @@
   Give this its own sentence, without naming times, and record it in the working note.
   Ask the opening question only when the user chooses to start. When the handover already
   recorded this advice, continue from the user's choice.
-- **Open:** what the user has in mind themselves for how the system is built.
+- **Open:** in an [adopted project](project-records.md#adopted-project), show the map from
+  setup and ask about unresolved discrepancies. Otherwise ask how the user sees the system
+  being built.
 - **Read:** the North Star, the sizing, the README, project documentation and the existing decisions.
 - **Ask:** in one bundle, the system architecture (deployables, hosting, integrations, data
   ownership) and the software architecture (modules, their boundaries, the direction of
-  dependencies); each open question is a choice. Recommend the coarsest cut that carries the
+  dependencies). For new boundaries, recommend the coarsest cut that carries the
   North Star at the project's size and risk, and offer a finer cut with the condition that would
   justify it later. At size `xs` and `s`, leave out the module cut.
 - **Software design:** when `skills` in `.oxolotl/oxolotl.json` maps `software-design`, load

@@ -9,7 +9,9 @@
 - **Write:** the sizing record with `kind: sizing` under the configured documentation folder (usually `<docs>/sizing.md`),
   keeping earlier assessments when superseding them, and `size`, `risk` and `sizing` (the
   record's repository-relative path) in `.oxolotl/oxolotl.json`.
-- **Then:** recommend the further stages: `proposedStages` from `oxo status --json`, with the
-  reason from the saved size, risk and record. Ask the user to confirm or revise them and wait.
+- **Then:** recommend the further stages using `proposedStages` from `oxo status --json`, with the
+  reason from the saved size, risk and record. In an [adopted project](project-records.md#adopted-project), account for decisions
+  already recorded and recommend stage 6 when runs need gates. Ask the user to confirm or
+  revise the selection and wait.
   Run `oxo init --stages <list>` with 1, 2 and every confirmed stage; it replaces the stage list
   and keeps every other setting.

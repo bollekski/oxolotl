@@ -22,7 +22,9 @@ the change. Keep existing settings unless the user approves a change.
    to decide in the stages as [the guide](../oxo-operator/guide.md#decide-much-or-little)
    describes. Start from any recorded preference.
 3. Inspect the repository as
-   [project records](../oxo-stage/project-records.md) describes. Keep existing selections.
+   [project records](../oxo-stage/project-records.md) describes. In an
+   [adopted project](../oxo-stage/project-records.md#adopted-project), [draw the map and read the team workflow](adoption.md) before
+   proposing settings, even if `oxo init` already installed the skills. Keep existing selections.
    For an empty repository propose `reqs` for local work and `docs` for documentation. In an
    existing repository derive both from its records and recommend GitHub for work if it already
    uses GitHub Issues. Ask about the paths or tracker together when they need a decision.
@@ -38,6 +40,6 @@ the change. Keep existing settings unless the user approves a change.
    check fails, relay the diagnostic and rerun after it is resolved. Run `oxo check --json`
    and report its findings, including warnings. Resolve findings caused by the setup.
 5. Continue with [the next step](next-step.md). When stage 1 is next, record the opening answer
-   and its date in its working note. Summarize the saved setup in the handover and use that answer
+   and its date in its working note. Summarize the saved setup in the handover, with the map's record in an adopted project, and use that answer
    to clarify the project goal. Carry the user's own words into `## Original request` when
    stage 1 writes the North Star.

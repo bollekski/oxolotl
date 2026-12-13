@@ -77,6 +77,9 @@ The risk acts on no run. What a run does stands in its pipeline file and step fi
 - `medium` and `high`: a verify step whose brief also reviews the code against the project's
   rules and the spec, `"merge": "human"`.
 
+In an [adopted project](project-records.md#adopted-project) whose contribution rules require a
+human approval or a check that only CI runs, propose `"merge": "human"` at every risk.
+
 `merge` in a pipeline file says who brings the run's branch into the branch it started from:
 `auto` the run itself once every item is verified, `human` the user. `oxo check` reports an
 invalid `size` or `risk` as an error (`invalid-setting`).

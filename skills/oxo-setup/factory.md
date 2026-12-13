@@ -5,6 +5,12 @@ Work through the settings relevant to the user's request. For a mapping-only req
 
 ## Pipeline agents
 
+In an [adopted project](../oxo-stage/project-records.md#adopted-project), compare each pipeline with the team's contribution rules and
+CI configuration. Show where required checks and human approvals take place and check the
+merge against [risk and the pipelines](../oxo-stage/size-scale.md#risk-and-the-pipelines).
+Offer to [configure a matching pipeline](../oxo-operator/new-pipeline.md) and name the steps
+that remain with the team before recommending a run.
+
 Check each pipeline agent's CLI with its version command. Read the agents of the step files
 `.oxolotl/steps/*.md` and coordinators in `.oxolotl/pipelines/*.json`. A step or coordinator
 without an explicit agent and the built-in steps use the runner's default agent. If a CLI is

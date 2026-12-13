@@ -7,6 +7,13 @@ and project records. When no paths are configured, propose the folder containing
 and the folder containing the stage documents. Use the existing names and point to the records
 that support the proposal. Locate the North Star, sizing and decisions by their frontmatter.
 
+## Adopted project
+
+An adopted project is an existing repository that oxolotl joins with its code, records and
+team workflow in place. Its records stay authoritative: the map of deployables lives in the
+record that lists them or in a decision with `category: architecture`, and the team workflow
+in its contribution rules and CI configuration.
+
 ## North Star
 
 Look for Markdown with `kind: north-star` directly in the Git root and recursively under the

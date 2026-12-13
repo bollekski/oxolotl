@@ -25,14 +25,17 @@ Close setup or a stage with these steps.
      start or pause with the command and note path. Ask for the required effort if it needs
      adjusting. Give another reason for a fresh session only when it holds, such as a context
      that is nearly full by its measured use.
-   - Without `stage`, every selected stage is reached and the work tree is next. Offer to cut
-     the first epic with its features from the original request in the North Star identified
-     by [project records](../oxo-stage/project-records.md), or from a
-     request the user states when the project has none, with the skill `skills` maps to
-     `raw-epic`, or the bundled `oxo-shape` without one. The cut reads the project's
-     [protocol of open points](../oxo-operator/open-points.md) first and closes the rows it settles.
-     Propose a pause before the cut and give the command to start it. The completed stage's
-     records carry the outcome.
+   - Without `stage`, every selected stage is reached. Use the
+     [project records](../oxo-stage/project-records.md) and the user's request to offer the cut.
+     - In an [adopted project](../oxo-stage/project-records.md#adopted-project), take the next feature from the supplied request or reference.
+       If missing, invite the user to paste it or supply an issue. Use `raw-feature` and offer
+       stories directly under the feature. Leave past deliveries out of the work tree.
+     - For a new project, offer to cut the first epic and its features from the original
+       request in the North Star or ask for the request when the project has none. Use `raw-epic`.
+     - Use the skill mapped to that purpose in `skills`, falling back to `oxo-shape`. Pass
+       the source. The cut reads the project's
+       [open points](../oxo-operator/open-points.md) and closes the rows it settles.
+       Propose a pause before the cut and give the command to start it.
    - When the user is preparing to run automated work and wants to set up its agents, skills,
      test files or coaching, use [configure automated runs](factory.md) or give
      `/oxo-setup factory` for a separate session.
