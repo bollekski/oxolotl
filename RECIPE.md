@@ -1,7 +1,7 @@
 # oxolotl
 
-A software factory in a tab of its own: the map of your project with the agents at work on it, its
-requirements, runs, pipelines and settings, and the start of a run or a session.
+Browse requirements, start agent sessions and track runs in one herdr tab.
+Configure pipelines and project settings there too.
 
 ![oxolotl](preview.png)
 
@@ -25,11 +25,9 @@ Then open the tab in the project's space: "oxolotl" in the command palette, or
 ## What you see
 
 - A tab named "oxolotl" whose only pane is the mod, over the window's whole width.
-- A head with the tabs Work, Runs, Settings and Start; under Work the views Map and List, under
-  Settings the views Settings and Pipelines.
-- A line "Connected to oxo ui · <project folder>", the view's heading and the view.
-- The map: the project's epics, features, stories and bugs as stars on branches, and the agents at
-  work as badges on the stars.
+- Work shows a searchable tree of epics, features, stories and bugs.
+- The header shows the project, Work and Runs tabs, Start and Settings buttons and a connection
+  indicator. Settings includes Pipelines.
 - The app's theme colors, with the accent for selection and the main action. English, and German
   when the locale says so.
 
@@ -37,9 +35,7 @@ Then open the tab in the project's space: "oxolotl" in the command palette, or
 
 - Every view shows loading, empty, error with the next step, and content.
 - Opening the palette entry again shows the space's open tab instead of a second one.
-- Agents show as working, blocked, done or idle on the stars they work on; clicking one brings its
-  terminal to the front.
-- Left and right switch views unless the view uses the arrows itself, as the map does.
+- Left and right switch views unless the current control uses the arrows.
 
 ## Built from
 
@@ -55,9 +51,9 @@ Then open the tab in the project's space: "oxolotl" in the command palette, or
 - herdr-core runs programs with the login `PATH`; `oxo init` records how to start `oxo ui`, so run
   it again after you move or update Node.js.
 - The agents of a run work with the person's rights; oxolotl does not restrict them.
-- The app has no editor: opening a file from a view is refused with the file's path.
+- Opening a requirement file starts `vi` in a new terminal tab. Make sure `vi` is on the app's `PATH`.
 
 ## Done when
 
 - `herdr-app check` passes for `mods/oxolotl` in the app's home.
-- The oxolotl tab reads "Connected to oxo ui" with the project's folder.
+- Work shows the project name and the connection indicator's tooltip reads "Connected to oxo ui".
