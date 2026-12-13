@@ -355,8 +355,21 @@ measured.
   landed on December 8 (4882efd). Matching GitHub repository names against root and nested
   `data-page="/mods/…"` paths found 39 of 55 repos for `topic:herdr-mod created:2026-12-03..2026-12-04`
   and zero of the first 100 for `topic:herdr-mod created:2026-12-06..2026-12-12`.
-  This points to a stale public index. The dates describe entries, so the last crawler run
-  and whether it accepted this mod remain unknown.
+  This pointed to a stale public index. Those timestamps date the entries and left the
+  crawler's verdict open.
+- Measured on 2026-12-13: the [live mod index](https://assets.herdr.dev/mods/index.json)
+  generated at 18:00:15 UTC includes `bollekski/oxolotl` at the repository root (`path: ""`,
+  `headCommit: cc66d4f`, `modNames: ["oxolotl"]`, `hasPreview: true`). Its
+  [1000×625 preview](https://assets.herdr.dev/previews/5065b90e34520e084dd788ea99cfa890427a2a970fb9ad302ef30a6ea727aa72.png)
+  matches the repository's `preview.png` byte for byte. The published gallery HTML still tops
+  out at `data-updated="2026-12-05T20:55:45Z"` and has no oxolotl card or detail-page link.
+  Running the site's [card reconciliation](https://herdr.dev/live/gallery-cards.js) with that
+  HTML's page-link map and the live index produces an oxolotl card with the preview and an
+  empty `page` field. The script takes detail links from the published HTML. The RepoDash
+  control retains `/mods/ezjones/repodash--herdr-app/`, which serves `RepoDash · Herdr mods`.
+  Both spellings of `/mods/bollekski/oxolotl`, with and without a trailing slash, return HTTP
+  200 with the home page's title and canonical URL. The live index has picked up the mod.
+  The published gallery snapshot still omits it, so the live card has no standalone page link.
 - A terminal of the app does not get the app's `HERDR_APP_HOME`, so `oxo init` there installs the
   mod under `~/.config/herdr-app` (second instance with its own home, app 0.1.21, hc 0.1.23,
   2026-12-08).
