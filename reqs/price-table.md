@@ -1,6 +1,6 @@
 ---
 type: feature
-blocked_by: [run-report, report-cache-split]
+blocked_by: [run-report, report-cache-split, release-2]
 refs: [docs/evolution.md]
 ---
 # Price table: cost from tokens

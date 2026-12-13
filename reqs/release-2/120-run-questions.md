@@ -1,6 +1,5 @@
 ---
 type: feature
-blocked_by: [release-1]
 refs: [docs/evolution.md]
 ---
 # Rückfragen aus Runs erreichen den Menschen oder seinen Stellvertreter

@@ -1,6 +1,6 @@
 ---
 type: feature
-blocked_by: [release-1/040-story-run/015-spike-orca-serve]
+blocked_by: [release-1/040-story-run/015-spike-orca-serve, release-2]
 ---
 # Läufe auf Servern im LAN und auf dem VPS
 

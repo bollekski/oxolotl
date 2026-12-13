@@ -1,6 +1,7 @@
 ---
 type: feature
 disposition: needs-triage
+blocked_by: [release-2]
 ---
 # oxolotl standalone: the views in a local browser
 

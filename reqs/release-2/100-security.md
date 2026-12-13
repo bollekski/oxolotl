@@ -1,6 +1,5 @@
 ---
 type: feature
-blocked_by: [release-1]
 ---
 # Vertrauliches und fremdes Rohmaterial
 
@@ -17,3 +16,5 @@ Rohmaterial trägt Herkunft und Vertraulichkeit, liegt bei Bedarf in einem gesch
 - GitHub Actions per Tag statt Commit-SHA (`.github/workflows/verify.yml`).
 - Der Issue-Cache `.git/oxo-issue-debts.json` schlüsselt mit `sha256(token)`; ein HMAC mit lokalem Salz wäre sauberer.
 - Agenten eines Runs laufen mit allen Rechten des Nutzers; Läufe in Containern ohne Host-Credentials (`container-pipeline`) und ein Token nur für Issues.
+
+2026-12-13: Teil von `release-2`. Entscheidung des Nutzers: In release-2 macht oxolotl die Grenzen eines Laufs sichtbar und hält Kontrollaufzeichnungen und Nachweise außerhalb der Schreibrechte des Builders. Isolation je Rolle (Credentials, Netz, Dateisystem) kommt nach release-2. Offen: ob Regeln für zulässige Quellen, Empfänger und Aufbewahrung (Roadmap `docs/software-factory-roadmap.md`, M2 Schritt 1) in release-2 gehören.

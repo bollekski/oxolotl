@@ -1,6 +1,7 @@
 ---
 type: story
 refs: [docs/orca-facts.md]
+blocked_by: [release-2]
 ---
 # Run report shows cache reads and cache writes separately
 

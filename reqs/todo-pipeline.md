@@ -1,6 +1,6 @@
 ---
 type: feature
-blocked_by: [release-1]
+blocked_by: [release-2]
 ---
 # Pipelines für Todo und weitere Typen
 

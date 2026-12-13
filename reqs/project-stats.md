@@ -1,6 +1,6 @@
 ---
 type: feature
-blocked_by: [release-1/030-map]
+blocked_by: [release-1/030-map, release-2]
 ---
 # Statistiken und Termine
 
