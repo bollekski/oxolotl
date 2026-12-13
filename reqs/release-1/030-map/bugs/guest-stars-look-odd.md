@@ -1,7 +1,7 @@
 ---
 type: bug
 built: 23527c6ba8200af40f054cab529ff3a29f08b509
-disposition: needs-info
+disposition: wontfix
 ---
 # Gaststerne sehen komisch aus
 

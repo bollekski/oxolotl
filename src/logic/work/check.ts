@@ -15,13 +15,11 @@ import {
   type FindingSubject,
   findingRules,
 } from "../work.contract/index.ts";
+import { buildableOf, isDelivered } from "./delivery.ts";
 import { compareIds } from "./ids.ts";
 import { criterionLineOf } from "./lines.ts";
 import { parentTypes } from "./place.ts";
 import { isUnit, type Tree, treeOf } from "./tree.ts";
-
-// docs/domain-model.md: the lines below a criterion carry a known prefix, more than ten criteria
-// is a warning, not an error, and a debt names its trigger, with paths when it is read.
 
 const criteriaLimit = 10;
 
@@ -241,7 +239,7 @@ function criterionFindings(item: StoredWorkItem): Finding[] {
     ),
   );
   const tooMany: Finding[] =
-    item.criteria.length > criteriaLimit
+    item.criteria.length > criteriaLimit && !isDelivered(buildableOf(item))
       ? [
           {
             severity: "warning",

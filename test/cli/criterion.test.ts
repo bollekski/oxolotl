@@ -1,11 +1,9 @@
-import { spawnSync } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cli, gitProject, removeProject } from "./project.ts";
+import { invokeCli } from "./invoke.ts";
+import { gitProject, removeProject } from "./project.ts";
 
-// Runs the built CLI (test/build-cli.ts) over a copy of test/fixtures/basic per test, since
-// criterion writes into the work store.
 const openStory = "release-1/010-alpha/010-open";
 const unmetStory = "release-1/010-alpha/040-unmet";
 const verifiedStory = "release-1/010-alpha/030-verified";
@@ -21,15 +19,7 @@ afterEach(async () => {
 });
 
 function run(...args: string[]) {
-  const result = spawnSync("node", [cli, ...args], {
-    cwd: project,
-    encoding: "utf8",
-  });
-  return {
-    stdout: result.stdout,
-    stderr: result.stderr,
-    exitCode: result.status,
-  };
+  return invokeCli(project, args);
 }
 
 const pathOf = (id: string) => join(project, "reqs", `${id}.md`);
@@ -39,7 +29,7 @@ describe("criterion", () => {
   it("ticks an open criterion and writes the evidence line right below it", async () => {
     const before = await source(openStory);
 
-    const result = run(
+    const result = await run(
       "criterion",
       openStory,
       "2",
@@ -63,7 +53,7 @@ describe("criterion", () => {
   it("replaces an unmet line in place and keeps every other byte", async () => {
     const before = await source(unmetStory);
 
-    const result = run(
+    const result = await run(
       "criterion",
       unmetStory,
       "2",
@@ -83,7 +73,7 @@ describe("criterion", () => {
   it("opens a ticked criterion with unmet in place of its evidence", async () => {
     const before = await source(verifiedStory);
 
-    const result = run(
+    const result = await run(
       "criterion",
       verifiedStory,
       "1",
@@ -106,7 +96,7 @@ describe("criterion", () => {
   it("keeps a ticked X and writes n/a, leaving the checkbox inside a fence alone", async () => {
     const before = await source(verifiedStory);
 
-    const result = run(
+    const result = await run(
       "criterion",
       verifiedStory,
       "2",
@@ -130,7 +120,7 @@ describe("criterion", () => {
     );
 
     expect(
-      run("criterion", openStory, "1", "--evidence", "done").exitCode,
+      (await run("criterion", openStory, "1", "--evidence", "done")).exitCode,
     ).toBe(0);
 
     expect(await source(openStory)).toBe(
@@ -145,7 +135,7 @@ describe("criterion", () => {
     );
 
     expect(
-      run("criterion", openStory, "1", "--evidence", "done").exitCode,
+      (await run("criterion", openStory, "1", "--evidence", "done")).exitCode,
     ).toBe(0);
 
     expect(await source(openStory)).toBe(
@@ -153,22 +143,21 @@ describe("criterion", () => {
     );
   });
 
-  it("changes nothing on a criterion with an overruled line, exits 1 and says so", async () => {
+  it("changes nothing on a criterion with an overruled line and says so", async () => {
     await writeFile(
       pathOf(openStory),
       "---\ntype: story\n---\n# Story\n\n- [x] One\n  - unmet: missing\n  - overruled: anna 2026-11-30 good enough\n",
     );
     const before = await source(openStory);
 
-    const result = run("criterion", openStory, "1", "--unmet", "still missing");
-
-    expect(result.exitCode).toBe(1);
-    expect(result.stderr).toMatch(/overruled/);
+    await expect(
+      run("criterion", openStory, "1", "--unmet", "still missing"),
+    ).rejects.toThrow(/overruled/);
     expect(await source(openStory)).toBe(before);
   });
 
   it("answers with --json", async () => {
-    const result = run(
+    const result = await run(
       "criterion",
       openStory,
       "1",
@@ -195,11 +184,9 @@ describe("criterion", () => {
       ["release-1/999-missing", "1", "--evidence", "x"],
       /release-1\/999-missing.*oxo status/,
     ],
-  ])("refuses %j, exits 1 and writes nothing", async (args, reason) => {
+  ])("refuses %j and writes nothing", async (args, reason) => {
     const before = await source(openStory);
-    const result = run("criterion", ...args);
-    expect(result.exitCode).toBe(1);
-    expect(result.stderr).toMatch(reason);
+    await expect(run("criterion", ...args)).rejects.toThrow(reason);
     expect(await source(openStory)).toBe(before);
   });
 
@@ -207,7 +194,7 @@ describe("criterion", () => {
     [[openStory, "1"]],
     [[openStory, "1", "--evidence", "x", "--unmet", "y"]],
     [[openStory, "--evidence", "x"]],
-  ])("needs the id, the number and exactly one line: %j", (args) => {
-    expect(run("criterion", ...args).exitCode).toBe(2);
+  ])("needs the id, the number and exactly one line: %j", async (args) => {
+    expect((await run("criterion", ...args)).exitCode).toBe(2);
   });
 });

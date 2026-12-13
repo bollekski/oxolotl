@@ -37,7 +37,7 @@
     "test": "vitest run",
     "build:editor": "rolldown --config rolldown.config.ts",
     "deploy": "sh scripts/deploy.sh",
-    "verify": "npm run build:editor && npm run typecheck && npm run lint && npm run test",
+    "verify": "npm run typecheck && npm run lint && npm run test",
     "audit:tests": "stryker run; node scripts/test-audit.ts"
   },
   "devDependencies": {

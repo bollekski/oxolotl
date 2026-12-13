@@ -51,7 +51,7 @@ Stored facts:
 - `refs`: documents and decisions the item rests on, each as a path under `docs/` (`docs/architecture.md`)
   or as `ADR-NNNN`.
 - **Criteria** (story, bug): every top-level checkbox of the body is a criterion. Indented lines
-  under it are its evidence. More than ten criteria is a warning, not an error.
+  under it are its evidence. More than ten criteria triggers a warning until delivery.
 - `review: required` (story, bug, todo, debt): a verify step reviews the build. A run writes it
   into each item that gets a verify step, in the run's checkout.
 - `built: <sha>` (story, bug, todo, debt): the builder's commit, set when the builder finishes;

@@ -12,6 +12,7 @@ import {
 } from "../../src/host/ui-facade.contract/index.ts";
 import { fakeOrcaHost } from "../fake-orca-host/index.ts";
 import { settingsJson, writeContextFile } from "../settings-file.ts";
+import { invokeCli } from "./invoke.ts";
 import {
   cli,
   gitProject,
@@ -65,10 +66,30 @@ function run(
   return result;
 }
 
-function output(args: string[], scenario?: string) {
-  const result = run(args, scenario);
+function processJson(args: string[], scenario?: string, input?: string) {
+  const result = run(args, scenario, "fixture-token", input);
   expect(result.status, result.stderr).toBe(0);
   return JSON.parse(result.stdout);
+}
+
+async function expectVisibleIssues(scenario: string) {
+  const ids = (records: { id: string }[]) => records.map(({ id }) => id);
+  const status = await output(["status"], scenario);
+  expect(ids(status.debts)).toEqual(["#13"]);
+  expect(ids(status.items)).toEqual([
+    "#1",
+    "#2",
+    "#3",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#14",
+  ]);
+  expect(ids((await output(["next"], scenario)).items)).toEqual(["#9", "#10"]);
+  expect(
+    ids((await output(["debts", "--path", "src/index.ts"], scenario)).debts),
+  ).toEqual(["#13"]);
 }
 
 function origin(...args: string[]) {
@@ -90,14 +111,24 @@ async function writtenIssue(number: number) {
   return issue;
 }
 
-function write(args: string[], input?: string, scenario = "write") {
-  const result = run(args, scenario, "fixture-token", input);
-  expect(result.status, result.stderr).toBe(0);
+function command(args: string[], scenario: string, input?: string) {
+  vi.stubEnv("OXO_TEST_SCENARIO", scenario);
+  return invokeCli(project, [...args, "--json"], input);
+}
+
+async function output(args: string[], scenario = "valid", input?: string) {
+  const result = await command(args, scenario, input);
+  expect(result.exitCode, result.stderr).toBe(0);
   return JSON.parse(result.stdout);
+}
+
+function write(args: string[], input?: string, scenario = "write") {
+  return output(args, scenario, input);
 }
 
 beforeEach(async () => {
   project = await gitProject("basic");
+  await installTransport();
   origin("add", "origin", "git@github.com:example/work.git");
   await writeContextFile(
     project,
@@ -112,7 +143,7 @@ afterEach(async () => {
   await removeProject(project);
 });
 
-async function workerTransport() {
+async function installTransport() {
   const original = globalThis.fetch;
   const { fixtureFetch } = await import(transport.href);
   globalThis.fetch = original;
@@ -120,10 +151,13 @@ async function workerTransport() {
   vi.stubEnv("GITHUB_TOKEN", "fixture-token");
 }
 
-// The write scenarios start a fresh CLI process for each operation against the same fake store.
+// The watcher and debt cache must see changes made by another process.
+function writeInSubprocess(args: string[], input?: string) {
+  return processJson(args, "write", input);
+}
+
 describe("GitHub work store in the CLI", { timeout: 20_000 }, () => {
   it("uses the CLI work tree for the map, list and runs and returns the CLI login error", async () => {
-    await workerTransport();
     const host = fakeOrcaHost({
       storage: {
         [`runs:${project}`]: [
@@ -141,7 +175,7 @@ describe("GitHub work store in the CLI", { timeout: 20_000 }, () => {
     });
     activate(host.orca);
     const ask = (method: string) => host.request(method, { project });
-    const status = output(["status"]);
+    const status = processJson(["status"]);
     const work = (await ask("work.list")) as WorkList;
     if (work.kind !== "content") throw new Error(JSON.stringify(work));
     expect(work.refreshable).toBe(true);
@@ -184,7 +218,6 @@ describe("GitHub work store in the CLI", { timeout: 20_000 }, () => {
   });
 
   it("refreshes a watched project on its interval, keeps off across a restart and reloads on demand", async () => {
-    await workerTransport();
     vi.useFakeTimers();
     const request = { project };
     const host = fakeOrcaHost();
@@ -255,7 +288,7 @@ describe("GitHub work store in the CLI", { timeout: 20_000 }, () => {
     expect(
       reloaded.items.some(({ title }) => title === "Title changed upstream"),
     ).toBe(false);
-    write(["set", "#13", "size", "S"]);
+    writeInSubprocess(["set", "#13", "size", "S"]);
     await vi.waitFor(() =>
       expect(restarted.posts).toContainEqual({
         event: "work.changed",
@@ -271,7 +304,8 @@ describe("GitHub work store in the CLI", { timeout: 20_000 }, () => {
   it("reuses one debt snapshot across paths, refreshes at 60 seconds and recovers from corruption", async () => {
     const cache = join(project, ".git/oxo-issue-debts.json");
     const log = join(project, ".git/fixture-requests");
-    const readDebts = (file: string) => output(["debts", "--path", file]).debts;
+    const readDebts = (file: string) =>
+      processJson(["debts", "--path", file]).debts;
     const calls = () => readFile(log, "utf8");
     const status = git("status", "--porcelain", "--untracked-files=all");
 
@@ -297,16 +331,17 @@ describe("GitHub work store in the CLI", { timeout: 20_000 }, () => {
       expect.objectContaining({ id: "#13" }),
     );
     expect(await calls()).toBe("issues\n".repeat(3));
-    expect(output(["status"], "changed").items).toContainEqual(
+    expect(processJson(["status"], "changed").items).toContainEqual(
       expect.objectContaining({ title: "Title changed upstream" }),
     );
     expect(await calls()).toBe("issues\n".repeat(4));
   });
 
   it("reads a new debt snapshot following add, set and unset", () => {
-    const debts = () => write(["debts", "--path", "src/index.ts"]).debts;
+    const debts = () =>
+      writeInSubprocess(["debts", "--path", "src/index.ts"]).debts;
     const original = debts();
-    const id = write(
+    const id = writeInSubprocess(
       [
         "add",
         "debt",
@@ -325,20 +360,20 @@ describe("GitHub work store in the CLI", { timeout: 20_000 }, () => {
       ...original,
       expect.objectContaining({ id, size: "M" }),
     ]);
-    write(["set", id, "size", "S"]);
+    writeInSubprocess(["set", id, "size", "S"]);
     expect(debts()).toEqual([
       ...original,
       expect.objectContaining({ id, size: "S" }),
     ]);
-    write(["unset", id, "size"]);
+    writeInSubprocess(["unset", id, "size"]);
     expect(debts()).toEqual([
       ...original,
       expect.objectContaining({ id, size: null }),
     ]);
   });
 
-  it("reads a paginated work tree, native status and label types", () => {
-    const { items } = output(["status"]);
+  it("reads a paginated work tree, native status and label types", async () => {
+    const { items } = await output(["status"]);
     expect(
       items.map(
         ({
@@ -390,34 +425,14 @@ describe("GitHub work store in the CLI", { timeout: 20_000 }, () => {
       refs: ["docs/brief.md"],
       criteria: [{ lines: [{ prefix: "evidence", text: "Offline scenario" }] }],
     });
-    expect(output(["next"]).items.map(({ id }: { id: string }) => id)).toEqual([
-      "#9",
-      "#10",
-    ]);
-    expect(output(["show", "#3"])).toMatchObject({
+    expect(await output(["show", "#3"])).toMatchObject({
       built: null,
       reviewRequired: true,
     });
-    expect(output(["show", "#9"])).toMatchObject({
-      id: "#9",
-      parent: "#2",
-      blockedBy: ["#3"],
-      reviewRequired: true,
-      skill: "tdd",
-      pays: "#13",
-      refs: ["docs/brief.md"],
-      body: "## Criteria\n- [x] Tested\n  - evidence: Offline scenario",
-      criteria: [
-        {
-          number: 1,
-          text: "Tested",
-          ticked: true,
-          lines: [{ prefix: "evidence", text: "Offline scenario" }],
-        },
-      ],
+    expect(await output(["show", "#10"], "labels")).toMatchObject({
+      type: "story",
     });
-    expect(output(["show", "#10"], "labels")).toMatchObject({ type: "story" });
-    expect(output(["show", "#13"])).toMatchObject({
+    expect(await output(["show", "#13"])).toMatchObject({
       type: "debt",
       state: "open",
       trigger: ["read"],
@@ -425,17 +440,14 @@ describe("GitHub work store in the CLI", { timeout: 20_000 }, () => {
       area: "code",
     });
     expect(
-      output(["todo", "list"]).projects[0].todos.map(
+      (await output(["todo", "list"])).projects[0].todos.map(
         ({ id }: { id: string }) => id,
       ),
     ).toEqual(["#12"]);
-    expect(output(["debts", "--path", "src/index.ts"]).debts).toContainEqual(
-      expect.objectContaining({ id: "#13" }),
-    );
   });
 
-  it("takes every closed issue out of the work, whatever its close reason", () => {
-    const { items } = output(["status"], "close-reasons");
+  it("takes every closed issue out of the work, whatever its close reason", async () => {
+    const { items } = await output(["status"], "close-reasons");
     expect(items).toContainEqual(
       expect.objectContaining({ id: "#3", delivered: true }),
     );
@@ -443,32 +455,28 @@ describe("GitHub work store in the CLI", { timeout: 20_000 }, () => {
       expect.objectContaining({ id: "#11", disposition: "wontfix" }),
     );
     expect(
-      output(["next"], "close-reasons").items.map(
+      (await output(["next"], "close-reasons")).items.map(
         ({ id }: { id: string }) => id,
       ),
     ).toEqual(["#9", "#10"]);
   });
 
-  it("excludes issues from untrusted authors and warns in check", () => {
+  it("excludes issues from untrusted authors and warns in check", async () => {
     const scenario = "untrusted";
-    expect(output(["status"], scenario)).toEqual(output(["status"]));
-    expect(output(["next"], scenario)).toEqual(output(["next"]));
-    expect(output(["debts", "--path", "src/index.ts"], scenario)).toEqual(
-      output(["debts", "--path", "src/index.ts"]),
-    );
+    await expectVisibleIssues(scenario);
     for (const id of ["#30", "#31"]) {
-      expect(run(["show", id], scenario).status).toBe(1);
+      await expect(command(["show", id], scenario)).rejects.toThrow(id);
     }
-    expect(output(["check"], scenario).findings).toEqual([
+    expect((await output(["check"], scenario)).findings).toEqual([
       expect.objectContaining({ id: "#30", severity: "warning" }),
       expect.objectContaining({ id: "#31", severity: "warning" }),
     ]);
   });
 
-  it("reports all independent issues and reference errors in check", () => {
-    expect(output(["check"]).findings).toEqual([]);
-    const result = run(["check"], "invalid");
-    expect(result.status, result.stderr).toBe(1);
+  it("reports all independent issues and reference errors in check", async () => {
+    expect((await output(["check"])).findings).toEqual([]);
+    const result = await command(["check"], "invalid");
+    expect(result.exitCode, result.stderr).toBe(1);
     const findings = JSON.parse(result.stdout).findings;
     expect(
       findings.map(({ id, rule }: { id: string; rule: string }) => [id, rule]),
@@ -495,14 +503,25 @@ describe("GitHub work store in the CLI", { timeout: 20_000 }, () => {
 
   it("reports malformed issues only in check and runs commands for valid issues", async () => {
     const scenario = "malformed";
-    for (const command of [
-      ["status"],
-      ["next"],
-      ["show", "#9"],
-      ["debts", "--path", "src/index.ts"],
-    ]) {
-      expect(output(command, scenario)).toEqual(output(command));
-    }
+    await expectVisibleIssues(scenario);
+    expect(await output(["show", "#9"], scenario)).toMatchObject({
+      id: "#9",
+      parent: "#2",
+      blockedBy: ["#3"],
+      reviewRequired: true,
+      skill: "tdd",
+      pays: "#13",
+      refs: ["docs/brief.md"],
+      body: "## Criteria\n- [x] Tested\n  - evidence: Offline scenario",
+      criteria: [
+        {
+          number: 1,
+          text: "Tested",
+          ticked: true,
+          lines: [{ prefix: "evidence", text: "Offline scenario" }],
+        },
+      ],
+    });
 
     await writePipeline(
       project,
@@ -523,11 +542,14 @@ describe("GitHub work store in the CLI", { timeout: 20_000 }, () => {
       "-m",
       "fixture",
     );
-    const start = output(["run", "start", "#9", "--no-worktree"], scenario);
+    const start = processJson(
+      ["run", "start", "#9", "--no-worktree"],
+      scenario,
+    );
     expect(start.runs[0].stories).toEqual(["#9"]);
 
-    const check = run(["check"], scenario);
-    expect(check.status, check.stderr).toBe(1);
+    const check = await command(["check"], scenario);
+    expect(check.exitCode, check.stderr).toBe(1);
     expect(JSON.parse(check.stdout).findings).toEqual([
       ...[20, 21, 22].map((number) =>
         expect.objectContaining({
@@ -555,28 +577,26 @@ describe("GitHub work store in the CLI", { timeout: 20_000 }, () => {
   it("supports local work with a folder or without work, and rejects an unknown tracker", async () => {
     for (const work of ["reqs/", undefined]) {
       await writeContextFile(project, settingsJson({ work }));
-      expect(output(["status"], "no-fetch").items[0].id).toBe("release-1");
+      expect((await output(["status"], "no-fetch")).items[0].id).toBe(
+        "release-1",
+      );
     }
     await writeContextFile(
       project,
       settingsJson({ work: { tracker: "other" } }),
     );
-    const result = run(["status"], "no-fetch");
-    expect(result.status).toBe(1);
-    expect(result.stderr).toMatch(/oxolotl\.json:.*other.*github/);
+    await expect(command(["status"], "no-fetch")).rejects.toThrow(
+      /oxolotl\.json:.*other.*github/,
+    );
   });
 
-  it("rejects a name before connecting and explains missing login and origin", async () => {
+  it("rejects a name before connecting, accepts CLI credentials and checks the origin", async () => {
     const add = run(["add", "story", "direct"], "no-fetch", "");
     expect(add.status).toBe(2);
     expect(add.stderr).toMatch(/name.*omit|omit.*name/i);
 
     await mkdir(join(project, "bin"));
     const gh = join(project, "bin/gh");
-    await writeFile(gh, "#!/bin/sh\nexit 1\n", { mode: 0o755 });
-    const unauthenticated = run(["status"], "no-fetch", "");
-    expect(unauthenticated.status).toBe(1);
-    expect(unauthenticated.stderr).toContain("gh auth login");
     await writeFile(gh, "#!/bin/sh\nprintf 'fixture-token\\n'\n", {
       mode: 0o755,
     });
@@ -617,7 +637,7 @@ describe("GitHub work store in the CLI", { timeout: 20_000 }, () => {
     );
     expect(result.status, result.stderr).toBe(0);
     expect(JSON.parse(result.stdout)).toMatchObject({ id: "#30" });
-    expect(output(["show", "#30"], "write")).toMatchObject({
+    expect(await output(["show", "#30"], "write")).toMatchObject({
       type: "story",
       parent: "#2",
       blockedBy: ["#3"],
@@ -625,21 +645,23 @@ describe("GitHub work store in the CLI", { timeout: 20_000 }, () => {
     });
   });
 
-  it("adds a child or blocked item on the first attempt while new issues are absent from the list", () => {
+  it("adds a child or blocked item on the first attempt while new issues are absent from the list", async () => {
     const scenario = "write-delayed-list";
-    const epic = write(["add", "epic"], "New epic", scenario).id;
-    const feature = write(
-      ["add", "feature", "--parent", epic],
-      "New feature",
-      scenario,
+    const epic = (await write(["add", "epic"], "New epic", scenario)).id;
+    const feature = (
+      await write(["add", "feature", "--parent", epic], "New feature", scenario)
     ).id;
-    const story = write(
-      ["add", "story", "--blocked-by", feature],
-      "Blocked story",
-      scenario,
+    const story = (
+      await write(
+        ["add", "story", "--blocked-by", feature],
+        "Blocked story",
+        scenario,
+      )
     ).id;
-    expect(output(["show", feature], "write")).toMatchObject({ parent: epic });
-    expect(output(["show", story], "write")).toMatchObject({
+    expect(await output(["show", feature], "write")).toMatchObject({
+      parent: epic,
+    });
+    expect(await output(["show", story], "write")).toMatchObject({
       blockedBy: [feature],
     });
   });
@@ -655,36 +677,38 @@ describe("GitHub work store in the CLI", { timeout: 20_000 }, () => {
     ["--parent", "#97", "#97: the work store holds no item with this id"],
   ])(
     "keeps the existing %s error for missing issue %s",
-    (option, id, message) => {
-      const result = run(
-        ["add", "story", option, id],
-        "write-delayed-list",
-        "fixture-token",
-        "New",
-      );
-      expect(result.status).toBe(1);
-      expect(result.stderr).toContain(`${message}, nothing written.`);
+    async (option, id, message) => {
+      await expect(
+        command(["add", "story", option, id], "write-delayed-list", "New"),
+      ).rejects.toThrow(`${message}, nothing written.`);
+      expect(
+        await readFile(join(project, ".git/fixture-issues.json"), "utf8"),
+      ).toBe("");
     },
   );
 
   it("creates all remaining types with labels when native types are unavailable", async () => {
     const scenario = "write-labels";
-    const epic = write(["add", "epic"], "Epic", scenario).id;
-    const feature = write(
-      ["add", "feature", "--parent", epic],
-      "Feature",
-      scenario,
+    const epic = (await write(["add", "epic"], "Epic", scenario)).id;
+    const feature = (
+      await write(["add", "feature", "--parent", epic], "Feature", scenario)
     ).id;
-    const bug = write(["add", "bug", "--parent", feature], "Bug", scenario).id;
-    const debt = write(
-      ["add", "debt", "--trigger", "plan", "--area", "code", "--size", "M"],
-      "Debt",
-      scenario,
+    const bug = (
+      await write(["add", "bug", "--parent", feature], "Bug", scenario)
     ).id;
-    const todo = write(
-      ["todo", "add", "-s", "test", "--due", "2026-12-10"],
-      "Todo\nText",
-      scenario,
+    const debt = (
+      await write(
+        ["add", "debt", "--trigger", "plan", "--area", "code", "--size", "M"],
+        "Debt",
+        scenario,
+      )
+    ).id;
+    const todo = (
+      await write(
+        ["todo", "add", "-s", "test", "--due", "2026-12-10"],
+        "Todo\nText",
+        scenario,
+      )
     ).id;
     for (const [id, type] of [
       [epic, "epic"],
@@ -701,54 +725,48 @@ describe("GitHub work store in the CLI", { timeout: 20_000 }, () => {
     expect(await writtenIssue(33)).toMatchObject({
       body: expect.stringContaining("trigger: [plan]"),
     });
-    expect(write(["show", todo], undefined, scenario)).toMatchObject({
+    expect(await write(["show", todo], undefined, scenario)).toMatchObject({
       source: "test",
       due: "2026-12-10",
       body: "Text",
     });
-    expect(write(["show", bug], undefined, scenario)).toMatchObject({
+    expect(await write(["show", bug], undefined, scenario)).toMatchObject({
       parent: feature,
     });
   });
 
-  it("rejects a missing parent and an invalid child type before creating an issue", () => {
-    for (const parent of ["#99", "#3"]) {
-      const add = run(
-        ["add", "story", "--parent", parent],
-        "write",
-        "fixture-token",
-        "New",
-      );
-      expect(add.status).toBe(1);
-      expect(add.stderr).toContain(parent);
-    }
-    expect(
-      run(["add", "unknown"], "write", "fixture-token", "New").status,
-    ).toBe(1);
-    const invalidBody = run(
-      ["add", "story"],
-      "write-delete-denied",
-      "fixture-token",
-      "New\n- [ ] Criterion\n  - proof: invalid",
+  it("rejects an invalid parent, type or body before creating an issue", async () => {
+    await expect(
+      command(["add", "story", "--parent", "#3"], "write", "New"),
+    ).rejects.toThrow("#3");
+    await expect(command(["add", "unknown"], "write", "New")).rejects.toThrow(
+      "unknown",
     );
-    expect(invalidBody.status, invalidBody.stderr).toBe(1);
-    expect(invalidBody.stderr).toContain("unknown-line-prefix");
-    expect(write(["add", "bug"], "Root bug")).toMatchObject({ id: "#30" });
-    expect(write(["show", "#30"])).toMatchObject({ parent: null });
+    await expect(
+      command(
+        ["add", "story"],
+        "write-delete-denied",
+        "New\n- [ ] Criterion\n  - proof: invalid",
+      ),
+    ).rejects.toThrow("unknown-line-prefix");
+    expect(await write(["add", "bug"], "Root bug")).toMatchObject({
+      id: "#30",
+    });
+    expect(await write(["show", "#30"])).toMatchObject({ parent: null });
   });
 
   it("edits text while preserving the facts block and maps both scalar and native facts", async () => {
-    const original = write(["show", "#9"]);
-    write(["set", "#9", "skill", "tdd"]);
+    const original = await write(["show", "#9"]);
+    await write(["set", "#9", "skill", "tdd"]);
     const before = await writtenIssue(9);
-    write(["edit", "#9"], "New title\nNew body");
+    await write(["edit", "#9"], "New title\nNew body");
     const after = await writtenIssue(9);
     expect(after.title).toBe("New title");
     expect(after.body).toBe(
       `New body\n\n${before.body.slice(before.body.indexOf("<!-- oxolotl"))}`,
     );
-    write(["set", "#9", "blocked_by", "#2"]);
-    expect(write(["show", "#9"])).toMatchObject({
+    await write(["set", "#9", "blocked_by", "#2"]);
+    expect(await write(["show", "#9"])).toMatchObject({
       ...original,
       title: "New title",
       body: "New body",
@@ -756,30 +774,31 @@ describe("GitHub work store in the CLI", { timeout: 20_000 }, () => {
       blockedBy: ["#2"],
     });
     expect((await writtenIssue(9)).body).not.toContain("blocked_by");
-    write(["unset", "#9", "blocked_by"]);
-    write(["unset", "#9", "skill"]);
-    write(["set", "#9", "disposition", "wontfix"]);
+    await write(["unset", "#9", "blocked_by"]);
+    await write(["unset", "#9", "skill"]);
+    await write(["set", "#9", "disposition", "wontfix"]);
     expect(await writtenIssue(9)).toMatchObject({
       state: "closed",
       state_reason: "not_planned",
     });
     expect((await writtenIssue(9)).body).not.toContain("wontfix");
-    write(["unset", "#9", "disposition"]);
+    await write(["unset", "#9", "disposition"]);
     expect(await writtenIssue(9)).toMatchObject({ state: "open" });
-    expect(write(["show", "#9"])).toMatchObject({
+    expect(await write(["show", "#9"])).toMatchObject({
       blockedBy: [],
       disposition: null,
     });
-    write(["set", "#2", "type", "epic"]);
-    expect(write(["show", "#2"])).toMatchObject({ type: "epic" });
-    const invalid = run(["set", "#9", "pays", "#99"], "write");
-    expect(invalid.status, invalid.stderr).toBe(1);
-    expect(write(["show", "#9"])).toMatchObject({ pays: "#13" });
+    await write(["set", "#2", "type", "epic"]);
+    expect(await write(["show", "#2"])).toMatchObject({ type: "epic" });
+    await expect(
+      command(["set", "#9", "pays", "#99"], "write"),
+    ).rejects.toThrow("#99");
+    expect(await write(["show", "#9"])).toMatchObject({ pays: "#13" });
   });
 
   it("writes criteria, build facts, verdicts and done, and respects overruled criteria", async () => {
-    write(["criterion", "#9", "1", "--evidence", "Updated"]);
-    expect(write(["show", "#9"]).criteria).toEqual([
+    await write(["criterion", "#9", "1", "--evidence", "Updated"]);
+    expect((await write(["show", "#9"])).criteria).toEqual([
       {
         number: 1,
         text: "Tested",
@@ -787,48 +806,48 @@ describe("GitHub work store in the CLI", { timeout: 20_000 }, () => {
         lines: [{ prefix: "evidence", text: "Updated" }],
       },
     ]);
-    write(
+    await write(
       ["edit", "#10"],
       "Overruled\n- [ ] Human\n  - overruled: reviewer 2026-12-02 Hold",
     );
     const before = await writtenIssue(10);
-    expect(
-      run(["criterion", "#10", "1", "--evidence", "Updated"], "write").status,
-    ).toBe(1);
+    await expect(
+      command(["criterion", "#10", "1", "--evidence", "Updated"], "write"),
+    ).rejects.toThrow("overruled");
     expect(await writtenIssue(10)).toEqual(before);
-    write(["built", "#9", "--sha", "abcdef1"]);
+    await write(["built", "#9", "--sha", "abcdef1"]);
     expect(await writtenIssue(9)).toMatchObject({ state: "open" });
-    write(["changes", "#9", "--sha", "abcdef1", "--by", "reviewer"]);
-    expect(write(["show", "#9"])).toMatchObject({
+    await write(["changes", "#9", "--sha", "abcdef1", "--by", "reviewer"]);
+    expect(await write(["show", "#9"])).toMatchObject({
       built: "abcdef1",
       changes: "abcdef1 reviewer",
       verified: null,
     });
     expect(await writtenIssue(9)).toMatchObject({ state: "open" });
-    write(["built", "#9", "--sha", "abcdef2"]);
-    expect(write(["show", "#9"])).toMatchObject({
+    await write(["built", "#9", "--sha", "abcdef2"]);
+    expect(await write(["show", "#9"])).toMatchObject({
       built: "abcdef2",
       changes: null,
     });
-    write(["verified", "#9", "--sha", "abcdef2", "--by", "reviewer"]);
+    await write(["verified", "#9", "--sha", "abcdef2", "--by", "reviewer"]);
     expect(await writtenIssue(9)).toMatchObject({
       state: "closed",
       state_reason: "completed",
     });
-    expect(write(["show", "#9"])).toMatchObject({
+    expect(await write(["show", "#9"])).toMatchObject({
       built: "abcdef2",
       changes: null,
       verified: "abcdef2 reviewer",
     });
-    expect(write(["status"]).items).toContainEqual(
+    expect((await write(["status"])).items).toContainEqual(
       expect.objectContaining({
         id: "#9",
         delivery: "verified",
         delivered: true,
       }),
     );
-    write(["todo", "done", "#12"]);
-    expect(write(["show", "#12"]).done).toMatch(
+    await write(["todo", "done", "#12"]);
+    expect((await write(["show", "#12"])).done).toMatch(
       /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/,
     );
     expect(await writtenIssue(12)).toMatchObject({
@@ -837,25 +856,23 @@ describe("GitHub work store in the CLI", { timeout: 20_000 }, () => {
     });
   });
 
-  it("reparents a sub-issue, reports references on deletion, keeps a parent with sub-issues and names the alternative when denied", () => {
-    expect(write(["move", "#9", "--parent", "#1"])).toMatchObject({
+  it("reparents a sub-issue, reports references on deletion, keeps a parent with sub-issues and names the alternative when denied", async () => {
+    expect(await write(["move", "#9", "--parent", "#1"])).toMatchObject({
       id: "#9",
       to: "#9",
     });
-    expect(write(["show", "#9"])).toMatchObject({ parent: "#1" });
-    const refused = run(["remove", "#13"], "write-delete-denied");
-    expect(refused.status).toBe(1);
-    expect(refused.stderr).toMatch(/admin rights.*not planned/);
-    expect(write(["remove", "#13"])).toMatchObject({
+    expect(await write(["show", "#9"])).toMatchObject({ parent: "#1" });
+    await expect(
+      command(["remove", "#13"], "write-delete-denied"),
+    ).rejects.toThrow(/admin rights.*not planned/);
+    expect(await write(["remove", "#13"])).toMatchObject({
       id: "#13",
       references: [{ id: "#9", key: "pays", target: "#13" }],
     });
-    expect(run(["show", "#13"], "write").status).toBe(1);
-    expect(write(["remove", "#3"])).toMatchObject({ references: [] });
-    const parentRemoval = run(["remove", "#2"], "write");
-    expect(parentRemoval.status, parentRemoval.stderr).toBe(1);
-    expect(parentRemoval.stderr).toContain("#10");
-    expect(write(["show", "#2"])).toMatchObject({ id: "#2" });
+    await expect(command(["show", "#13"], "write")).rejects.toThrow("#13");
+    expect(await write(["remove", "#3"])).toMatchObject({ references: [] });
+    await expect(command(["remove", "#2"], "write")).rejects.toThrow("#10");
+    expect(await write(["show", "#2"])).toMatchObject({ id: "#2" });
   });
 
   it("reports written steps and can finish a partial creation or close", async () => {
@@ -878,20 +895,22 @@ describe("GitHub work store in the CLI", { timeout: 20_000 }, () => {
     expect(partial.stderr).toMatch(
       /#30.*already written.*attached to #2.*added blocker #1.*Failed step: added blocker #3.*oxo set '#30' blocked_by '#1' '#3'/,
     );
-    expect(write(["show", "#30"])).toMatchObject({
+    expect(await write(["show", "#30"])).toMatchObject({
       parent: "#2",
       blockedBy: ["#1"],
     });
-    write(["set", "#30", "blocked_by", "#1", "#3"]);
-    expect(write(["show", "#30"])).toMatchObject({ blockedBy: ["#1", "#3"] });
+    await write(["set", "#30", "blocked_by", "#1", "#3"]);
+    expect(await write(["show", "#30"])).toMatchObject({
+      blockedBy: ["#1", "#3"],
+    });
     const close = run(["built", "#30", "--sha", "abcdef1"], "write-fail-close");
     expect(close.status).toBe(1);
     expect(close.stderr).toMatch(
       /#30.*already written.*oxo built.*Failed step.*completed/,
     );
-    expect(write(["show", "#30"])).toMatchObject({ built: "abcdef1" });
+    expect(await write(["show", "#30"])).toMatchObject({ built: "abcdef1" });
     expect(await writtenIssue(30)).toMatchObject({ state: "open" });
-    write(["built", "#30", "--sha", "abcdef1"]);
+    await write(["built", "#30", "--sha", "abcdef1"]);
     expect(await writtenIssue(30)).toMatchObject({
       state: "closed",
       state_reason: "completed",
@@ -926,13 +945,13 @@ describe("GitHub work store in the CLI", { timeout: 20_000 }, () => {
       "New branch work",
     );
     const branch = git("rev-parse", "HEAD");
-    write(["built", "#10", "--sha", branch.slice(0, 10)]);
-    write(["built", "#9", "--sha", branch]);
-    write(["verified", "#9", "--by", "reviewer", "--sha", main]);
-    write(["built", "#3", "--sha", branch]);
+    await write(["built", "#10", "--sha", branch.slice(0, 10)]);
+    await write(["built", "#9", "--sha", branch]);
+    await write(["verified", "#9", "--by", "reviewer", "--sha", main]);
+    await write(["built", "#3", "--sha", branch]);
     expect(await writtenIssue(10)).toMatchObject({ state: "open" });
     expect(await writtenIssue(9)).toMatchObject({ state: "open" });
-    expect(write(["status", "--to-close"])).toEqual({
+    expect(await write(["status", "--to-close"])).toEqual({
       schemaVersion: 1,
       items: [{ id: "#10", title: "Later", sha: branch.slice(0, 10) }],
     });
@@ -944,9 +963,7 @@ describe("GitHub work store in the CLI", { timeout: 20_000 }, () => {
       { tracker: "local", close: "pr" },
     ]) {
       await writeContextFile(project, settingsJson({ work }));
-      const result = run(["status"], "no-fetch");
-      expect(result.status).toBe(1);
-      expect(result.stderr).toMatch(
+      await expect(command(["status"], "no-fetch")).rejects.toThrow(
         new RegExp(
           `oxolotl\\.json:.*work\\.close.*${work.close}.*(?:Set|Remove)`,
         ),

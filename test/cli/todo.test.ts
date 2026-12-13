@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,10 +7,9 @@ import {
   formerContextFile,
 } from "../../src/cross-cutting/product.model/index.ts";
 import { settingsJson, writeContextFile } from "../settings-file.ts";
-import { cli, gitProject, removeProject } from "./project.ts";
+import { invokeCli as run } from "./invoke.ts";
+import { gitProject, removeProject } from "./project.ts";
 
-// Runs the built CLI (test/build-cli.ts) over a copy of test/fixtures/basic, since todo add and
-// todo done write into the work store.
 let project: string;
 
 beforeEach(async () => {
@@ -21,19 +19,6 @@ beforeEach(async () => {
 afterEach(async () => {
   await removeProject(project);
 });
-
-function run(cwd: string, args: string[], input = "") {
-  const result = spawnSync("node", [cli, ...args], {
-    cwd,
-    input,
-    encoding: "utf8",
-  });
-  return {
-    stdout: result.stdout,
-    stderr: result.stderr,
-    exitCode: result.status,
-  };
-}
 
 function todo(id: string): Promise<string> {
   return readFile(join(project, "reqs", `${id}.md`), "utf8");
@@ -53,7 +38,7 @@ describe("todo add", () => {
   it("writes todos/<slug>.md with title, source and created, creating todos/", async () => {
     await rm(join(project, "reqs/todos"), { recursive: true });
 
-    const result = run(
+    const result = await run(
       project,
       ["todo", "add", "-s", "spec 010-login"],
       "Größe der Übersicht prüfen\n\n- Breite messen\n- Höhe messen\n",
@@ -72,7 +57,7 @@ describe("todo add", () => {
   });
 
   it("writes --due and --when into the frontmatter", async () => {
-    run(
+    await run(
       project,
       [
         "todo",
@@ -92,7 +77,7 @@ describe("todo add", () => {
   });
 
   it("sets due to today plus 182 days for --when without --due", async () => {
-    run(
+    await run(
       project,
       ["todo", "add", "-s", "user", "--when", "the API ships"],
       "Call the API\n",
@@ -103,30 +88,28 @@ describe("todo add", () => {
     );
   });
 
-  it("refuses an existing title, an empty work and a due that is no date with exit 1", () => {
+  it("refuses an existing title, an empty work and an invalid due date", async () => {
     expect(
-      run(project, ["todo", "add", "-s", "user"], "Todo without due\n")
+      (await run(project, ["todo", "add", "-s", "user"], "Todo without due\n"))
         .exitCode,
     ).toBe(0);
-    const again = run(
-      project,
-      ["todo", "add", "-s", "user"],
-      "Todo without due\n",
-    );
-    expect(again.exitCode).toBe(1);
-    expect(again.stderr).toMatch(/a todo with this title exists/);
-    expect(run(project, ["todo", "add", "-s", "user"], "").exitCode).toBe(1);
-    expect(
+    await expect(
+      run(project, ["todo", "add", "-s", "user"], "Todo without due\n"),
+    ).rejects.toThrow(/a todo with this title exists/);
+    await expect(
+      run(project, ["todo", "add", "-s", "user"], ""),
+    ).rejects.toThrow(/title/);
+    await expect(
       run(
         project,
         ["todo", "add", "-s", "user", "--due", "2027-02-30"],
         "Late\n",
-      ).exitCode,
-    ).toBe(1);
+      ),
+    ).rejects.toThrow(/is no date/);
   });
 
-  it("prints the usage and exits 2 without -s", () => {
-    const result = run(project, ["todo", "add"], "Work\n");
+  it("prints the usage and exits 2 without -s", async () => {
+    const result = await run(project, ["todo", "add"], "Work\n");
     expect(result.exitCode).toBe(2);
     expect(result.stderr).toMatch(/^Usage: /);
   });
@@ -134,7 +117,7 @@ describe("todo add", () => {
 
 describe("todo done", () => {
   it("sets done, after which next leaves the todo out", async () => {
-    const result = run(project, ["todo", "done", "todos/010-plain"]);
+    const result = await run(project, ["todo", "done", "todos/010-plain"]);
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toMatch(
@@ -143,28 +126,28 @@ describe("todo done", () => {
     expect(await todo("todos/010-plain")).toMatch(
       /\ndone: \d{4}-\d{2}-\d{2} \d{2}:\d{2}\n---\n/,
     );
-    const next = JSON.parse(run(project, ["next", "--json"]).stdout) as {
+    const next = JSON.parse(
+      (await run(project, ["next", "--json"])).stdout,
+    ) as {
       items: { id: string }[];
     };
     expect(next.items.map((item) => item.id)).not.toContain("todos/010-plain");
   });
 
-  it("exits 1 for an unknown id, a story and a todo that is done", () => {
+  it("refuses an unknown id, a story and a todo that is done", async () => {
     for (const id of [
       "todos/999-missing",
       "release-1/010-alpha/010-open",
       "todos/040-done",
     ]) {
-      const result = run(project, ["todo", "done", id]);
-      expect(result.exitCode, id).toBe(1);
-      expect(result.stderr, id).toContain(id);
+      await expect(run(project, ["todo", "done", id])).rejects.toThrow(id);
     }
   });
 });
 
 describe("todo list", () => {
-  it("shows the open todos and marks the due ones", () => {
-    expect(run(project, ["todo", "list"]).stdout).toBe(
+  it("shows the open todos and marks the due ones", async () => {
+    expect((await run(project, ["todo", "list"])).stdout).toBe(
       [
         "todos/010-plain: Todo without due",
         "DUE todos/020-due-past: Todo due in the past (due 2000-01-01)",
@@ -174,8 +157,8 @@ describe("todo list", () => {
     );
   });
 
-  it("shows the done todos too with --all", () => {
-    expect(run(project, ["todo", "list", "--all"]).stdout).toContain(
+  it("shows the done todos too with --all", async () => {
+    expect((await run(project, ["todo", "list", "--all"])).stdout).toContain(
       "todos/040-done: Done todo (done 2026-11-02)\n",
     );
   });
@@ -198,8 +181,10 @@ describe("todo list", () => {
       await rm(root, { recursive: true, force: true });
     });
 
-    it("shows the open todos of each project below the folder with its name", () => {
-      expect(run(tmpdir(), ["todo", "list", "--root", root]).stdout).toBe(
+    it("shows the open todos of each project below the folder with its name", async () => {
+      expect(
+        (await run(tmpdir(), ["todo", "list", "--root", root])).stdout,
+      ).toBe(
         [
           "alpha",
           "  todos/010-plain: Todo without due",
@@ -214,7 +199,7 @@ describe("todo list", () => {
       await mkdir(join(root, "gamma/reqs/todos/nested"), { recursive: true });
       await writeContextFile(join(root, "gamma"), settingsJson());
 
-      const result = run(tmpdir(), ["todo", "list", "--root", root]);
+      const result = await run(tmpdir(), ["todo", "list", "--root", root]);
 
       expect(result.exitCode).toBe(1);
       expect(result.stdout).toMatch(/^alpha\n/);
@@ -225,7 +210,7 @@ describe("todo list", () => {
       await mkdir(join(root, "gamma/reqs"), { recursive: true });
       await writeFile(join(root, "gamma", formerContextFile), settingsJson());
 
-      const result = run(tmpdir(), ["todo", "list", "--root", root]);
+      const result = await run(tmpdir(), ["todo", "list", "--root", root]);
 
       expect(result.exitCode).toBe(1);
       expect(result.stderr).toContain(
@@ -233,9 +218,10 @@ describe("todo list", () => {
       );
     });
 
-    it("lists every project with a work store in the JSON", () => {
+    it("lists every project with a work store in the JSON", async () => {
       const output = JSON.parse(
-        run(tmpdir(), ["todo", "list", "--root", root, "--json"]).stdout,
+        (await run(tmpdir(), ["todo", "list", "--root", root, "--json"]))
+          .stdout,
       ) as { projects: { name: string; dir: string; todos: unknown[] }[] };
       expect(
         output.projects.map((p) => [p.name, p.dir, p.todos.length]),
@@ -248,12 +234,14 @@ describe("todo list", () => {
 });
 
 describe("--json", () => {
-  it("todo add prints the new todo", () => {
+  it("todo add prints the new todo", async () => {
     const output = JSON.parse(
-      run(
-        project,
-        ["todo", "add", "-s", "user", "--when", "later", "--json"],
-        "Later work\n",
+      (
+        await run(
+          project,
+          ["todo", "add", "-s", "user", "--when", "later", "--json"],
+          "Later work\n",
+        )
       ).stdout,
     );
     expect(output).toEqual({
@@ -269,10 +257,11 @@ describe("--json", () => {
     });
   });
 
-  it("todo done prints the id and done", () => {
+  it("todo done prints the id and done", async () => {
     expect(
       JSON.parse(
-        run(project, ["todo", "done", "todos/010-plain", "--json"]).stdout,
+        (await run(project, ["todo", "done", "todos/010-plain", "--json"]))
+          .stdout,
       ),
     ).toEqual({
       schemaVersion: 1,
@@ -281,8 +270,10 @@ describe("--json", () => {
     });
   });
 
-  it("todo list prints the project with its open todos", () => {
-    const output = JSON.parse(run(project, ["todo", "list", "--json"]).stdout);
+  it("todo list prints the project with its open todos", async () => {
+    const output = JSON.parse(
+      (await run(project, ["todo", "list", "--json"])).stdout,
+    );
     expect(output).toEqual({
       schemaVersion: 1,
       projects: [

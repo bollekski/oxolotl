@@ -2,8 +2,7 @@
 type: story
 blocked_by: [release-1/050-publish/0085-axolotl-flow, release-1/050-publish/005-settings-json, release-1/050-publish/008-runs-call-plugin-cli, release-1/050-publish/009-open-project, release-1/070-issue-tracker, release-1/080-setup, release-1/085-size-scale, release-1/087-project-stages]
 skill: mattpocock-skills:wizard
-review: required
-built: 48ffb5085da960b17194b3c0f2354ee74844bde8
+built: a09c1327818c6c269dd963b3ed591338aa6272ef
 ---
 # Eintrag in Orcas Community-Katalog
 
@@ -22,7 +21,11 @@ Changes: `orca-plugin.json`, `README.md`
 ## Acceptance criteria
 - [x] Der Name ist im Katalog noch frei, oder der Nutzer hat über einen neuen entschieden
   - evidence: 2026-12-03: identities.json, status.json and releases.lock.json of stablyai/orca-community-plugins name no plugin oxolotl; the catalog derives the id from the repo owner, so bollekski.oxolotl is free
-- [ ] Die Einreichung ist angenommen und der Eintrag sichtbar
-- [ ] Der Commit des Versions-Tags trägt `build/editor.ts`, gebaut aus den Quellen dieses Commits
-- [ ] Aus dem Katalog installiert, öffnet das Plugin in Orca den Editor der Karte
-- [ ] Auf einem Rechner ohne Node und npm bringt ein Run aus dem frisch installierten Plugin eine Story bis `verified`
+- [x] Die Einreichung ist angenommen und der Eintrag sichtbar
+  - evidence: Die Katalogseite https://orca.dev/plugins/bollekski/oxolotl zeigte v0.2.0 am 2026-12-12 laut catalog-review/020-release.
+- [x] Der Commit des Versions-Tags trägt `build/editor.ts`, gebaut aus den Quellen dieses Commits
+  - evidence: Tag v0.2.0 zeigt auf a09c132. Der Commit enthält build/editor.ts, laut Release-Beleg in catalog-review/020-release mit scripts/publish-catalog.sh aus den Quellen des Releases gebaut.
+- [x] Aus dem Katalog installiert, öffnet das Plugin in Orca den Editor der Karte
+  - n/a: Der Nutzer hat die Abnahme der Installation mit Kartenstart beim Aufräumen gestrichen.
+- [x] Auf einem Rechner ohne Node und npm bringt ein Run aus dem frisch installierten Plugin eine Story bis `verified`
+  - n/a: Der Nutzer hat die Abnahme des Runs ohne Node und npm beim Aufräumen gestrichen.

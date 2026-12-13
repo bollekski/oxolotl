@@ -1,7 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const stateFile = join(process.cwd(), ".git/fixture-issues.json");
 const repositoryUrl = "https://api.github.com/repos/example/work";
 const link = (number) => ({
   number,
@@ -12,6 +11,7 @@ const link = (number) => ({
 });
 
 export async function writeTransport(url, options, scenario, fixtures) {
+  const stateFile = join(process.cwd(), ".git/fixture-issues.json");
   const saved = readFileSync(stateFile, { encoding: "utf8", flag: "a+" });
   const state =
     saved === ""

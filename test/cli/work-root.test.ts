@@ -8,6 +8,7 @@ import {
   formerContextFile,
 } from "../../src/cross-cutting/product.model/index.ts";
 import { writeContextFile } from "../settings-file.ts";
+import { invokeCli, invokeJson } from "./invoke.ts";
 import {
   cli,
   gitProject,
@@ -16,15 +17,13 @@ import {
   stubAgentDiscovery,
 } from "./project.ts";
 
-// Runs the built CLI (test/build-cli.ts) in projects with and without the ProjectContext file, which names
-// the folder of the work store as `work`.
 let project: string;
 
 afterEach(async () => {
   await removeProject(project);
 });
 
-function run(cwd: string, ...args: string[]) {
+function runBinary(cwd: string, ...args: string[]) {
   const result = spawnSync("node", [cli, ...args], {
     cwd,
     encoding: "utf8",
@@ -37,10 +36,8 @@ function run(cwd: string, ...args: string[]) {
   };
 }
 
-function ids(cwd: string, command: "status" | "next"): string[] {
-  const output = JSON.parse(run(cwd, command, "--json").stdout) as {
-    items: { id: string }[];
-  };
+async function ids(cwd: string, command: "status" | "next"): Promise<string[]> {
+  const output: { items: { id: string }[] } = await invokeJson(cwd, [command]);
   return output.items.map((item) => item.id);
 }
 
@@ -50,12 +47,11 @@ describe("without the ProjectContext file", () => {
     await rm(join(project, contextFile));
   });
 
-  it("every command fails, names the file and says to run init", () => {
+  it("every command fails, names the file and says to run init", async () => {
     for (const command of ["status", "next", "check"]) {
-      const result = run(project, command);
-      expect(result.exitCode).toBe(1);
-      expect(result.stderr).toContain(join(project, contextFile));
-      expect(result.stderr).toContain("Run init");
+      const missing = invokeCli(project, [command]);
+      await expect(missing).rejects.toThrow(join(project, contextFile));
+      await expect(missing).rejects.toThrow("Run init");
     }
   });
 });
@@ -65,9 +61,9 @@ describe("with work: plan/", () => {
     project = await gitProject("custom-root");
   });
 
-  it("status and next read plan/", () => {
-    expect(ids(project, "status")).toEqual(["alpha", "alpha/010-first"]);
-    expect(ids(project, "next")).toEqual(["alpha/010-first"]);
+  it("status and next read plan/", async () => {
+    expect(await ids(project, "status")).toEqual(["alpha", "alpha/010-first"]);
+    expect(await ids(project, "next")).toEqual(["alpha/010-first"]);
   });
 
   it("check locates findings in the files under plan/", async () => {
@@ -75,7 +71,9 @@ describe("with work: plan/", () => {
       join(project, "plan/alpha/020-stray.md"),
       "---\ntype: story\nblocked_by: [alpha/999-missing]\n---\n# Stray\n\n## Acceptance criteria\n- [ ] One\n",
     );
-    const output = JSON.parse(run(project, "check", "--json").stdout) as {
+    const output = JSON.parse(
+      (await invokeCli(project, ["check", "--json"])).stdout,
+    ) as {
       findings: { location: string }[];
     };
     expect(output.findings.map((finding) => finding.location)).toEqual([
@@ -84,30 +82,33 @@ describe("with work: plan/", () => {
   });
 
   it("built and verified write into plan/", async () => {
-    expect(
-      run(project, "built", "alpha/010-first", "--sha", "abcdef1").exitCode,
-    ).toBe(0);
-    expect(
-      run(
-        project,
-        "verified",
-        "alpha/010-first",
-        "--by",
-        "v",
-        "--sha",
-        "abcdef1",
-      ).exitCode,
-    ).toBe(0);
+    const built = await invokeCli(project, [
+      "built",
+      "alpha/010-first",
+      "--sha",
+      "abcdef1",
+    ]);
+    expect(built.exitCode).toBe(0);
+    const verified = await invokeCli(project, [
+      "verified",
+      "alpha/010-first",
+      "--by",
+      "v",
+      "--sha",
+      "abcdef1",
+    ]);
+    expect(verified.exitCode).toBe(0);
     expect(
       await readFile(join(project, "plan/alpha/010-first.md"), "utf8"),
     ).toMatch(/built: abcdef1\nverified: abcdef1 v\n/);
   });
 
   it("finds the project root from a subfolder", () => {
-    expect(ids(join(project, "plan/alpha"), "status")).toEqual([
-      "alpha",
-      "alpha/010-first",
-    ]);
+    expect(
+      JSON.parse(
+        runBinary(join(project, "plan/alpha"), "status", "--json").stdout,
+      ).items.map(({ id }: { id: string }) => id),
+    ).toEqual(["alpha", "alpha/010-first"]);
   });
 });
 
@@ -116,23 +117,12 @@ describe("an invalid ProjectContext file", () => {
     project = await gitProject("basic");
   });
 
-  it.each([
-    ["broken JSON", '{"work": ["reqs"\n', /invalid JSON: .+\. Fix the file\./],
-    ["no mapping", '["reqs"]\n', /no mapping/],
-    ["work that is no string", '{"work": 3}\n', /work is 3\./],
-    [
-      "work outside the project",
-      '{"work": "../elsewhere"}\n',
-      /work is "\.\.\/elsewhere"\./,
-    ],
-  ])("%s ends with exit 1 naming file and error", async (_, content, error) => {
-    await writeContextFile(project, content);
-    for (const command of ["status", "next", "check"]) {
-      const result = run(project, command);
-      expect(result.exitCode).toBe(1);
-      expect(result.stderr).toContain(join(project, contextFile));
-      expect(result.stderr).toMatch(error);
-    }
+  it("reports the file and JSON error with exit 1", async () => {
+    await writeContextFile(project, '{"work": ["reqs"\n');
+    const result = runBinary(project, "status");
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain(join(project, contextFile));
+    expect(result.stderr).toMatch(/invalid JSON: .+\. Fix the file\./);
   });
 });
 
@@ -148,14 +138,16 @@ describe("a ProjectContext file at the former place", () => {
   ])("%s: every command refuses and names the move", async (_, alone) => {
     await cp(join(project, contextFile), join(project, formerContextFile));
     if (alone) await rm(join(project, contextFile));
-    for (const command of ["status", "next", "check", "init"]) {
-      const result = run(project, command);
-      expect(result.exitCode).toBe(1);
-      expect(result.stderr).toContain(join(project, formerContextFile));
-      expect(result.stderr).toContain(
-        `git mv ${formerContextFile} ${contextFile}`,
-      );
+    const move = `git mv ${formerContextFile} ${contextFile}`;
+    for (const command of ["status", "next", "check"]) {
+      const refusal = invokeCli(project, [command]);
+      await expect(refusal).rejects.toThrow(join(project, formerContextFile));
+      await expect(refusal).rejects.toThrow(move);
     }
+    const result = runBinary(project, "init");
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain(join(project, formerContextFile));
+    expect(result.stderr).toContain(move);
     expect(existsSync(join(project, contextFile))).toBe(!alone);
   });
 });

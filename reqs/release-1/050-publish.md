@@ -1,6 +1,7 @@
 ---
 type: feature
 blocked_by: [release-1/020-work-core]
+first_delivered: true
 ---
 # Veröffentlichung
 

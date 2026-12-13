@@ -134,31 +134,37 @@
   "icon": "assets/icon.png",
   "cover": {
     "path": "assets/cover.png",
-    "alt": "The oxolotl axolotl above a project map with two agents working on the same feature."
+    "alt": "Claude and Codex work on Online shop in the demo-bakery project map."
   },
   "screenshots": [
     {
       "path": "assets/map.png",
-      "alt": "A project map with two agents on one branch and a flag marking the goal.",
-      "caption": "See where agents are working and which stories are ready next.",
+      "alt": "The Online shop map branches into Product catalog, Customer accounts and Shopping cart.",
+      "caption": "See how far each part of the shop has progressed.",
       "theme": "dark"
     },
     {
       "path": "assets/list.png",
-      "alt": "An expanded work tree showing stories, bugs and the items they wait for.",
+      "alt": "The work list shows two shopping cart stories, a blocked launch announcement and two bugs.",
       "caption": "Find the next story or see what blocks it.",
       "theme": "dark"
     },
     {
-      "path": "assets/runs.png",
-      "alt": "A finished run with eight completed build and review tasks across four work items.",
-      "caption": "Follow each story through implementation and review.",
-      "theme": "light"
+      "path": "assets/dependencies.png",
+      "alt": "Dashed paths connect Online shop, Payments, Orders and pick-up, and Home delivery to Launch.",
+      "caption": "Trace the dependencies behind a launch.",
+      "theme": "dark"
     },
     {
-      "path": "assets/dependencies.png",
-      "alt": "A horizontal map with a highlighted route from Release 1 to the project goal.",
-      "caption": "Trace a release back to the project goal.",
+      "path": "assets/start-session.png",
+      "alt": "The Start dialog shows Claude building and Codex verifying, with open dependencies blocking the launch announcement.",
+      "caption": "Choose who builds and verifies a story and see what blocks the start.",
+      "theme": "dark"
+    },
+    {
+      "path": "assets/compose-run.png",
+      "alt": "The Compose run dialog shows five selected stories in order, with a new worktree enabled.",
+      "caption": "Pick stories, set their order and choose a pipeline for the run.",
       "theme": "dark"
     }
   ]

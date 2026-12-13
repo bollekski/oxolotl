@@ -2,9 +2,10 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { contextFile } from "../../src/cross-cutting/product.model/index.ts";
 import { settingsJson, writeContextFile } from "../settings-file.ts";
+import { invokeJson } from "./invoke.ts";
 import { cli, fixtureProjects, gitProject, removeProject } from "./project.ts";
 
-// Size and risk through the built CLI (test/build-cli.ts) over fixture projects, as the
+// Size and risk through the CLI over fixture projects, as the
 // feature spec of the size scale decides in "Testentscheidungen".
 const project = fixtureProjects("scaled", "scale-invalid");
 
@@ -20,8 +21,9 @@ function run(dir: string, command: string, ...options: string[]) {
   };
 }
 
-const statusJson = (dir: string) =>
-  JSON.parse(run(dir, "status", "--json").stdout);
+function statusJson(dir: string) {
+  return invokeJson(dir, ["status"]);
+}
 
 describe("status --json with size and risk", () => {
   it("matches the snapshot of schema version 4", async () => {
@@ -65,7 +67,7 @@ describe("status with settings of the ProjectContext", () => {
 
   it("stays within the guide values of a size that fits", async () => {
     await settings({ size: "m", risk: "high" });
-    expect(statusJson(dir)).toMatchObject({
+    expect(await statusJson(dir)).toMatchObject({
       size: "m",
       risk: "high",
       proposedStages: [1, 2, 3, 4, 5, 6],
@@ -77,13 +79,13 @@ describe("status with settings of the ProjectContext", () => {
 
   it("proposes architecture for size s and stage 6 for every size", async () => {
     await settings({ size: "s", risk: "low" });
-    expect(statusJson(dir).proposedStages).toEqual([1, 2, 3, 4, 5, 6]);
+    expect((await statusJson(dir)).proposedStages).toEqual([1, 2, 3, 4, 5, 6]);
     await settings({ size: "s", risk: "medium" });
-    expect(statusJson(dir).proposedStages).toEqual([1, 2, 3, 4, 5, 6]);
+    expect((await statusJson(dir)).proposedStages).toEqual([1, 2, 3, 4, 5, 6]);
     await settings({ size: "xs", risk: "high" });
-    expect(statusJson(dir).proposedStages).toEqual([1, 2, 3, 6]);
+    expect((await statusJson(dir)).proposedStages).toEqual([1, 2, 3, 6]);
     await settings({ size: "xs" });
-    expect(statusJson(dir).proposedStages).toEqual([1, 2, 3, 6]);
+    expect((await statusJson(dir)).proposedStages).toEqual([1, 2, 3, 6]);
   });
 
   it("shows size and risk on the first line", async () => {

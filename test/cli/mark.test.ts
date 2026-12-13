@@ -2,10 +2,9 @@ import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cli, gitProject, removeProject } from "./project.ts";
+import { invokeCli } from "./invoke.ts";
+import { gitProject, removeProject } from "./project.ts";
 
-// Runs the built CLI (test/build-cli.ts) over a copy of test/fixtures/basic, since built and
-// verified write into the work store.
 const builtStory = "release-1/010-alpha/020-built";
 const openStory = "release-1/010-alpha/010-open";
 
@@ -20,15 +19,7 @@ afterEach(async () => {
 });
 
 function run(...args: string[]) {
-  const result = spawnSync("node", [cli, ...args], {
-    cwd: project,
-    encoding: "utf8",
-  });
-  return {
-    stdout: result.stdout,
-    stderr: result.stderr,
-    exitCode: result.status,
-  };
+  return invokeCli(project, args);
 }
 
 function git(...args: string[]): string {
@@ -53,7 +44,7 @@ describe("built", () => {
     const head = git("rev-parse", "HEAD");
     const before = await source(openStory);
 
-    expect(run("built", openStory).exitCode).toBe(0);
+    expect((await run("built", openStory)).exitCode).toBe(0);
 
     expect(await source(openStory)).toBe(
       before.replace("refs: [docs/brief.md, ADR-0001]\n", `$&built: ${head}\n`),
@@ -63,7 +54,7 @@ describe("built", () => {
   it("replaces built in place with --sha and keeps every other byte", async () => {
     const before = await source(builtStory);
 
-    const result = run("built", builtStory, "--sha", "abcdef1");
+    const result = await run("built", builtStory, "--sha", "abcdef1");
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toBe(`built ${builtStory}: abcdef1\n`);
@@ -74,9 +65,18 @@ describe("built", () => {
 
   it("removes the verdict on the earlier build", async () => {
     const before = await source(builtStory);
-    run("changes", builtStory, "--by", "verifier-agent", "--sha", "abcdef1");
+    await run(
+      "changes",
+      builtStory,
+      "--by",
+      "verifier-agent",
+      "--sha",
+      "abcdef1",
+    );
 
-    expect(run("built", builtStory, "--sha", "abcdef2").exitCode).toBe(0);
+    expect((await run("built", builtStory, "--sha", "abcdef2")).exitCode).toBe(
+      0,
+    );
 
     expect(await source(builtStory)).toBe(
       before.replace("built: 1111111", "built: abcdef2"),
@@ -84,15 +84,13 @@ describe("built", () => {
   });
 
   it("answers with --json", async () => {
-    const result = run("built", builtStory, "--sha", "abcdef1", "--json");
+    const result = await run("built", builtStory, "--sha", "abcdef1", "--json");
     expect(result.exitCode).toBe(0);
     await expect(result.stdout).toMatchFileSnapshot("__snapshots__/built.json");
   });
 
-  it("fails in a repository without commits when --sha is missing", () => {
-    const result = run("built", openStory);
-    expect(result.exitCode).toBe(1);
-    expect(result.stderr).toMatch(/HEAD/);
+  it("fails in a repository without commits when --sha is missing", async () => {
+    await expect(run("built", openStory)).rejects.toThrow(/HEAD/);
   });
 });
 
@@ -100,7 +98,7 @@ describe("verified", () => {
   it("writes verified with sha and verifier after the other keys", async () => {
     const before = await source(builtStory);
 
-    const result = run(
+    const result = await run(
       "verified",
       builtStory,
       "--by",
@@ -122,7 +120,7 @@ describe("verified", () => {
   });
 
   it("answers with --json", async () => {
-    const result = run(
+    const result = await run(
       "verified",
       builtStory,
       "--by",
@@ -137,29 +135,24 @@ describe("verified", () => {
     );
   });
 
-  it("needs --by", () => {
-    expect(run("verified", builtStory, "--sha", "abcdef1").exitCode).toBe(2);
+  it("needs --by", async () => {
+    expect(
+      (await run("verified", builtStory, "--sha", "abcdef1")).exitCode,
+    ).toBe(2);
   });
 
-  it("refuses a verifier with whitespace", () => {
-    const result = run(
-      "verified",
-      builtStory,
-      "--by",
-      "two words",
-      "--sha",
-      "abcdef1",
-    );
-    expect(result.exitCode).toBe(1);
-    expect(result.stderr).toMatch(/verifier/);
+  it("refuses a verifier with whitespace", async () => {
+    await expect(
+      run("verified", builtStory, "--by", "two words", "--sha", "abcdef1"),
+    ).rejects.toThrow(/verifier/);
   });
 });
 
 describe("changes", () => {
   it("writes the verdict changes and removes verified, and verified removes changes", async () => {
-    run("verified", builtStory, "--by", "checker", "--sha", "abcdef1");
+    await run("verified", builtStory, "--by", "checker", "--sha", "abcdef1");
 
-    const result = run(
+    const result = await run(
       "changes",
       builtStory,
       "--by",
@@ -176,14 +169,14 @@ describe("changes", () => {
     expect(changed).toContain("changes: abcdef2 reviewer\n");
     expect(changed).not.toContain("verified:");
 
-    run("verified", builtStory, "--by", "checker", "--sha", "abcdef3");
+    await run("verified", builtStory, "--by", "checker", "--sha", "abcdef3");
     const verified = await source(builtStory);
     expect(verified).toContain("verified: abcdef3 checker\n");
     expect(verified).not.toContain("changes:");
   });
 
-  it("answers with --json", () => {
-    const result = run(
+  it("answers with --json", async () => {
+    const result = await run(
       "changes",
       builtStory,
       "--by",
@@ -200,8 +193,8 @@ describe("changes", () => {
     });
   });
 
-  it("needs --by", () => {
-    expect(run("changes", builtStory).exitCode).toBe(2);
+  it("needs --by", async () => {
+    expect((await run("changes", builtStory)).exitCode).toBe(2);
   });
 });
 
@@ -209,7 +202,7 @@ describe("built on a todo and a debt", () => {
   it.each(["todos/010-plain", "debt/flaky-parser"])(
     "writes built into %s",
     async (id) => {
-      const result = run("built", id, "--sha", "abcdef1");
+      const result = await run("built", id, "--sha", "abcdef1");
       expect(result.stderr).toBe("");
       expect(await source(id)).toContain("built: abcdef1\n");
     },
@@ -221,22 +214,20 @@ describe("built and verified refuse", () => {
     ["an epic", "release-1", /epic/],
     ["a feature", "release-1/010-alpha", /feature/],
     ["an unknown id", "release-1/999-missing", /does not list/],
-  ])("%s with exit 1 and the reason", async (_, id, reason) => {
+  ])("%s with the reason", async (_, id, reason) => {
     const before = await source("release-1/010-alpha");
     for (const args of [
       ["built", id, "--sha", "abcdef1"],
       ["verified", id, "--by", "v", "--sha", "abcdef1"],
     ]) {
-      const result = run(...args);
-      expect(result.exitCode).toBe(1);
-      expect(result.stderr).toMatch(reason);
+      await expect(run(...args)).rejects.toThrow(reason);
     }
     expect(await source("release-1/010-alpha")).toBe(before);
   });
 
-  it("a sha that is no commit hash", () => {
-    const result = run("built", builtStory, "--sha", "HEAD; rm");
-    expect(result.exitCode).toBe(1);
-    expect(result.stderr).toMatch(/sha/);
+  it("a sha that is no commit hash", async () => {
+    await expect(run("built", builtStory, "--sha", "HEAD; rm")).rejects.toThrow(
+      /sha/,
+    );
   });
 });

@@ -1,11 +1,9 @@
-import { spawnSync } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cli, gitProject, removeProject } from "./project.ts";
+import { invokeCli } from "./invoke.ts";
+import { gitProject, removeProject } from "./project.ts";
 
-// Runs the built CLI (test/build-cli.ts) over a copy of test/fixtures/basic, since edit, set,
-// unset, move and remove write into the work store.
 let project: string;
 
 beforeEach(async () => {
@@ -16,17 +14,8 @@ afterEach(async () => {
   await removeProject(project);
 });
 
-function run(args: string[], input = "") {
-  const result = spawnSync("node", [cli, ...args], {
-    cwd: project,
-    input,
-    encoding: "utf8",
-  });
-  return {
-    stdout: result.stdout,
-    stderr: result.stderr,
-    exitCode: result.status,
-  };
+function run(args: string[], input?: string) {
+  return invokeCli(project, args, input);
 }
 
 function record(id: string): Promise<string> {
@@ -39,8 +28,8 @@ function writeRecord(id: string, text: string): Promise<void> {
 
 type CheckFinding = { rule: string; id: string };
 
-function findings(): CheckFinding[] {
-  const { stdout } = run(["check", "--json"]);
+async function findings(): Promise<CheckFinding[]> {
+  const { stdout } = await run(["check", "--json"]);
   return (JSON.parse(stdout) as { findings: CheckFinding[] }).findings;
 }
 
@@ -50,7 +39,7 @@ const openFrontmatter =
 
 describe("edit", () => {
   it("replaces title and text, keeps the frontmatter and reads the new criteria", async () => {
-    const result = run(
+    const result = await run(
       ["edit", open, "--json"],
       "New title\n\n## Acceptance criteria\n- [ ] Only one now\n",
     );
@@ -60,7 +49,7 @@ describe("edit", () => {
     expect(await record(open)).toBe(
       `${openFrontmatter}# New title\n\n## Acceptance criteria\n- [ ] Only one now\n`,
     );
-    const shown = JSON.parse(run(["show", open, "--json"]).stdout) as {
+    const shown = JSON.parse((await run(["show", open, "--json"])).stdout) as {
       title: string;
       criteria: { text: string }[];
     };
@@ -71,7 +60,10 @@ describe("edit", () => {
   });
 
   it("edits a debt", async () => {
-    const result = run(["edit", "debt/flaky-parser"], "Parser\n\nShorter.\n");
+    const result = await run(
+      ["edit", "debt/flaky-parser"],
+      "Parser\n\nShorter.\n",
+    );
 
     expect(result.exitCode).toBe(0);
     expect(await record("debt/flaky-parser")).toContain(
@@ -81,18 +73,14 @@ describe("edit", () => {
 
   it("changes nothing when check would find fault with the new text", async () => {
     const before = await record(open);
-    const result = run(["edit", open], "Title\n\n- [ ] A\n  - proof: none\n");
-
-    expect(result.exitCode).toBe(1);
-    expect(result.stderr).toContain("unknown-line-prefix");
+    await expect(
+      run(["edit", open], "Title\n\n- [ ] A\n  - proof: none\n"),
+    ).rejects.toThrow("unknown-line-prefix");
     expect(await record(open)).toBe(before);
   });
 
-  it("refuses an unknown id", () => {
-    const result = run(["edit", "nope"], "Title\n");
-
-    expect(result.exitCode).toBe(1);
-    expect(result.stderr).toContain("nope");
+  it("refuses an unknown id", async () => {
+    await expect(run(["edit", "nope"], "Title\n")).rejects.toThrow("nope");
   });
 });
 
@@ -100,7 +88,7 @@ describe("set and unset", () => {
   it("sets a scalar fact in place and keeps every other byte", async () => {
     const id = "release-1/010-alpha/020-built";
     const before = await record(id);
-    const result = run(["set", id, "review", "required", "--json"]);
+    const result = await run(["set", id, "review", "required", "--json"]);
 
     expect(result.exitCode).toBe(0);
     expect(JSON.parse(result.stdout)).toEqual({
@@ -113,7 +101,7 @@ describe("set and unset", () => {
   });
 
   it("adds a missing fact as the last key", async () => {
-    const result = run(["set", open, "disposition", "ready-for-human"]);
+    const result = await run(["set", open, "disposition", "ready-for-human"]);
 
     expect(result.exitCode).toBe(0);
     expect(await record(open)).toBe(
@@ -123,7 +111,7 @@ describe("set and unset", () => {
 
   it("replaces a list in place, list lines included", async () => {
     const id = "release-1/010-alpha/060-after-wontfix";
-    const result = run([
+    const result = await run([
       "set",
       id,
       "blocked_by",
@@ -145,11 +133,15 @@ describe("set and unset", () => {
   });
 
   it("sets facts of a debt and of a todo", async () => {
-    expect(run(["set", "debt/flaky-parser", "size", "L"]).exitCode).toBe(0);
-    expect(run(["set", "debt/flaky-parser", "area", "code"]).exitCode).toBe(0);
-    expect(run(["set", "todos/010-plain", "due", "2027-01-31"]).exitCode).toBe(
-      0,
-    );
+    expect(
+      (await run(["set", "debt/flaky-parser", "size", "L"])).exitCode,
+    ).toBe(0);
+    expect(
+      (await run(["set", "debt/flaky-parser", "area", "code"])).exitCode,
+    ).toBe(0);
+    expect(
+      (await run(["set", "todos/010-plain", "due", "2027-01-31"])).exitCode,
+    ).toBe(0);
     expect(await record("debt/flaky-parser")).toContain(
       "size: L\nstate: open\narea: code\n---",
     );
@@ -157,14 +149,14 @@ describe("set and unset", () => {
   });
 
   it("switches a feature to an epic", async () => {
-    const result = run(["set", "release-1/020-beta", "type", "epic"]);
+    const result = await run(["set", "release-1/020-beta", "type", "epic"]);
 
     expect(result.exitCode).toBe(0);
     expect(await record("release-1/020-beta")).toContain("type: epic\n");
   });
 
   it("removes a fact and keeps every other byte", async () => {
-    const result = run(["unset", open, "refs", "--json"]);
+    const result = await run(["unset", open, "refs", "--json"]);
 
     expect(result.exitCode).toBe(0);
     expect(JSON.parse(result.stdout)).toEqual({
@@ -227,10 +219,7 @@ describe("set and unset", () => {
       "release-1/010-alpha/bugs/010-crash",
     ];
     const before = await Promise.all(ids.map(record));
-    const result = run(args);
-
-    expect(result.exitCode).toBe(1);
-    expect(result.stderr).toContain(reason);
+    await expect(run(args)).rejects.toThrow(reason);
     expect(await Promise.all(ids.map(record))).toEqual(before);
   });
 });
@@ -240,14 +229,14 @@ describe("move", () => {
     const from = "release-1/010-alpha";
     const parent = "release-1/030-gamma";
     const to = `${parent}/010-alpha`;
-    const result = run(["move", from, "--parent", parent, "--json"]);
+    const result = await run(["move", from, "--parent", parent, "--json"]);
     expect(result.exitCode, result.stderr).toBe(0);
     expect(JSON.parse(result.stdout)).toMatchObject({ id: from, to });
     expect(await record(`${to}/010-open`)).toContain(
       `blocked_by: [${to}/020-built]`,
     );
     expect(await record("release-1/020-beta")).toContain(`blocked_by: [${to}]`);
-    expect(findings()).toEqual([]);
+    expect(await findings()).toEqual([]);
   });
   it("moves an item with its children and points every reference to the new id", async () => {
     await writeRecord(
@@ -258,7 +247,7 @@ describe("move", () => {
       "release-1/010-alpha/030-verified",
       "---\ntype: story\npays: debt/flaky-parser\n---\n# V\n",
     );
-    const result = run([
+    const result = await run([
       "move",
       "release-1/010-alpha",
       "release-1/015-alpha",
@@ -280,27 +269,28 @@ describe("move", () => {
     expect(await record("debt/flaky-parser")).toContain(
       "refs: [release-1/015-alpha/020-built]",
     );
-    expect(findings()).toEqual([]);
+    expect(await findings()).toEqual([]);
 
-    expect(run(["move", "debt/flaky-parser", "debt/parser"]).exitCode).toBe(0);
+    expect(
+      (await run(["move", "debt/flaky-parser", "debt/parser"])).exitCode,
+    ).toBe(0);
     expect(await record("release-1/015-alpha/030-verified")).toContain(
       "pays: debt/parser",
     );
-    expect(findings()).toEqual([]);
+    expect(await findings()).toEqual([]);
   });
 
   it("refuses a taken id and moves nothing", async () => {
-    const result = run(["move", "release-1/020-beta", "release-1/030-gamma"]);
-
-    expect(result.exitCode).toBe(1);
-    expect(result.stderr).toContain("is taken");
+    await expect(
+      run(["move", "release-1/020-beta", "release-1/030-gamma"]),
+    ).rejects.toThrow("is taken");
     expect(await record("release-1/020-beta")).toContain("# Beta feature");
   });
 });
 
 describe("remove", () => {
   it("removes an item nothing names", async () => {
-    const result = run(["remove", "release-1/030-gamma", "--json"]);
+    const result = await run(["remove", "release-1/030-gamma", "--json"]);
 
     expect(result.exitCode).toBe(0);
     expect(JSON.parse(result.stdout)).toEqual({
@@ -309,7 +299,7 @@ describe("remove", () => {
       references: [],
     });
     await expect(record("release-1/030-gamma/010-untriaged")).rejects.toThrow();
-    expect(findings()).toEqual([]);
+    expect(await findings()).toEqual([]);
   });
 
   it("removes an item with its children, names what still points at it, and check reports it", async () => {
@@ -317,7 +307,7 @@ describe("remove", () => {
       "debt/flaky-parser",
       "---\ntrigger: [plan]\nrefs: [release-1/010-alpha/020-built]\nstate: open\n---\n# Flaky\n",
     );
-    const result = run(["remove", "release-1/010-alpha", "--json"]);
+    const result = await run(["remove", "release-1/010-alpha", "--json"]);
 
     expect(result.exitCode).toBe(0);
     expect(JSON.parse(result.stdout).references).toEqual([
@@ -332,7 +322,7 @@ describe("remove", () => {
         target: "release-1/010-alpha",
       },
     ]);
-    expect(findings().map(({ rule, id }) => [rule, id])).toEqual([
+    expect((await findings()).map(({ rule, id }) => [rule, id])).toEqual([
       ["unknown-ref", "debt/flaky-parser"],
       ["unknown-blocker", "release-1/020-beta"],
     ]);
@@ -343,13 +333,13 @@ describe("remove", () => {
       "release-1/020-beta/010-waiting",
       "---\ntype: story\npays: debt/flaky-parser\n---\n# W\n",
     );
-    const result = run(["remove", "debt/flaky-parser"]);
+    const result = await run(["remove", "debt/flaky-parser"]);
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toContain(
       "release-1/020-beta/010-waiting pays → debt/flaky-parser",
     );
-    expect(findings().map(({ rule, id }) => [rule, id])).toEqual([
+    expect((await findings()).map(({ rule, id }) => [rule, id])).toEqual([
       ["unknown-debt", "release-1/020-beta/010-waiting"],
     ]);
   });

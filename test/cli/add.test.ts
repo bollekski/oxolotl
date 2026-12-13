@@ -2,10 +2,9 @@ import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cli, gitProject, removeProject } from "./project.ts";
+import { invokeCli } from "./invoke.ts";
+import { gitProject, removeProject } from "./project.ts";
 
-// Runs the built CLI (test/build-cli.ts) over a copy of test/fixtures/basic, since add writes into
-// the work store.
 let project: string;
 
 beforeEach(async () => {
@@ -16,17 +15,8 @@ afterEach(async () => {
   await removeProject(project);
 });
 
-function run(args: string[], input = "") {
-  const result = spawnSync("node", [cli, ...args], {
-    cwd: project,
-    input,
-    encoding: "utf8",
-  });
-  return {
-    stdout: result.stdout,
-    stderr: result.stderr,
-    exitCode: result.status,
-  };
+function run(args: string[], input?: string) {
+  return invokeCli(project, args, input);
 }
 
 function record(id: string): Promise<string> {
@@ -41,8 +31,8 @@ function tree(): string {
 }
 
 /** The findings check reports for one id. */
-function findingsOf(id: string): unknown[] {
-  const result = run(["check", "--json"]);
+async function findingsOf(id: string): Promise<unknown[]> {
+  const result = await run(["check", "--json"]);
   const { findings } = JSON.parse(result.stdout) as {
     findings: { id: string }[];
   };
@@ -60,8 +50,8 @@ describe("add", () => {
       "release-1/010-alpha/080-new",
     ],
     ["story", "solo", [], "solo"],
-  ])("adds a %s %s and names its id", (type, name, parent, id) => {
-    const result = run(
+  ])("adds a %s %s and names its id", async (type, name, parent, id) => {
+    const result = await run(
       ["add", type, name, ...parent, "--json"],
       "Neuer Eintrag\n\nText darunter\n",
     );
@@ -72,11 +62,11 @@ describe("add", () => {
       id,
       type,
     });
-    expect(findingsOf(id)).toEqual([]);
+    expect(await findingsOf(id)).toEqual([]);
   });
 
   it("writes title, text, blocked_by, refs and disposition", async () => {
-    const result = run(
+    const result = await run(
       [
         "add",
         "story",
@@ -116,11 +106,11 @@ describe("add", () => {
         "",
       ].join("\n"),
     );
-    expect(findingsOf("release-1/010-alpha/080-refresh")).toEqual([]);
+    expect(await findingsOf("release-1/010-alpha/080-refresh")).toEqual([]);
   });
 
   it("adds a debt with trigger, paths, area, refs and size", async () => {
-    const result = run(
+    const result = await run(
       [
         "add",
         "debt",
@@ -165,19 +155,22 @@ describe("add", () => {
         "",
       ].join("\n"),
     );
-    expect(findingsOf("debt/slow-io")).toEqual([]);
+    expect(await findingsOf("debt/slow-io")).toEqual([]);
   });
 
   it("puts a bug without parent into the top-level bugs/", async () => {
-    const result = run(["add", "bug", "010-crash", "--json"], "Absturz\n");
+    const result = await run(
+      ["add", "bug", "010-crash", "--json"],
+      "Absturz\n",
+    );
 
     expect(JSON.parse(result.stdout)).toMatchObject({ id: "bugs/010-crash" });
     expect(await record("bugs/010-crash")).toContain("type: bug\n");
-    expect(findingsOf("bugs/010-crash")).toEqual([]);
+    expect(await findingsOf("bugs/010-crash")).toEqual([]);
   });
 
   it("puts a bug with a parent into the parent's bugs/", async () => {
-    const result = run(
+    const result = await run(
       [
         "add",
         "bug",
@@ -192,9 +185,9 @@ describe("add", () => {
     expect(JSON.parse(result.stdout)).toMatchObject({
       id: "release-1/010-alpha/010-open/bugs/030-hang",
     });
-    expect(findingsOf("release-1/010-alpha/010-open/bugs/030-hang")).toEqual(
-      [],
-    );
+    expect(
+      await findingsOf("release-1/010-alpha/010-open/bugs/030-hang"),
+    ).toEqual([]);
   });
 
   it.each([
@@ -254,40 +247,36 @@ describe("add", () => {
       /The type "todo" is unknown\. Give one of epic, feature, story, bug, debt; a todo comes from todo add\./,
     ],
   ])(
-    "refuses %s: writes nothing, exits 1, names reason and next step",
-    (_, args, message) => {
+    "refuses %s: writes nothing, names reason and next step",
+    async (_, args, message) => {
       const before = tree();
 
-      const result = run(args, "Titel\n");
-
-      expect(result.exitCode).toBe(1);
-      expect(result.stderr).toMatch(message);
+      await expect(run(args, "Titel\n")).rejects.toThrow(message);
       expect(tree()).toBe(before);
     },
   );
 
-  it("refuses a body that check would find fault with and writes nothing", () => {
+  it("refuses a body that check would find fault with and writes nothing", async () => {
     const before = tree();
     const criteria = Array.from(
       { length: 11 },
       (_, index) => `- [ ] Kriterium ${index + 1}`,
     );
 
-    const result = run(
+    const refusal = run(
       ["add", "story", "080-big", "--parent", "release-1/010-alpha"],
       `Zu groß\n\n${criteria.join("\n")}\n`,
     );
 
-    expect(result.exitCode).toBe(1);
-    expect(result.stderr).toContain(
+    await expect(refusal).rejects.toThrow(
       "release-1/010-alpha/080-big would carry findings of check, nothing written:",
     );
-    expect(result.stderr).toContain("too-many-criteria");
+    await expect(refusal).rejects.toThrow("too-many-criteria");
     expect(tree()).toBe(before);
   });
 
-  it("exits 2 with the usage without a name", () => {
-    const result = run(["add", "story"], "Titel\n");
+  it("exits 2 with the usage without a name", async () => {
+    const result = await run(["add", "story"], "Titel\n");
 
     expect(result.exitCode).toBe(2);
     expect(result.stderr).toContain("Usage: oxo add <type> <name>");

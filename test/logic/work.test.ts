@@ -895,12 +895,21 @@ describe("check", () => {
     ]);
   });
 
-  it("warns at eleven criteria, not at ten", async () => {
+  it("warns at eleven criteria until the item is delivered", async () => {
     expect(
       await rules([
         story("a", { criteria: ticked(0, 10) }),
         story("b", { criteria: ticked(0, 11) }),
+        story("c", { built: "abc", criteria: ticked(11, 0) }),
+        story("d", {
+          built: "abc",
+          reviewRequired: true,
+          criteria: ticked(11, 0),
+        }),
       ]),
-    ).toEqual([["b", "too-many-criteria"]]);
+    ).toEqual([
+      ["b", "too-many-criteria"],
+      ["d", "too-many-criteria"],
+    ]);
   });
 });

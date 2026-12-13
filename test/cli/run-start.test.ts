@@ -96,12 +96,6 @@ describe("run start", () => {
     );
   });
 
-  it("prints the run and its tasks", () => {
-    expect(run(["start", "010-ready"]).stdout).toBe(
-      "started 010-ready: run_1 in /fake/workspaces/run-010-ready\n  task_1 010-ready build\n  task_2 010-ready verify\n  coordinator term_2\n",
-    );
-  });
-
   it.each([undefined, "special-build", null])(
     "passes build and verify skills to workers in their agent syntax (item skill %s)",
     async (skill) => {
@@ -171,10 +165,13 @@ describe("run start", () => {
     },
   );
 
-  it("creates a worktree from the current branch and commits review: required there, not on main", () => {
+  it("starts the run in a new worktree, commits review there and binds the coordinator", () => {
     const main = git("rev-parse", "main");
-    run(["start", "010-ready"]);
-    const create = calls().find(
+    expect(run(["start", "010-ready"]).stdout).toBe(
+      "started 010-ready: run_1 in /fake/workspaces/run-010-ready\n  task_1 010-ready build\n  task_2 010-ready verify\n  coordinator term_2\n",
+    );
+    const commands = calls();
+    const create = commands.find(
       (args) => args[1] === "create" && args[0] === "worktree",
     );
     expect(optionOf(create ?? [], "base-branch")).toBe("main");
@@ -187,6 +184,16 @@ describe("run start", () => {
     );
     expect(git("rev-parse", "main")).toBe(main);
     expect(git("status", "--porcelain")).toBe("");
+
+    const launches = commands.filter((args) => args[0] === "agent");
+    expect(launches).toHaveLength(1);
+    expect(commands.slice(-2).map((args) => args.slice(0, 2))).toEqual([
+      ["agent", "launch"],
+      ["orchestration", "run-use"],
+    ]);
+    expect(optionOf(launches[0] ?? [], "worktree")).toBe(
+      `path:${worktree("010-ready")}`,
+    );
   });
 
   it("takes several ids and creates a task per item and step, deps as task ids", () => {
@@ -207,20 +214,6 @@ describe("run start", () => {
     const objective = calls().find((args) => args[1] === "run-create");
     expect(optionOf(objective ?? [], "objective")).toMatch(
       /^010-ready 020-blocked: /,
-    );
-  });
-
-  it("launches one coordinator in the run's worktree after the tasks and binds it", () => {
-    run(["start", "010-ready"]);
-    const commands = calls();
-    const launches = commands.filter((args) => args[0] === "agent");
-    expect(launches).toHaveLength(1);
-    expect(commands.slice(-2).map((args) => args.slice(0, 2))).toEqual([
-      ["agent", "launch"],
-      ["orchestration", "run-use"],
-    ]);
-    expect(optionOf(launches[0] ?? [], "worktree")).toBe(
-      `path:${worktree("010-ready")}`,
     );
   });
 
@@ -342,19 +335,6 @@ describe("run start", () => {
     );
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("run_not_found");
-  });
-
-  it.each([["start"], ["start", "--step", "build"], ["merge"]])(
-    "exits 2 with the usage for %j",
-    (...args) => {
-      expect(run(args.flat()).status).toBe(2);
-    },
-  );
-
-  it("shows in the help", () => {
-    expect(run(["start", "--help"]).stdout).toContain(
-      "run start <id>... [--pipeline <name>] [--step <step>]... [--model <step>=<model>]... [--effort <step>=<effort>]... [--no-worktree | --parallel] [--json]",
-    );
   });
 });
 

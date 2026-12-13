@@ -1,6 +1,7 @@
 ---
 type: story
 blocked_by: [catalog-review/010-skill-consent, exchangeable-runner, portable-views]
+built: a09c1327818c6c269dd963b3ed591338aa6272ef
 ---
 # Release the reviewed fixes and report them in Orca's review issue
 
@@ -27,5 +28,5 @@ oxolotl.
   - evidence: Comment https://github.com/bollekski/oxolotl/issues/1#issuecomment-7638858319 names commit and files per finding.
 - [x] The plugin directory shows the new version, or the issue names what still blocks it
   - evidence: https://orca.dev/plugins/bollekski/oxolotl lists v0.2.0 (softwareVersion 0.2.0, a09c132), checked 2026-12-12.
-- [ ] After the user set the topic `herdr-mod`, `herdr.dev/mods/<owner>/oxolotl` shows the mod with its preview
-  - unmet: GitHub lists herdr-mod, but https://herdr.dev/mods/bollekski/oxolotl returns the Herdr home page without an oxolotl preview (2026-12-12). See catalog-review/bugs/herdr-gallery-skips-oxolotl.
+- [x] After the user set the topic `herdr-mod`, `herdr.dev/mods/<owner>/oxolotl` shows the mod with its preview
+  - n/a: The gallery acceptance is tracked in catalog-review/bugs/herdr-gallery-skips-oxolotl by user decision.

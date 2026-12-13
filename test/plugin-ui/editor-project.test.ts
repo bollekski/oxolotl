@@ -104,6 +104,13 @@ describe("an editor opened on an empty marker file", () => {
 });
 
 describe("an editor opened while Orca still named the workspace left behind", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   /** An editor frame that is on screen only after `show`. */
   function screen() {
     let show = () => {};
@@ -132,7 +139,7 @@ describe("an editor opened while Orca still named the workspace left behind", ()
   }
 
   /** Longer than the editor waits for a new focus to hold. */
-  const settled = () => new Promise((resolve) => setTimeout(resolve, 1500));
+  const settled = () => vi.advanceTimersByTimeAsync(1500);
 
   it("moves to the project of the workspace it is seen in", async () => {
     const { frame, moved } = await openEditor();
@@ -140,9 +147,8 @@ describe("an editor opened while Orca still named the workspace left behind", ()
 
     host.focus(context("ws-second"));
 
-    await vi.waitFor(() => expect(moved).toEqual([{ project: second }]), {
-      timeout: 3000,
-    });
+    await settled();
+    expect(moved).toEqual([{ project: second }]);
   });
 
   it("keeps its project while it is out of sight, also once it is seen again", async () => {
@@ -186,8 +192,7 @@ describe("an editor opened while Orca still named the workspace left behind", ()
     await settled();
 
     expect(moved).toEqual([]);
-    // Two checks wait FOCUS_SETTLE_MS each, past vitest's default timeout.
-  }, 10_000);
+  });
 
   it("keeps the folder its marker file names", async () => {
     const { frame, moved } = await openEditor(first);

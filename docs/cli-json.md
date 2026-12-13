@@ -304,7 +304,7 @@ runs as canary. `run start` and `run advance` refuse while `check` reports a can
 | `unknown-debt` | error | `pays` of a story or bug names no debt of the work store. |
 | `blocker-cycle` | error | `blocked_by` entries form a cycle, an item that blocks itself included; once per group of items that block each other, so cycles sharing an item make one finding. |
 | `unknown-line-prefix` | error | An indented line right below a criterion does not start with `- evidence:`, `- unmet:`, `- n/a:` or `- overruled:`; once per line. |
-| `too-many-criteria` | warning | A story or bug has more than ten criteria. |
+| `too-many-criteria` | warning | A story or bug has more than ten criteria and has yet to be delivered. |
 | `debt-without-trigger` | error | A debt has no `trigger` or an empty one. |
 | `read-debt-without-paths` | error | A debt has `read` in `trigger` but no `paths`. |
 | `unknown-step` | error | A pipeline lists a step, or names a fix step, that no step file has; once per entry. The message names the missing file under `.oxolotl/steps/` and init. |

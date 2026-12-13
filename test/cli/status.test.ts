@@ -3,6 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { settingsJson, writeContextFile } from "../settings-file.ts";
+import { invokeCli } from "./invoke.ts";
 import { cli, fixtureProjects, gitProject, removeProject } from "./project.ts";
 
 // Runs the built CLI (test/build-cli.ts) over a fixture project, the highest seam of the work core.
@@ -23,6 +24,12 @@ describe("status --json", () => {
   });
 });
 
+async function output(dir: string, args: string[], input?: string) {
+  const result = await invokeCli(dir, args, input);
+  expect(result.exitCode, result.stderr).toBe(0);
+  return result.stdout;
+}
+
 describe("status after adding work to a delivered blocker", () => {
   it.each([
     ["story", "built"],
@@ -32,19 +39,15 @@ describe("status after adding work to a delivered blocker", () => {
     "keeps the dependent free after adding a %s to a %s blocker",
     async (type, delivery) => {
       const dir = await gitProject("basic");
-      const run = (args: string[], input?: string) =>
-        execFileSync("node", [cli, ...args], {
-          cwd: dir,
-          encoding: "utf8",
-          input,
-        });
-      const readStatus = () => {
-        const { items } = JSON.parse(run(["status", "--json"])) as {
+      const run = (args: string[], input?: string) => output(dir, args, input);
+      const readStatus = async () => {
+        const { items } = JSON.parse(await run(["status", "--json"])) as {
           items: { id: string; blocked: string[]; delivery: string | null }[];
         };
         return Object.fromEntries(items.map((item) => [item.id, item]));
       };
-      const showBlocker = () => JSON.parse(run(["show", "blocker", "--json"]));
+      const showBlocker = async () =>
+        JSON.parse(await run(["show", "blocker", "--json"]));
 
       try {
         const reqs = join(dir, "reqs");
@@ -69,11 +72,11 @@ describe("status after adding work to a delivered blocker", () => {
           ),
         ]);
         if (delivery !== "legacy") {
-          expect(readStatus().dependent?.blocked).toEqual(["blocker"]);
+          expect((await readStatus()).dependent?.blocked).toEqual(["blocker"]);
           if (delivery === "built")
-            run(["built", "blocker/initial", "--sha", "abcdef1"]);
+            await run(["built", "blocker/initial", "--sha", "abcdef1"]);
           else
-            run([
+            await run([
               "verified",
               "blocker/initial",
               "--sha",
@@ -81,20 +84,20 @@ describe("status after adding work to a delivered blocker", () => {
               "--by",
               "reviewer",
             ]);
-          expect(showBlocker().firstDelivered).toBe(true);
+          expect((await showBlocker()).firstDelivered).toBe(true);
         }
-        expect(readStatus().dependent?.blocked).toEqual([]);
+        expect((await readStatus()).dependent?.blocked).toEqual([]);
 
         const { id } = JSON.parse(
-          run(
+          await run(
             ["add", type, "follow-up", "--parent", "blocker", "--json"],
             "Follow-up work\n",
           ),
         );
-        const after = readStatus();
+        const after = await readStatus();
         expect(after.dependent?.blocked).toEqual([]);
         expect(after[id]?.delivery).toBe("open");
-        expect(showBlocker().firstDelivered).toBe(true);
+        expect((await showBlocker()).firstDelivered).toBe(true);
       } finally {
         await removeProject(dir);
       }
@@ -127,21 +130,15 @@ describe("adding or moving work next to a legacy delivered blocker", () => {
       ),
       writeFile(join(reqs, "other/stray.md"), "---\ntype: bug\n---\n# Stray\n"),
     ]);
-    const run = (args: string[], input?: string) =>
-      execFileSync("node", [cli, ...args], {
-        cwd: dir,
-        encoding: "utf8",
-        input,
-        stdio: ["pipe", "pipe", "pipe"],
-      });
-    const dependentBlockers = () =>
+    const run = (args: string[], input?: string) => output(dir, args, input);
+    const dependentBlockers = async () =>
       (
-        JSON.parse(run(["status", "--json"])) as {
+        JSON.parse(await run(["status", "--json"])) as {
           items: { id: string; blocked: string[] }[];
         }
       ).items.find((item) => item.id === "dependent")?.blocked;
-    const firstDelivered = () =>
-      JSON.parse(run(["show", "blocker", "--json"])).firstDelivered;
+    const firstDelivered = async () =>
+      JSON.parse(await run(["show", "blocker", "--json"])).firstDelivered;
     return { dir, run, dependentBlockers, firstDelivered };
   }
 
@@ -149,13 +146,13 @@ describe("adding or moving work next to a legacy delivered blocker", () => {
     const { dir, run, firstDelivered } = await legacyProject();
     try {
       const criteria = Array.from({ length: 11 }, (_, n) => `- [ ] c${n}`);
-      expect(() =>
+      await expect(
         run(
           ["add", "story", "big", "--parent", "blocker", "--json"],
           ["Too many criteria", ...criteria, ""].join("\n"),
         ),
-      ).toThrow(/nothing written/);
-      expect(firstDelivered()).toBeUndefined();
+      ).rejects.toThrow(/nothing written/);
+      expect(await firstDelivered()).toBeUndefined();
     } finally {
       await removeProject(dir);
     }
@@ -170,10 +167,10 @@ describe("adding or moving work next to a legacy delivered blocker", () => {
       const { dir, run, dependentBlockers, firstDelivered } =
         await legacyProject();
       try {
-        expect(dependentBlockers()).toEqual([]);
-        run([...move]);
-        expect(dependentBlockers()).toEqual([]);
-        expect(firstDelivered()).toBe(true);
+        expect(await dependentBlockers()).toEqual([]);
+        await run([...move]);
+        expect(await dependentBlockers()).toEqual([]);
+        expect(await firstDelivered()).toBe(true);
       } finally {
         await removeProject(dir);
       }

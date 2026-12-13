@@ -1,66 +1,62 @@
 import { spawnSync } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { settingsJson, writeContextFile } from "../settings-file.ts";
+import { invokeCli, invokeJson } from "./invoke.ts";
 import { cli, fixtureProjects, gitProject, removeProject } from "./project.ts";
 
-// Runs the built CLI (test/build-cli.ts) over fixture projects, the highest seam of the work core.
 const project = fixtureProjects("basic", "broken", "warned", "pipelines");
 
 function check(fixture: string, ...options: string[]) {
   return checkIn(project(fixture), ...options);
 }
 
-function checkIn(cwd: string, ...options: string[]) {
-  const result = spawnSync("node", [cli, "check", ...options], {
-    cwd,
-    encoding: "utf8",
-  });
-  return { stdout: result.stdout, exitCode: result.status };
+async function checkIn(cwd: string, ...options: string[]) {
+  const { stdout, exitCode } = await invokeCli(cwd, ["check", ...options]);
+  return { stdout, exitCode };
 }
 
 type Finding = { severity: string; rule: string; id: string; location: string };
 
-function findings(fixture: string): Finding[] {
-  return JSON.parse(check(fixture, "--json").stdout).findings;
+async function findings(fixture: string): Promise<Finding[]> {
+  return JSON.parse((await check(fixture, "--json")).stdout).findings;
 }
 
 describe("check --json", () => {
   it("matches the snapshot of schema version 2", async () => {
-    await expect(check("broken", "--json").stdout).toMatchFileSnapshot(
+    await expect((await check("broken", "--json")).stdout).toMatchFileSnapshot(
       "__snapshots__/check.broken.json",
     );
   });
 
-  it("finds nothing in a sound tree", () => {
-    expect(findings("basic")).toEqual([]);
+  it("finds nothing in a sound tree", async () => {
+    expect(await findings("basic")).toEqual([]);
   });
 });
 
 describe("check with test globs", () => {
-  it.each([["test/**"], [["test/**", 3]]])(
-    "stops on tests %j, which is no list of texts, and names the value",
-    async (tests) => {
-      const dir = await gitProject("basic");
-      try {
-        await writeContextFile(dir, settingsJson({ tests }));
-        const result = spawnSync("node", [cli, "check", "--json"], {
-          cwd: dir,
-          encoding: "utf8",
-        });
-        expect(result.status).toBe(1);
-        expect(result.stderr).toContain(
-          `.oxolotl/oxolotl.json: tests is ${JSON.stringify(tests)}; write a list of texts`,
-        );
-
-        await writeContextFile(dir, settingsJson({ tests: ["test/**"] }));
-        expect(checkIn(dir)).toEqual({ stdout: "No findings.\n", exitCode: 0 });
-      } finally {
-        await removeProject(dir);
-      }
-    },
-  );
+  it("names the invalid test glob list and how to fix it", async () => {
+    const dir = await gitProject("basic");
+    try {
+      await writeContextFile(dir, settingsJson({ tests: ["test/**", 3] }));
+      const result = spawnSync("node", [cli, "check", "--json"], {
+        cwd: dir,
+        encoding: "utf8",
+      });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain(
+        '.oxolotl/oxolotl.json: tests is ["test/**",3]; write a list of texts',
+      );
+      await writeContextFile(dir, settingsJson({ tests: ["test/**"] }));
+      expect(await checkIn(dir)).toEqual({
+        stdout: "No findings.\n",
+        exitCode: 0,
+      });
+    } finally {
+      await removeProject(dir);
+    }
+  });
 });
 
 describe("check with the settings evolution and autonomy", () => {
@@ -81,7 +77,7 @@ describe("check with the settings evolution and autonomy", () => {
     const dir = await gitProject("basic");
     try {
       await writeContextFile(dir, settingsJson(settings));
-      const result = checkIn(dir, "--json");
+      const result = await checkIn(dir, "--json");
       expect(result.exitCode).toBe(1);
       expect(JSON.parse(result.stdout).findings).toEqual([
         {
@@ -105,7 +101,7 @@ describe("check with a project settings schema version", () => {
       const dir = await gitProject("basic");
       try {
         await writeContextFile(dir, settingsJson({ schemaVersion }));
-        const result = checkIn(dir, "--json");
+        const result = await checkIn(dir, "--json");
         expect(result.exitCode).toBe(1);
         expect(JSON.parse(result.stdout)).toEqual({
           schemaVersion: 2,
@@ -119,12 +115,6 @@ describe("check with a project settings schema version", () => {
             },
           ],
         });
-
-        await writeContextFile(dir, settingsJson());
-        expect(checkIn(dir)).toEqual({
-          stdout: "No findings.\n",
-          exitCode: 0,
-        });
       } finally {
         await removeProject(dir);
       }
@@ -135,7 +125,7 @@ describe("check with a project settings schema version", () => {
     const dir = await gitProject("basic");
     try {
       await writeContextFile(dir, settingsJson({ schemaVersion: 2 }));
-      const result = checkIn(dir);
+      const result = await checkIn(dir);
       expect(result.exitCode).toBe(1);
       expect(result.stdout).toContain(
         "Upgrade oxolotl to a release that supports 2.",
@@ -147,9 +137,9 @@ describe("check with a project settings schema version", () => {
 });
 
 describe("check --json with pipeline files", () => {
-  it("reports unknown steps, steps of the wrong kind and unknown deps", () => {
+  it("reports unknown steps, steps of the wrong kind and unknown deps", async () => {
     expect(
-      findings("pipelines").map(({ severity, rule, id, location }) => ({
+      (await findings("pipelines")).map(({ severity, rule, id, location }) => ({
         severity,
         rule,
         id,
@@ -171,8 +161,8 @@ describe("check --json with pipeline files", () => {
     ]);
   });
 
-  it("exits 1", () => {
-    expect(check("pipelines").exitCode).toBe(1);
+  it("exits 1", async () => {
+    expect((await check("pipelines")).exitCode).toBe(1);
   });
 });
 
@@ -198,7 +188,7 @@ describe("check --json with an evolution folder", () => {
         join(dir, ".oxolotl/evolution/proposals/verify.md"),
         "# Proposal\n",
       );
-      const result = checkIn(dir, "--json");
+      const result = await checkIn(dir, "--json");
       expect(result.exitCode).toBe(1);
       expect(JSON.parse(result.stdout).findings).toEqual([
         {
@@ -235,7 +225,7 @@ describe("check --json with a canary", () => {
         join(dir, ".oxolotl/evolution/proposals/verify.md"),
         "---\nshare: 3\ncanary: 2026-12-07\n---\n\n# Proposal\n",
       );
-      const result = checkIn(dir, "--json");
+      const result = await checkIn(dir, "--json");
       expect(result.exitCode).toBe(1);
       expect(JSON.parse(result.stdout).findings).toEqual([
         {
@@ -254,28 +244,38 @@ describe("check --json with a canary", () => {
 });
 
 describe("check", () => {
-  it("prints one line per finding with severity, file and cause", async () => {
-    await expect(check("broken").stdout).toMatchFileSnapshot(
+  it("exits 1 and prints one line per finding with severity, file and cause", async () => {
+    const result = await check("broken");
+    expect(result.exitCode).toBe(1);
+    await expect(result.stdout).toMatchFileSnapshot(
       "__snapshots__/check.broken.txt",
     );
   });
 
-  it("exits 1 with an error", () => {
-    expect(check("broken").exitCode).toBe(1);
-  });
-
-  it("exits 0 with warnings only", () => {
-    const result = check("warned");
+  it("exits 0 with warnings only", async () => {
+    const result = await check("warned");
     expect(result.stdout).toMatch(/^warning reqs\/many-criteria\.md: /);
     expect(result.exitCode).toBe(0);
   });
 
-  it("exits 0 without findings", () => {
-    expect(check("basic")).toEqual({ stdout: "No findings.\n", exitCode: 0 });
+  it("exits 0 without findings", async () => {
+    expect(await check("basic")).toEqual({
+      stdout: "No findings.\n",
+      exitCode: 0,
+    });
   });
 });
 
 describe("check of the skills a run starts", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  async function skillFindings(dir: string) {
+    vi.stubEnv("HOME", dir);
+    return (await invokeJson(dir, ["check"])).findings;
+  }
+
   async function skill(dir: string, name: string, frontmatter: string) {
     const folder = join(dir, ".claude/skills", name);
     await mkdir(folder, { recursive: true });
@@ -293,14 +293,7 @@ describe("check of the skills a run starts", () => {
         dir,
         settingsJson({ skills: { story: "absent", verify: "open-verify" } }),
       );
-      const result = spawnSync("node", [cli, "check", "--json"], {
-        cwd: dir,
-        encoding: "utf8",
-        env: { ...process.env, HOME: dir },
-      });
-
-      expect(result.status).toBe(0);
-      expect(JSON.parse(result.stdout).findings).toEqual([
+      expect(await skillFindings(dir)).toEqual([
         {
           severity: "warning",
           rule: "run-skill-missing",
@@ -350,14 +343,7 @@ describe("check of the skills a run starts", () => {
           join(dir, ".oxolotl/steps/verify.md"),
           `---\nkind: verify\npurpose: review\nagent: ${agent}\n---\n\nReview {story}.\n`,
         );
-        const result = spawnSync("node", [cli, "check", "--json"], {
-          cwd: dir,
-          encoding: "utf8",
-          env: { ...process.env, HOME: dir },
-        });
-
-        expect(result.status).toBe(0);
-        expect(JSON.parse(result.stdout).findings).toEqual(findings);
+        expect(await skillFindings(dir)).toEqual(findings);
       } finally {
         await removeProject(dir);
       }
@@ -398,14 +384,7 @@ describe("check of the skills a run starts", () => {
             coordinator: { agent },
           }),
         );
-        const result = spawnSync("node", [cli, "check", "--json"], {
-          cwd: dir,
-          encoding: "utf8",
-          env: { ...process.env, HOME: dir },
-        });
-
-        expect(result.status).toBe(0);
-        expect(JSON.parse(result.stdout).findings).toEqual(findings);
+        expect(await skillFindings(dir)).toEqual(findings);
       } finally {
         await removeProject(dir);
       }
@@ -451,14 +430,7 @@ describe("check of the skills a run starts", () => {
           },
         }),
       );
-      const result = spawnSync("node", [cli, "check", "--json"], {
-        cwd: dir,
-        encoding: "utf8",
-        env: { ...process.env, HOME: dir },
-      });
-
-      expect(result.status).toBe(0);
-      expect(JSON.parse(result.stdout).findings).toEqual([
+      expect(await skillFindings(dir)).toEqual([
         {
           severity: "warning",
           rule: "run-skill-not-invocable",

@@ -256,6 +256,8 @@ describe("a project without files", () => {
       settingsJson({ [key]: undefined }),
       new RegExp(`${key} is missing`),
     ]),
+    ['{"work": 3}', /work is 3\./],
+    ['{"work": "../elsewhere"}', /work is "\.\.\/elsewhere"\./],
     ["[]", /no mapping/],
     ['{"language": "de",}', /invalid JSON/],
   ] as [string, RegExp][])("rejects the context %j", async (source, key) => {

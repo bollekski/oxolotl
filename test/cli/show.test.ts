@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { invokeCli } from "./invoke.ts";
 import { cli, fixtureProjects, gitProject, removeProject } from "./project.ts";
 
 // Runs the built CLI (test/build-cli.ts) over test/fixtures/basic; show only reads.
@@ -66,24 +67,24 @@ describe("show", () => {
       const file = join(dir, ".oxolotl/runs/release-1/010-alpha/040-unmet.md");
       await mkdir(dirname(file), { recursive: true });
       await writeFile(file, report);
-      const show = (...args: string[]) =>
-        spawnSync("node", [cli, "show", ...args], {
-          cwd: dir,
-          encoding: "utf8",
-        });
+      const show = async (...args: string[]) => {
+        const result = await invokeCli(dir, ["show", ...args]);
+        expect(result.exitCode, result.stderr).toBe(0);
+        return result.stdout;
+      };
       const json = JSON.parse(
-        show("release-1/010-alpha/040-unmet", "--json").stdout,
+        await show("release-1/010-alpha/040-unmet", "--json"),
       );
       expect(json.report).toBe(report);
       const other = JSON.parse(
-        show("release-1/010-alpha/030-verified", "--json").stdout,
+        await show("release-1/010-alpha/030-verified", "--json"),
       );
       expect(other.report).toBeNull();
-      const text = show("release-1/010-alpha/040-unmet").stdout;
+      const text = await show("release-1/010-alpha/040-unmet");
       expect(text).toMatch(
         /\nRun report:\n# Review\n\n## Findings\n\n- `src\/a\.ts:3`: wrong order\n$/,
       );
-      expect(show("release-1/010-alpha/030-verified").stdout).not.toContain(
+      expect(await show("release-1/010-alpha/030-verified")).not.toContain(
         "Run report:",
       );
     } finally {

@@ -1,11 +1,10 @@
-import { spawnSync } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { contextFile } from "../../src/cross-cutting/product.model/index.ts";
 import { writeContextFile } from "../settings-file.ts";
+import { invokeJson } from "./invoke.ts";
 import {
-  cli,
   gitProject,
   projectBinPath,
   removeProject,
@@ -17,28 +16,16 @@ let project: string;
 beforeEach(async () => {
   project = await gitProject();
   await stubAgentDiscovery(project);
+  vi.stubEnv("PATH", projectBinPath(project));
 });
 
 afterEach(async () => {
+  vi.unstubAllEnvs();
   await removeProject(project);
 });
 
-function run(args: string[], input?: string) {
-  return spawnSync(process.execPath, [cli, ...args], {
-    cwd: project,
-    encoding: "utf8",
-    env: {
-      ...process.env,
-      PATH: projectBinPath(project),
-    },
-    input,
-  });
-}
-
 function json(args: string[], input?: string) {
-  const result = run([...args, "--json"], input);
-  expect(result.status, result.stderr).toBe(0);
-  return JSON.parse(result.stdout);
+  return invokeJson(project, args, input);
 }
 
 function read(path: string) {
@@ -51,7 +38,7 @@ describe("skill mappings", () => {
     async (instructions) => {
       await writeFile(join(project, instructions), "# Project rules\n");
 
-      json(["init"]);
+      await json(["init"]);
 
       expect(await read(instructions)).toContain("# Project rules");
       expect(await read("AGENTS.md")).toContain("## Project workflow");
@@ -84,10 +71,10 @@ describe("skill mappings", () => {
       JSON.stringify({ ...projectSettings, skillset: "matt-pocock" }),
     );
 
-    json(["init"]);
+    await json(["init"]);
 
     expect(JSON.parse(await read(contextFile))).toEqual(projectSettings);
-    expect(json(["next"]).stage).toMatchObject({
+    expect((await json(["next"])).stage).toMatchObject({
       number: 1,
       effectiveSkill: { name: "another:north-star", source: "map" },
     });
@@ -99,7 +86,7 @@ describe("skill mappings", () => {
   });
 
   it("merges map entries and reports whether a stored fact overrides the mapping", async () => {
-    json([
+    await json([
       "init",
       "--map",
       "story=tdd",
@@ -108,7 +95,7 @@ describe("skill mappings", () => {
       "--map",
       "review=code-review",
     ]);
-    json(["init", "--map", "story=build"]);
+    await json(["init", "--map", "story=build"]);
     expect(JSON.parse(await read(contextFile)).skills).toEqual({
       story: "build",
       verify: "check",
@@ -118,9 +105,9 @@ describe("skill mappings", () => {
       /^---\nkind: verify\npurpose: verify\n---\n/,
     );
 
-    json(["add", "story", "010-one"], "First\n");
-    json(["add", "story", "020-two", "--skill", "implement"], "Second\n");
-    expect(json(["next"]).items).toEqual([
+    await json(["add", "story", "010-one"], "First\n");
+    await json(["add", "story", "020-two", "--skill", "implement"], "Second\n");
+    expect((await json(["next"])).items).toEqual([
       expect.objectContaining({
         effectiveSkill: { name: "build", source: "map" },
       }),
@@ -128,38 +115,38 @@ describe("skill mappings", () => {
         effectiveSkill: { name: "implement", source: "item" },
       }),
     ]);
-    json(["set", "010-one", "skill", "custom:tdd"]);
+    await json(["set", "010-one", "skill", "custom:tdd"]);
     expect(await read("reqs/010-one.md")).toContain("skill: custom:tdd");
-    expect(json(["show", "010-one"])).toMatchObject({
+    expect(await json(["show", "010-one"])).toMatchObject({
       skill: "custom:tdd",
       effectiveSkill: { name: "custom:tdd", source: "item" },
     });
 
-    json(["unset", "010-one", "skill"]);
-    expect(json(["show", "010-one"]).effectiveSkill).toEqual({
+    await json(["unset", "010-one", "skill"]);
+    expect((await json(["show", "010-one"])).effectiveSkill).toEqual({
       name: "build",
       source: "map",
     });
   });
 
   it("maps a software-design skill that no run starts, without a check finding", async () => {
-    json(["init", "--map", "software-design=codebase-design"]);
+    await json(["init", "--map", "software-design=codebase-design"]);
     expect(JSON.parse(await read(contextFile)).skills).toEqual({
       "software-design": "codebase-design",
     });
-    expect(json(["check"]).findings).toEqual([]);
+    expect((await json(["check"])).findings).toEqual([]);
   });
 
   it("shapes a raw epic with the bundled skill until the mapping names one", async () => {
-    json(["init"]);
-    json(["add", "epic", "010-launch"], "Launch\n");
-    expect(json(["show", "010-launch"]).effectiveSkill).toEqual({
+    await json(["init"]);
+    await json(["add", "epic", "010-launch"], "Launch\n");
+    expect((await json(["show", "010-launch"])).effectiveSkill).toEqual({
       name: "oxo-shape",
       source: "bundled",
     });
 
-    json(["init", "--map", "raw-epic=grill"]);
-    expect(json(["show", "010-launch"]).effectiveSkill).toEqual({
+    await json(["init", "--map", "raw-epic=grill"]);
+    expect((await json(["show", "010-launch"])).effectiveSkill).toEqual({
       name: "grill",
       source: "map",
     });
