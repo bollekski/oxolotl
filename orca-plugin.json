@@ -3,7 +3,7 @@
   "execution": "trusted-worker",
   "id": "oxolotl",
   "name": "oxolotl",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A software factory that takes you from idea to solution. Shape your stories and follow every agent on a live map as they build, test and review your software.",
   "engines": {
     "orca": ">=1.4.259"

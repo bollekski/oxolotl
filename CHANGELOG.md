@@ -6,6 +6,20 @@ migration instructions.
 
 ## [Unreleased]
 
+## [0.2.1]
+
+### Added
+
+- Orca's plugin catalog shows an icon, a cover and screenshots of the map,
+  the list, the dependencies, the Start dialog and Compose run.
+- Setup guides adopting an existing project.
+
+### Changed
+
+- The manifest requires Orca 1.4.259 or later, which provides the terminal
+  methods the Orca runner calls.
+- `oxo check` no longer warns about more than ten criteria on delivered work.
+
 ## [0.2.0]
 
 ### Added

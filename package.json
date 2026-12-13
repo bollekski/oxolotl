@@ -1,7 +1,7 @@
 {
   "name": "oxolotl",
-  "version": "0.2.0",
-  "description": "A software factory: AI agents build, test and review your stories while a live map shows where they work.",
+  "version": "0.2.1",
+  "description": "A software factory that takes you from idea to solution. Shape your stories and follow every agent on a live map as they build, test and review your software.",
   "license": "MIT",
   "repository": {
     "type": "git",
