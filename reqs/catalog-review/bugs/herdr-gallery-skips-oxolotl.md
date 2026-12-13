@@ -1,5 +1,6 @@
 ---
 type: bug
+built: 6acfad8c16898c0670b1e4baa7d590447e264b25
 ---
 # herdr's mod gallery does not list oxolotl
 
@@ -21,5 +22,6 @@ type: bug
   comparison with listed entries) and record it in `docs/herdr-facts.md`.
 
 ## Acceptance criteria
-- [ ] `docs/herdr-facts.md` names why the gallery skipped oxolotl, measured
+- [x] `docs/herdr-facts.md` names why the gallery skipped oxolotl, measured
+  - evidence: docs/herdr-facts.md, Publishing a mod (2026-12-13): the live index admits oxolotl and serves its PNG, but the published gallery HTML omits it; running gallery-cards.js against both yields the card with a preview and an empty detail-page link.
 - [ ] `herdr.dev/mods/bollekski/oxolotl` shows the mod with its preview
