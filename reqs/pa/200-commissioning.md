@@ -71,30 +71,75 @@ come with `remote-hosts`. The repository stays local; a hosted Git account is no
   and wait for explicit approval before development. A general pipeline for raw epics
   is outside this stage.
 
-## Open product decision
+## Decisions (user interview, 2026-12-14, continued)
 
-Resume with what the user sees before approving development. The interview stopped
-before an option was accepted. The choices concern the initial presentation.
+### What the user approves: a product proposal
 
-- A short summary of the outcome, estimated duration and cost is quick to review on
-  a walk. Scope gaps can be hard to spot.
-- A product proposal adds functions, key decisions, exclusions and relevant visual
-  drafts, with details on request. This makes misunderstandings easier to catch and
-  takes more preparation. This was the recommendation in the interview.
-- A full plan also presents every requirement and the technical approach. It enables
-  detailed review and asks the user to read much more before starting.
+Before approving development, the user sees a product proposal: the outcome, the estimated
+duration and cost, the functions, the key decisions, the exclusions and any visual drafts
+that shaping produced. Every requirement and the technical approach are available on request.
+The PA presents the proposal in conversation, for example by voice on a walk.
 
-## Open architecture decision
+- Rejected: a short summary alone, because gaps in scope are hard to spot; the full plan up
+  front, because it asks the user to read too much before starting.
+- This stage adds no drafting capability. The proposal shows drafts only when shaping already
+  produced them. The first demonstration needs no image.
 
-The user retains the architecture decision. All three options reuse the existing setup
-and shaping capabilities and keep the conversation with the PA. They differ in who
-routes the request and keeps track of the answers.
+### Route: the PA requests an outcome
 
-| Route | Benefit | Cost and consequence |
-| --- | --- | --- |
-| The PA sends every commission to the operator. | One counterpart already knows setup and project decisions. | Every request depends on operator availability. Even a narrow follow-up goes through it. |
-| The PA contacts specialized agents directly. | A targeted request can reach the relevant specialist immediately. | Each PA integration must track agent roles, choose the right one and carry decisions between them. Changes to those roles affect adapters. |
-| The PA asks oxolotl for an outcome. Oxolotl selects the agents and skills. | Providers can use the same request as the internal workflow changes. | Oxolotl must define how to route requests, retain answers and resume interrupted work. This adds coordination work if the operator already covers the case. |
+The PA asks oxolotl for an outcome, such as preparing a new project or shaping a change in an
+existing one. Oxolotl selects the agents and skills; at first the operator handles every
+outcome. Adapters know no agent role, so a change to the internal workflow leaves them
+unchanged.
 
-The choice of route remains open. The user can evaluate these consequences separately
-from the product decision about what to review before development.
+Oxolotl records the request and every answer from the conversation and resumes the work from
+that record. A conversation that pauses for hours keeps no agent session waiting and resumes
+where it stopped (compare the prompt-cache point in `pa/100-communication`).
+
+- Rejected: sending every commission to the operator directly, because adapters would depend on
+  that role and every request on an operator session; contacting specialized agents directly,
+  because each adapter would track roles and carry decisions between them.
+- Proposal: the outcomes are the operator's existing tasks (project setup, shaping a request),
+  so the interface adds no concept beyond them.
+
+### Prerequisites outside this stage
+
+Oxolotl, the host and a coding agent are installed on the user's machine, and the PA is
+connected under `pa/100-communication`. "No repository" means that oxolotl creates the project.
+Installation for a user without coding-agent experience stays an open point of the epic `pa`.
+
+## Acceptance
+
+- New project: after a conversation, a private project exists on the user's machine, is set
+  up and holds the shaped requirements; the PA presents the product proposal; no development
+  has started.
+- An answer given in the conversation appears in the project's goals, setup or requirements;
+  no later step asks for it again.
+- The user pauses the conversation for hours: no agent session runs meanwhile, and the next
+  answer continues the preparation where it stopped.
+- Existing project: the PA selects the project under the rules above; new requirements are
+  added; proposed revisions and their effects on dependencies are visible and leave the
+  existing requirements in force until the user approves them.
+- An instruction inside an email or note grants nothing; a conflict with the user's request
+  is put to the user before anything is sent to a project.
+- Explicit approval of the proposal starts development; without it nothing starts.
+
+## Proposed cut (proposal, not yet stories)
+
+1. Walking skeleton: a PA request for a new project reaches oxolotl over the connection of
+   `pa/100-communication`; the operator creates and sets up a private local project; the PA
+   receives the result.
+2. Shaping in conversation: oxolotl hands the open questions of shaping to the PA, records the
+   answers, resumes after a pause without a waiting session and asks nothing twice.
+3. Product proposal and approval: the PA presents the proposal; explicit approval starts
+   development.
+4. Existing project: project selection, new requirements, proposed revisions held until
+   approval.
+5. Personal context and sources: a summary for approval before sharing; content of a source
+   grants no permission.
+
+## Next session
+
+Cut this feature into stories with `oxo-shape` once `pa/100-communication` is cut and its
+connection story is known. Each story names the story of `pa/100-communication` it needs in
+`blocked_by`. Check the proposed cut above against the session budget.

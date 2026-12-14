@@ -107,6 +107,8 @@ questions within the mandate. Which actions the garden app example authorizes re
 
 - Onboarding: what a user without a repository or coding-agent experience must install
   (oxolotl, host, a coding agent and its subscription) and who guides them through it.
+  `pa/200-commissioning` assumes all of this is installed (user, 2026-12-14); no feature
+  covers installation yet.
 - Distribution: each PA provider lists plugins or connectors in its own directory with its own
   review. Listing oxolotl there is the reach this epic is for; no feature covers it yet.
 - Provider capabilities: research on 2026-12-14 found push events only for OpenAI Dots (MCP
