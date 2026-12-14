@@ -1,5 +1,22 @@
 # From project setup to a running software factory
 
+## Current priority · 2026-12-14
+
+The [personal assistant epic](../reqs/pa.md) comes first. The user can go from a conversation
+about a garden app to using it without opening a coding agent. The four stages share one
+example and include the work needed to deliver it.
+
+1. [Communication](../reqs/pa/100-communication.md) lets the user answer a live run through the PA.
+2. [Commissioning](../reqs/pa/200-commissioning.md) turns an idea into work in a new or existing project.
+3. [Autonomy](../reqs/pa/300-autonomy.md) lets the PA act within confirmed permissions and budgets.
+4. [Delivery](../reqs/pa/400-delivery.md) puts a checked, usable application in the user's hands.
+
+The [remaining release work](../reqs/release-2.md) follows this epic. The assessment below
+records the earlier proposal. Its milestones supply technical detail for the epic. The work
+store now determines delivery order.
+
+## Earlier proposal
+
 Product assessment and proposed roadmap · 2026-12-13 · working tree based on `5dfa412`
 
 **First release goal.** A user brings a short specification, agrees on the project and one

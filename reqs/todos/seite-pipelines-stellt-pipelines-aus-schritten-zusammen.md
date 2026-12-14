@@ -3,6 +3,7 @@ type: todo
 source: 0403d4b
 created: 2026-12-01 12:19
 when: Nutzer verlangen, Pipelines ohne Agent in der Oberfläche zu bearbeiten
+blocked_by: [pa, pa/400-delivery]
 ---
 # # Seite „Pipelines“ stellt Pipelines aus Schritten zusammen
 
