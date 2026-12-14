@@ -6,22 +6,31 @@ import {
 } from "../../src/host/cli-invocation/index.ts";
 
 describe("sourceInvocation", () => {
-  it("runs the CLI's sources with the runtime, both paths in double quotes", () => {
-    expect(
-      sourceInvocation(
-        "/opt/Orca App/orca-ide",
-        new URL("file:///home/u/my%20plugins/src/host/cli/main.ts"),
-      ),
-    ).toBe(
-      'env ELECTRON_RUN_AS_NODE=1 "/opt/Orca App/orca-ide" "/home/u/my plugins/src/host/cli/main.ts"',
-    );
+  it.each([
+    {
+      runtime: "/opt/Orca App/orca-ide",
+      main: "file:///home/u/my%20plugins/src/host/cli/main.ts",
+      command:
+        'env ELECTRON_RUN_AS_NODE=1 "/opt/Orca App/orca-ide" "/home/u/my plugins/src/host/cli/main.ts"',
+    },
+    {
+      runtime: String.raw`C:\Program Files\orca\Orca.exe`,
+      main: "file:///D:/my%20plugins/src/host/cli/main.ts",
+      command:
+        'env ELECTRON_RUN_AS_NODE=1 "C:/Program Files/orca/Orca.exe" "D:/my plugins/src/host/cli/main.ts"',
+    },
+  ])("quotes both paths for $runtime", ({ runtime, main, command }) => {
+    expect(sourceInvocation(runtime, new URL(main))).toBe(command);
   });
 
-  it("refuses a path the shell still reads inside double quotes", () => {
-    expect(() => sourceInvocation("/opt/$HOME/orca-ide", cliMainUrl)).toThrow(
-      /\/opt\/\$HOME\/orca-ide holds a quote, \$, backtick or backslash/,
-    );
-  });
+  it.each(["/opt/$HOME/orca-ide", "/opt/a\\b/orca-ide"])(
+    "refuses shell syntax in %s",
+    (path) => {
+      expect(() => sourceInvocation(path, new URL("file:///main.ts"))).toThrow(
+        `The path ${path} holds a quote, $, backtick or backslash`,
+      );
+    },
+  );
 });
 
 describe("ownInvocation", () => {

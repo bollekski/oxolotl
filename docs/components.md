@@ -242,9 +242,10 @@ Every brief of a run or a single agent session tells its agent to call the CLI (
 
 - The plugin worker brings the CLI as sources in the plugin folder and needs no installed one:
   `env ELECTRON_RUN_AS_NODE=1 "<process.execPath>" "<plugin folder>/src/host/cli/main.ts"`, with
-  Orca's own runtime (`docs/orca-facts.md`, "Plugin CLI in an agent's terminal"). Both paths stand
-  in double quotes, as a path may hold spaces; a path with `"`, `$`, a backtick or a backslash is
-  refused.
+  Orca's own runtime (`docs/orca-facts.md`, "Plugin CLI in an agent's terminal"). This command
+  needs a shell with `env`, such as Git Bash on Windows. The plugin writes Windows path separators
+  as `/` and quotes both paths to preserve spaces. It refuses a double quote, `$`, a backtick or
+  a remaining backslash inside either path.
 - The CLI writes itself the way it runs: the built npm package as `oxo` on `PATH`, so a run
   that `oxo run start` starts keeps calling `oxo`; run from its sources, the same
   command as the plugin's with its own runtime. A fix round that `run advance` adds therefore

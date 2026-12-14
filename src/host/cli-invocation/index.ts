@@ -1,3 +1,4 @@
+import { posix, win32 } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   activityHookBin,
@@ -20,7 +21,12 @@ export const cliMainUrl = new URL("../cli/main.ts", import.meta.url);
  * assignment, so an agent's command allowlist, which matches plain words only, can allow the CLI.
  */
 export function sourceInvocation(runtime: string, main: URL): string {
-  return `env ELECTRON_RUN_AS_NODE=1 ${quoted(runtime)} ${quoted(fileURLToPath(main))}`;
+  const windows = win32.isAbsolute(runtime) && !posix.isAbsolute(runtime);
+  const script = fileURLToPath(main, { windows });
+  // A backslash is a separator on Windows but part of a filename on POSIX.
+  const argument = (path: string) =>
+    quoted(windows ? path.replaceAll("\\", "/") : path);
+  return `env ELECTRON_RUN_AS_NODE=1 ${argument(runtime)} ${argument(script)}`;
 }
 
 /**

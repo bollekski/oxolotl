@@ -129,7 +129,8 @@ function orcaNavigation(
 
 /** Orca's CLI in the worker: `orca` on its PATH may be another program (docs/orca-facts.md, "Plugin worker"). */
 function orcaCli(): string {
-  return join(dirname(process.execPath), "resources", "bin", "orca-ide");
+  const binary = process.platform === "win32" ? "orca.exe" : "orca-ide";
+  return join(dirname(process.execPath), "resources", "bin", binary);
 }
 
 const runOrca = promisify(execFile);
