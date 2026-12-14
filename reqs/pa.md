@@ -23,13 +23,15 @@ that helps the user in four ways.
 
 ## Delivery order (user, 2026-12-14)
 
-This epic comes first. The same garden app demonstrates all four stages. Each stage
+This epic comes first. The same garden app demonstrates stages 1–3; stage 4 uses famOS, an
+existing project with a delivery of its own (see `pa/400-delivery`). Each stage
 includes the work needed for its outcome. Broader tooling stays in `release-2`.
 
 1. `pa/100-communication` delivers one live question and returns the user’s answer once.
 2. `pa/200-commissioning` turns a conversation into work in a new or existing project.
 3. `pa/300-autonomy` lets the PA act within the confirmed mandate.
-4. `pa/400-delivery` lets the user open and use the checked app from that conversation.
+4. `pa/400-delivery` lets the user ask for the checked app from the conversation, open it and
+   confirm that it works.
 
 ## From an idea to a usable app (user, 2026-12-14)
 
@@ -151,9 +153,9 @@ the app belong to `pa/400-delivery`, outside this catalog.
 - Every stage assumes the user's machine is on and the host is open. Runs and operator
   sessions start through the host. Running without a host (`standalone`) and on other machines
   (`remote-hosts`) come after this epic.
-- The first delivery destination is the user's machine: the app runs there and the user opens
-  it from their phone over their private network (first adapter: a tailnet). See
-  `pa/400-delivery`.
+- Delivery belongs to the project: its own delivery command decides target and strategy
+  (user, 2026-12-14, replaces the earlier decision that the user's machine is the first
+  destination). See `pa/400-delivery`.
 - No running costs for now. Neither the user nor the project pays for a hosted service, relay
   or hosting. The user's existing PA and coding-agent subscriptions are the only costs.
 
