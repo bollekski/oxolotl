@@ -56,7 +56,7 @@ acting under a mandate and delivering the app belong to stages 2–4. General ho
 inbox and classification of findings after a task are outside this exchange. The human-only
 story `release-2/120-run-questions/010-worker-decisions` does not block it.
 
-### Evidence needed before slicing
+### Evidence
 
 Use the same project and PA conversation to observe delivery, the recorded answer and
 the worker's next action. Check the reverse order of replies, a lost confirmation,
@@ -87,19 +87,51 @@ that the worker waited or continued once.
   between them could repeat delivery. Establish how the runner can recognize an already
   delivered answer after restart before relying on retries.
 
-## Open points (review, 2026-12-14)
+## Decisions (user, 2026-12-14, shaping)
 
-- A worker question carries text a worker derived from untrusted input. It reaches a PA that
-  sees the user's mail and calendar. Mark questions as untrusted content for the PA.
-- Oxolotl cannot tell whether the user answered or the PA chose. Record who gave each answer
-  (the user, or the PA under a mandate) where the user can inspect it.
-- An answer from a walk can take hours. A waiting worker session loses its prompt cache and
-  resumes uncached. Decide between keeping the session and ending the task to restart it with
-  the answer.
-- Requirement 4 asks for actionable steps in conversation, but this stage grants no right
-  beyond answering. Name the actions a user can take through the PA when a run fails.
-- The first story is a walking skeleton: one event reaches the PA through the public endpoint
-  and one answer comes back. The trial below used the PA's computer access, not MCP.
+- Cut into four stories (below). The first shows reachability and authentication with read-only
+  status; the second carries one live question to the PA and the answer back on the normal path;
+  the third makes the answer hold exactly once under disturbances; the fourth covers reconnection
+  and revocation.
+- A waiting worker keeps its session while the answer takes hours. Resuming reads its context
+  once uncached; story 2 measures that cost. Ending the task and restarting it with the answer
+  stays an option if the measurement argues for it.
+- When a run fails, the PA explains the cause and names the steps the user takes in the project
+  (for example restart the run in the host, adjust a requirement). Acting through the PA, such as
+  restarting or cancelling a run, comes with the mandate in `pa/300-autonomy`.
+- Every event marks the worker's question text as untrusted content, separate from the
+  structured fields (asker, work item, step, options). The PA sees the user's mail and calendar;
+  the text may derive from untrusted input.
+- Oxolotl records for each answer the path it came by (the project, or a PA with its name),
+  visible in the project. Telling the user apart from a PA deciding under a mandate comes with
+  `pa/300-autonomy`.
+
+## Security (user, 2026-12-14)
+
+The user asked to take security very seriously. The endpoint is public; these rules hold from
+the first story on.
+
+1. Without valid authentication the endpoint answers nothing except authentication itself, and
+   does not reveal whether a project exists.
+2. Each PA has its own credentials, limited to the projects and rights granted, revocable one by
+   one and void immediately after revocation. Authentication follows the authorization procedure
+   MCP specifies for remote servers.
+3. Outgoing events are signed. Oxolotl sends only to the target registered with the subscription.
+4. Oxolotl accepts a reply only for an open question of the same project, as one of the offered
+   options or free text. It passes the reply to the coordinator as text and never executes it as
+   a command.
+5. Credentials, tokens and signing keys appear in no log and no response.
+6. Every story that adds attack surface tests invalid and expired authentication, foreign
+   projects and forged replies.
+7. The local service listens on localhost only. It is publicly reachable only through the
+   tunnel path (first adapter: Tailscale Funnel).
+
+## Stories
+
+1. `pa/100-communication/010-reachable-status`: Reachable and authenticated, read-only status
+2. `pa/100-communication/020-live-question`: One live question pushed to the PA, the answer back, the work continues
+3. `pa/100-communication/030-exactly-once`: The answer holds exactly once under disturbances
+4. `pa/100-communication/040-reconnect-revoke`: Reconnection and revocation
 
 ## PA trial (2026-12-13)
 
