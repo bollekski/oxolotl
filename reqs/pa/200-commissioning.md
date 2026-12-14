@@ -1,6 +1,5 @@
 ---
 type: feature
-blocked_by: [pa/100-communication]
 ---
 # 2. Commission a change or a new project in conversation
 
@@ -124,22 +123,22 @@ Installation for a user without coding-agent experience stays an open point of t
   is put to the user before anything is sent to a project.
 - Explicit approval of the proposal starts development; without it nothing starts.
 
-## Proposed cut (proposal, not yet stories)
+## Decisions (user, 2026-12-14, cut)
 
-1. Walking skeleton: a PA request for a new project reaches oxolotl over the connection of
-   `pa/100-communication`; the operator creates and sets up a private local project; the PA
-   receives the result.
-2. Shaping in conversation: oxolotl hands the open questions of shaping to the PA, records the
-   answers, resumes after a pause without a waiting session and asks nothing twice.
-3. Product proposal and approval: the PA presents the proposal; explicit approval starts
-   development.
-4. Existing project: project selection, new requirements, proposed revisions held until
-   approval.
-5. Personal context and sources: a summary for approval before sharing; content of a source
-   grants no permission.
+- Cut into five stories (below). The first creates a new project from a request and starts setup;
+  its questions are answered in the host terminal until the second story moves them to the PA.
+- The operator's questions take the question path of `pa/100-communication`: the same event,
+  reply tool and exactly-once rule, with the operator as asker. No new question concept.
+- Each figure of the estimate in the proposal names its basis. Without a basis the proposal says
+  that no estimate is possible instead of giving a number.
+- Each story names the stories it needs in `blocked_by`; the feature itself carries no
+  `blocked_by`, so the first story can start once `pa/100-communication/010-reachable-status`
+  is done.
 
-## Next session
+## Stories
 
-Cut this feature into stories with `oxo-shape` once `pa/100-communication` is cut and its
-connection story is known. Each story names the story of `pa/100-communication` it needs in
-`blocked_by`. Check the proposed cut above against the session budget.
+1. `pa/200-commissioning/010-new-project`: A new project from a conversation
+2. `pa/200-commissioning/020-setup-in-conversation`: Setup and shaping questions answered in the conversation
+3. `pa/200-commissioning/030-proposal-approval`: Product proposal and approval in the conversation
+4. `pa/200-commissioning/040-existing-project`: A change to an existing project from a conversation
+5. `pa/200-commissioning/050-context-and-sources`: Commissions from conversations, mail and notes
