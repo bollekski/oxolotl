@@ -105,7 +105,7 @@ where it stopped (compare the prompt-cache point in `pa/100-communication`).
 
 Oxolotl, the host and a coding agent are installed on the user's machine, and the PA is
 connected under `pa/100-communication`. "No repository" means that oxolotl creates the project.
-Installation for a user without coding-agent experience stays an open point of the epic `pa`.
+Installation is outside the epic `pa` (decision there, 2026-12-14).
 
 ## Acceptance
 

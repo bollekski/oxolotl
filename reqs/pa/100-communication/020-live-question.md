@@ -33,8 +33,8 @@ return path: about 8–12 files with tests. The edge cases are cut out to keep i
 ## Acceptance criteria
 - [ ] In the garden map run, the layout worker asks for the paper size; the coordinator forwards it to the user, while a question the coordinator can answer itself is not forwarded
 - [ ] Without the user asking, the PA receives an event for the open question and tells the user; between subscription and event no model is called, and no build session is kept alive or resumed to check for events
-- [ ] The event carries who asks, the work item and step, the context, the question, the recommendation with its reason, each option's effect and any costs; the PA's message to the user keeps the recommendation and its reason
-- [ ] The event marks the question text as untrusted content, separate from the structured fields
+- [ ] The event carries who asks, the work item and step, the context, the question, the recommendation with its reason, each option's effect and any costs, and marks the question text as untrusted content, separate from the structured fields; the PA's message to the user keeps the recommendation and its reason
+- [ ] The event is the run event `question.asked` of `release-2/065-run-hooks`, with its name and JSON, emitted by oxolotl, not the runner; it leaves oxolotl within seconds after the coordinator forwards the question, and when connecting the user sees how often the adapter's provider picks up events
 - [ ] Events are signed and go only to the target registered with the subscription; a forged signature fails verification (test)
 - [ ] The user chooses A4 in conversation; the project shows A4 and that it came through the PA with its name, and the layout continues with A4; an answer in the user's own words reaches the coordinator as text
 - [ ] While the layout waits for the answer, other work of the run proceeds

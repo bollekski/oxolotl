@@ -31,5 +31,5 @@ No new interface; it hardens the answer path of story 2 and adds the closing eve
 - [ ] The PA distinguishes a failed or unconfirmed delivery from a question still waiting for the user and tells the user what to do next
 - [ ] A restart of the run between delivering the answer and clearing the question does not continue the work a second time, and an open question survives the restart (test)
 - [ ] When the run ends, fails terminally or is cancelled, open questions close with the reason and the PA receives events for the closing, the failure and the completion; a later reply cannot restart the run
-- [ ] The PA receives an event when a question is answered or closed
+- [ ] The PA receives an event when a question is answered or closed; the events are the run events `question.answered`, `question.closed` and `run.ended` of `release-2/065-run-hooks`, with their names and JSON
 - [ ] `npm run verify` passes

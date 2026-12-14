@@ -16,10 +16,18 @@ these products.
 - Part of release-2, as an interface; the concrete deploys, pull requests and notifiers are the
   user's own actions behind it.
 
+## Decisions (user, 2026-12-14, epic `pa`)
+- One event concept: the events of the personal assistant (`pa/100-communication`) are these
+  run events. That feature builds the events it needs first (`question.asked`,
+  `question.answered`, `question.closed`, `run.ended`) with the names and JSON below; its PA
+  adapter subscribes to them. This feature adds the user's `command` and `skill` actions and the
+  remaining events.
+
 ## Proposal
 - Events: `run.started`, `run.ended` with the outcome `completed`, `failed` or `aborted`,
   `step.started` and `step.ended` for every step including the user's own, `item.delivered`,
-  `feature.completed`, `question.asked` (the run waits for the user) and `merged`.
+  `feature.completed`, `question.asked` (the run waits for the user), `question.answered`,
+  `question.closed` (the run ended or the question became obsolete) and `merged`.
 - Every event carries the same JSON: run, item or feature, step, branch, commit, outcome and a
   pointer to the report.
 - Actions: `command` (oxo runs it and gives it the event on stdin) and `skill` (an agent session

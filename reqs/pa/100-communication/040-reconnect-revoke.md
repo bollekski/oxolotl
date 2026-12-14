@@ -28,5 +28,6 @@ Two behaviours at the connection's edges, both on the service and subscription b
 - [ ] After the machine was off, the PA receives the current status on reconnection, without the events it missed being replayed as new prompts
 - [ ] The user revokes the PA's access to the project: status reads, events and replies through that PA stop at once, pending retries included, and its credentials fail (tests)
 - [ ] After revocation the run continues and the open question can still be answered in the project
+- [ ] While a PA is connected to the project, another PA's connection to it is refused; after revocation another PA can connect (test)
 - [ ] The story records what the PA could see before connecting, after consent, after authorizing the project and after revocation
 - [ ] `npm run verify` passes

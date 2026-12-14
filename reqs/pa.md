@@ -32,11 +32,12 @@ includes the work needed for its outcome. Broader tooling stays in `release-2`.
 3. `pa/300-autonomy` lets the PA act within the confirmed mandate.
 4. `pa/400-delivery` lets the user ask for the checked app from the conversation, open it and
    confirm that it works.
+5. `pa/500-distribution` lists oxolotl in the plugin directory of the first PA provider.
 
 ## From an idea to a usable app (user, 2026-12-14)
 
-A user can start a new project through their PA without an existing repository or prior
-experience with coding agents. The PA conducts the conversation. Oxolotl creates the project,
+A user can start a new project through their PA without an existing repository; oxolotl,
+the host and a coding agent are installed (decision below). The PA conducts the conversation. Oxolotl creates the project,
 handles setup, shapes the request into work and manages development. The PA stays with the
 user until they can use the result.
 
@@ -159,25 +160,44 @@ the app belong to `pa/400-delivery`, outside this catalog.
 - No running costs for now. Neither the user nor the project pays for a hosted service, relay
   or hosting. The user's existing PA and coding-agent subscriptions are the only costs.
 
-## Open across all stages (review, 2026-12-14)
+## Decisions (user, 2026-12-14, across all stages)
 
-- Onboarding: what a user without a repository or coding-agent experience must install
-  (oxolotl, host, a coding agent and its subscription) and who guides them through it.
-  `pa/200-commissioning` assumes all of this is installed (user, 2026-12-14); no feature
-  covers installation yet.
-- Distribution: each PA provider lists plugins or connectors in its own directory with its own
-  review. Listing oxolotl there is the reach this epic is for; no feature covers it yet.
-- Provider capabilities: research on 2026-12-14 found push events only for OpenAI Dots (MCP
-  Events, webhook delivery only, draft specification, no notice of missed events). Claude Duet
-  reportedly checks connected apps every few hours; Grok Bot runs scheduled tasks with MCP tools.
-  The user decided (2026-12-14): a PA must react when an event occurs; requirement 7 of
-  `pa/100-communication` stands. Neither Duet (not offered in the EU) nor Grok Bot (no
-  subscription) can be tested yet; the user expects a way to reach both. Still open: how fast a
-  question must reach the user.
-- Overlapping concepts (axolotl principle in `north-star.md`): the run events of
-  `release-2/065-run-hooks` and the PA events of `pa/100-communication` describe the same
-  transitions. Settled 2026-12-14: the deputy agent and the PA both decide under a mandate
-  (see Mandates), and `pa/300-autonomy/010-mandate-proposal` adds the mandate to
-  `GLOSSARY.md` and `docs/domain-model.md`. How a mandate relates to the deferred feature
-  `approvals` stays open until that feature resumes.
-- Out of scope so far unstated: several people on one project, several PAs on one project.
+- Onboarding is outside this epic. Every stage assumes that oxolotl, the host and a coding
+  agent with its subscription are installed on the user's machine and the PA is connected.
+  "No repository" stays: oxolotl creates the project. A user without coding-agent experience
+  is not a target of this epic.
+- Distribution: `pa/500-distribution` lists oxolotl in the plugin directory of the first PA
+  provider. It first finds out whether that directory accepts an entry without a hosted
+  service, since each user has an endpoint of their own on their machine; no running costs
+  still holds. Stages 1–4 and their demonstrations use a private connection of the user's PA.
+- How fast a question arrives: oxolotl delivers or offers a question within seconds after the
+  asker forwards it. How often a provider picks up events is a property of its adapter; the
+  user sees it when connecting. No upper bound: waiting costs no tokens and other work goes
+  on. Requirement 7 of `pa/100-communication` stands: a PA must pick up events by itself.
+  - Rejected: an upper bound of 15 minutes, because it excludes a provider that checks every
+    few hours; push only, because only one provider offers it today.
+- One event concept: the PA events are the run events of `release-2/065-run-hooks`, with
+  their names and JSON. `pa/100-communication` builds the transitions it needs, the PA
+  adapter subscribes to them, and `065` later adds the user's command and skill actions to the
+  same events (axolotl principle in `north-star.md`).
+  - Rejected: two event concepts for the same transitions; building all of `065` before stage
+    1, because it delays the first demonstration.
+- One person and one PA per project. A second PA connects to a project only after the first
+  one's access is revoked; switching providers means revoking and connecting again. Several
+  people on one project come after this epic.
+  - Rejected: several PAs of one person on a project, because two connected PAs would compete
+    for the same questions and the mandate.
+
+## Provider capabilities (research, 2026-12-14)
+
+Push events exist only for OpenAI Dots (MCP Events, webhook delivery only, draft
+specification, no notice of missed events). Claude Duet reportedly checks connected apps every
+few hours; Grok Bot runs scheduled tasks with MCP tools. Neither Duet (not offered in the EU)
+nor Grok Bot (no subscription) can be tested yet; the user expects a way to reach both.
+
+## Open (review, 2026-12-14)
+
+- How a mandate relates to the deferred feature `approvals` stays open until that feature
+  resumes. Settled 2026-12-14: the deputy agent and the PA both decide under a mandate (see
+  Mandates), and `pa/300-autonomy/010-mandate-proposal` adds the mandate to `GLOSSARY.md`
+  and `docs/domain-model.md`.
