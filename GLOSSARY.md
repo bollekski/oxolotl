@@ -203,10 +203,6 @@ The agent session that carries out a **Task** in a **Run**.
 **Coordinator**:
 The agent that drives a **Run** by starting ready **Tasks** and advancing the run after review.
 
-**Personal Assistant (PA)**:
-An optional external agent the user connects to oxolotl to check project status, receive **Run**
-events and relay the user's answers to open questions.
-
 **Runner**:
 The service that starts and tracks **Runs**, their **Tasks** and agent sessions.
 

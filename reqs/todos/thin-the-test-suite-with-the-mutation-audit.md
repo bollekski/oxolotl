@@ -2,7 +2,6 @@
 type: todo
 source: 6be5dc7
 created: 2026-12-02 22:22
-blocked_by: [pa, pa/400-delivery]
 ---
 # Thin the test suite with the mutation audit
 

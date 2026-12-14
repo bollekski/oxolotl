@@ -1,7 +1,6 @@
 ---
 type: feature
 disposition: ready-for-agent
-blocked_by: [pa, pa/400-delivery]
 ---
 # oxolotl installs its skills only with the user's consent and removes them again
 

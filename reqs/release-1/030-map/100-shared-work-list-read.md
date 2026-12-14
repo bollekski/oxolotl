@@ -1,7 +1,6 @@
 ---
 type: story
 refs: [ADR-0008, docs/domain-model.md]
-blocked_by: [pa, pa/400-delivery]
 ---
 # Work Store für Karte und Liste je Anfrage einmal lesen
 
