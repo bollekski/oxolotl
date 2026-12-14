@@ -193,7 +193,9 @@ the app belong to `pa/400-delivery`, outside this catalog.
 Push events exist only for OpenAI Dots (MCP Events, webhook delivery only, draft
 specification, no notice of missed events). Claude Duet reportedly checks connected apps every
 few hours; Grok Bot runs scheduled tasks with MCP tools. Neither Duet (not offered in the EU)
-nor Grok Bot (no subscription) can be tested yet; the user expects a way to reach both.
+nor Grok Bot (no subscription) can be tested yet; the user expects a way to reach both. Grok Bot
+routines can reportedly start from a webhook, which may give push delivery (research in
+`pa/500-distribution`).
 
 ## Open (review, 2026-12-14)
 

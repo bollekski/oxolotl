@@ -21,6 +21,46 @@ it to oxolotl on their own machine, without a private developer connection.
 - The listing describes what oxolotl does on that provider (rule "Host listings" in
   `AGENTS.md`).
 
+## Provider directories (research, 2026-12-14)
+
+Web search only; most sources are secondary (blogs, tool vendors). Read the official review pages
+before relying on a detail.
+
+- OpenAI Dots: dots act through ChatGPT plugins. Public plugins go through the submission portal
+  (platform.openai.com/plugins) and its review into one directory shared by ChatGPT and Codex
+  ([Package your plugin](https://developers.openai.com/plugins/build/plugins),
+  [Upload and submit your plugin](https://developers.openai.com/plugins/deploy/submission)).
+  - The package declares exactly one remote MCP server with a public HTTPS address, and no
+    credentials. An endpoint per user does not fit that.
+  - Local (stdio) MCP servers are a restricted path for approved partners, show as "desktop only"
+    and do not run in dots ([Submit desktop-only plugins](https://developers.openai.com/plugins/deploy/desktop-only)).
+  - Reported: a verified identity and a domain verification token are required; trial or demo
+    plugins and unofficial pass-through connectors are rejected; projects with EU data
+    residency cannot submit MCP plugins yet.
+  - No dots documentation of its own; whether a personal custom MCP plugin reaches a dot is
+    reported as unclear. The user's PA reached a local project in the trial of 2026-12-13.
+- Claude Duet: uses the connectors and skills of the user's Claude account; a connector directory
+  with a marketplace exists, custom remote connectors too
+  ([Claude Duet](https://claude.com/product/claude-duet)). Not offered in the EEA, the United
+  Kingdom and Switzerland.
+- Grok Bot: a catalog under "Connect apps" and a marketplace; a custom connector takes a remote
+  HTTPS address with OAuth, no local stdio. Routines run on a schedule in the cloud and can
+  also start from a webhook, which may give push delivery for this provider (vendor reports,
+  unverified).
+
+Consequence: a private connection as a custom connector works with all three. A directory
+listing likely needs one fixed address, which conflicts with an endpoint per user and no
+running costs.
+
+## Outlook (user, 2026-12-14)
+
+Only if oxolotl grows beyond a hobby project: a public MCP service with one fixed address.
+Users create an account there and connect their own oxolotl through it; this may cost the user
+money. Points to settle then: the service terminates TLS at its fixed address, so it sees every
+question and answer in plain text; it holds the credentials of many users and becomes a target;
+operating it makes the project a data processor for its users.
+
 ## Open
-- What the directory's review asks for, and whether it accepts an endpoint per user.
+- Whether the first provider's review accepts any listing without a hosted service; the
+  research above suggests it does not.
 - Whether the listing waits for stage 4 or can start after stage 1.
