@@ -20,7 +20,7 @@ export const pluginCli =
 /** An agent catalog in which every agent calls a skill as `/skill`; runs ask it nothing else. */
 export function slashSkills(): AgentCatalog {
   return {
-    agentChoices: {},
+    modelsFor: async () => [],
     skillInvocation: (_agent, skill) => `/${skill}`,
     inSkillSyntax: (_agent, prompt) => prompt,
     agentSkills: () => {

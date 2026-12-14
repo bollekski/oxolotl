@@ -2,6 +2,7 @@
 // its own (feature portable-views, "Decisions"). The file is read on every call, so an edit
 // counts at once.
 import { readFile } from "node:fs/promises";
+import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { name } from "../../cross-cutting/product.model/index.ts";
 import {
@@ -17,7 +18,7 @@ export type UserFolders = {
 };
 
 export function createFileUserSettings(folders: UserFolders): UserSettings {
-  const file = settingsFile(folders);
+  const file = join(configDir(folders), "settings.json");
   return {
     async get(key) {
       const settings = await readSettings(file);
@@ -31,17 +32,15 @@ export function createFileUserSettings(folders: UserFolders): UserSettings {
  * else `~/.config/oxolotl/settings.json`; on macOS `~/Library/Application Support/oxolotl/settings.json`,
  * on Windows `%APPDATA%\oxolotl\settings.json`.
  */
-function settingsFile({ platform, home, env }: UserFolders): string {
-  const fileName = "settings.json";
-  if (platform === "win32")
-    return join(required(env, "APPDATA"), name, fileName);
+function configDir({ platform, home, env }: UserFolders): string {
+  if (platform === "win32") return join(required(env, "APPDATA"), name);
   if (platform === "darwin")
-    return join(home, "Library", "Application Support", name, fileName);
+    return join(home, "Library", "Application Support", name);
   // XDG: an unset, empty or relative value counts as unset.
   const xdg = env.XDG_CONFIG_HOME;
   const base =
     xdg !== undefined && isAbsolute(xdg) ? xdg : join(home, ".config");
-  return join(base, name, fileName);
+  return join(base, name);
 }
 
 function required(env: UserFolders["env"], variable: string): string {
@@ -84,4 +83,16 @@ function unusable(file: string, reason: string): UserSettingsError {
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+/** Shared by all hosts, including those with their own preferences. */
+export function userModelsFile(): string {
+  return join(
+    configDir({
+      platform: process.platform,
+      home: homedir(),
+      env: process.env,
+    }),
+    "models.json",
+  );
 }

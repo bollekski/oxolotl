@@ -5,9 +5,9 @@ import type { AgentPick, StartMode } from "../../ui-facade.contract/index.ts";
 import { button, el, keyed, loadingNote } from "../element.ts";
 import { texts } from "../frame.ts";
 import { agentLogo } from "../map/agent-logo.ts";
-import { setupFields } from "../setup-fields.ts";
+import { combo, setupFields } from "../setup-fields.ts";
 import type { AgentRow } from "../step-setups.ts";
-import { fieldValue } from "../step-setups.ts";
+import { effortsFor, fieldValue } from "../step-setups.ts";
 import type {
   CheckView,
   PipelineView,
@@ -329,30 +329,39 @@ function agentPart(view: StartView, act: PartsActions): HTMLElement {
           keyed(select, "agent"),
         ),
       );
+      let model = view.model;
+      const changeModel = (value: string) => {
+        model = value;
+        act.typed("model", value);
+      };
+      const changeEffort = (value: string) => act.typed("effort", value);
       return el(
         "div",
         "sd-fields",
         agent,
-        textField("model", s.modelLabel, view.model, act),
-        textField("effort", s.effortLabel, view.effort, act),
+        combo({
+          label: s.modelLabel,
+          key: "model",
+          value: model,
+          placeholder: s.agentDefault,
+          options: agents.offer.models,
+          commit: changeModel,
+          typed: changeModel,
+        }),
+        combo({
+          label: s.effortLabel,
+          key: "effort",
+          value: view.effort,
+          placeholder: s.agentDefault,
+          get options() {
+            return effortsFor(agents.offer, model) ?? [];
+          },
+          commit: changeEffort,
+          typed: changeEffort,
+        }),
       );
     }
   }
-}
-
-function textField(
-  field: "model" | "effort",
-  label: string,
-  value: string,
-  act: PartsActions,
-): HTMLElement {
-  const input = document.createElement("input");
-  input.type = "text";
-  input.value = value;
-  input.placeholder = texts.start.agentDefault;
-  input.spellcheck = false;
-  input.addEventListener("input", () => act.typed(field, input.value));
-  return el("label", "sd-field", el("span", "", label), keyed(input, field));
 }
 
 function templatePart(view: StartView, act: PartsActions): HTMLElement {

@@ -45,6 +45,8 @@ export type AgentOffer = {
   agent: string;
   models: string[];
   efforts: string[] | null;
+  /** Per-model levels for agents offering several models. */
+  effortsByModel?: Record<string, string[] | null>;
 };
 
 export type AgentOffers =

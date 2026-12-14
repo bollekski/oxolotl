@@ -1,7 +1,7 @@
 // What the dialog "Compose run" asks before a start: the entries that may run, the start
 // conditions of a selection and an entry's text. The conditions name what `Runs.start` would
 // refuse; the start decides.
-import type { AgentCatalog } from "../../logic/agent-catalog.contract/index.ts";
+import type { ModelCatalog } from "../../logic/agent-catalog.contract/index.ts";
 import {
   type Fix,
   PipelineError,
@@ -33,7 +33,7 @@ export type ComposeStore = {
   pipelinesOf: PipelinesOf;
   runnerOf: RunnerOf;
   /** What oxolotl knows of the agents the runner starts. */
-  agents: Pick<AgentCatalog, "agentChoices">;
+  agents: ModelCatalog;
   unreadable: IsUnreadableStore;
 };
 

@@ -8,6 +8,8 @@ import type {
   SaveSetupsRequest,
 } from "../../ui-facade.contract/index.ts";
 
+import { effortsFor } from "../step-setups.ts";
+
 type Usable = Extract<EditablePipeline, { kind: "usable" }>;
 
 /** Who works the pipeline as the page edits it: the coordinator, and each step in the pipeline's order. */
@@ -25,7 +27,9 @@ export function offerOf(
   defaultAgent: string,
 ): AgentOffer | null {
   const agent = setup.agent ?? defaultAgent;
-  return offers.find((offer) => offer.agent === agent) ?? null;
+  const offer = offers.find((offer) => offer.agent === agent);
+  if (!offer) return null;
+  return { ...offer, efforts: effortsFor(offer, setup.model) };
 }
 
 /** Whether the effort can be set: not for an agent whose model carries the level. */

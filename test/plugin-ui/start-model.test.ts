@@ -449,6 +449,8 @@ describe("a single session", () => {
       draft: pickAgent({ ...single, model: "typed" }, "codex"),
     });
     expect([shown.model, shown.effort]).toEqual(["m-1", "high"]);
+    expect(shown.agents).toMatchObject({ offer: offer("codex") });
+    expect(shown.efforts).toEqual(["low", "high"]);
   });
 
   it("refills the prompt from another template", () => {

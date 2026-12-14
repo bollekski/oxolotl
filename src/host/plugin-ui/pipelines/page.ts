@@ -347,6 +347,11 @@ function setupRow(
   const offer = offerOf(offers, setup, defaultAgent);
   const shownAgent = setup.agent ?? defaultAgent;
   const open = effortOpen(offer);
+  let model = setup.model;
+  const changeModel = (value: string) => {
+    model = fieldValue(value);
+    changeField({ model });
+  };
   return el(
     "div",
     "p-role",
@@ -357,13 +362,17 @@ function setupRow(
       value: setup.model ?? "",
       options: offer?.models ?? [],
       placeholder: s.agentDefault,
-      commit: (value) => changeField({ model: fieldValue(value) }),
-      typed: (value) => changeField({ model: fieldValue(value) }),
+      commit: changeModel,
+      typed: changeModel,
     }),
     combo({
       label: s.effortLabel,
       value: open ? (setup.effort ?? "") : "",
-      options: offer?.efforts ?? [],
+      get options() {
+        return (
+          offerOf(offers, { ...setup, model }, defaultAgent)?.efforts ?? []
+        );
+      },
       placeholder: s.agentDefault,
       closed: open ? null : s.noEffort(texts.agentName(shownAgent)),
       commit: (value) => changeField({ effort: fieldValue(value) }),

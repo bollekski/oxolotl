@@ -4,7 +4,7 @@
 
 import { button, el } from "./element.ts";
 import { texts } from "./frame.ts";
-import type { AgentRow, TypedSetup } from "./step-setups.ts";
+import { type AgentRow, effortsFor, type TypedSetup } from "./step-setups.ts";
 
 let comboCount = 0;
 
@@ -267,7 +267,9 @@ export function setupFields(
     combo({
       label: s.effortLabel,
       value: row.efforts === null ? "" : row.effort,
-      options: row.efforts ?? [],
+      get options() {
+        return effortsFor(row.offer ?? row, current.model) ?? [];
+      },
       placeholder: s.agentDefault,
       key: `effort:${row.id}`,
       closed:

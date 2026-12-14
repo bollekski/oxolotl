@@ -1,6 +1,6 @@
 // The worker's answers to the editor's page "Pipelines": the coordinator and steps of every
 // pipeline with the agents to pick from, and saving who works them.
-import type { AgentCatalog } from "../../logic/agent-catalog.contract/index.ts";
+import type { ModelCatalog } from "../../logic/agent-catalog.contract/index.ts";
 import {
   everyStep,
   type Fix,
@@ -30,7 +30,7 @@ type PipelinesStore = {
   pipelinesOf: PipelinesOf;
   runnerOf: RunnerOf;
   /** What oxolotl knows of the agents the runner starts. */
-  agents: Pick<AgentCatalog, "agentChoices">;
+  agents: ModelCatalog;
   unreadable: IsUnreadableStore;
 };
 

@@ -26,6 +26,7 @@ import {
   createOrcaUiState,
   type OrcaStorageApi,
 } from "../ui-state.orca/index.ts";
+import { userModelsFile } from "../user-settings.json/index.ts";
 import {
   createOrcaUserSettings,
   type OrcaSettingsApi,
@@ -171,7 +172,7 @@ function pluginCli(): string {
 }
 
 /** What oxolotl knows of the agents it starts. */
-const agentCatalog = createBuiltinAgentCatalog();
+const agentCatalog = createBuiltinAgentCatalog(userModelsFile);
 
 function runnerOf(projectDir: string): Runner {
   return createOrcaRunner({

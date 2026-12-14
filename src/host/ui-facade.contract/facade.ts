@@ -142,7 +142,7 @@ export type ProjectServices = {
   /** The user's local time as `YYYY-MM-DD HH:MM`. */
   now(): string;
   /** What the product knows of the agents the runner starts. */
-  agents: Pick<AgentCatalog, "agentChoices" | "skillInvocation">;
+  agents: Pick<AgentCatalog, "modelsFor" | "skillInvocation">;
   focusOf(sources: AgentFocusSources): AgentFocus;
   observation: SessionObservation;
   /** The tool calls oxolotl's own hooks report from the agents, which place them on the map. */

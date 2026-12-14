@@ -24,10 +24,22 @@ export type AgentRow = {
   effort: string;
   models: string[];
   efforts: string[] | null;
+  offer?: AgentOffer;
 };
 
 /** A step of the pipeline as an `AgentRow`. */
 export type SetupRow = AgentRow & { kind: StepKind };
+
+/** An explicit null offers no levels. Keep free text for agents with mixed capabilities. */
+export function effortsFor(
+  offer: Pick<AgentOffer, "efforts" | "effortsByModel">,
+  model: string | null,
+) {
+  const byModel = offer.effortsByModel;
+  const id = model?.trim();
+  if (!byModel || !id || !Object.hasOwn(byModel, id)) return offer.efforts;
+  return byModel[id] ?? [];
+}
 
 /**
  * The row of `own`, the coordinator or a step: the agent the user picked stands over its own, and
@@ -43,13 +55,15 @@ export function agentRow(
   const offer = offers.find((candidate) => candidate.agent === agent);
   // Its own model and effort belong to its own agent; another one starts from its defaults.
   const kept = agent === own.agent ? own : { model: null, effort: null };
+  const model = typed?.model ?? kept.model ?? "";
   return {
     id: own.id,
     agent,
-    model: typed?.model ?? kept.model ?? "",
+    model,
     effort: typed?.effort ?? kept.effort ?? "",
     models: offer?.models ?? [],
-    efforts: offer === undefined ? [] : offer.efforts,
+    efforts: offer === undefined ? [] : effortsFor(offer, model),
+    offer,
   };
 }
 

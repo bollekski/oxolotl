@@ -4,19 +4,22 @@ import {
 } from "../../cross-cutting/product.model/index.ts";
 import {
   type AgentCatalog,
-  type AgentChoices,
   type AgentHooks,
   type AgentSessions,
   type AgentSkills,
   UnknownAgentError,
 } from "../agent-catalog.contract/index.ts";
+import { cachedModels, configuredModels } from "./model-files.ts";
+import { modelCatalog } from "./models.ts";
 import { agentSessions } from "./session-files.ts";
 
 // The agents oxolotl brings knowledge of: claude, codex and agy.
 
-export function createBuiltinAgentCatalog(): AgentCatalog {
+export function createBuiltinAgentCatalog(
+  modelsFile?: () => string,
+): AgentCatalog {
   return {
-    agentChoices,
+    ...modelCatalog(cachedModels, modelsFile && configuredModels(modelsFile)),
     agentSkills,
     skillInvocation: (agent, skill) =>
       inSkillSyntax(agent, `/${skill.replace(/^[/$]/, "")}`),
@@ -77,45 +80,6 @@ function agentSkills(agent: string): AgentSkills {
   }
   return known;
 }
-
-/**
- * What the pipeline editor offers per agent, a fixed list for now: claude's aliases and model ids,
- * the models codex lists in its model cache (2026-11-30), and antigravity's model ids, which carry
- * the level, so agy takes no effort.
- */
-const agentChoices: Readonly<Record<string, AgentChoices>> = {
-  claude: {
-    models: [
-      "opus",
-      "sonnet",
-      "haiku",
-      "claude-opus-5-5",
-      "claude-sonnet-5-5",
-      "claude-haiku-5-5",
-      "claude-fable-5-2",
-    ],
-    efforts: ["low", "medium", "high", "xhigh", "max"],
-  },
-  codex: {
-    models: [
-      "gpt-6.2-sol",
-      "gpt-6.2-astra",
-      "gpt-6.1-terra",
-      "gpt-6.1-sol",
-      "gpt-6-astra",
-      "gpt-6-sol",
-      "gpt-6-luna",
-      "gpt-5.6-sol",
-      "gpt-5.6-terra",
-      "gpt-5.6-luna",
-    ],
-    efforts: ["low", "medium", "high", "xhigh", "max", "ultra"],
-  },
-  agy: {
-    models: ["gemini-3-pro-high", "gemini-3-pro-low", "gemini-3-flash"],
-    efforts: null,
-  },
-};
 
 /** codex calls a skill as `$skill`, every other agent as `/skill` (docs/orca-facts.md, "Launching agents"). */
 function inSkillSyntax(agent: string, prompt: string): string {

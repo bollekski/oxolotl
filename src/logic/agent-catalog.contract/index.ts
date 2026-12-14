@@ -50,7 +50,19 @@ export type AgentHooks = {
 };
 
 /** What to offer for an agent's model and effort; null efforts: the agent takes no effort. */
-export type AgentChoices = { models: string[]; efforts: string[] | null };
+export type ModelOffer = { id: string; efforts: string[] | null };
+
+/** A missing source returns undefined. An empty catalog is authoritative. */
+export interface ModelSource {
+  modelsFor(agent: string): Promise<ModelOffer[] | undefined>;
+}
+
+export interface ModelCatalog {
+  /** Suggestions only. A pipeline may name any model. */
+  modelsFor(agent: string): Promise<ModelOffer[]>;
+}
+
+export class ModelCatalogError extends Error {}
 
 /** Tokens and cost a session recorded for a stretch of its records, and the model and effort it named. */
 export type TokenUsage = {
@@ -107,12 +119,7 @@ export interface AgentSessions {
   folders(search: SessionSearch): string[];
 }
 
-export interface AgentCatalog {
-  /**
-   * The models and efforts to offer for each agent, by the names a launch and a pipeline role
-   * take. An offer, not a limit: a role may name another model.
-   */
-  readonly agentChoices: Readonly<Record<string, AgentChoices>>;
+export interface AgentCatalog extends ModelCatalog {
   /**
    * Resolves the name or alias used in a pipeline. Throws UnknownAgentError when the agent has no
    * known skills folder. Does not require the agent to be installed.

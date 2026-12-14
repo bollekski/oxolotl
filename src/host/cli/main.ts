@@ -106,6 +106,7 @@ import {
   skillLedger,
 } from "../project-skills/index.ts";
 import type { LocalUi } from "../ui-composition/index.ts";
+import { userModelsFile } from "../user-settings.json/index.ts";
 import { parseAddRequest, renderAddJson, renderAddLine } from "./add.ts";
 import {
   HookSettingsError,
@@ -1614,7 +1615,7 @@ async function workIn(projectDir: string): Promise<Work> {
 }
 
 /** What oxolotl knows of the agents it starts. */
-const agentCatalog = createBuiltinAgentCatalog();
+const agentCatalog = createBuiltinAgentCatalog(userModelsFile);
 
 /**
  * The runner of the terminal the CLI runs in: herdr-core and Orca each name their terminal to every

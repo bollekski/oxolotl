@@ -7,7 +7,7 @@ import {
   saveRequestOf,
   withAgent,
 } from "../../src/host/plugin-ui/pipelines/model.ts";
-import { fieldValue } from "../../src/host/plugin-ui/step-setups.ts";
+import { agentRow, fieldValue } from "../../src/host/plugin-ui/step-setups.ts";
 import type {
   AgentOffer,
   EditablePipeline,
@@ -121,4 +121,34 @@ describe("pipelines page model", () => {
     expect(fieldValue("  ")).toBeNull();
     expect(fieldValue(" opus ")).toBe("opus");
   });
+});
+
+it.each([
+  ["new", ["high", "persistent"]],
+  ["previous", ["high"]],
+  ["small", []],
+  ["custom", ["high", "persistent"]],
+])("offers efforts for %s in the editor and run dialogs", (model, expected) => {
+  const available = [
+    {
+      agent: "agent",
+      models: ["new", "previous", "small"],
+      efforts: ["high", "persistent"],
+      effortsByModel: {
+        new: ["high", "persistent"],
+        previous: ["high"],
+        small: null,
+      },
+    },
+  ];
+  const setup = { agent: "agent", model, effort: "custom" };
+  expect(offerOf(available, setup, "agent")?.efforts).toEqual(expected);
+  const row = agentRow(
+    { ...setup, id: "build", model: "new" },
+    available,
+    { model, effort: "custom" },
+    undefined,
+  );
+  expect(row.efforts).toEqual(expected);
+  expect(row.effort).toBe("custom");
 });

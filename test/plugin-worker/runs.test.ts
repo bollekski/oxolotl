@@ -44,12 +44,13 @@ import { untouched } from "../logic/run-stubs.ts";
 // test/fixtures/run, with a fake runner and fake run checkouts.
 let project: string;
 let kept: Recording;
-const agentA = { "agent-a": { models: ["m-1"], efforts: ["low"] } };
 
 beforeEach(async () => {
   project = await runProject();
   kept = recording(project);
-  Object.assign(kept.agents, { agentChoices: agentA });
+  Object.assign(kept.agents, {
+    modelsFor: async () => [{ id: "m-1", efforts: ["low"] }],
+  });
 });
 afterEach(() => removeRunProject(project));
 

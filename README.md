@@ -235,6 +235,33 @@ oxo check
 Setup writes the project settings to `.oxolotl/oxolotl.json`. You never have to edit this file;
 change it only when you want to adjust what setup chose. Commit it with your project.
 
+### Model suggestions
+
+Open **Pipelines**, **Start** or **Compose run** to load the installed agents’ local model
+catalogs. Pick a model to see its effort levels. You can also type a model or effort. The
+agent and runner decide which combinations they accept. Changing suggestions leaves saved
+pipelines untouched.
+
+Both hosts read the same optional user file. On Linux it is
+`$XDG_CONFIG_HOME/oxolotl/models.json` or `~/.config/oxolotl/models.json`. On macOS use
+`~/Library/Application Support/oxolotl/models.json`, on Windows `%APPDATA%\oxolotl\models.json`.
+
+```json
+{
+  "codex": {
+    "my-model": ["medium", "high"]
+  },
+  "agy": {
+    "my-model-with-level": null
+  }
+}
+```
+
+Use the agent name from a pipeline. Each model ID adds a suggestion or replaces that model’s
+effort list. Use `null` for a model without effort. Reopen the view to pick up changes.
+A missing local catalog uses built-in suggestions. If a file is unreadable, the error names
+the file to fix. Adding an agent here requires a runner that can already start it.
+
 ## Security
 
 The agents of a run work with your rights as a user: your file system, your network, your Git

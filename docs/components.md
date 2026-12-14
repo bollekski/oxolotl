@@ -50,6 +50,21 @@ downwards, to CrossCutting, or sideways within a layer without forming a cycle (
 | `run-reports.git` | Data | The report of an item's run, `.oxolotl/runs/<id>.md` where the run works: the verifier's findings, read and saved with the end report of a deferred run, committed alone on its branch | yes |
 | `run-checkouts.git` | Data | Git for runs: the project's current branch, uncommitted item files, the commit of `review: required` where a run works, the merge of a run's branch, and per run a record of its coordinator's terminal, checkout and branches (see "Run records") | yes |
 
+## Model suggestions
+
+The composition roots pass the user’s `models.json` location to `agent-catalog.builtin`.
+Its `ModelCatalog` reads a discovery `ModelSource` on each request and overlays a configuration
+`ModelSource` by model ID. An absent catalog uses built-in entries. An empty catalog stays
+empty. Invalid files raise `ModelCatalogError`. The UI facade passes suggestions to both hosts.
+
+- Codex reads `models_cache.json` in `CODEX_HOME` or `~/.codex`. Only entries with visibility
+  `list` contribute their slug and supported reasoning levels.
+- Claude reads the most recently fetched `cache/model-catalog/*-cc.json` in `CLAUDE_CONFIG_DIR`
+  or `~/.claude`. Main models supply the levels of their family aliases. A cache from another
+  account may be newer than the active one. The adapter does not read credentials.
+- Other agents use the built-in entries when available and can take suggestions from
+  [the user file](../README.md#model-suggestions).
+
 ## GitHub work store
 
 Set `"work": {"tracker": "github"}` in `.oxolotl/oxolotl.json`. Git's `origin` identifies the

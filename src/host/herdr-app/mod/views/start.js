@@ -29,8 +29,8 @@ import {
   formArea,
   formButton,
   formChoice,
+  formCombo,
   formSwitch,
-  formText,
   frame,
   gap,
   hint,
@@ -524,6 +524,23 @@ export class StartView {
             },
           ]),
     ];
+    const setupField = (field, label, offers) =>
+      formCombo(f, {
+        id: `start-role:${row.id}-${field}`,
+        label,
+        toggle: s.showOptions(label),
+        state: this.fields.get(`role:${row.id}:${field}`),
+        options: offers.map((value) => ({ value, label: value })),
+        pick: (value, cx) =>
+          this.change(
+            typeSetup(form.draft, row.id, {
+              model: row.model,
+              effort: row.effort,
+              [field]: value,
+            }),
+            cx,
+          ),
+      });
     const cell = (child) => v_flex().flex_1().min_w(frame.cell).child(child);
     return v_flex()
       .child(head)
@@ -547,24 +564,12 @@ export class StartView {
               }),
             ),
           )
-          .child(
-            cell(
-              formText(f, {
-                id: `start-role:${row.id}-model`,
-                label: s.modelLabel,
-                state: this.fields.get(`role:${row.id}:model`),
-              }),
-            ),
-          )
+          .child(cell(setupField("model", s.modelLabel, row.models)))
           .child(
             cell(
               row.efforts === null
                 ? hint(t, s.noEffort(x.agentName(row.agent)))
-                : formText(f, {
-                    id: `start-role:${row.id}-effort`,
-                    label: s.effortLabel,
-                    state: this.fields.get(`role:${row.id}:effort`),
-                  }),
+                : setupField("effort", s.effortLabel, row.efforts),
             ),
           ),
       );
@@ -653,6 +658,16 @@ export class StartView {
         state: this.fields.get("prompt"),
       }),
     );
+    const sessionField = (field, label, offers) =>
+      formCombo(f, {
+        id: `start-${field}`,
+        label,
+        toggle: s.showOptions(label),
+        state: this.fields.get(field),
+        options: offers.map((value) => ({ value, label: value })),
+        pick: (value, cx) =>
+          this.change({ ...this.form.draft, [field]: value }, cx),
+      });
     const { agents } = view;
     switch (agents.kind) {
       case "loading":
@@ -677,16 +692,8 @@ export class StartView {
             pick: (agent, cx) =>
               this.change(pickAgent(this.form.draft, agent), cx),
           }),
-          formText(f, {
-            id: "start-model",
-            label: s.modelLabel,
-            state: this.fields.get("model"),
-          }),
-          formText(f, {
-            id: "start-effort",
-            label: s.effortLabel,
-            state: this.fields.get("effort"),
-          }),
+          sessionField("model", s.modelLabel, agents.offer.models),
+          sessionField("effort", s.effortLabel, view.efforts ?? []),
         );
     }
     parts.push(this.worktree(f, x, view));

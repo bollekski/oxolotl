@@ -20,6 +20,7 @@ import {
   agentRow,
   changedSetup,
   changedSetups,
+  effortsFor,
   effortWithoutModel,
   fieldValue,
   type SetupRow,
@@ -160,7 +161,7 @@ type AgentsView =
   | { kind: "loading" }
   | { kind: "error"; cause: string }
   | { kind: "none" }
-  | { kind: "ok"; agents: string[]; chosen: string };
+  | { kind: "ok"; agents: string[]; chosen: string; offer: AgentOffer };
 
 type MissingCheck = { label: string; reason: string };
 
@@ -181,6 +182,7 @@ export type StartView = {
   pipeline: PipelineView;
   worktree: boolean;
   agents: AgentsView;
+  efforts: string[] | null;
   model: string;
   effort: string;
   /** Why the settings give no defaults, in words; null while they do. */
@@ -331,6 +333,7 @@ function stepRows(
 type SessionPart = Pick<
   StartView,
   | "agents"
+  | "efforts"
   | "model"
   | "effort"
   | "settingsFault"
@@ -363,6 +366,7 @@ function sessionView(input: StartInput, texts: Texts): SessionPart {
     offered(draft.template) ?? offered(last?.template) ?? templates[0];
   return {
     agents,
+    efforts: agents.kind === "ok" ? effortsFor(agents.offer, model) : [],
     model,
     effort,
     settingsFault: faultOf(input),
@@ -382,15 +386,19 @@ function agentsView(
   if (answer === null) return { kind: "loading" };
   if (answer.kind === "error") return answer;
   if (answer.agents.kind === "error") return answer.agents;
-  const agents = answer.agents.agents.map((offer) => offer.agent);
-  const chosen =
-    wanted.find(
-      (agent): agent is string =>
-        typeof agent === "string" && agents.includes(agent),
-    ) ?? agents[0];
-  return chosen === undefined
+  const offers = answer.agents.agents;
+  const offer =
+    wanted
+      .map((agent) => offers.find((choice) => choice.agent === agent))
+      .find((choice) => choice !== undefined) ?? offers[0];
+  return offer === undefined
     ? { kind: "none" }
-    : { kind: "ok", agents, chosen };
+    : {
+        kind: "ok",
+        agents: offers.map((choice) => choice.agent),
+        chosen: offer.agent,
+        offer,
+      };
 }
 
 /** The prompt of the setting first, then the brief of every pipeline step; each text once. */

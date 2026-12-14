@@ -43,7 +43,7 @@ beforeEach(async () => {
   project = await runProject();
   rec = recording(project);
   Object.assign(rec.agents, {
-    agentChoices: { "agent-a": { models: ["m-1"], efforts: ["low"] } },
+    modelsFor: async () => [{ id: "m-1", efforts: ["low"] }],
   });
   workspaces = [
     { id: "ws-1", path: project, name: "run", branch: "main" },
@@ -132,6 +132,25 @@ describe("start.pipelines", () => {
       agents: {
         kind: "agents",
         agents: [{ agent: "agent-a", models: ["m-1"], efforts: ["low"] }],
+      },
+    });
+  });
+
+  it("carries model-specific efforts to the dialog", async () => {
+    rec.agents.modelsFor = async () => [
+      { id: "new", efforts: ["high", "persistent"] },
+      { id: "previous", efforts: ["high"] },
+    ];
+    const { host } = workerWith();
+    expect(await host.request("start.pipelines", { project })).toMatchObject({
+      agents: {
+        kind: "agents",
+        agents: [
+          {
+            agent: "agent-a",
+            effortsByModel: { new: ["high", "persistent"], previous: ["high"] },
+          },
+        ],
       },
     });
   });
