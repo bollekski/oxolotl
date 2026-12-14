@@ -27,4 +27,5 @@ Aus dem Video „How Anthropic Actually Uses Claude Code on Their Hardest Proble
 - Entschieden: oxolotl zeigt die Fragen eines Projekts. Projektübergreifende Sicht ist Sache des Hosts.
 - Entschieden: Die Frage des Coaches der Evolution (promote, reject oder Text) läuft durch dieselbe Liste. Das spart ein Konzept.
 - Entschieden: Jede Antwort wird festgehalten. Eine Antwort gegen die Empfehlung ist eine Korrektur, die der Coach liest. Folgt der Nutzer in einer Klasse von Fragen stets der Empfehlung, darf der Coach vorschlagen, dass der Stellvertreter diese Klasse entscheidet; der Nutzer entscheidet den Vorschlag.
-- Offen: wie viele Antworten in Folge eine Klasse sicher machen und woran eine Klasse erkannt wird.
+- Offen: wie viele Antworten in Folge eine Klasse sicher machen.
+- Entschieden (Nutzer, 2026-12-14): Eine Klasse von Fragen erkennt oxolotl an der Art, die der Fragende markiert (etwa `product`, `technical`). Ohne oder mit unklarer Art geht die Frage an den Menschen.
