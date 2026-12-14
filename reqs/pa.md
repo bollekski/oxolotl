@@ -46,38 +46,92 @@ so the user can continue the same conversation.
 
 Users describe a PA’s authority for a project in their own words. The PA translates their
 intent and preferences into specific permissions and limits. The user reviews and confirms
-the translation once before it takes effect and can change or revoke it at any time.
+the translation once, in the project, before it takes effect and can change or revoke it at
+any time.
 
 Oxolotl enforces the confirmed permissions and limits. Switching PA providers leaves
 these limits in force.
 
+### Deciders
+
+The mandate is the one concept for deciding in the user's place. A PA and the deputy agent of
+`release-2/120-run-questions` are both deciders under a mandate; the same permissions, limits
+and revocation hold for either. `pa/300-autonomy` builds the PA as decider; the deputy follows
+with `release-2/120-run-questions`.
+
+### Scope of authority
+
+A mandate grants actions from this catalog and nothing beyond it, each one separately:
+
+1. Answer questions (from runs and from the operator) of the permitted kinds
+2. Start runs for work the user already approved
+3. Restart failed runs and cancel running ones
+4. Order approved work (the sequence of stories)
+5. Write or change requirements and approve proposals (decide new scope)
+
+The asker (worker, coordinator or operator) marks each question with its kind, such as
+`product` or `technical`. A question without a kind, or with an unclear one, goes to the user.
+Oxolotl checks an answer under a mandate against that kind. A PA may still hand a question it
+could decide to the user.
+
 ### Budget limits
 
-For money, time and tokens, the user chooses how oxolotl enforces each limit.
+Every limit on money, time and tokens is soft: oxolotl monitors the available measurements,
+warns when an overrun is likely and starts no further work once reported usage reaches the
+limit. Work already in progress may finish; it and late measurements can cause an overrun,
+which oxolotl reports. Oxolotl never counts unknown usage as zero.
 
-- Hard limit. Oxolotl starts work only if it can guarantee that the work will stay within
-  the remaining budget.
-- Soft limit. Oxolotl monitors available measurements, warns when an overrun is likely and
-  starts no further work once reported usage reaches the limit. Work already in progress
-  or late measurements can cause an overrun.
+- No hard limits (user, 2026-12-14): stopping a task that has used millions of tokens because
+  it ran a minute over wastes more than the overrun costs.
+- A limit counts only the factory's usage under the mandate: runs the PA started and operator
+  sessions it triggered. The PA's own usage at its provider and work the user starts
+  themselves do not count.
+- A money limit counts only spend actually billed. When the runner works through a
+  subscription, or oxolotl cannot tell how it bills, a money limit is unsupported: the work
+  costs no extra money, and the PA proposes a token or time budget. When the limit's currency
+  differs from the reported one, the PA proposes the limit in the reported currency.
+- Time counts the working time of the agent sessions.
+- A limit can carry a period (day, week, month). Counting restarts with each period; usage
+  counts in the period it arose in, also when its measurement arrives later. The mandate
+  lasts until revoked.
+- Each mandate belongs to one project and has its own limits. Work in another project never
+  counts against them; the PA orders work across projects by the user's priorities.
 
 Before a mandate takes effect, oxolotl checks whether the selected runner supports each
-limit at the requested level. If a limit is unsupported, the PA explains why and proposes
-an alternative. The mandate stays inactive until the user resolves the mismatch. Replacing
-or dropping a limit requires the user’s explicit approval.
+limit. If a limit is unsupported, the PA explains why and proposes an alternative. The
+mandate stays inactive until the user resolves the mismatch. Replacing or dropping a limit
+requires the user’s explicit approval.
+
+### Confirmation, record and revocation
+
+- The PA proposes the translation; it takes effect only when the user confirms it in the
+  project. A PA cannot confirm, extend or change its own mandate: oxolotl cannot tell a
+  relayed answer from the PA's own, and a manipulated PA must not grant itself rights.
+- The user can change or revoke a mandate in the project; revoking also works through the PA,
+  because it only removes rights.
+- Oxolotl keeps mandates and the record of delegated decisions in the local service on the
+  user's machine, outside every repository and worktree; only that service writes them.
+- Every answer under a mandate records the question, options, recommendation, answer, the
+  PA's reason, the PA's name and the mandate. The PA reports delegated decisions on request and
+  grouped at a suitable moment, without interrupting. An objection by the user does not undo
+  the continued work; it is recorded as a correction the coach of `release-2/120-run-questions`
+  reads, and a change to the result is new work. When objections pile up in one kind of
+  question, the PA proposes taking that kind out of the mandate.
+- Outlook, not part of this epic: confirming through a one-time link to a confirmation page
+  of the local service, from the phone; and keeping mandates in the repository, signed with a
+  key outside it, for history and portability.
 
 ### Garden app example for documentation
 
 > Kümmere dich um meine Garten-App. Du hast diesen Monat 50 Euro Budget. Frag mich nur bei fachlichen Entscheidungen.
 
 The user gives the PA a project, a spending limit and a time frame, and reserves product
-decisions for themselves. If the runner cannot report costs, even a soft €50 limit is
-unsupported. The PA can suggest a time or token budget for the user to approve.
-
-### Proposed scope of authority
-
-The PA could suggest work, write and prioritize requirements, or also start runs and answer
-questions within the mandate. Which actions the garden app example authorizes remains open.
+decisions for themselves. The PA translates it into: answer `technical` questions, start runs
+for approved work, restart and cancel runs, order approved work; not deciding new scope. The
+agents run on the user's subscriptions, so the €50 limit is unsupported: the work costs no
+extra money. The PA proposes a token or time budget per calendar month, shown as "per calendar
+month, full again on the 1st", and the user confirms it in the project. Merging and delivering
+the app belong to `pa/400-delivery`, outside this catalog.
 
 ## Decisions (user, 2026-12-13)
 - The PA is optional. The user can still follow runs and answer questions in oxolotl without one.
@@ -118,9 +172,10 @@ questions within the mandate. Which actions the garden app example authorizes re
   `pa/100-communication` stands. Neither Duet (not offered in the EU) nor Grok Bot (no
   subscription) can be tested yet; the user expects a way to reach both. Still open: how fast a
   question must reach the user.
-- Overlapping concepts (axolotl principle in `north-star.md`): the deputy agent in
-  `release-2/120-run-questions` and the PA deciding under a mandate offer the same capability;
-  the run events of `release-2/065-run-hooks` and the PA events of `pa/100-communication`
-  describe the same transitions; a mandate is a new authorization concept next to the deferred
-  feature `approvals` and is missing from `GLOSSARY.md` and `docs/domain-model.md`.
+- Overlapping concepts (axolotl principle in `north-star.md`): the run events of
+  `release-2/065-run-hooks` and the PA events of `pa/100-communication` describe the same
+  transitions. Settled 2026-12-14: the deputy agent and the PA both decide under a mandate
+  (see Mandates), and `pa/300-autonomy/010-mandate-proposal` adds the mandate to
+  `GLOSSARY.md` and `docs/domain-model.md`. How a mandate relates to the deferred feature
+  `approvals` stays open until that feature resumes.
 - Out of scope so far unstated: several people on one project, several PAs on one project.
