@@ -15,8 +15,8 @@ in an earlier commit of the same build does not appear. Found by reading the cod
 
 ## Acceptance criteria
 - [x] For a build of several commits, the section "Changed tests" lists a test file that only an earlier commit changed or removed
-  - evidence: test/cli/run-through.test.ts reports early test removals across build commits, including a repeated dispatch before the final commit.
+  - evidence: test/cli/run-through.test.ts 'reports early test removals across build commits and excludes the preceding item': early.test.ts, removed only in the first of two build commits, is listed.
 - [x] Changes of other items of the same run do not appear in the section
-  - evidence: test/cli/run-through.test.ts checks the entire Changed tests section. It lists early.test.ts and excludes other.test.ts changed by the preceding item.
+  - evidence: The same test compares the whole section: other.test.ts, changed by the preceding item of the run, does not appear, because the diff starts at the item's own first build dispatch.
 - [x] `npm run verify` passes
-  - evidence: npm run verify passed typecheck, lint (one existing warning in mods/oxolotl/main.js) and 1793 tests in 140 files.
+  - evidence: npm run verify on the reviewed code: typecheck and lint pass (one existing warning in mods/oxolotl/main.js), 1793 tests in 140 files pass.
