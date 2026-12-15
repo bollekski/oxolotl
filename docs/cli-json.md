@@ -222,8 +222,9 @@ Without `--json` the command prints a line for the next stage when present and o
 ## check
 
 For an issue-tracker project, a finding's `location` is the issue URL. `invalid-record` reports a
-record the tracker adapter excluded, because its author is untrusted or it could not be decoded, and `invalid-parent` reports a sub-issue that does
-not fit under its parent in the work store.
+record excluded from the work store: an issue whose author is untrusted or that could not be
+decoded, or a local file whose id holds a name with a leading dash. `invalid-parent` reports an
+item that does not fit under its parent.
 
 
 `oxo check --json` prints every structural finding of the work tree, of the pipeline
@@ -297,8 +298,8 @@ runs as canary. `run start` and `run advance` refuse while `check` reports a can
 | Rule | Severity | Reported when |
 | --- | --- | --- |
 | `invalid-record` | warning | An issue has no trusted author association (`OWNER`, `MEMBER` or `COLLABORATOR`). It is excluded from the work store. |
-| `invalid-record` | error | An issue from a trusted author has no recognized work item type or has an invalid facts block. It is excluded from the work store. |
-| `invalid-parent` | error | An issue names a parent that is absent from the work store or whose type does not allow this child. |
+| `invalid-record` | error | An issue from a trusted author has no recognized work item type or has an invalid facts block, or a local file or a folder above it has a name with a leading dash. It is excluded from the work store. |
+| `invalid-parent` | error | An item has a parent that is absent from the work store or whose type does not allow this child. |
 | `unknown-blocker` | error | `blocked_by` names an id the work store does not list; once per such id. |
 | `unknown-ref` | error | A `refs` entry points to no document and no decision; once per distinct entry of an item or debt. An entry is a repository-relative Markdown path under the configured documentation folder, or a decision as `ADR-NNNN`, which resolves by number across that folder; any other form has no target. An entry of a debt may also name a work item or debt by its id. |
 | `unknown-debt` | error | `pays` of a story or bug names no debt of the work store. |

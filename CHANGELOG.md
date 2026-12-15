@@ -8,6 +8,12 @@ migration instructions.
 
 ### Fixed
 
+- An id can no longer contain a name with a leading dash, so no command reads an
+  id as an option. `oxo add` and `oxo move` refuse such an id. `oxo check`
+  reports a local file with such a name as `invalid-record`, and the work store
+  excludes it: rename the file or folder.
+- `oxo check` reports a local item below a parent whose type does not allow it
+  as `invalid-parent`, as it does for issues: move the item.
 - On Windows, setup and starts work again after the skills were installed.
   `.oxolotl/installed-skills.json` records its paths with `/` on every
   platform; records that 0.2.1 or earlier wrote with backslashes stay readable

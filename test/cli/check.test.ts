@@ -37,10 +37,12 @@ describe("check --json", () => {
       await mkdir(join(dir, "reqs/-login"));
       await writeFile(join(dir, "reqs/-login/child.md"), "");
       await writeFile(join(dir, "reqs/debt/-slow.md"), "");
+      await mkdir(join(dir, "reqs/todos"), { recursive: true });
+      await writeFile(join(dir, "reqs/todos/-later.md"), "");
       const result = await checkIn(dir, "--json");
       expect(result.exitCode).toBe(1);
       expect(JSON.parse(result.stdout).findings).toEqual(
-        ["-login", "-login/child", "debt/-slow"].map((id) => ({
+        ["-login", "-login/child", "debt/-slow", "todos/-later"].map((id) => ({
           severity: "error",
           rule: "invalid-record",
           id,
@@ -48,6 +50,29 @@ describe("check --json", () => {
           message: expect.stringContaining("leading dash"),
         })),
       );
+    } finally {
+      await removeProject(dir);
+    }
+  });
+
+  it("reports a local item below a parent of a type that takes no such child", async () => {
+    const dir = await gitProject("basic");
+    try {
+      const story = "---\ntype: story\n---\n# A story\n";
+      await writeFile(join(dir, "reqs/900-outer.md"), story);
+      await mkdir(join(dir, "reqs/900-outer"));
+      await writeFile(join(dir, "reqs/900-outer/inner.md"), story);
+      const result = await checkIn(dir, "--json");
+      expect(result.exitCode).toBe(1);
+      expect(JSON.parse(result.stdout).findings).toEqual([
+        {
+          severity: "error",
+          rule: "invalid-parent",
+          id: "900-outer/inner",
+          location: "reqs/900-outer/inner.md",
+          message: expect.stringContaining("900-outer"),
+        },
+      ]);
     } finally {
       await removeProject(dir);
     }
