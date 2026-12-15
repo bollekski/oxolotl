@@ -2,6 +2,7 @@
 type: story
 refs: [docs/domain-model.md]
 disposition: ready-for-agent
+review: required
 ---
 # The user sees in the run which points a worker decided or left to them
 
