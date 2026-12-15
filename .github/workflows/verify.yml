@@ -19,11 +19,9 @@ jobs:
       - run: npm ci
       - run: npm run verify
 
-  # Shows what fails on Windows without failing the workflow. Remove continue-on-error once the
-  # tests pass there. Types and lint do not depend on the platform, so the job runs the tests only.
+  # Types and lint do not depend on the platform, so the job runs the tests only.
   windows:
     runs-on: windows-latest
-    continue-on-error: true
     timeout-minutes: 30
     steps:
       # The npm package brings its files with LF on Windows too.
