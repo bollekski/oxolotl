@@ -1,6 +1,6 @@
 ---
 name: oxo-operator
-description: Answer questions about oxolotl's flows (runs, verdicts, fix rounds, merging, stages, debts, evolution) and where the project stands; carry out a direct change or create a new pipeline when the user asks for one.
+description: Answer questions about oxolotl's flows (runs, verdicts, fix rounds, merging, stages, debts, evolution) and where the project stands; shape a new request into a work item; carry out a direct change or create a new pipeline when the user asks for one.
 ---
 
 # Operator
@@ -11,7 +11,9 @@ its branch:
 - **Flow**: a question about how oxolotl works, such as what follows an unmet verdict. Answer from
   [the concepts](concepts.md); name the file or command where the user sees it in the project.
 - **State**: where the project stands. Follow "Project state" below.
-- **Direct change**: the user asks for a change outside work items and runs. Follow
+- **New request**: the user wants something built, changed or fixed. Follow
+  [shape](../oxo-shape/SKILL.md) here; it records the request as a work item.
+- **Direct change**: the user explicitly asks for a change outside work items and runs. Follow
   [direct change](direct-change.md).
 - **New pipeline**: the user asks for a pipeline. Follow [new pipeline](new-pipeline.md).
 - **Start a project or adopt an existing repository**: follow

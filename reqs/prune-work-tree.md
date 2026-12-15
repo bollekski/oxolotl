@@ -42,6 +42,9 @@ Step 1 is done; start at step 2.
 - Batch 1 is carried out (2026-12-15): `release-2/040-merge-check` shrank to checks on the
   integrated result and holds two bugs; `010`, `020`, `030` and `050` are gone. Items marked
   `ready-for-human` stay startable, because the user may want to go through one with an agent.
+- Batch 2 is carried out (2026-12-15): the user keeps `065` and `120` as they are, two features
+  with their full scope. `005`, `070` and `080` are gone; the README names the operator for new
+  pipelines, and the operator skill sends a new request to `oxo-shape`.
 
 ## Procedure
 1. **View of the whole.** Done, see above.
@@ -64,14 +67,7 @@ Step 1 is done; start at step 2.
 From the review of 2026-12-15, by reading items and code, without running anything. The user has
 confirmed only the feature review.
 
-- **Merge into one feature, questions reach the user** (`065`, `120`): a list of open questions and
-  one user command for "run waits" and "run ended". Leave out the deputy, question classes and the
-  other events. `120` is the only feature of the epic that cites a real incident. `delivery` refers
-  to the events of `065`.
-- **Merge into one feature, first steps** (`005`, `070`): correct the README, which still names
-  `create-pipeline`, and name missing prerequisites before the first run.
-- **Turn into single small items**: the operator skill routes a new request to
-  shaping (`080`); the concrete audit findings in `100`, such as ids with a leading `-`.
+- **Turn into single small items**: the concrete audit findings in `100`, such as ids with a leading `-`.
 - **Keep**: `025`, see "Where it stands".
 - **Delete**: `090` (`oxo-shape` raises contradictions), `110` (agents have
   text search), `130` (`oxo-shape` does it with the user), the protected store and audit log of `100`.

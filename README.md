@@ -103,7 +103,7 @@ A pipeline says which agents work on an item and in which order: who builds it, 
 it, how often a finding goes back for a fix, and who merges the result. It lives in
 `.oxolotl/pipelines/<name>.json` and composes steps from `.oxolotl/steps/<id>.md`. Setup
 writes the pipeline `default` (build, verify, two fix rounds). The editor's **Pipelines** tab
-shows them, and the `create-pipeline` skill writes a new one with you.
+shows them, and the operator writes a new one with you: run `/oxo-operator` in an agent session.
 
 A step is a brief with a frontmatter. `kind` is `build`, `verify` or `fix`; `agent`,
 `model` and `effort` are optional and fall back to the runner's defaults. The brief can use
