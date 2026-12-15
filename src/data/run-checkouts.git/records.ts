@@ -11,7 +11,8 @@ import { git, gitOr } from "./git.ts";
 
 // A record per run in the local git config, as `<section>.<run id>.<key>`: every worktree of the
 // clone shares it, and no branch carries it. `canary` holds one value per canary task,
-// `<task id> <step> <since> <version>`; `setups` holds the run's setups as JSON.
+// `<task id> <step> <since> <version>`; `setups` holds the run's setups and `builds` its build
+// tasks, both as JSON.
 
 export async function writeRecord(
   folder: string,

@@ -134,7 +134,9 @@ and `README`.
 A run names no worktree and no base branch to its runner afterwards, so `run-checkouts.git`
 remembers them in the local git config under `oxolotl-run.<runId>`: `checkout`,
 `coordinator` (the runner's handle of its terminal), for a run with a worktree `branch` and
-`base`, and one `canary` value per task created while a canary ran on its step, `<task id> <step>
+`base`, `builds` (JSON: each planned build task with its item and the commit at the item's first
+build dispatch, null before it, from which the end report compares the test files), and one
+`canary` value per task created while a canary ran on its step, `<task id> <step>
 <since> candidate|live`, which the end report names. Every worktree of the clone shares the records, no commit carries them, and they may be
 lost: `run merge` then refuses the run, and its branch is merged by hand.
 
