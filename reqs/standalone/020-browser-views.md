@@ -19,12 +19,12 @@ UI facade and prints the link.
 
 ## Acceptance criteria
 - [x] `oxo ui` in a project prints a link with the token; opening it shows the requirements, runs and settings of that project, and a run started there appears in `oxo`'s run list
-  - evidence: Headless Chromium opened the printed link and rendered the project map, requirements tree and settings. test/cli/ui.test.ts checks the link, bundle, token and runs.start followed by runs.list.
+  - evidence: Review: headless Chromium opened the link printed by oxo ui on a copy of test/fixtures/run and showed its requirements, runs page and settings. test/cli/ui.test.ts checks the link with its token, 401 without it, and runs.start followed by the run in runs.list.
 - [x] With no override, the views show dark when the system is dark and German when the browser's first language starts with `de`, else English
-  - evidence: test/plugin-ui/browser.test.ts checks system light and dark and the first language, including de-CH and French before German. Chromium rendered oxo-dark with forced dark mode.
+  - evidence: Review: in headless Chromium, languages de-CH,en with a dark system gave German and dark; fr,de with a light system gave English and light; switching the system to dark changed the open page. test/plugin-ui/browser.test.ts holds the rules.
 - [x] Choosing light, dark, German or English under "Appearance" changes the views at once and holds after a restart of `oxo ui`; under Orca and in the herdr app the section does not show
-  - evidence: test/cli/ui.test.ts restores dark and German after restart. binding/browser.ts applies the theme and reloads for a locale change. settings/page.ts mounts Appearance only with the browser transport. The native pane is unchanged.
+  - evidence: Review: in headless Chromium, choosing light and dark changed the page at once, German reloaded it in German, and both held after a restart of oxo ui on a new port with a light system and French browser. Only binding/browser.ts provides transport.appearance; the Orca binding and the herdr mod have none, so settings/page.ts adds no section there (read in code, not opened live).
 - [x] With a named address of a private network the server listens there and nowhere else
-  - evidence: test/plugin-ui/browser.test.ts covers private IPv4, shared address space, IPv6 and rejected addresses. test/cli/ui.test.ts binds ::1 and verifies connection refusal on 127.0.0.1 at the same port.
+  - evidence: test/cli/ui.test.ts binds ::1 and gets ECONNREFUSED on 127.0.0.1 at the same port, and refuses 0.0.0.0; test/plugin-ui/browser.test.ts accepts private ranges and refuses public, wildcard and named addresses. ui-server/index.ts passes the checked address to server.listen.
 - [x] `docs/live-check/standalone-020-browser-views.md` lists the click steps in both languages and themes
-  - evidence: docs/live-check/standalone-020-browser-views.md covers the four language and theme combinations, restart, run start, private address and both embedded hosts.
+  - evidence: Review: docs/live-check/standalone-020-browser-views.md has steps for all four combinations of language and theme, restart, run start, private address and both embedded hosts.
