@@ -2,6 +2,7 @@
 type: story
 refs: [docs/domain-model.md]
 disposition: ready-for-human
+built: a5c864f1041d08117329f03a7126b94a5e9053ca
 ---
 # Decide what happens with the decisions a worker reports at the end of its task
 
