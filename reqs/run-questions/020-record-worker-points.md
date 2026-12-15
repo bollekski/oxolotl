@@ -1,0 +1,45 @@
+---
+type: story
+refs: [docs/domain-model.md]
+disposition: ready-for-agent
+---
+# The user sees in the run which points a worker decided or left to them
+
+## Goal
+A choice a worker took on its own, or an action it leaves to the user, survives the end of its
+session: it is recorded through `oxo`, and the user sees it in the tab Runs and in the end report.
+
+## Context
+Design: deliberately without design (user, 2026-12-15).
+
+Decided in `run-questions/010-worker-decisions` (answers of 2026-12-15). Today `taskReport` in
+`src/logic/pipeline/brief-texts.ts` offers a worker `run ask`, `run complete` and `run fail`; a
+point it decided itself ends in the free text of `--result`. The end report
+(`src/logic/pipeline/end-report.ts`) does not carry it.
+
+- Two kinds: a choice to confirm and an action for the user. An explanation stays in the result
+  text and is no point.
+- A point names its kind, what was chosen or is to be done, and the reason. The item, step and run
+  belong to it, so the user sees who reports.
+- The worker records a point before it finishes its task. The run does not wait for an answer.
+  What blocks the work stays a question through `run ask`.
+- Name of the command and place of the record are the builder's choice, behind the existing
+  contracts and for every work store and runner.
+
+- The user only needs one visible place: the run in the tab Runs of the editor shows its points
+  (the place is the agent's proposal). The user turns a point into work by hand.
+
+Out of scope: answering or closing a point, any work oxolotl starts from one, the coach, the list
+"Needs you" and the native views of other hosts.
+
+Fits one session: one command, one brief text, one section of the end report and one in the tab Runs.
+
+## Acceptance criteria
+- [ ] A worker records a choice and an action through `oxo`; each is read back as JSON with kind, text, reason, item, step and run, also after the worker's session ended
+- [ ] A point without a reason or with an unknown kind is refused with exit 2, a message that names the allowed kinds, and no record
+- [ ] The brief of every build, fix and verify task of a run tells the worker to record each choice it took and each action it leaves to the user before it finishes the task, and to keep explanations in its result
+- [ ] The end report of the item lists its points with kind, text, reason and step, and says so when there are none
+- [ ] The tab Runs shows the points of the chosen run with kind, text, reason, item and step, in English and German, also after the run ended; a run without points shows that it has none, and a failed read shows its error there
+- [ ] A run with a recorded point reaches its end and its merge without waiting for an answer
+- [ ] `docs/cli-json.md` and `docs/domain-model.md` describe the command and the record
+- [ ] `npm run verify` passes

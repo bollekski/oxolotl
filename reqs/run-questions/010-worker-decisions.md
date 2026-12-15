@@ -45,9 +45,36 @@ Decided with the user on 2026-12-07:
 - How does the user answer, and what does a "no" start: a fix round, a bug, a story?
 - Does the coach read the answers as corrections, as `run-questions` decided for its questions?
 
+## Answers of the user, 2026-12-15
+- **Kinds:** two, a choice to confirm and an action for the user. An explanation stays in the
+  report and needs no answer.
+- **Place:** one visible place in the UI, for now without a draft; the end report names the points
+  too.
+- **Who records:** the worker through an `oxo` command, before it reports its task as finished. Its
+  brief demands it.
+- **Waiting:** the run goes on and the point stays open. What blocks the run is asked as a question
+  beforehand.
+- **A "no":** starts nothing by itself. The user reads the points and creates work from them by
+  hand. This replaces the fix round, bug or story the user had first agreed to the same day.
+- **Coach:** reads nothing, because no answer is stored. This replaces the earlier yes of the same
+  day.
+
+Points of the case:
+
+- Exit 1 of `oxo check` on an invalid `tests` value: confirmed by the user, it stays.
+- The verifier derives the changed tests itself: dropped by the user, an explanation.
+- `tests` unset in this repository: dropped by the user; `.oxolotl/oxolotl.json` sets it by now.
+
+Next step: `run-questions/020-record-worker-points`, the only story the user takes over.
+
 ## Acceptance criteria
-- [ ] The story records the user's answer to each question above, with its date
-- [ ] The three points of the case are answered, and each answer is carried out or recorded as a work item
-- [ ] `docs/domain-model.md` no longer sends decisions made during a run to `docs/adr/` and names the place the discussion chose
-- [ ] Each next step is a story or bug with criteria, or the story says why none is needed
-- [ ] `oxo check` passes
+- [x] The story records the user's answer to each question above, with its date
+  - evidence: section "Answers of the user, 2026-12-15"
+- [x] The three points of the case are answered, and each answer is carried out or recorded as a work item
+  - evidence: section "Points of the case": exit 1 confirmed, the other two dropped by the user; no work follows
+- [x] `docs/domain-model.md` no longer sends decisions made during a run to `docs/adr/` and names the place the discussion chose
+  - evidence: docs/domain-model.md, section "Decisions", last point
+- [x] Each next step is a story or bug with criteria, or the story says why none is needed
+  - evidence: run-questions/020-record-worker-points
+- [x] `oxo check` passes
+  - evidence: oxo check --json: no findings

@@ -139,8 +139,9 @@ consequences.
 - State: the `status` the decision carries, as common ADR skills write it (`proposed`,
   `accepted`, `superseded by ADR-NNNN`).
 - An accepted decision is never edited. A change is a new decision that supersedes it.
-- Agents record decisions they make during a run as proposed decisions with `refs` to the
-  story.
+- What a worker decides during a run is no decision record. The worker reports it as a point of
+  the run, a choice to confirm or an action for the user. The user finds it in the tab Runs and
+  the end report and creates work from it by hand (`run-questions/020-record-worker-points`, not built yet).
 
 ## ProjectContext
 
