@@ -380,7 +380,7 @@ describe("herdr runner", () => {
   it("reports a task whose session file is missing as unavailable, with the folder it looked in", async () => {
     const { runner, runId, build } = await startedRun();
     const unavailable = {
-      unavailable: `no session file of claude that starts with the task's brief under ${dir}/claude/projects/-work-repo`,
+      unavailable: `no session file of claude that starts with the task's brief under ${join(dir, "claude", "projects", "-work-repo")}`,
     };
     expect((await runner.taskExecutions(runId, [build])).get(build)).toEqual({
       agent: "claude",
