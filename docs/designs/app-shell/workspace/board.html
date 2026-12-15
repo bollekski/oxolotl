@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="de" data-theme="mo-dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>oxolotl · Entwürfe für Orca und Herdr</title>
+  <link rel="stylesheet" href="../../orca-themes.css">
+  <link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="board.css">
+</head>
+<body>
+  <header id="tools">
+    <strong>oxolotl <span class="muted">/ Entwurf</span></strong>
+    <div class="segment">
+      <button id="concept">Konzept</button>
+      <button id="play">Durchspielen</button>
+      <button id="compare">Vergleichen</button>
+    </div>
+    <label><span>Szene</span><select id="scene"></select></label>
+    <label><span>Host</span><select id="host"></select></label>
+    <label><span>Theme</span><select id="theme"></select></label>
+    <label><span>Sprache</span><select id="lang"></select></label>
+    <label><span>Breite</span><select id="width"></select></label>
+    <button id="reset">Neu laden</button>
+    <a id="open" target="_blank" rel="noopener">Vollbild ↗</a>
+  </header>
+  <section id="guide" hidden>
+    <div class="guideContent">
+      <h1>Wo braucht mich das Projekt?</h1>
+      <p>Die zwei Seiten bleiben. Unter <b>Arbeit</b> klärst du, was gebaut werden soll. Unter <b>Läufe</b> entscheidest du, wie es weitergeht und ob dir das Ergebnis reicht. Der Operator ist auf beiden Seiten erreichbar.</p>
+      <div class="region">
+        <section>
+          <div class="caption">01 · Arbeit</div>
+          <h2>Vom Wunsch zum Auftrag</h2>
+          <p>Eine Idee beginnt im Gespräch. Bei einem fertigen Arbeitspunkt stehen Ziel und Kriterien neben dem Baum. Eine Einzelsitzung genügt für eine offene Frage. Beim Lauf siehst du vor dem Start, welche Prüfung entfällt.</p>
+          <div class="wrap"><button data-scene="item">Arbeitspunkt</button><button data-scene="start">Lauf vorbereiten</button></div>
+        </section>
+        <section>
+          <div class="caption">02 · Operator</div>
+          <h2>Eine zweite Meinung im richtigen Moment</h2>
+          <p>Der Companion liest jeden Beitrag. Der Gegenleser prüft einzelne schwer umkehrbare Entscheidungen. Ein Befund bleibt bei dir. Die Glocke bleibt den wartenden Agenten vorbehalten.</p>
+          <div class="wrap"><button data-scene="operator">Begleitung wählen</button><button data-scene="beside">Neben dem Operator</button></div>
+        </section>
+        <section>
+          <div class="caption">03 · Läufe</div>
+          <h2>Zwei warten. Vier Fragen sind offen.</h2>
+          <p>Ein Koordinator kann mehrere Fragen haben. Die Glocke bringt dich zu den Fragen dieses Projekts. Jede Antwort gilt für genau eine Frage. Der Coach steht dahinter, weil sein Vorschlag keinen Lauf blockiert.</p>
+          <div class="wrap"><button data-scene="overview">Fragen überblicken</button><button data-scene="limit">Fix-Limit</button><button data-scene="coach">Coach</button></div>
+        </section>
+        <section>
+          <div class="caption">04 · Ergebnis</div>
+          <h2>Was wurde wirklich geprüft?</h2>
+          <p>Der Endbericht trennt Umsetzung, unabhängige Prüfung und deinen Live-Check. Eine Lücke bleibt bis zur Merge-Entscheidung sichtbar. Der Verlauf zeigt, wo deine Entscheidung von einer Empfehlung abwich.</p>
+          <div class="wrap"><button data-scene="report">Endbericht</button><button data-scene="log">Antworten</button></div>
+        </section>
+      </div>
+      <h2>Orca und Herdr</h2>
+      <p>In Orca stehen Liste und Detail ab 800 px nebeneinander, in Herdr ab 1040 px. Im schmalen Pane ersetzt das Detail die Liste. Herdr behält Verbindungsanzeige und Start im Kopf. Kann der Host Gespräch und Companion nicht teilen, wechseln zwei Tabs. Als Rückweg genügt der Fokus auf die Sitzung.</p>
+      <p class="meta">HTML-Entwürfe mit Beispieldaten. Weder Agenten noch Läufe oder Merges werden gestartet. Die Host-Ansichten zeigen einen Vorschlag. Die technische Anbindung an die Hosts ist offen.</p>
+    </div>
+  </section>
+  <main id="stage"></main>
+  <footer>
+    <div id="caption"></div>
+    <div class="row"><button id="prev" title="Vorige Szene" aria-label="Vorige Szene">‹</button><span id="number"></span><button id="next" title="Nächste Szene" aria-label="Nächste Szene">›</button></div>
+  </footer>
+  <script src="board.js"></script>
+</body>
+</html>
