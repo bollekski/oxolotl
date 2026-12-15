@@ -1,5 +1,6 @@
 ---
 type: bug
+review: required
 ---
 # # The GitHub workflows run actions by tag instead of by commit
 
