@@ -16,8 +16,8 @@ runner passes ids on as argument values (`src/logic/runner.orca/index.ts`).
 
 ## Acceptance criteria
 - [x] Adding or moving a record to an id with a name that starts with `-`, at any level, is refused, and the message names the rule
-  - evidence: test/cli/add.test.ts rejects -login and test/logic/work-relocate.test.ts rejects -e/f and debt/-d with a leading dash message, leaving the store unchanged.
+  - evidence: test/cli/add.test.ts refuses -login, test/logic/work-relocate.test.ts refuses -e/f and debt/-d; by hand, move to -s and add bug -x exit 1 with 'Give each name without a leading dash'.
 - [x] A file in the work store whose name starts with `-` is a finding of `oxo check` and cannot start a run
-  - evidence: test/cli/check.test.ts reports invalid-record for -login.md and debt/-slow.md before parsing. In test/logic/run-start.test.ts a valid story saved as -ready.md causes no runner calls.
+  - evidence: test/cli/check.test.ts reports invalid-record for -login, -login/child, debt/-slow and todos/-later; test/logic/run-start.test.ts refuses -ready without a runner call; by hand, run start refuses bugs/-b and todos/-t.
 - [x] `npm run verify` passes
-  - evidence: npm run verify exited 0. Typecheck and lint passed, and all 1791 tests in 140 files passed.
+  - evidence: npm run verify exits 0 in the review: 1792 tests in 140 files pass.
