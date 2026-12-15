@@ -1,6 +1,7 @@
 ---
 type: feature
 refs: [docs/evolution.md]
+first_delivered: true
 ---
 # Rückfragen aus Runs erreichen den Menschen oder seinen Stellvertreter
 
