@@ -9,13 +9,13 @@ import type { Finished, FlatRow, Mark, TreeRow } from "./model.ts";
 const t = () => texts.requirements;
 
 /** What identifies an entry to its actions. */
-export type Entry = Pick<TreeRow, "id" | "title" | "type"> | FlatRow;
+export type Entry = Pick<TreeRow, "id" | "title" | "type" | "talk"> | FlatRow;
 
 /** What the buttons of the rows call. */
 export type RowActions = {
   open: (id: string) => void;
-  /** "Start" of an open story, bug, todo or debt: opens the dialog; `opener` gets the focus back. */
-  start: (entry: { id: string; title: string }, opener: HTMLElement) => void;
+  /** "Start" of an open entry: opens the dialog; `opener` gets the focus back. */
+  start: (entry: Entry, opener: HTMLElement) => void;
   /** "Done" of the todo `id`. */
   finish: (id: string) => void;
   /** Whether "Done" of the todo `id` is still out. */

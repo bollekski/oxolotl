@@ -12,6 +12,7 @@ import {
   type StartInput,
   type StartLists,
   startView,
+  talkReasonOf,
   typeSetup,
 } from "../../src/host/plugin-ui/start/model.ts";
 import { textsFor } from "../../src/host/plugin-ui/texts/index.ts";
@@ -19,6 +20,7 @@ import type {
   ItemObstacle,
   PipelineCheck,
   StartChoice,
+  TalkReason,
 } from "../../src/host/ui-facade.contract/index.ts";
 
 const en = textsFor("en", orca);
@@ -66,6 +68,12 @@ const lists: StartLists = {
         codex: { model: "m-1", effort: "high" },
       },
       prompt: "Take s.",
+      talkPrompts: {
+        "ready-for-human": null,
+        "needs-info": "Ask me about s.",
+        "needs-triage": null,
+        raw: null,
+      },
     },
     steps: {
       kind: "prompts",
@@ -99,7 +107,7 @@ const checked = (
 const view = (over: Partial<StartInput> = {}) =>
   startView(
     {
-      target: { id: "s", title: "S", built: false },
+      target: { id: "s", title: "S", built: false, talk: null },
       draft: EMPTY_DRAFT,
       last: null,
       lists,
@@ -110,7 +118,7 @@ const view = (over: Partial<StartInput> = {}) =>
     en,
   );
 
-const built = { id: "s", title: "S", built: true };
+const built = { id: "s", title: "S", built: true, talk: null };
 
 const remembered: StartChoice = {
   pipeline: "quick",
@@ -402,6 +410,73 @@ describe("the steps of a run", () => {
     expect(shown.start).toMatchObject({
       request: { pipeline: "quick", only: {}, setups: {} },
     });
+  });
+});
+
+describe("a talk with the user", () => {
+  const talk = (reason: TalkReason) => ({
+    id: "s",
+    title: "S",
+    built: false,
+    talk: reason,
+  });
+
+  it.each([
+    ["ready-for-human", null, "ready-for-human"],
+    ["needs-info", null, "needs-info"],
+    ["needs-triage", "raw", "needs-triage"],
+    ["ready-for-agent", "raw", "raw"],
+    [null, "raw", "raw"],
+    [null, "cut", null],
+    ["ready-for-agent", null, null],
+  ] as const)(
+    "takes disposition %s and maturity %s as %s",
+    (disposition, maturity, reason) => {
+      expect(talkReasonOf({ disposition, maturity })).toBe(reason);
+    },
+  );
+
+  it("starts a session in the project's folder and keeps the remembered worktree and template", () => {
+    const shown = view({
+      target: talk("ready-for-human"),
+      last: { ...remembered, worktree: true },
+    });
+
+    expect(shown).toMatchObject({ modes: [], mode: "talk", templates: [] });
+    expect(shown.start).toEqual({
+      kind: "session",
+      request: {
+        item: "s",
+        agent: "claude",
+        model: "opus",
+        effort: "low",
+        prompt: "s: What information do you need from me?",
+        worktree: false,
+      },
+    });
+    expect(shown.choice).toMatchObject({
+      worktree: true,
+      template: "default/verify",
+    });
+  });
+
+  it("prefers the prompt of the setting, and what the user typed over both", () => {
+    const target = talk("needs-info");
+
+    expect(view({ target }).prompt).toBe("Ask me about s.");
+    expect(
+      view({ target, draft: { ...EMPTY_DRAFT, prompt: "Mine." } }).prompt,
+    ).toBe("Mine.");
+  });
+
+  it("waits for the settings before it fills the prompt", () => {
+    const shown = view({
+      target: talk("raw"),
+      lists: { ...lists, settings: null },
+    });
+
+    expect(shown.prompt).toBe("");
+    expect(shown.lock).toBe(en.start.lockSettingsLoading);
   });
 });
 

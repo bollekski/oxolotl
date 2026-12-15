@@ -6,6 +6,7 @@ import type {
   CaptureKind,
   SessionDefaults,
   SettingFault,
+  TalkReason,
   ViewHost,
 } from "../ui-facade.contract/index.ts";
 import type { UserSettings } from "../user-settings.contract/index.ts";
@@ -32,6 +33,13 @@ const promptSettings: Record<CaptureKind, string> = {
   idea: "promptIdea",
   bug: "promptBug",
   debt: "promptDebt",
+};
+
+const talkSettings: Record<TalkReason, string> = {
+  "ready-for-human": "promptHuman",
+  "needs-info": "promptInfo",
+  "needs-triage": "promptTriage",
+  raw: "promptRaw",
 };
 
 /** Where a prompt takes what the user typed. */
@@ -140,7 +148,8 @@ async function preferredSetting(
 
 /**
  * What a single session on the item starts from: the agent of the setting `agent`, `fallback`
- * while it is empty, every agent's default model and effort, and the prompt of `promptSession`.
+ * while it is empty, every agent's default model and effort, the prompt of `promptSession` and
+ * the prompts of the talks.
  */
 export async function sessionDefaults(
   source: SettingsSource,
@@ -161,12 +170,38 @@ export async function sessionDefaults(
     if (effort.kind === "setting") return effort;
     byAgent[name] = { model: model.text, effort: effort.text };
   }
-  const template = await textSetting(settings, "promptSession");
-  if (template.kind === "setting") return template;
+  const prompt = await itemPrompt(settings, "promptSession", item);
+  if (prompt.kind === "setting") return prompt;
+  const talkPrompts: Record<TalkReason, string | null> = {
+    "ready-for-human": null,
+    "needs-info": null,
+    "needs-triage": null,
+    raw: null,
+  };
+  for (const reason of Object.keys(talkSettings) as TalkReason[]) {
+    const talk = await itemPrompt(settings, talkSettings[reason], item);
+    if (talk.kind === "setting") return talk;
+    talkPrompts[reason] = talk.prompt;
+  }
   return {
     kind: "defaults",
     agent: chosen.agent,
     byAgent,
+    prompt: prompt.prompt,
+    talkPrompts,
+  };
+}
+
+/** A prompt setting with the item filled in; null while the setting is empty. */
+async function itemPrompt(
+  settings: UserSettings,
+  setting: string,
+  item: string,
+): Promise<{ kind: "prompt"; prompt: string | null } | Faulty> {
+  const template = await textSetting(settings, setting);
+  if (template.kind === "setting") return template;
+  return {
+    kind: "prompt",
     prompt:
       template.text === ""
         ? null

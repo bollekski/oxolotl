@@ -20,7 +20,7 @@ const pick = { agent: "alpha", model: null, effort: null };
 
 function form() {
   const made = new StartForm(
-    { id: "010-ready", title: "Ready story", built: false },
+    { id: "010-ready", title: "Ready story", built: false, talk: null },
     null,
   );
   made.settle({
@@ -48,6 +48,12 @@ function form() {
         agent: "alpha",
         byAgent: {},
         prompt: "Work on 010-ready",
+        talkPrompts: {
+          "ready-for-human": null,
+          "needs-info": null,
+          "needs-triage": null,
+          raw: null,
+        },
       },
       steps: { kind: "prompts", prompts: [] },
     },

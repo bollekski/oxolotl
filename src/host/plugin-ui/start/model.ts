@@ -3,6 +3,7 @@
 // prompt, the start conditions, why the start is locked and what it sends.
 // test/plugin-ui/start-model.test.ts checks it.
 import type { RunRequest } from "../../../logic/pipeline.contract/index.ts";
+import type { ItemStatus } from "../../../logic/work.contract/index.ts";
 import type {
   AgentOffer,
   PipelineLine,
@@ -13,6 +14,7 @@ import type {
   StartPipelines,
   StartSettings,
   StepLine,
+  TalkReason,
 } from "../../ui-facade.contract/index.ts";
 import { findingText, obstacleText } from "../runs/compose-model.ts";
 import {
@@ -31,9 +33,29 @@ import type { Texts } from "../texts/index.ts";
 
 /**
  * The entry the dialog starts at; `built`: its build is there, so a run starts without the build
- * steps unless the user turns them on.
+ * steps unless the user turns them on; `talk`: why the dialog offers only a talk with the user,
+ * null for an entry that starts as a run or a session.
  */
-export type StartTarget = { id: string; title: string; built: boolean };
+export type StartTarget = {
+  id: string;
+  title: string;
+  built: boolean;
+  talk: TalkReason | null;
+};
+
+/** Why a start at the item is a talk with the user; null when an agent can work it. */
+export function talkReasonOf({
+  disposition,
+  maturity,
+}: Pick<ItemStatus, "disposition" | "maturity">): TalkReason | null {
+  if (
+    disposition === "ready-for-human" ||
+    disposition === "needs-info" ||
+    disposition === "needs-triage"
+  )
+    return disposition;
+  return maturity === "raw" ? "raw" : null;
+}
 
 export type { TypedSetup };
 
@@ -177,8 +199,9 @@ export type StartCall =
   | { kind: "session"; request: Omit<SessionLaunchRequest, "project"> };
 
 export type StartView = {
+  /** The modes to switch between; empty for a talk. */
   modes: StartMode[];
-  mode: StartMode;
+  mode: StartMode | "talk";
   pipeline: PipelineView;
   worktree: boolean;
   agents: AgentsView;
@@ -222,8 +245,9 @@ export type StartInput = {
 
 export function startView(input: StartInput, texts: Texts): StartView {
   const { target, draft, last, lists } = input;
-  const modes: StartMode[] = ["single", "pipeline"];
-  const mode = draft.mode ?? "pipeline";
+  const modes: StartMode[] = target.talk === null ? ["single", "pipeline"] : [];
+  const mode: StartView["mode"] =
+    target.talk === null ? (draft.mode ?? "pipeline") : "talk";
   const pipeline = pipelineView(
     lists.pipelines,
     draft.pipeline ?? last?.pipeline ?? null,
@@ -231,7 +255,10 @@ export function startView(input: StartInput, texts: Texts): StartView {
     draft,
   );
   const worktree = draft.worktree ?? last?.worktree ?? true;
-  const session = sessionView(input, texts);
+  const session =
+    target.talk === null
+      ? sessionView(input, texts)
+      : talkView(input, target.talk, texts);
   const checkFor =
     mode === "pipeline" && pipeline.kind === "ok" ? pipeline.chosen.name : null;
   const builds =
@@ -246,7 +273,8 @@ export function startView(input: StartInput, texts: Texts): StartView {
     modes,
     mode,
     pipeline,
-    worktree,
+    // What a talk settles belongs into the item, where the project sees it at once.
+    worktree: mode !== "talk" && worktree,
     ...session,
     checks,
     checkFor,
@@ -375,6 +403,32 @@ function sessionView(input: StartInput, texts: Texts): SessionPart {
     templates,
     template: template?.key ?? null,
     prompt: draft.prompt ?? template?.text ?? "",
+  };
+}
+
+/** A session whose prompt comes from the talk's setting, else from the texts, without templates. */
+function talkView(
+  input: StartInput,
+  reason: TalkReason,
+  texts: Texts,
+): SessionPart {
+  const { draft, target, lists } = input;
+  const { settings } = lists;
+  const configured =
+    settings?.kind === "settings" && settings.defaults.kind === "defaults"
+      ? settings.defaults.talkPrompts[reason]
+      : null;
+  const preset =
+    settings === null
+      ? ""
+      : (configured ?? texts.start.talkPrompts[reason](target.id));
+  return {
+    ...sessionView(input, texts),
+    settingsFault: settings?.kind === "error" ? settings.cause : faultOf(input),
+    templatesFailure: null,
+    templates: [],
+    template: null,
+    prompt: draft.prompt ?? preset,
   };
 }
 
@@ -571,7 +625,7 @@ function callOf(
   view: Omit<StartView, "start" | "choice">,
 ): StartCall {
   const { mode, pipeline, agents, worktree } = view;
-  if (mode === "single") {
+  if (mode !== "pipeline") {
     if (agents.kind !== "ok")
       throw new Error(
         "start model: a session without agent, which sessionLock should have locked",

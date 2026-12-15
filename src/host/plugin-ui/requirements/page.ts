@@ -35,6 +35,7 @@ import {
   type PageView,
   pageView,
   slash,
+  startTargetOf,
   update,
 } from "./model.ts";
 import {
@@ -134,8 +135,7 @@ export function requirementsPage(
   const changed = () => void loadDetails();
   const actions: RowActions = {
     open: (id) => void act("open", id, requirementRequests.open, { id }),
-    start: ({ id, title }, opener) =>
-      host.start({ id, title, built: false }, opener),
+    start: (entry, opener) => host.start(startTargetOf(entry), opener),
     finish: (id) => void act("done", id, requirementRequests.todoDone, { id }),
     finishing: (id) => page.finishing.has(id),
     move: (id) =>

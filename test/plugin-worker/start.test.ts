@@ -194,6 +194,7 @@ describe("start.settings", () => {
         codexModel: "m-1",
         codexEffort: "high",
         promptSession: "Take {id}.",
+        promptInfo: "Ask me about {id}.",
       },
     });
 
@@ -211,6 +212,12 @@ describe("start.settings", () => {
           claude: { model: "", effort: "" },
         },
         prompt: "Take 010-ready.",
+        talkPrompts: {
+          "ready-for-human": null,
+          "needs-info": "Ask me about 010-ready.",
+          "needs-triage": null,
+          raw: null,
+        },
       },
       steps: {
         kind: "prompts",

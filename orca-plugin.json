@@ -105,6 +105,30 @@
         "title": "First template of a single session in the dialog Start ({id}: story, bug, todo or debt)",
         "type": "string",
         "default": ""
+      },
+      {
+        "key": "promptHuman",
+        "title": "Prompt of Start on an item marked ready-for-human ({id}: the item; empty: what information do you need from me?)",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "promptInfo",
+        "title": "Prompt of Start on an item marked needs-info ({id}: the item; empty: which questions are open?)",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "promptTriage",
+        "title": "Prompt of Start on an item marked needs-triage ({id}: the item; empty: help me decide what happens with it)",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "promptRaw",
+        "title": "Prompt of Start on an epic or feature without stories ({id}: the item; empty: work it out with me)",
+        "type": "string",
+        "default": ""
       }
     ]
   },

@@ -158,7 +158,7 @@ function isClosed(
   );
 }
 
-/** A disposition that holds the item for the user: not startable, so not free. */
+/** A disposition that holds the item for the user: no run starts for it, so not free. */
 const isHeld = (item: ItemStatus) =>
   item.disposition === "needs-triage" || item.disposition === "needs-info";
 

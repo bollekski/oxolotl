@@ -12,6 +12,7 @@ import {
   pageView,
   ROOT_KEY,
   slash,
+  startTargetOf,
   update,
 } from "../../src/host/plugin-ui/requirements/model.ts";
 import {
@@ -241,7 +242,7 @@ describe("the tree", () => {
     );
   });
 
-  it("offers Start for open stories and bugs, blocked and built ones included", () => {
+  it("offers Start for open stories and bugs, blocked and built ones included, and for raw containers", () => {
     const page = pageAfter(
       { kind: "finished", key: "e/open" },
       { kind: "finished", key: "e" },
@@ -254,7 +255,21 @@ describe("the tree", () => {
       "e/open/c",
       "e/open/bug",
       "e/open/r",
+      "e/raw",
     ]);
+  });
+
+  it("opens Start as a talk for an entry that waits for the user", () => {
+    const page = opened({
+      ...data,
+      items: [unit("s", null, "open", { disposition: "ready-for-human" })],
+    });
+    expect(startTargetOf(row(page, "s"))).toEqual({
+      id: "s",
+      title: "Story s",
+      built: false,
+      talk: "ready-for-human",
+    });
   });
 
   it("shows a finished root behind the line below the tree", () => {

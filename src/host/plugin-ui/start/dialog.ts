@@ -1,4 +1,5 @@
-// The Start dialog offers entry-specific sessions and runs, a direct change and stage starts.
+// The Start dialog offers entry-specific sessions and runs, a direct change and stage starts; for an
+// entry that waits for the user, only a talk about it.
 import {
   type ProjectRequest,
   type RunsCheck,
@@ -38,6 +39,7 @@ import {
   type PartsActions,
   pipelineSection,
   singleSection,
+  talkSection,
 } from "./parts.ts";
 
 /** A start creates a worktree, tasks and an agent: more than the host's 30 s. */
@@ -402,17 +404,25 @@ function dialogNode(d: Open): HTMLElement {
   const s = texts.start;
   const view = viewOf(d);
   const act = actions(d);
-  const section =
-    view.mode === "pipeline"
-      ? pipelineSection(view, act, d.expanded)
-      : singleSection(view, act);
-  const body = el(
-    "div",
-    "sd-body",
-    modeSwitch(view, act, d.busy),
-    otherActions(d),
-    ...section,
-  );
+  const sections = () => {
+    switch (view.mode) {
+      case "talk":
+        return talkSection(view, act);
+      case "pipeline":
+        return [
+          modeSwitch(view, act, d.busy),
+          otherActions(d),
+          ...pipelineSection(view, act, d.expanded),
+        ];
+      case "single":
+        return [
+          modeSwitch(view, act, d.busy),
+          otherActions(d),
+          ...singleSection(view, act),
+        ];
+    }
+  };
+  const body = el("div", "sd-body", ...sections());
   body.inert = d.busy;
   if (d.failure !== null) {
     const box = el(

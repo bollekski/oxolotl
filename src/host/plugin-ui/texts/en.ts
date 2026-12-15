@@ -18,6 +18,7 @@ import type {
   CaptureKind,
   Pulse,
   StartMode,
+  TalkReason,
 } from "../../ui-facade.contract/index.ts";
 import type { StarState } from "../map/model.ts";
 import type {
@@ -530,7 +531,18 @@ const textsWith = (h: HostPhrases) => ({
     go: {
       pipeline: "Start run",
       single: "Start session",
-    },
+      talk: "Start session",
+    } satisfies Record<StartMode | "talk", string>,
+    // The prompt a talk opens with while its setting is empty.
+    talkPrompts: {
+      "ready-for-human": (id: string) =>
+        `${id}: What information do you need from me?`,
+      "needs-info": (id: string) =>
+        `${id}: Which questions are open? Go through them with me.`,
+      "needs-triage": (id: string) =>
+        `${id}: Help me decide what happens with it.`,
+      raw: (id: string) => `${id} is still raw. Work it out with me.`,
+    } satisfies Record<TalkReason, (id: string) => string>,
     starting: "Starting …",
     modeLabel: "What to start",
     modes: {

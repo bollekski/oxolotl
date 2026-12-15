@@ -12,7 +12,7 @@ import {
 import { showWithNavigation } from "../capabilities.ts";
 import { button, el } from "../element.ts";
 import { texts, transport } from "../frame.ts";
-import type { StartTarget } from "../start/model.ts";
+import { type StartTarget, talkReasonOf } from "../start/model.ts";
 import { workspaceMessage } from "../workspace-message.ts";
 import { agentLogo } from "./agent-logo.ts";
 import { focusTerminal } from "./live.ts";
@@ -150,15 +150,16 @@ export function createNodePanel(host: NodeHost): NodePanel {
     return frees.length === 0 ? null : texts.map.node.frees(frees);
   }
 
-  /** "Start" of an open or built item, which opens the dialog "Start". */
-  function starters(item: ItemStatus): HTMLButtonElement[] {
+  /** "Start" of an open or built item or a raw container, which opens the dialog "Start". */
+  function starters({ item, star }: NodeView): HTMLButtonElement[] {
     const built = item.delivery === "built";
-    if (!isOpen(item) && !built) return [];
+    const raw = item.maturity === "raw" && star.state !== "closed";
+    if (!isOpen(item) && !built && !raw) return [];
     const { id, title } = item;
     const t = texts.start;
     const node = button(
       "k-act k-primary",
-      () => host.start({ id, title, built }, node),
+      () => host.start({ id, title, built, talk: talkReasonOf(item) }, node),
       icon("play"),
       t.open,
     );
@@ -167,7 +168,8 @@ export function createNodePanel(host: NodeHost): NodePanel {
     return [node];
   }
 
-  function actions({ item }: NodeView): HTMLElement[] {
+  function actions(view: NodeView): HTMLElement[] {
+    const { item } = view;
     const open = button(
       "k-act",
       () => void openFile(item),
@@ -178,7 +180,7 @@ export function createNodePanel(host: NodeHost): NodePanel {
       el(
         "div",
         "k-node-actions",
-        ...starters(item),
+        ...starters(view),
         open,
         button("k-act k-ghost", host.close, texts.map.node.close),
       ),

@@ -60,6 +60,13 @@ export type StartPipelines =
 /** `start.settings`: the item a single session would work on. */
 type StartSettingsRequest = ProjectRequest & { item: string };
 
+/** Why an item starts as a talk with the user: a disposition that waits for them, or a container without stories. */
+export type TalkReason =
+  | "ready-for-human"
+  | "needs-info"
+  | "needs-triage"
+  | "raw";
+
 /** Each agent's default model and effort of the plugin settings, empty where none is set. */
 export type AgentDefault = { model: string; effort: string };
 
@@ -71,6 +78,8 @@ export type SessionDefaults =
       byAgent: Record<string, AgentDefault>;
       /** The setting `promptSession` with the item filled in; null while it is empty. */
       prompt: string | null;
+      /** The prompt setting of each talk with the item filled in; null while it is empty. */
+      talkPrompts: Record<TalkReason, string | null>;
     }
   | { kind: "setting"; fault: SettingFault };
 

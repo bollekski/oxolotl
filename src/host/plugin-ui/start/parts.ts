@@ -295,9 +295,20 @@ export function singleSection(
   ];
   return [
     ...faults,
-    promptPart(view, act),
+    promptPart(view, act, [templatePart(view, act)]),
     agentPart(view, act),
     worktreeSwitch(view, act),
+  ];
+}
+
+/** The talk with the user: the prompt and who answers it. */
+export function talkSection(view: StartView, act: PartsActions): HTMLElement[] {
+  return [
+    ...(view.settingsFault === null
+      ? []
+      : [failureNote(texts.start.settingsFailed, view.settingsFault)]),
+    promptPart(view, act, []),
+    agentPart(view, act),
   ];
 }
 
@@ -378,7 +389,11 @@ function templatePart(view: StartView, act: PartsActions): HTMLElement {
   return keyed(select, "template");
 }
 
-function promptPart(view: StartView, act: PartsActions): HTMLElement {
+function promptPart(
+  view: StartView,
+  act: PartsActions,
+  templates: HTMLElement[],
+): HTMLElement {
   const s = texts.start;
   const label = el("label", "sd-prompt-label", s.promptLabel);
   label.htmlFor = "sd-prompt";
@@ -387,11 +402,5 @@ function promptPart(view: StartView, act: PartsActions): HTMLElement {
   area.value = view.prompt;
   area.spellcheck = false;
   area.addEventListener("input", () => act.typed("prompt", area.value));
-  return el(
-    "div",
-    "sd-prompt",
-    label,
-    templatePart(view, act),
-    keyed(area, "prompt"),
-  );
+  return el("div", "sd-prompt", label, ...templates, keyed(area, "prompt"));
 }

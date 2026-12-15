@@ -466,6 +466,15 @@ const textsWith = (h: HostPhrases): Texts => ({
     go: {
       pipeline: "Lauf starten",
       single: "Session starten",
+      talk: "Session starten",
+    },
+    talkPrompts: {
+      "ready-for-human": (id) => `${id}: Was brauchst du für Infos von mir?`,
+      "needs-info": (id) =>
+        `${id}: Welche Fragen sind offen? Geh sie mit mir durch.`,
+      "needs-triage": (id) =>
+        `${id}: Hilf mir zu entscheiden, was damit passiert.`,
+      raw: (id) => `${id} ist noch roh. Formulier es mit mir aus.`,
     },
     starting: "Startet …",
     modeLabel: "Was starten",

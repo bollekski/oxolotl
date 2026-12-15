@@ -268,6 +268,10 @@ current branch; one such run works in a checkout at a time.
 
 - **Start.** By starting a run the user authorizes it; nothing else does. An item marked
   `ready-for-human` can be started too, because the user may go through it with an agent.
+- **Talk.** "Start" at one item that waits for the user starts a talk instead of a run: an agent
+  session in the project's folder whose prompt asks for what is missing. An item waits for the
+  user with `ready-for-human`, `needs-info` or `needs-triage`, inherited too, and as a raw epic
+  or feature. The user's settings hold a prompt for each of these four.
 - **Parallel.** A start makes one run of all its items. A parallel start splits them into
   groups that no `blocked_by` connects and starts a run per group, each in a worktree of its
   own, so independent items run in parallel, each branch merged on its own. Two items share a

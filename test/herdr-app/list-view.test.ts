@@ -69,11 +69,16 @@ describe("native requirements facade", () => {
     const cx = {};
     startAt(
       { startAt: open },
-      { id: "feature/bug", title: "Fix the issue" },
+      { id: "feature/bug", title: "Fix the issue", talk: "needs-info" },
       cx,
     );
     expect(open).toHaveBeenCalledWith(
-      { id: "feature/bug", title: "Fix the issue", built: false },
+      {
+        id: "feature/bug",
+        title: "Fix the issue",
+        built: false,
+        talk: "needs-info",
+      },
       cx,
     );
   });

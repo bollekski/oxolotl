@@ -14,8 +14,10 @@ import type {
   ListMemory,
   RequirementsDetails,
   RequirementsTab,
+  TalkReason,
   UncommittedAnswer,
 } from "../../ui-facade.contract/index.ts";
+import { type StartTarget, talkReasonOf } from "../start/model.ts";
 
 /** What the page shows of `work.list`. */
 export type PageData = {
@@ -85,8 +87,10 @@ export type TreeRow = {
   state: RowState;
   /** In the frontier: a run may start for it. */
   next: boolean;
-  /** An open story or bug, which the dialog "Start" starts at. */
+  /** An open story or bug or a raw epic or feature, which the dialog "Start" starts at. */
   startable: boolean;
+  /** Why its start is a talk with the user, else null. */
+  talk: TalkReason | null;
   progress: Progress | null;
   mark: Mark | null;
   /** Whether the node shows its children; null for an entry without any. */
@@ -595,7 +599,11 @@ function rowOf(tree: Tree, item: ItemStatus) {
     title: item.title,
     state,
     next: tree.isNext(item),
-    startable: isUnit(item) && state !== "done" && state !== "wontfix",
+    startable:
+      (isUnit(item) || item.maturity === "raw") &&
+      state !== "done" &&
+      state !== "wontfix",
+    talk: talkReasonOf(item),
     progress: progressOf(tree, item),
     mark: markOf(tree, item, state),
   };
@@ -693,6 +701,14 @@ function byDue(a: TodoStatus, b: TodoStatus): number {
   if (a.due === null) return 1;
   if (b.due === null) return -1;
   return a.due < b.due ? -1 : 1;
+}
+
+/** What the dialog "Start" opens with for a row; todos and debts carry no reason for a talk. */
+export function startTargetOf(
+  row: Pick<TreeRow, "id" | "title" | "talk"> | Pick<FlatRow, "id" | "title">,
+): StartTarget {
+  const { id, title } = row;
+  return { id, title, built: false, talk: "talk" in row ? row.talk : null };
 }
 
 /** The open todos and, once the details arrived, the done ones. */

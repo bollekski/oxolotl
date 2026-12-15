@@ -9,7 +9,7 @@ import {
   type WorkspaceProblem,
 } from "../../ui-facade.contract/index.ts";
 import { moveTarget, todoInput } from "../requirements/forms.ts";
-import type { Mark, TreeRow } from "../requirements/model.ts";
+import { type Mark, startTargetOf } from "../requirements/model.ts";
 import { settingFaultText } from "../setting-fault.ts";
 import type { StartTarget } from "../start/model.ts";
 import type { Texts } from "../texts/index.ts";
@@ -100,10 +100,10 @@ export function actionCause(
 
 export function startAt<Context>(
   pane: { startAt(target: StartTarget, cx: Context): void },
-  { id, title }: Pick<TreeRow, "id" | "title">,
+  row: Parameters<typeof startTargetOf>[0],
   cx: Context,
 ): void {
-  pane.startAt({ id, title, built: false }, cx);
+  pane.startAt(startTargetOf(row), cx);
 }
 
 export function markLabel(mark: Mark, x: Texts): string {

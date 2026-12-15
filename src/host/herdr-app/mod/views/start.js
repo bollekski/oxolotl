@@ -320,7 +320,6 @@ export class StartView {
     const s = x.start;
     const form = this.form;
     const view = form.view(x);
-    const busy = form.busy;
     return v_flex()
       .gap(space.md)
       .child(
@@ -333,30 +332,7 @@ export class StartView {
               .child(`${form.target.id} · ${form.target.title}`),
           ),
       )
-      .child(this.modes(f, x, view))
-      .child(
-        h_flex()
-          .gap(space.sm)
-          .flex_wrap()
-          .child(
-            formButton(f, {
-              id: "start-direct-change",
-              label: s.directChange.label,
-              disabled: busy || this.operator.starting,
-              run: (cx) => this.operator.launch("direct-change", x, cx),
-            }),
-          )
-          .child(
-            formButton(f, {
-              id: "start-stage",
-              label: s.stage.label,
-              disabled: busy,
-              run: (cx) => this.pane.show("settings", cx),
-            }),
-          ),
-      )
-      .child(hint(t, `${s.directChange.hint} ${s.stage.hint}`))
-      .child(operatorFeedback(t, x, this.operator.state))
+      .children(view.mode === "talk" ? [] : this.otherStarts(f, x, view))
       .children(
         view.mode === "pipeline"
           ? this.pipelineSection(f, x, view)
@@ -368,6 +344,37 @@ export class StartView {
         ),
       )
       .child(this.foot(f, x, view));
+  }
+
+  /** What else the view offers beside the chosen mode; a talk offers nothing else. */
+  otherStarts(f, x, view) {
+    const { t } = f;
+    const s = x.start;
+    const busy = this.form.busy;
+    return [
+      this.modes(f, x, view),
+      h_flex()
+        .gap(space.sm)
+        .flex_wrap()
+        .child(
+          formButton(f, {
+            id: "start-direct-change",
+            label: s.directChange.label,
+            disabled: busy || this.operator.starting,
+            run: (cx) => this.operator.launch("direct-change", x, cx),
+          }),
+        )
+        .child(
+          formButton(f, {
+            id: "start-stage",
+            label: s.stage.label,
+            disabled: busy,
+            run: (cx) => this.pane.show("settings", cx),
+          }),
+        ),
+      hint(t, `${s.directChange.hint} ${s.stage.hint}`),
+      operatorFeedback(t, x, this.operator.state),
+    ];
   }
 
   /** Session or pipeline as one segmented choice, as the draft's mode switch. */
@@ -626,6 +633,23 @@ export class StartView {
     }
   }
 
+  /** The templates the prompt of a session starts from. */
+  templates(f, x, view) {
+    const { t } = f;
+    const s = x.start;
+    if (view.templatesLoading) return loadingNote(t, s.lockSettingsLoading);
+    if (view.templates.length === 0) return hint(t, s.noTemplates);
+    return formChoice(f, {
+      id: "start-template",
+      label: s.templateLabel,
+      value: view.template,
+      options: view.templates.map(({ key, label }) => ({ value: key, label })),
+      pick: (template, cx) =>
+        this.change(pickTemplate(this.form.draft, template), cx),
+    });
+  }
+
+  /** A single session, or a talk: that one without templates and worktree. */
   singleSection(f, x, view) {
     const { t } = f;
     const s = x.start;
@@ -634,23 +658,7 @@ export class StartView {
       parts.push(failureBox(t, s.settingsFailed, view.settingsFault));
     if (view.templatesFailure !== null)
       parts.push(failureBox(t, s.templatesFailed, view.templatesFailure));
-    if (view.templatesLoading)
-      parts.push(loadingNote(t, s.lockSettingsLoading));
-    else if (view.templates.length === 0) parts.push(hint(t, s.noTemplates));
-    else
-      parts.push(
-        formChoice(f, {
-          id: "start-template",
-          label: s.templateLabel,
-          value: view.template,
-          options: view.templates.map(({ key, label }) => ({
-            value: key,
-            label,
-          })),
-          pick: (template, cx) =>
-            this.change(pickTemplate(this.form.draft, template), cx),
-        }),
-      );
+    if (view.mode === "single") parts.push(this.templates(f, x, view));
     parts.push(
       formArea(f, {
         id: "start-prompt",
@@ -696,7 +704,7 @@ export class StartView {
           sessionField("effort", s.effortLabel, view.efforts ?? []),
         );
     }
-    parts.push(this.worktree(f, x, view));
+    if (view.mode === "single") parts.push(this.worktree(f, x, view));
     return parts;
   }
 
