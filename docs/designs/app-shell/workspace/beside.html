@@ -39,7 +39,7 @@
     const example=new URLSearchParams(params);
     example.set("scene","finding");
     example.set("beside","1");
-    frame.src="demo.html?"+example;
+    frame.src=(params.get("layout")==="top"?"../workspace-top/":"")+"demo.html?"+example;
     const copy=besideCopy;
     function turn(person,time,message){
       return '<div class="turn '+(person===copy.human?'mine':'')+'"><strong>'+person+'</strong><time class="meta">'+time+'</time><p>'+message+'</p></div>';

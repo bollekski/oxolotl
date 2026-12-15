@@ -47,16 +47,19 @@ const variants = {
  width:[["auto","Flexibel"],["320","320 px"],["900","900 px"],["1280","1280 px"]]
 };
 const byId=id=>document.getElementById(id);
+const alternateBoard=Boolean(byId("layout"));
+if(alternateBoard)variants.layout=[["top","Ohne Seitenmenü"],["side","Mit Seitenmenü"]];
 const query=new URLSearchParams(location.search);
 const keys=Object.keys(variants);
 let comparing=query.get("mode")==="compare";
 const defaults={scene:"questions",host:"orca",theme:"mo-dark",lang:"de",width:"auto"};
+if(alternateBoard)defaults.layout="top";
 const read=()=>Object.fromEntries(keys.map(key=>[key,byId(key).value]));
 function fill(values){
  for(const key of keys){
   const select=byId(key);
   select.replaceChildren();
-  const allLabels={scene:"Alle Szenen",host:"Beide Hosts",theme:"Alle Themes",lang:"DE und EN",width:"Alle Breiten"};
+  const allLabels={scene:"Alle Szenen",host:"Beide Hosts",theme:"Alle Themes",lang:"DE und EN",width:"Alle Breiten",layout:"Beide Varianten"};
   if(comparing)select.add(new Option(allLabels[key],"all"));
   let group=select;
   for(const [id,title] of variants[key]){
@@ -72,8 +75,11 @@ function fill(values){
   if(!select.value)select.value=comparing?"all":defaults[key];
  }
 }
-function url({scene,host,theme,lang}){
- return (scene==="beside"?"beside.html?":"demo.html?")+new URLSearchParams({scene,host,theme,lang});
+function url({scene,host,theme,lang,layout}){
+ const base=alternateBoard&&(layout==="side"||scene==="beside")?"../workspace/":"";
+ const options={scene,host,theme,lang};
+ if(scene==="beside"&&layout==="top")options.layout="top";
+ return base+(scene==="beside"?"beside.html?":"demo.html?")+new URLSearchParams(options);
 }
 function frame(src,title,width){
  const iframe=document.createElement("iframe");
@@ -107,11 +113,15 @@ function matrix(values){
   for(const [host,hostName] of selections("host",values.host))
    for(const [lang] of selections("lang",values.lang))
     for(const [theme,label] of selections("theme",values.theme))
-     for(const [width] of selections("width",values.width)){
+     for(const [width] of selections("width",values.width))
+     for(const [layout,variant] of (alternateBoard?selections("layout",values.layout):[["side",""]])){
       const height=width==="1280"?720:640;
-      const scale=Math.min(1,Math.min(488,stage.clientWidth-32)/Number(width));
-      const src=url({scene,host,lang,theme});
-      const title=`${hostName} · ${lang.toUpperCase()} · ${label} · ${width}`;
+      const available=stage.clientWidth-32;
+      const previewWidth=alternateBoard&&values.layout==="all"&&available>=736
+       ? Math.floor((available-16)/2) : Math.min(488,available);
+      const scale=Math.min(1,previewWidth/Number(width));
+      const src=url({scene,host,lang,theme,layout});
+      const title=`${variant?variant+" · ":""}${hostName} · ${lang.toUpperCase()} · ${label} · ${width}`;
       const figure=document.createElement("figure");
       figure.style.width=`${Number(width)*scale}px`;
       figure.innerHTML=`<figcaption>${title} <a href="${src}" target="_blank" rel="noopener">Öffnen ↗</a></figcaption>`;
@@ -140,7 +150,8 @@ function draw(){
  if(comparing)matrix(values);
  else{
   const [,title,note]=scenes[index];
-  byId("caption").innerHTML=`<strong>${title}</strong>${note}`;
+  const hint=values.layout==="top"&&values.scene==="runs"?"Öffne eine Frage direkt aus der Zeile oder einen Lauf über seinen Namen. Oben wechselst du zwischen Übersicht, Fragen und Antworten.":note;
+  byId("caption").innerHTML=`<strong>${title}</strong>${hint}`;
   byId("open").href=url(values);
   const iframe=frame(url(values),title,values.width==="auto"?"100%":values.width);
   if(values.width==="auto")iframe.style.width="calc(100% - 2px)";
@@ -172,7 +183,12 @@ byId("guide").onclick=event=>{
  byId("scene").focus();
 };
 byId("play").onclick=()=>{showGuide(false);if(comparing){comparing=false;fill(read());draw()}};
-byId("compare").onclick=()=>{showGuide(false);if(!comparing){comparing=true;fill({...read(),host:"all",width:"all"});draw()}};
+byId("compare").onclick=()=>{showGuide(false);if(!comparing){
+ comparing=true;
+ const values=read();
+ fill(alternateBoard?{...values,layout:"all",width:values.width==="auto"?"1280":values.width}:{...values,host:"all",width:"all"});
+ draw();
+}};
 byId("reset").onclick=draw;
 byId("next").onclick=()=>step(1);
 byId("prev").onclick=()=>step(-1);

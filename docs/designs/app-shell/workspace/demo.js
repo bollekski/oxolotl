@@ -3,6 +3,7 @@ const scene = params.get("scene") || "questions";
 if(scene==="limit")prompts.splice(2,1,limit);
 const host = params.get("host") || "orca";
 const root = document.documentElement;
+const horizontal = root.dataset.layout === "top";
 root.dataset.theme = params.get("theme") || "mo-dark";
 root.className = root.dataset.theme.endsWith("dark") ? "dark" : "light";
 root.dataset.host = host;
@@ -201,7 +202,7 @@ function questions(){
  if(!pending().length)return status(t.clear,t.clearHelp,button("go:log",t.log,"","history"),icon("ok"));
  const n=waiting();
  const hint = n===2&&pending("coach").length?t.askers:n?`${n} ${n===1?t.waitingOne:t.waiting}`:"";
- return heading(`${t.decisions} ${badge(pending().length,"hot")}`,hint,single()?button("go:log",t.log,"compact ghost","history"):"")
+ return heading(`${t.decisions} ${badge(pending().length,"hot")}`,hint,single()&&!horizontal?button("go:log",t.log,"compact ghost","history"):"")
    +["sort","share","coach"].map(questionGroup).join("");
 }
 function historyView(){
@@ -217,9 +218,12 @@ function historyView(){
 function task(label,status,symbol){
  return `<div class="spread task"><span class="row">${icon(symbol)}${label}</span>${meta(status)}</div>`;
 }
+function runHeading(title,note,extra){
+ return heading(horizontal?runPicker():title,note,extra);
+}
 function runDetail(run){
- if(ended(run))return heading(t.share,t.proof,badge(endReason()))+section(limit.unmet,`<p>${limit.criterion}</p><p class="explain">${limit.remaining}</p>`)+button("go:log",t.history,"","history");
- if(run==="share"&&scene==="limit")return heading(t.share,limit.step,badge(t.blocked))+section(limit.unmet,`<p>${limit.criterion}</p>`)+row("expand:limit",limit.title,limit.why,"chat");
+ if(ended(run))return runHeading(t.share,t.proof,badge(endReason()))+section(limit.unmet,`<p>${limit.criterion}</p><p class="explain">${limit.remaining}</p>`)+button("go:log",t.history,"","history");
+ if(run==="share"&&scene==="limit")return runHeading(t.share,limit.step,badge(t.blocked))+section(limit.unmet,`<p>${limit.criterion}</p>`)+row("expand:limit",limit.title,limit.why,"chat");
  const qs = pending(run);
  const items = {sort:[t.sortItem,t.save],share:[t.link],shop:runItems.map(item=>t[item.id])}[run];
  const done = run==="share"?1:0;
@@ -228,7 +232,7 @@ function runDetail(run){
    if(run!=="shop"||runItems[i].review) pair.push(item+" · "+t.verify);
    return pair;
  });
- return heading(runNames[run],`${qs.length?t.blocked:t.running} · ${t.coordinator}`,button("terminal",t.terminal,"compact","terminal",named(t.coordinatorHint)))
+ return runHeading(runNames[run],`${qs.length?t.blocked:t.running} · ${t.coordinator}`,button("terminal",t.terminal,"compact","terminal",named(t.coordinatorHint)))
  + (qs.length?section(t.questions,`<div class="region">${qs.map(q=>row("expand:"+q.id,q.title,q.item+" · "+q.step,"chat")).join("")}</div>`):"")
  + section(t.tasks,`${progress(steps.length,done)}<div class="divide">${steps.map((label,i)=>i<done?task(label,t.done,"ok"):i===done?task(label,qs.length?t.blocked:t.running,qs.length?"wait":"spin"):task(label,t.pending,"ring")).join("")}</div>`,meta(`${done} / ${steps.length}`))
  + `<div class="region">${fact(t.pipeline,"Standard")}${fact(t.branch,`<code>run/${run}</code>`)}${fact(t.worktree,"kochbuch-"+run)}</div>`;
@@ -242,7 +246,7 @@ function mergeArea(){
  return button("merge",t.merge,"primary","branch");
 }
 function report(){
- return heading(t.print,`${t.proof} · 09:12 – 09:36`,badge(merged?t.merged:t.ready))
+ return runHeading(t.print,`${t.proof} · 09:12 – 09:36`,badge(merged?t.merged:t.ready))
  + section(t.proofSummary,`<div class="region">
  ${fold("portions",`<span class="spread">${t.printItem} ${badge(t.checked)}</span>`,
  `<div class="stack">${meta("verify · Ada · 7be12fc")}${task(t.proofA,"2 / 2","check")}${task(t.proofB,"","check")}<code>portions.test.ts · 2/2</code></div>`,"shield")}
@@ -398,6 +402,7 @@ function content(){
  if(view==="item"&&!single())return `<div class="inspector"><div class="page">${work()}</div>
  <aside class="page"><div class="sheet"><div class="spread">${meta(t.labelItem)}${button("go:work","","icon ghost","x",named(t.back))}</div>${itemDetail()}</div></aside></div>`;
  if(["loading","error","empty"].includes(view))return feedback();
+ if(horizontal&&isRuns())return topRuns();
  if(isRuns()&&view==="runs"&&single())return rail();
  const showRail=isRuns()&&!single();
  const back=isRuns()?button("go:runs",t.allRuns,"back","back"):view==="settings"?"":button("back",t.back,"ghost compact","back");
@@ -429,7 +434,7 @@ function go(next,focus){
  showingState=false;
  if(next==="start")origin=isRuns()?"runs":"work";
  if(next==="print")next="report";
- if(next==="runs"&&!single())next=pending().length?"questions":"share";
+ if(next==="runs"&&!horizontal&&!single())next=pending().length?"questions":"share";
  view=next;
  render(focus||"main h1",true);
 }
@@ -576,7 +581,7 @@ document.addEventListener("keydown",event=>{
   if(view==="work"&&search)return act("clear");
   if(view==="start"||operatorViews.includes(view)||view==="item"||view==="single")return act("back");
   if(view==="new")return go("work");
-  if(isRuns()&&single()&&view!=="runs")return go("runs");
+  if(isRuns()&&(horizontal||single())&&view!=="runs")return go("runs");
  }
  if(event.key==="/"&&document.querySelector("#search")&&event.target.tagName!=="INPUT"){
   event.preventDefault();
@@ -584,10 +589,10 @@ document.addEventListener("keydown",event=>{
  }
 });
 pane.addEventListener("change",()=>{
- if(!single()&&view==="runs")view="questions";
+ if(!horizontal&&!single()&&view==="runs")view="questions";
  render();
 });
-if(scene==="runs"&&!single())view="share";
+if(scene==="runs"&&!horizontal&&!single())view="share";
 if(scene==="start"||scene==="unchecked")origin="runs";
 if(scene==="single")sessionPrompt=examples[selected][0];
 render();
