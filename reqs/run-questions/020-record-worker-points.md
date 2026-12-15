@@ -4,6 +4,7 @@ refs: [docs/domain-model.md]
 disposition: ready-for-agent
 review: required
 built: ab5e41595b7721cf17e6c050cff4ee066ecfde3b
+verified: 94833129ef90770d5bcd2c88068896811feb9f80 review
 ---
 # The user sees in the run which points a worker decided or left to them
 
