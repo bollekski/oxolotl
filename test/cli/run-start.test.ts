@@ -30,7 +30,10 @@ const git = (...args: string[]) => gitIn(project, ...args);
 
 beforeEach(async () => {
   project = await gitProject("run");
-  workspaces = await mkdtemp(join(tmpdir(), "oxolotl-workspaces-"));
+  // With `/` on Windows too, as JSON output and snapshots show it without escapes.
+  workspaces = (
+    await mkdtemp(join(tmpdir(), "oxolotl-workspaces-"))
+  ).replaceAll("\\", "/");
   closed = "";
   listed = [];
   git("symbolic-ref", "HEAD", "refs/heads/main");
@@ -79,7 +82,7 @@ const calls = (): string[][] =>
 const optionOf = (args: string[], name: string) =>
   args[args.indexOf(`--${name}`) + 1];
 
-const worktree = (item: string) => join(workspaces, `run-${item}`);
+const worktree = (item: string) => `${workspaces}/run-${item}`;
 
 /** What the runner lists for run_1: the tasks of the item, all in this status. */
 function runListed(item: string, status: string) {

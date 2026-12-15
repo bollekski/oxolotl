@@ -6,6 +6,7 @@ import { createJsonRunStore } from "../../src/data/run-store.json/index.ts";
 import { createBuiltinAgentCatalog } from "../../src/logic/agent-catalog.builtin/index.ts";
 import { createOrcaRunner } from "../../src/logic/runner.orca/index.ts";
 import { createTaskGraph } from "../../src/logic/task-graph/index.ts";
+import { restoreEnv } from "../restore-env.ts";
 import { FakeAgentSessions } from "./fake-agent-sessions.ts";
 import { herdrRunnerOver } from "./herdr-runner.ts";
 import { type RunnerSubject, runnerContract } from "./runner-contract.ts";
@@ -18,7 +19,7 @@ const folders: string[] = [];
 const saved = { ...process.env };
 
 afterEach(async () => {
-  process.env = { ...saved };
+  restoreEnv(saved);
   for (const folder of folders.splice(0))
     await rm(folder, { recursive: true, force: true });
 });

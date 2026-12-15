@@ -8,6 +8,7 @@ import {
   type RunPlan,
 } from "../../src/logic/runner.contract/index.ts";
 import { createOrcaRunner } from "../../src/logic/runner.orca/index.ts";
+import { restoreEnv } from "../restore-env.ts";
 
 // Runs the Orca runner against test/fake-orca/orca, which records each call.
 const fakeOrca = join(import.meta.dirname, "../fake-orca/orca");
@@ -31,7 +32,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  process.env = { ...saved };
+  restoreEnv(saved);
   await rm(dir, { recursive: true, force: true });
 });
 

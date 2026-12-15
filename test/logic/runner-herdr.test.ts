@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 // The pane's mod sets the label the runner reads; the fixture takes the mod's name for it.
 import { spaceLabel } from "../../src/host/herdr-app/mod/connection.js";
@@ -9,6 +9,7 @@ import {
   type RunPlan,
 } from "../../src/logic/runner.contract/index.ts";
 import { hcCli } from "../../src/logic/runner.herdr/index.ts";
+import { restoreEnv } from "../restore-env.ts";
 import { writeExecutable } from "../windows-launcher/index.ts";
 import { herdrRunnerOver } from "./herdr-runner.ts";
 
@@ -17,6 +18,7 @@ import { herdrRunnerOver } from "./herdr-runner.ts";
 
 let dir: string;
 const saved = { ...process.env };
+const agentPath = process.env.PATH;
 const workdir = "/work/repo";
 
 beforeEach(async () => {
@@ -25,13 +27,13 @@ beforeEach(async () => {
   process.env.FAKE_HC_LOG = join(dir, "calls.jsonl");
   process.env.FAKE_HC_NOW = "2026-12-07T08:00:00.000Z";
   process.env.HC_TERMINAL_ID = "t_coordinator";
-  process.env.PATH = `/agents/bin:${saved.PATH}`;
+  process.env.PATH = ["/agents/bin", agentPath].join(delimiter);
   process.env.CLAUDE_CONFIG_DIR = join(dir, "claude");
   process.env.CODEX_HOME = join(dir, "codex");
 });
 
 afterEach(async () => {
-  process.env = { ...saved };
+  restoreEnv(saved);
   // A fake hc of a rejected wait can still write into dir while it is removed.
   await rm(dir, { recursive: true, force: true, maxRetries: 5 });
 });
@@ -199,7 +201,7 @@ describe("herdr runner", () => {
     );
     await startedRun();
     const tab = expect.stringMatching(/^herdr\.tab=oxo-[0-9a-f]{8}$/);
-    const path = `PATH=/agents/bin:${saved.PATH}`;
+    const path = `PATH=${process.env.PATH}`;
     expect(await runCalls()).toEqual([
       [
         "run",

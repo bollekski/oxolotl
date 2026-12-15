@@ -32,6 +32,7 @@ import {
   fakeOrcaHost,
 } from "../fake-orca-host/index.ts";
 import { pipelinesAt, settingsAt, untouched } from "../logic/run-stubs.ts";
+import { restoreEnv } from "../restore-env.ts";
 import { homeEnv } from "../user-home.ts";
 
 // What the map shows live: the workers of runs from the tasks agents.list names for Orca's agents
@@ -76,7 +77,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  process.env = { ...saved };
+  restoreEnv(saved);
   await rm(dir, { recursive: true, force: true });
 });
 

@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { homeEnv } from "../user-home.ts";
 import { cli, gitProject, pathWith, removeProject } from "./project.ts";
 
 // Runs the built CLI in a terminal of the herdr app (HC_TERMINAL_ID, test/fake-hc first on PATH)
@@ -35,7 +36,7 @@ function oxo(args: string[], terminal: "herdr" | "none") {
     encoding: "utf8",
     env: {
       ...process.env,
-      HOME: outside,
+      ...homeEnv(outside),
       PATH: pathWith(fakeHcDir),
       ORCA_TERMINAL_HANDLE: "",
       HC_TERMINAL_ID: terminal === "herdr" ? "t_user" : "",
