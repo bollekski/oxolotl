@@ -20,10 +20,10 @@ says.
 
 ## Acceptance criteria
 - [x] After one review records changes and another records verified for the same build, in either order, the item is not delivered and the automatic merge does not run
-  - evidence: test/logic/run-merge-gate.test.ts checks both verdict orders, unmet delivery and zero automatic merges. test/cli/mark.test.ts covers different review commits on one build.
+  - evidence: test/logic/run-merge-gate.test.ts 'blocks automatic merge after %s then %s and repeats both reviews': in both orders the delivery is unmet and no merge runs. test/cli/mark.test.ts 'keeps changes across review commits until the next build': verified is refused and leaves the file unchanged.
 - [x] A fix round of a pipeline with several verify steps repeats each of them
-  - evidence: test/logic/run-merge-gate.test.ts asserts the fix-1, verify-1 and review-1 tasks with their dependencies.
+  - evidence: The same test in test/logic/run-merge-gate.test.ts: the fix round adds fix-1, verify-1 after fix-1 and review-1 after verify-1.
 - [x] A new build clears the objection, and the item is verified once every review of that build approves
-  - evidence: test/logic/run-merge-gate.test.ts observes built after rebuilding, tasks_open during review, then verified and one automatic merge after both approvals.
+  - evidence: The same test in test/logic/run-merge-gate.test.ts: a new build gives built, advance answers tasks_open while a review is open, then verified and one merge after both approvals.
 - [x] `npm run verify` passes
-  - evidence: npm run verify passed typecheck, lint and all 1795 tests across 140 files.
+  - evidence: npm run verify on the reviewed code: typecheck and lint pass (one existing warning in mods/oxolotl/main.js), 1795 tests in 140 files pass.
