@@ -371,6 +371,7 @@ export const en = {
     saving: "Saving…",
     failed: (cause: string) =>
       `Could not save appearance. ${cause} Check the server and try again.`,
+    linkInvalid: "This link is incomplete or no longer valid.",
     openFailed: (cause: string) =>
       `Could not open the views. ${cause} Open the current link printed by oxo ui.`,
   },

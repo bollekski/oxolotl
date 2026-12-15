@@ -151,7 +151,7 @@ export const de: Texts = {
   runReadyNone: (runId) => `keine Aufgabe von ${runId} ist bereit`,
   runWorkerStarted: (taskId) => `Worker für ${taskId} gestartet`,
   uiServing: (project, address, token) =>
-    `Die Ansichten von ${project} laufen unter ${address}/#${token}, bis du stoppst (Strg+C).\n`,
+    `Die Ansichten von ${project} laufen, bis du stoppst (Strg+C): ${address}/#${token}\n`,
   runWaitTimedOut: (runId) =>
     `noch keine Nachricht der Worker von ${runId}; run wait erneut aufrufen`,
   runWorkerEvent: (event) => {

@@ -1,5 +1,7 @@
 import { appearanceOf } from "../../ui-facade.contract/index.ts";
+import { el } from "../element.ts";
 import { connect, messageOf } from "../frame.ts";
+import { editorStyle } from "../style.ts";
 import { textsFor } from "../texts/index.ts";
 import { browserLocale, browserTheme } from "./preferences.ts";
 
@@ -11,9 +13,18 @@ async function authorized(path: string, options: RequestInit = {}) {
     ...options,
     headers: { authorization, "content-type": "application/json" },
   });
-  if (!response.ok)
-    throw new Error(`${path}: ${response.status} ${await response.text()}`);
+  if (!response.ok) throw new Error(await failureOf(path, response));
   return response;
+}
+
+/** The server answers every failure as `{"error"}`; a program in between may answer anything. */
+async function failureOf(path: string, response: Response): Promise<string> {
+  const pageTexts = textsFor(document.documentElement.lang).appearance;
+  if (response.status === 401) return pageTexts.linkInvalid;
+  const body = await response.text();
+  if (response.headers.get("content-type") !== "application/json")
+    return `${path}: ${response.status} ${body}`;
+  return (JSON.parse(body) as { error: string }).error;
 }
 
 type Listener = (payload: unknown) => void;
@@ -115,11 +126,25 @@ async function start() {
   void followEvents();
 }
 
+/** Nothing of the views is loaded yet, so this view brings its own style. */
+function showOpenFailure(error: unknown) {
+  const { lang, dataset } = document.documentElement;
+  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  dataset.theme ??= `oxo-${browserTheme("system", dark)}`;
+  document.head.append(el("style", "", BROWSER_COLORS + editorStyle));
+  const message = el(
+    "p",
+    "t-text",
+    textsFor(lang).appearance.openFailed(messageOf(error)),
+  );
+  message.setAttribute("role", "alert");
+  document.body.replaceChildren(el("div", "t-center", message));
+}
+
+document.documentElement.lang = browserLocale("browser", navigator.languages);
 try {
   await start();
 } catch (error) {
-  document.body.textContent = textsFor(
-    browserLocale("browser", navigator.languages),
-  ).appearance.openFailed(messageOf(error));
+  showOpenFailure(error);
   throw error;
 }

@@ -315,6 +315,7 @@ export const de: Texts = {
     saving: "Speichert…",
     failed: (cause: string) =>
       `Darstellung konnte nicht gespeichert werden. ${cause} Prüfe den Server und versuche es erneut.`,
+    linkInvalid: "Dieser Link ist unvollständig oder nicht mehr gültig.",
     openFailed: (cause: string) =>
       `Ansichten konnten nicht geöffnet werden. ${cause} Öffne den aktuellen Link aus oxo ui.`,
   },
