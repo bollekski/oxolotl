@@ -1,7 +1,7 @@
 ---
 kind: build
 agent: codex
-model: gpt-6.2-sol
+model: gpt-6.3-astra
 effort: medium
 ---
 
