@@ -9,6 +9,7 @@ import {
   type StartChoice,
   type StartPipelines,
   type StartSettings,
+  type StartTalk,
   startRequests,
   type WorkspaceProblem,
 } from "../../ui-facade.contract/index.ts";
@@ -32,6 +33,7 @@ import {
   type StartTarget,
   type StartView,
   startView,
+  talkLists,
   typeSetup,
 } from "./model.ts";
 import {
@@ -151,13 +153,19 @@ export function openStart(
     recheck(mine);
     draw();
   };
+  const request = { ...host.project, item: target.id };
+  if (target.talk !== null) {
+    void ask<StartTalk>(startRequests.startTalk, request).then((answer) =>
+      settle(talkLists(answer)),
+    );
+    return;
+  }
   void ask<StartPipelines>(startRequests.startPipelines, host.project).then(
     (pipelines) => settle({ pipelines }),
   );
-  void ask<StartSettings>(startRequests.startSettings, {
-    ...host.project,
-    item: target.id,
-  }).then((settings) => settle({ settings }));
+  void ask<StartSettings>(startRequests.startSettings, request).then(
+    (settings) => settle({ settings }),
+  );
 }
 
 /** Asks `runs.check` for the pipeline the view names, once per pipeline. */
@@ -404,25 +412,17 @@ function dialogNode(d: Open): HTMLElement {
   const s = texts.start;
   const view = viewOf(d);
   const act = actions(d);
-  const sections = () => {
-    switch (view.mode) {
-      case "talk":
-        return talkSection(view, act);
-      case "pipeline":
-        return [
+  const sections =
+    view.mode === "talk"
+      ? talkSection(view, act)
+      : [
           modeSwitch(view, act, d.busy),
           otherActions(d),
-          ...pipelineSection(view, act, d.expanded),
+          ...(view.mode === "pipeline"
+            ? pipelineSection(view, act, d.expanded)
+            : singleSection(view, act)),
         ];
-      case "single":
-        return [
-          modeSwitch(view, act, d.busy),
-          otherActions(d),
-          ...singleSection(view, act),
-        ];
-    }
-  };
-  const body = el("div", "sd-body", ...sections());
+  const body = el("div", "sd-body", ...sections);
   body.inert = d.busy;
   if (d.failure !== null) {
     const box = el(

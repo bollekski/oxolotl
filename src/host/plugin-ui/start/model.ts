@@ -13,6 +13,7 @@ import type {
   StartMode,
   StartPipelines,
   StartSettings,
+  StartTalk,
   StepLine,
   TalkReason,
 } from "../../ui-facade.contract/index.ts";
@@ -151,6 +152,19 @@ export type StartLists = {
   settings: Answered<StartSettings> | Failed | null;
 };
 
+/** A talk supplies both lists at once, with no pipelines or templates to choose. */
+export function talkLists(answer: Answered<StartTalk> | Failed): StartLists {
+  if (answer.kind === "error") return { pipelines: answer, settings: answer };
+  return {
+    pipelines: { kind: "pipelines", pipelines: [], agents: answer.agents },
+    settings: {
+      kind: "settings",
+      defaults: answer.defaults,
+      steps: { kind: "prompts", prompts: [] },
+    },
+  };
+}
+
 /** The answer of `runs.check` and the pipeline it answers for. */
 export type ChecksAnswer = { pipeline: string; answer: Answered<RunsCheck> };
 
@@ -255,10 +269,7 @@ export function startView(input: StartInput, texts: Texts): StartView {
     draft,
   );
   const worktree = draft.worktree ?? last?.worktree ?? true;
-  const session =
-    target.talk === null
-      ? sessionView(input, texts)
-      : talkView(input, target.talk, texts);
+  const session = sessionView(input, texts);
   const checkFor =
     mode === "pipeline" && pipeline.kind === "ok" ? pipeline.chosen.name : null;
   const builds =
@@ -268,7 +279,7 @@ export function startView(input: StartInput, texts: Texts): StartView {
   const lock =
     mode === "pipeline"
       ? pipelineLock(pipeline, checks, texts)
-      : sessionLock(session, lists, texts);
+      : sessionLock(session, input, texts);
   const view = {
     modes,
     mode,
@@ -387,48 +398,44 @@ function sessionView(input: StartInput, texts: Texts): SessionPart {
   const preset = chosen === null ? undefined : defaults?.byAgent[chosen];
   const model = draft.model ?? remembered?.model ?? preset?.model ?? "";
   const effort = draft.effort ?? remembered?.effort ?? preset?.effort ?? "";
+  const fields = {
+    agents,
+    efforts: agents.kind === "ok" ? effortsFor(agents.offer, model) : [],
+    model,
+    effort,
+    settingsFault: faultOf(input),
+  };
+  const { talk, id } = input.target;
+  if (talk !== null) {
+    const prompt =
+      defaults === null
+        ? ""
+        : (defaults.talkPrompts[talk] ?? texts.start.talkPrompts[talk](id));
+    return {
+      ...fields,
+      settingsFault:
+        lists.settings?.kind === "error"
+          ? lists.settings.cause
+          : fields.settingsFault,
+      templatesFailure: null,
+      templatesLoading: false,
+      templates: [],
+      template: null,
+      prompt: draft.prompt ?? prompt,
+    };
+  }
   const templates = templatesOf(settings, texts);
   const offered = (key: string | null | undefined) =>
     templates.find((template) => template.key === key);
   const template =
     offered(draft.template) ?? offered(last?.template) ?? templates[0];
   return {
-    agents,
-    efforts: agents.kind === "ok" ? effortsFor(agents.offer, model) : [],
-    model,
-    effort,
-    settingsFault: faultOf(input),
+    ...fields,
     templatesFailure: failureOf(lists.settings),
     templatesLoading: lists.settings === null,
     templates,
     template: template?.key ?? null,
     prompt: draft.prompt ?? template?.text ?? "",
-  };
-}
-
-/** A session whose prompt comes from the talk's setting, else from the texts, without templates. */
-function talkView(
-  input: StartInput,
-  reason: TalkReason,
-  texts: Texts,
-): SessionPart {
-  const { draft, target, lists } = input;
-  const { settings } = lists;
-  const configured =
-    settings?.kind === "settings" && settings.defaults.kind === "defaults"
-      ? settings.defaults.talkPrompts[reason]
-      : null;
-  const preset =
-    settings === null
-      ? ""
-      : (configured ?? texts.start.talkPrompts[reason](target.id));
-  return {
-    ...sessionView(input, texts),
-    settingsFault: settings?.kind === "error" ? settings.cause : faultOf(input),
-    templatesFailure: null,
-    templates: [],
-    template: null,
-    prompt: draft.prompt ?? preset,
   };
 }
 
@@ -604,8 +611,8 @@ function pipelineLock(
 }
 
 function sessionLock(
-  { agents, model, effort, prompt }: SessionPart,
-  lists: StartLists,
+  { agents, model, effort, prompt, settingsFault }: SessionPart,
+  { target, lists }: StartInput,
   texts: Texts,
 ): string | null {
   const t = texts.start;
@@ -613,9 +620,13 @@ function sessionLock(
   if (agents.kind === "error") return t.lockAgentsFailed;
   if (agents.kind === "none") return t.lockNoAgent;
   if (effort.trim() !== "" && model.trim() === "") return t.lockEffort;
-  // Until the templates came, an empty prompt is no fault of the user's.
-  if (prompt.trim() === "")
-    return lists.settings === null ? t.lockSettingsLoading : t.lockPrompt;
+  if (target.talk !== null) {
+    if (lists.settings === null) return t.lockTalkLoading;
+    if (settingsFault !== null) return t.settingsFailed;
+  }
+  if (lists.settings === null && prompt.trim() === "")
+    return t.lockSettingsLoading;
+  if (prompt.trim() === "") return t.lockPrompt;
   return null;
 }
 

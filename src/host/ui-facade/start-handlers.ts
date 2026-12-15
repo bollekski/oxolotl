@@ -25,6 +25,7 @@ import {
   type SessionsList,
   type StartPipelines,
   type StartSettings,
+  type StartTalk,
   type StepPrompts,
   startRequests,
 } from "../ui-facade.contract/index.ts";
@@ -61,6 +62,18 @@ export function handleStartRequests(ui: UiContext, store: StartStore): void {
     startRequests.startSettings,
     parseStartSettingsRequest,
     (dir, { item }) => settingsOf(ui, dir, item, store),
+  );
+  handle(
+    startRequests.startTalk,
+    parseStartSettingsRequest,
+    async (dir, { item }): Promise<StartTalk> => {
+      const runner = store.runnerOf(dir);
+      const [agents, defaults] = await Promise.all([
+        agentOffers(runner, store.agents),
+        sessionDefaults(ui, runner.defaultAgent, item),
+      ]);
+      return { kind: "talk", agents, defaults };
+    },
   );
   handle(
     startRequests.sessionLaunch,

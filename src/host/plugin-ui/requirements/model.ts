@@ -23,7 +23,7 @@ import { type StartTarget, talkReasonOf } from "../start/model.ts";
 export type PageData = {
   /** The name of the project. */
   project: string;
-  /** Every work item but todos, each parent before its children. */
+  /** Every work item, each parent before its children. */
   items: ItemStatus[];
   /** Every open todo. */
   todos: TodoStatus[];
@@ -87,7 +87,7 @@ export type TreeRow = {
   state: RowState;
   /** In the frontier: a run may start for it. */
   next: boolean;
-  /** An open story or bug or a raw epic or feature, which the dialog "Start" starts at. */
+  /** An open story, bug or container awaiting a talk, which the dialog "Start" starts at. */
   startable: boolean;
   /** Why its start is a talk with the user, else null. */
   talk: TalkReason | null;
@@ -103,6 +103,7 @@ export type TreeRow = {
 export type FlatRow = {
   id: string;
   kind: "todo" | "debt";
+  talk: TalkReason | null;
   title: string;
   /** Delivered: nothing is left to do. */
   done: boolean;
@@ -593,6 +594,7 @@ function finishedOf(
 
 function rowOf(tree: Tree, item: ItemStatus) {
   const state = stateOf(tree, item);
+  const talk = talkReasonOf(item);
   return {
     id: item.id,
     type: item.type,
@@ -600,10 +602,10 @@ function rowOf(tree: Tree, item: ItemStatus) {
     state,
     next: tree.isNext(item),
     startable:
-      (isUnit(item) || item.maturity === "raw") &&
+      (isUnit(item) || talk !== null) &&
       state !== "done" &&
       state !== "wontfix",
-    talk: talkReasonOf(item),
+    talk,
     progress: progressOf(tree, item),
     mark: markOf(tree, item, state),
   };
@@ -703,24 +705,31 @@ function byDue(a: TodoStatus, b: TodoStatus): number {
   return a.due < b.due ? -1 : 1;
 }
 
-/** What the dialog "Start" opens with for a row; todos and debts carry no reason for a talk. */
-export function startTargetOf(
-  row: Pick<TreeRow, "id" | "title" | "talk"> | Pick<FlatRow, "id" | "title">,
-): StartTarget {
-  const { id, title } = row;
-  return { id, title, built: false, talk: "talk" in row ? row.talk : null };
+/** The list starts at an entry without preselecting a review. */
+export function startTargetOf({
+  id,
+  title,
+  talk,
+}: Pick<StartTarget, "id" | "title" | "talk">): StartTarget {
+  return { id, title, built: false, talk };
 }
 
 /** The open todos and, once the details arrived, the done ones. */
 function todoRows({ data, details }: PageState): FlatRow[] {
   const known = details?.kind === "details" ? details : null;
   const todos = [...data.todos, ...(known?.doneTodos ?? [])].sort(byDue);
+  const talks = new Map(
+    data.items
+      .filter((item) => item.type === "todo")
+      .map((item) => [item.id, talkReasonOf(item)]),
+  );
   return todos.map((todo) => {
     const review = known?.todoReviews.find((entry) => entry.id === todo.id);
     const finishable = todo.done === null;
     return {
       id: todo.id,
       kind: "todo",
+      talk: talks.get(todo.id) ?? null,
       title: todo.title,
       done: !finishable && review === undefined,
       finishable,
@@ -749,6 +758,7 @@ function debtRows({ data, details }: PageState): FlatRow[] {
   return [...data.debts, ...held].sort(byId).map((debt) => ({
     id: debt.id,
     kind: "debt",
+    talk: null,
     title: debt.title,
     done: false,
     finishable: false,

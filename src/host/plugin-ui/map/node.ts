@@ -150,16 +150,17 @@ export function createNodePanel(host: NodeHost): NodePanel {
     return frees.length === 0 ? null : texts.map.node.frees(frees);
   }
 
-  /** "Start" of an open or built item or a raw container, which opens the dialog "Start". */
+  /** "Start" of an open or built item or a container awaiting a talk, which opens the dialog "Start". */
   function starters({ item, star }: NodeView): HTMLButtonElement[] {
     const built = item.delivery === "built";
-    const raw = item.maturity === "raw" && star.state !== "closed";
-    if (!isOpen(item) && !built && !raw) return [];
+    const talk = talkReasonOf(item);
+    if (!isOpen(item) && !built && (talk === null || star.state === "closed"))
+      return [];
     const { id, title } = item;
     const t = texts.start;
     const node = button(
       "k-act k-primary",
-      () => host.start({ id, title, built, talk: talkReasonOf(item) }, node),
+      () => host.start({ id, title, built, talk }, node),
       icon("play"),
       t.open,
     );

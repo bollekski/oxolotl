@@ -186,6 +186,39 @@ describe("start.pipelines", () => {
   });
 });
 
+it("loads talk defaults and agents without opening pipelines or session templates", async () => {
+  const host = fakeOrcaHost({
+    workspaces,
+    settings: { agent: "codex", promptRaw: "Shape {id}." },
+  });
+  handleStartRequests(host.views, {
+    skills: { prepare: async () => ({ kind: "ready" }) },
+    pipelinesOf: () => {
+      throw new Error("unexpected pipeline lookup");
+    },
+    runnerOf: () => rec.runner,
+    agents: rec.agents,
+    runsOf: async () => {
+      throw new Error("unexpected run lookup");
+    },
+    sessionsOf: async () => {
+      throw new Error("unexpected template lookup");
+    },
+    unreadable,
+    sessions: createSessionTracker(
+      host.views,
+      createOrcaSessionObservation(host.orca),
+    ),
+  });
+  expect(
+    await host.request("start.talk", { project, item: "feature" }),
+  ).toMatchObject({
+    kind: "talk",
+    agents: { kind: "agents", agents: [{ agent: "agent-a" }] },
+    defaults: { kind: "defaults", talkPrompts: { raw: "Shape feature." } },
+  });
+});
+
 describe("start.settings", () => {
   it("answers the defaults of the settings, the prompt with the item and the step briefs", async () => {
     const { host } = workerWith({

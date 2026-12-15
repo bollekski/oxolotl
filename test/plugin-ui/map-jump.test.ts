@@ -47,7 +47,10 @@ class FakeElement {
   }
 
   setAttribute(): void {}
-  addEventListener(): void {}
+  click?: () => void;
+  addEventListener(event: string, handler: () => void): void {
+    if (event === "click") this.click = handler;
+  }
   focus(): void {}
 
   *descendants(): Iterable<FakeElement> {
@@ -136,6 +139,58 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
 });
+
+it.each([
+  ["raw", null, "raw"],
+  ["cut", "needs-info", "needs-info"],
+] as const)(
+  "opens a talk from a %s feature with disposition %s",
+  async (maturity, disposition, reason) => {
+    const { node } = await editor();
+    const frame = new FakeElement();
+    const start = vi.fn();
+    const panel = node.createNodePanel({
+      project: { project: "/project" },
+      frame: frame as unknown as HTMLElement,
+      close: () => {},
+      peek: () => {},
+      start,
+    });
+    const feature = { ...star, type: "feature", title: "Search" } as const;
+    panel.show({
+      field: {
+        level: null,
+        kind: "project",
+        title: "Project",
+        stars: [feature],
+        edges: [],
+        done: 0,
+        total: 1,
+        next: 0,
+        reached: false,
+      },
+      star: feature,
+      item: {
+        ...item,
+        type: "feature",
+        title: "Search",
+        delivery: null,
+        delivered: null,
+        maturity,
+        disposition,
+      },
+      badge: null,
+    });
+    const button = Array.from(frame.descendants()).find(
+      (n) => n.textContent === "Start",
+    );
+    button?.click?.();
+    expect(start).toHaveBeenCalledWith(
+      { id: "010-ready", title: "Search", built: false, talk: reason },
+      button,
+    );
+  },
+);
 
 describe("the map's jumps to an agent's terminal", () => {
   it.each([

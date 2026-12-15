@@ -17,6 +17,7 @@ import {
   StartForm,
   sentOf,
   startedText,
+  talkLists,
   typeSetup,
 } from "../bridge/start.js";
 import { texts } from "../bridge/texts.js";
@@ -76,7 +77,7 @@ export class StartView {
     if (this.handle === null) this.handle = cx.focus_handle();
   }
 
-  /** Opens the start of `target` ({id, title, built}); a start still out keeps its own. */
+  /** Opens the start of `target` ({id, title, built, talk}); a start still out keeps its own. */
   startAt(target, cx) {
     if (this.form?.busy === true) return;
     this.target = target;
@@ -127,16 +128,21 @@ export class StartView {
       form.settle(lists);
       this.changed(cx);
     };
+    const request = { project: null, item: form.target.id };
+    if (form.target.talk !== null) {
+      cx.spawn(async (cx) => {
+        settle(talkLists(await ask("start.talk", request)));
+        cx.notify();
+      });
+      return;
+    }
     cx.spawn(async (cx) => {
       settle({ pipelines: await ask("start.pipelines", { project: null }) });
       cx.notify();
     });
     cx.spawn(async (cx) => {
       settle({
-        settings: await ask("start.settings", {
-          project: null,
-          item: form.target.id,
-        }),
+        settings: await ask("start.settings", request),
       });
       cx.notify();
     });

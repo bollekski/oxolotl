@@ -272,6 +272,37 @@ describe("the tree", () => {
     });
   });
 
+  it("offers a talk on a cut feature that waits for the user", () => {
+    const page = opened({
+      ...data,
+      items: [
+        container("f", null, { type: "feature", disposition: "needs-info" }),
+        unit("f/s", "f", "open", { disposition: "needs-info" }),
+      ],
+    });
+    expect(row(page, "f")).toMatchObject({
+      startable: true,
+      talk: "needs-info",
+    });
+  });
+
+  it("uses the todo's disposition in the Todos tab", () => {
+    const page = opened({
+      ...data,
+      items: [
+        unit("todos/due", null, "open", {
+          type: "todo",
+          disposition: "needs-triage",
+        }),
+      ],
+    });
+    const { list } = pageView(update(page, { kind: "tab", tab: "todos" }));
+    expect(list.rows.map(startTargetOf)).toMatchObject([
+      { id: "todos/due", talk: "needs-triage" },
+      { id: "todos/later", talk: null },
+    ]);
+  });
+
   it("shows a finished root behind the line below the tree", () => {
     const done = opened({ ...data, items: [unit("s", null, "verified")] });
     expect(treeOf(done)).toMatchObject({

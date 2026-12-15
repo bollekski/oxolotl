@@ -21,6 +21,7 @@ import {
 export const startRequests = {
   startPipelines: "start.pipelines",
   startSettings: "start.settings",
+  startTalk: "start.talk",
   sessionLaunch: "session.launch",
   sessionsList: "sessions.list",
 } as const;
@@ -57,7 +58,7 @@ export type StartPipelines =
   | { kind: "error"; cause: string }
   | { kind: "no-workspace"; problem: WorkspaceProblem };
 
-/** `start.settings`: the item a single session would work on. */
+/** `start.settings` and `start.talk`: the item a single session would work on. */
 type StartSettingsRequest = ProjectRequest & { item: string };
 
 /** Why an item starts as a talk with the user: a disposition that waits for them, or a container without stories. */
@@ -82,6 +83,11 @@ export type SessionDefaults =
       talkPrompts: Record<TalkReason, string | null>;
     }
   | { kind: "setting"; fault: SettingFault };
+
+/** `start.talk`: choices for a conversation, independent of the project's pipelines. */
+export type StartTalk =
+  | { kind: "talk"; agents: AgentOffers; defaults: SessionDefaults }
+  | { kind: "no-workspace"; problem: WorkspaceProblem };
 
 export type StepPrompts =
   | { kind: "prompts"; prompts: StepPrompt[] }
@@ -189,7 +195,7 @@ export function parseStartSettingsRequest(
   const { project, item } = fieldsOf(input);
   if (!isText(item))
     throw new Error(
-      `start.settings needs {"project", "item": <id of an entry>}, got ${JSON.stringify(input)}. Send the id the dialog opened for.`,
+      `start.settings or start.talk needs {"project", "item": <id of an entry>}, got ${JSON.stringify(input)}. Send the id the dialog opened for.`,
     );
   return { project, item };
 }

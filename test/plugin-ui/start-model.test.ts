@@ -476,7 +476,17 @@ describe("a talk with the user", () => {
     });
 
     expect(shown.prompt).toBe("");
-    expect(shown.lock).toBe(en.start.lockSettingsLoading);
+    expect(shown.lock).toBe("Waiting for the settings …");
+  });
+
+  it("does not substitute the default talk prompt when settings fail", () => {
+    const shown = view({
+      target: talk("raw"),
+      lists: { ...lists, settings: { kind: "error", cause: "Read failed" } },
+    });
+    expect(shown.settingsFault).toBe("Read failed");
+    expect(shown.prompt).toBe("");
+    expect(shown.start).toBeNull();
   });
 });
 

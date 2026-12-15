@@ -609,6 +609,7 @@ const textsWith = (h: HostPhrases) => ({
     lockAgentsLoading: "Waiting for the agents …",
     lockAgentsFailed: "Without readable agents no session starts.",
     lockNoAgent: "No agent installed.",
+    lockTalkLoading: "Waiting for the settings …",
     lockSettingsLoading: "Waiting for the templates …",
     lockEffort: "Effort needs a model: enter one or clear the effort.",
     lockPrompt: "The prompt is empty.",
