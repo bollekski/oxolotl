@@ -2,6 +2,7 @@
 type: story
 refs: [docs/orca-facts.md]
 review: required
+built: acb9bd50787452190756e72932ca009cfc7c922b
 ---
 # Run report shows cache reads and cache writes separately
 
