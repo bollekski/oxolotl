@@ -13,11 +13,11 @@ holds for that version only; re-measure before building on it after an Orca upda
 - `orca` on the worker's `PATH` may be a different program (on Linux, the screen reader).
   Orca's CLI is `resources/bin/orca-ide` next to `process.execPath` (`/opt/Orca/orca-ide`).
   Orca's terminals carry a shim named `orca` at the front of `PATH`. (1.4.256, 2026-11-12)
-- On Windows `Get-Command orca` finds two programs, `orca.exe` and `orca.cmd`, both in
-  `%LOCALAPPDATA%\Programs\orca\resources\bin`. `execFile("orca")` starts `orca.exe`: without a
+- On Windows `Get-Command orca -All` in an Orca terminal finds two programs, `orca.exe` first and
+  `orca.cmd`, both in `%LOCALAPPDATA%\Programs\orca\resources\bin`, and no shim before them. `execFile("orca")` starts `orca.exe`: without a
   shell, Node looks on `PATH` for `.com` and `.exe` only and skips `.cmd` and `.ps1`. So the CLI
-  needs no shell to start Orca there. (`Get-Command` on one Windows machine, Orca version and kind
-  of terminal not recorded, 2026-12-15; the lookup from Node's documented behavior)
+  needs no shell to start Orca there. (`Get-Command` on one Windows machine, 1.4.309 by the
+  file version of `orca.exe`, 2026-12-15; the lookup from Node's documented behavior)
 - A worker is not a daemon. Without a hook or status-bar entry Orca stops it after 5 minutes idle
   (`idleReapMs` 300000); with `main` and at least one hook or status-bar entry it stays warm.
   What must survive lives in `orca.storage` or on disk. (code, 1.4.259, 2026-11-16)
@@ -607,5 +607,3 @@ below hold for both dates unless a line names one. Not measured with a running h
   status-bar item with `command` in the running app (`docs/live-check/main-status-bar-open.md`).
 - The plugin CLI on macOS and Windows: the path of Orca's binary, `ELECTRON_RUN_AS_NODE` and
   the plugin folder there.
-- Whether an Orca terminal on Windows puts a shim in front of `orca.exe` on `PATH`, and what is
-  lost when `execFile` skips a shim that is a `.cmd` or `.ps1`.
