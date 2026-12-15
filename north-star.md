@@ -4,10 +4,10 @@ kind: north-star
 
 # North Star: oxolotl
 
-The whole of oxolotl on one page: what it is for, how its parts work together, which lines hold
-everywhere and what comes next. Only the user changes it, in a session with an agent. A change
-rewrites the sentence it concerns, and the page stays under 100 lines. An agent whose work
-contradicts this page tells the user before it goes on.
+The whole of oxolotl on one page: what it is for, how its parts work together and which lines hold
+everywhere. Only the user changes it, in a session with an agent. A change rewrites the sentence
+it concerns, and the page stays under 100 lines. An agent whose work contradicts this page tells
+the user before it goes on.
 
 ## What it is for
 
@@ -67,9 +67,3 @@ All of it rests on three things:
 - **The user's language.** Code and documentation are English; the user and the project content
   keep their own language.
 - **Small and early.** A feature needs a case that happened or a wish the user confirmed.
-
-## Next
-
-1. The view of the whole for oxolotl's users: every project gets a page like this one.
-2. A way for the user to build stories cheaply and review, and if wanted accept, the feature at
-   its end. Its concept is decided with the user first.
