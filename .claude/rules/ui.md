@@ -41,7 +41,8 @@ stop (`.claude/rules/ui-drafts.md`).
 
 - A components panel colors only through `tone`, `background` and `border`; `accent` is the one
   accent and marks selection and the main action. An HTML panel takes every color from
-  `var(--orca-*)`, with `--orca-primary` as the accent.
+  `var(--oxo-*)`, with `--oxo-primary` as the accent; `src/host/plugin-ui/binding/theme.ts` maps
+  each token to the host's variable.
 - State shows as text or icon; color only reinforces it. Every icon without an unambiguous
   meaning carries a label (`IconButton` `label`, `aria-label` or `title` in HTML).
 - The first view shows the frequent actions; rare ones sit behind expand, at most two levels deep.
@@ -53,7 +54,7 @@ stop (`.claude/rules/ui-drafts.md`).
   `Table`, `Input`, ...): they bring focus and keys. Give each its `label`.
 - In an HTML panel, operable means a `button` or an `a`; any other element gets a role,
   `tabindex` and an Enter/Space handler. Focus shows a ring via `:focus-visible` with
-  `--orca-ring`. Tab order follows the visual order; Tab and Esc lead out of every dialog and
+  `--oxo-ring`. Tab order follows the visual order; Tab and Esc lead out of every dialog and
   overlay. Every click target is at least 24 x 24 CSS pixels or has 24 px spacing to its
   neighbor.
 

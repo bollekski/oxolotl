@@ -912,7 +912,7 @@ export const en = {
     // Shown while the keyboard is on a star.
     keys: "Arrows: next star · Enter: open · Esc: close, one level up · Double-click the field: rest position",
     saveFailed: (reason: string) => `Setting not saved: ${reason}`,
-    // ${hostName}'s state of an agent, sign and word; the colour only repeats it.
+    // The host's state of an agent, sign and word; the colour only repeats it.
     agentState: {
       working: "● working",
       waiting: "? waiting for you",

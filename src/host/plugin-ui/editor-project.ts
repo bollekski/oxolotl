@@ -69,8 +69,8 @@ async function focusedProject(
 
 /**
  * Corrects the project of an editor on an empty marker file while it opens. Right after a switch
- * The host may still name the workspace left behind, so an editor that is on screen while the host focuses
- * another workspace shows that workspace's project, and `moved` hears it. Once a focus held
+ * the host may still name the workspace left behind, so an editor that is on screen while the host
+ * focuses another workspace shows that workspace's project, and `moved` hears it. Once a focus held
  * `FOCUS_SETTLE_MS` while the editor was on screen, the editor keeps its project: a later focus
  * is the user working elsewhere, and a hidden frame may still count as on screen.
  */
