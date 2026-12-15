@@ -18,27 +18,35 @@ For a change to an existing service, start from the project's architecture recor
 Identify which versions must coexist, any migration and rollout order, and the contract
 or integration tests that demonstrate compatibility. Take unresolved impacts into the interview.
 
-Ask one question at a time and give your recommended answer with it. Facts are yours to look up; decisions are the user's.
+The interview ends when both sides can say what the request is, what it rests on, what it changes and what is still open. Keep a list of the open questions as a tree: each decision leads to the decisions that depend on it. Ask the question whose answer unblocks the most others, one at a time, with your recommended answer and its strongest argument against it. Facts are yours to look up (code, records, the user's tools, documentation); decisions are the user's. A question that talking cannot settle, such as whether a provider exists or how something feels, becomes a check: research, a trial with a tool that exists, or a prototype.
 
-### Whether to build
+Press on a vague answer until it names something observable, and name a gap or a contradiction where you see it, between answers, sources and records. Take "I don't know" as an answer: record it as open and go on. Never ask what the source or the code already answers.
 
-Settle this before any question on goal and scope. Ask what the user does today and which tools they already have for it: the host this session runs in, apps, services. Look up what each of them delivers for the request, features the user has not mentioned included, and show what you find.
+### Topics
 
-Then name the **assumption** the request rests on: the one that makes the work worthless if it is wrong. It counts as checked when you can cite the source, record or result that confirms it. The user's word confirms only their own needs and habits. For an unchecked assumption, name the cheapest check that could refute it: research, a trial with a tool that exists, or a prototype.
+Work through these in order; each answer changes the questions after it.
 
-Recommend one of three results and let the user choose:
+1. **Today.** What does the user do today for this request, and what do the tools they already have (the host this session runs in, apps, services) deliver for it? Look up what each delivers, features the user has not mentioned included, and show what you find.
+2. **Assumption.** Name the assumption the request rests on: the one that makes the work worthless if it is wrong. It counts as checked when you can cite the source, record or result that confirms it. The user's word confirms only their own needs and habits. Name the cheapest check for an unchecked one.
+3. **Outcome.** Who needs what outcome and why, the scope and its exclusions, and every choice whose alternatives change what the builder must deliver.
+4. **Consequences.** Say them yourself, without waiting to be asked: what changes for the people who use it and for behaviour that exists; what breaks or gets harder later; the edge case that breaks the idea; what it costs to keep (maintenance, new concepts, steps the user must take).
+5. **Acceptance.** How someone observes that it works.
 
-- **Build**: their tools leave a gap worth the work, and the assumption is checked. Go on with what to build.
+A request that is clear and checked takes a short pass: state your understanding per topic and let the user correct it. A request that is expensive to reverse, or reaches several components, services or people, takes questions until every topic is settled.
+
+### Play it back
+
+When the topics are settled, say the whole request back in a few sentences of your own: what it is and why, what the user does today, the assumption and whether it is checked, the consequences, what stays open. Ask whether both sides mean the same. Correct it until the user says yes. A short interview gets a short playback.
+
+### Result
+
+Recommend one result with its strongest argument against it, and let the user choose:
+
+- **Build**: their tools leave a gap worth the work, and the assumption is checked. Go on with step 2.
 - **Check first**: the assumption is unchecked. Cut no stories until it is confirmed. Hand over the check as the next step, as step 4 describes.
 - **Don't build**: a tool they have covers the request, the gap is not worth the work, or a check refuted the assumption. Return the reason. If the request is already an item, add the reason to it and set `disposition: wontfix` once the user agrees.
 
-When the source already says what the user does today, what their tools lack and what confirms the assumption, skip the questions: state all three with the level in step 2. For a fix to behaviour the project already has, the code answers them.
-
-### What to build
-
-Cover who needs what outcome and why, the scope and its exclusions, how acceptance is observed, and every choice the source leaves open whose alternatives change what the builder must deliver. Where sources disagree, look for a recorded decision that explains the change and put any remaining difference to the user. When the source already settles all of this, carry your understanding into step 2 and let the user confirm it together with the level.
-
-The interview is done when the user has chosen a result other than Build, or when the source or the user has settled the goal, scope, acceptance and every open choice, or the user has handed a choice to the builder.
+The interview is done when the user has confirmed the playback and chosen the result.
 
 ## 2. Choose the smallest suitable level
 
@@ -48,7 +56,7 @@ When the user asks to discuss the cut, save the requirements already settled by 
 
 ## 3. Write the requirement
 
-Record in the item the request became what the user does today, what their tools deliver for it, and the assumption with the evidence that confirms it or the check it waits for.
+Record in the item the request became the confirmed playback: what the user does today and what their tools deliver for it, the assumption with the evidence that confirms it or the check it waits for, the consequences and what stays open.
 
 - **Story.** Give the builder the outcome, the existing behaviour and decisions it relies on, and observable acceptance criteria. For each criterion, describe the situation, action and result someone can check. Explain briefly why this build fits a session.
 - **Feature.** Write the spec from the source and answers. Preserve constraints, exclusions and their reasons. When the assumption is checked and prerequisites are ready, propose stories that each demonstrate a change end to end. Give each the story handoff above. Check the cut against the whole spec, including cases that cross story boundaries. If a dependency or open design question prevents a sound cut, hand over the spec with the exact prerequisite, decision or prototype observation that would let slicing resume.
