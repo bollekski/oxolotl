@@ -1,9 +1,12 @@
 # oxolotl
 
-Browse requirements, start agent sessions and track runs in one herdr tab.
-Configure pipelines and project settings there too.
+A software factory that takes you from idea to solution. Shape your stories, start agents and
+track their runs in one herdr tab, with pipelines and project settings beside them.
 
 ![oxolotl](preview.png)
+
+The [README](https://github.com/bollekski/oxolotl#readme) explains what oxolotl does, its first
+run, pipelines and security.
 
 oxolotl's pane comes with its command line, not as files you copy. To add it, run these in a
 terminal of the herdr app, in the folder of the person's project (a Git repository):
@@ -13,7 +16,7 @@ npm install -g oxolotl
 oxo init
 ```
 
-This is the one install path, the one of the [README](README.md#herdr-app); it needs Node.js 24 or
+This is the one install path, the one of the [README](https://github.com/bollekski/oxolotl#herdr-app); it needs Node.js 24 or
 later. Leave `mods/oxolotl/` of this folder uncopied: `oxo init` writes the pane to
 `mods/oxolotl/` of the app's home, checks it with `herdr-app check` and replaces what is there.
 Tell the person before you run it that `oxo init` also writes to their project: settings under
@@ -43,7 +46,8 @@ Then open the tab in the project's space: "oxolotl" in the command palette, or
 - The `herdr` functions and commands: spaces, panes, `tab.new`, `tab.select`, `agent.focus`.
 - Programs it runs: `sh` (the locale), `git` (the project's root), `hc`, and `oxo ui`, a server on
   loopback with a token that serves the views' data of the project and can start agents.
-- Network: that loopback address only.
+- Network: the pane uses that loopback address only. With GitHub as the issue tracker, `oxo ui`
+  also calls GitHub's API, with the token from `GITHUB_TOKEN` or `gh auth token`.
 
 ## Watch out
 

@@ -370,6 +370,17 @@ measured.
   Both spellings of `/mods/bollekski/oxolotl`, with and without a trailing slash, return HTTP
   200 with the home page's title and canonical URL. The live index has picked up the mod.
   The published gallery snapshot still omits it, so the live card has no standalone page link.
+- Measured on 2026-12-15: the [gallery](https://herdr.dev/gallery/?type=mods) rendered in Chromium
+  shows the oxolotl card with preview and description. The browser adds it from the live index
+  (generated 16:30:15 UTC, `headCommit: 400f258`); `curl` sees only the static HTML, still of
+  2026-12-05. The maintainer says that HTML "only updates when the site redeploys"
+  ([herdr-app#1397](https://github.com/herdrdev/herdr-app/issues/1397)). Detail pages are missing
+  for other live-only entries too
+  ([herdr-app#1697](https://github.com/herdrdev/herdr-app/issues/1697)), so
+  `/mods/bollekski/oxolotl` still answers with the home page. To check a listing, read the live
+  index or render the gallery.
+- The card's text is the first paragraph of `RECIPE.md`. Across the 1735 entries of that index no
+  text is longer than 500 characters.
 - A terminal of the app does not get the app's `HERDR_APP_HOME`, so `oxo init` there installs the
   mod under `~/.config/herdr-app` (second instance with its own home, app 0.1.21, hc 0.1.23,
   2026-12-08).
