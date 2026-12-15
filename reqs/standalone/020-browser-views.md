@@ -1,6 +1,7 @@
 ---
 type: story
 blocked_by: [standalone/010-transport-and-tokens, portable-views/080-local-server]
+review: required
 ---
 # `oxo ui` serves the views to a browser
 
