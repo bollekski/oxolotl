@@ -109,6 +109,9 @@ it.each(["build", "verify", "fix"] as const)(
       cliName,
       (skill) => `/${skill}`,
     );
+    expect(brief).toContain(
+      'Before finishing, record each choice you made with `oxo run point 042-work choice "<what you chose>" "<why>"` and each action you leave to the user with `oxo run point 042-work action "<what to do>" "<why>"`. Keep explanations in --result.',
+    );
     expect(brief.split("\n").slice(-4)).toEqual([
       '- Then finish the task, also when the results are bad: `oxo run complete --summary "<one line>" --result "<what you did, what you found, what is left>"`. If you cannot finish it, such as without access to the repository, run `oxo run fail` with the same options.',
       "",

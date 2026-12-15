@@ -247,6 +247,7 @@ describe("run finish", () => {
     );
     expect(result.status).toBe(0);
     const report = readFileSync(reportFile, "utf8");
+    expect(report).toContain("### Worker points\n\n(none)");
     expect(report.startsWith(findings)).toBe(true);
     expect(report).toContain(
       "- Ended by: Stopped by the user at a decision point",

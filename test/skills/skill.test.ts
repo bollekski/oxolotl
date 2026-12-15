@@ -93,6 +93,8 @@ describe("skills/oxolotl/SKILL.md", () => {
       "run wait",
       "run complete",
       "run fail",
+      "run point",
+      "run points",
       "run ask",
       "run answer",
       "run defer",

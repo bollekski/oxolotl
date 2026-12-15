@@ -6,6 +6,7 @@ import {
 } from "../run-checkouts.contract/index.ts";
 import { git, gitOr } from "./git.ts";
 import { mergeBranch } from "./merge.ts";
+import { appendPoint, readPoints } from "./points.ts";
 import { addCanaryTasks, readRecords, writeRecord } from "./records.ts";
 
 export { recordBuildStart } from "./records.ts";
@@ -19,6 +20,8 @@ export function createGitRunCheckouts({
   projectDir,
 }: GitRunCheckoutsSettings): RunCheckouts {
   return {
+    appendPoint: (point) => appendPoint(projectDir, point),
+    pointsOf: (run) => readPoints(projectDir, run),
     current: () => currentCheckout(projectDir),
     uncommitted: (files) => uncommittedOf(projectDir, files),
     commit: commitFiles,

@@ -31,6 +31,10 @@ function fakeRuns(start: (story: string) => Promise<StartedRun>) {
     advance: () => Promise.reject(new Error("these tests advance no run")),
     defer: () => Promise.reject(new Error("these tests defer no run")),
     finish: () => Promise.reject(new Error("these tests finish no run")),
+    pointsOf: async () => [],
+    recordPoint: async () => {
+      throw new Error("Unexpected point");
+    },
     atWork: () => Promise.reject(new Error("the start reads no tasks at work")),
   });
   return { starts, runsOf };

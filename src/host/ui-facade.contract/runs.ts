@@ -3,6 +3,7 @@
 // start itself.
 import type {
   PipelineFinding,
+  RunPoint,
   RunRequest,
   SetupOverride,
   StepKind,
@@ -23,6 +24,7 @@ import {
 
 export const runsRequests = {
   runsList: "runs.list",
+  runsPoints: "runs.points",
   runsNow: "runs.now",
   runsMerge: "runs.merge",
   runsStart: "runs.start",
@@ -52,6 +54,14 @@ export type IndexedRun = {
   /** Present once the coordinator closed and no worker held a task. May include open tasks. */
   finalTasks?: RunTask[];
 };
+
+export type RunPoints =
+  | { kind: "points"; points: RunPoint[] }
+  | { kind: "error"; cause: string };
+
+export type RunPointsAnswer =
+  | RunPoints
+  | { kind: "no-workspace"; problem: WorkspaceProblem };
 
 /** The current status of an indexed run. */
 export type RunNow =
@@ -241,7 +251,10 @@ function fieldsOf(input: unknown): ProjectRequest & Record<string, unknown> {
 
 function parseRunInProject(
   input: unknown,
-  method: typeof runsRequests.runsMerge | typeof runsRequests.runsNow,
+  method:
+    | typeof runsRequests.runsPoints
+    | typeof runsRequests.runsMerge
+    | typeof runsRequests.runsNow,
 ): RunInProject {
   const { project, runId } = fieldsOf(input);
   if (!isId(runId))
@@ -249,6 +262,10 @@ function parseRunInProject(
       `${method} needs {"project", "runId": <id of a run>}, got ${JSON.stringify(input)}. Send the run chosen on the Runs page.`,
     );
   return { project, runId };
+}
+
+export function parseRunPointsRequest(input: unknown): RunInProject {
+  return parseRunInProject(input, runsRequests.runsPoints);
 }
 
 /** Parses the input of `runs.now`; throws with the input it got for anything else. */

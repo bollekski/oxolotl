@@ -201,6 +201,23 @@ describe("runs.list", () => {
   });
 });
 
+it("reads points of the requested run without a live runner", async () => {
+  const { ask } = worker();
+  const point = {
+    kind: "choice" as const,
+    item: "010-ready",
+    step: "build",
+    run: "run_1",
+    text: "Keep logs",
+    reason: "Audit",
+  };
+  kept.checkouts.pointsOf = async (id) => (id === "run_1" ? [point] : []);
+  expect(await ask("runs.points", { runId: "run_1" })).toEqual({
+    kind: "points",
+    points: [point],
+  });
+});
+
 describe("runs.now", () => {
   it.each(["failed", "open"] as const)(
     "keeps final tasks with a %s task once and serves them after a restart",

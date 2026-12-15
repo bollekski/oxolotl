@@ -1,6 +1,7 @@
 // The right side of the Runs page (page.ts): one run with its head, "Show terminal" and "Merge",
 // its facts and its tasks. What it shows comes from model.ts, this module only builds the DOM.
 
+import type { RunPoints } from "../../ui-facade.contract/index.ts";
 import { button, el, loadingNote } from "../element.ts";
 import { texts } from "../frame.ts";
 import {
@@ -166,6 +167,36 @@ function tasks(detail: RunDetail): HTMLElement[] {
   ];
 }
 
+function workerPoints(answer: RunPoints | null): HTMLElement {
+  const t = texts.runs;
+  if (answer === null)
+    return el("div", "a-card a-wait", loadingNote(t.loadingPoints));
+  if (answer.kind === "error")
+    return noteNode({
+      failed: true,
+      title: t.pointsError,
+      message: answer.cause,
+    });
+  const rows = answer.points.map((point) =>
+    el(
+      "div",
+      "a-point",
+      el("strong", "", t[point.kind]),
+      el("div", "a-meta", `${point.item} · ${point.step}`),
+      el("div", "", point.text),
+      el("div", "", t.pointReason(point.reason)),
+    ),
+  );
+  return card(
+    t.pointsTitle,
+    rows.length,
+    t.pointsHint,
+    rows.length === 0
+      ? el("div", "a-empty-row", t.noPoints)
+      : el("div", "a-card-body", ...rows),
+  );
+}
+
 function noteNode(note: MergeNote): HTMLElement {
   const node = el(
     "div",
@@ -182,6 +213,7 @@ export function runMain(
   row: RunRow,
   act: Act,
   note: MergeNote | null,
+  points: RunPoints | null,
 ): HTMLElement {
   const controls = row.kind === "ready" ? actions(row.detail, act) : null;
   const head = el(
@@ -218,6 +250,7 @@ export function runMain(
       ? [el("div", "a-notice", texts.runs.closeToMerge)]
       : []),
     ...(note === null ? [] : [noteNode(note)]),
+    workerPoints(points),
     ...tasks(detail),
   );
 }

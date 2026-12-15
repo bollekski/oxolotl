@@ -96,6 +96,8 @@ const DETAIL = `
 .a-notice{font-size:calc(12rem / 13);line-height:1.45;color:var(--oxo-muted-foreground);overflow-wrap:anywhere}
 .a-fail{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:10px;border:1px solid var(--oxo-destructive);color:var(--oxo-destructive);font-size:1rem;line-height:1.45;overflow-wrap:anywhere;white-space:pre-wrap}
 .a-rows{display:flex;flex-direction:column;padding:4px 0}
+.a-point{overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.45}
+.a-point .a-meta{white-space:normal}
 .a-empty-row{padding:10px 14px;font-size:1rem;color:var(--oxo-muted-foreground)}
 .a-done{padding:12px 14px;border-radius:10px;border:1px solid var(--oxo-border);font-size:1rem;line-height:1.45;overflow-wrap:anywhere}
 `;

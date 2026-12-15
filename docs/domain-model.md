@@ -141,7 +141,7 @@ consequences.
 - An accepted decision is never edited. A change is a new decision that supersedes it.
 - What a worker decides during a run is no decision record. The worker reports it as a point of
   the run, a choice to confirm or an action for the user. The user finds it in the tab Runs and
-  the end report and creates work from it by hand (`run-questions/020-record-worker-points`, not built yet).
+  the end report and creates work from it by hand.
 
 ## ProjectContext
 
@@ -302,6 +302,14 @@ current branch; one such run works in a checkout at a time.
   the findings in the run's report. A fix round that changed no file beside the item's record
   and its report leads to no further round: the user proves or overrules the open criteria, or
   defers the run.
+- **Worker points.** Before finishing a task the worker records each point with
+  `oxo run point <id> <choice|action> <text> <reason>`. A point holds its `kind`
+  (`choice` to confirm or `action` for the user), `text`, `reason`, `item`, `step` and `run`.
+  The held task supplies the step and run. The clone keeps the points with its local run
+  data across sessions and worktrees. `oxo run points <run> --json` and the Runs tab read
+  them after the run ends too. Each item's end report lists its points. A point requires
+  no answer and leaves completion and merge unchanged. A blocking question goes through
+  `run ask`. Explanations stay in the task result.
 - **Report.** `.oxolotl/runs/<id>.md` in the run's checkout holds the verifier's findings.
   At successful advance, completion without verification, a user stop or deferral, the run
   appends or replaces the item's end report, preserving the findings. It records the reason,

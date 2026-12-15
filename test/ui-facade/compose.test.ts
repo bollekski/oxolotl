@@ -115,6 +115,10 @@ function fakeRuns(started: RunRequest[]): Runs {
         },
       ];
     },
+    pointsOf: async () => [],
+    recordPoint: async () => {
+      throw new Error("Unexpected point");
+    },
     atWork: async (known: KnownRun[]) =>
       known.map(({ story: item, runId }) => ({
         story: item,

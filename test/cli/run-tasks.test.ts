@@ -171,6 +171,60 @@ describe("task commands of a run --json", () => {
     );
   });
 
+  it("reads both points after the worker leaves, scoped to the run", () => {
+    const worker = { ORCA_TERMINAL_HANDLE: "term_worker" };
+    for (const kind of ["choice", "action"]) {
+      const result = oxo(
+        ["point", "030-unmet", kind, "Check lists", "Two items", "--json"],
+        worker,
+      );
+      expect(result.stderr).toBe("");
+      expect(result.status).toBe(0);
+    }
+    const result = oxo(["points", "run_1", "--json"], {
+      FAKE_ORCA_RUNS: "[]",
+      ORCA_TERMINAL_HANDLE: "",
+    });
+    expect(JSON.parse(result.stdout)).toEqual({
+      schemaVersion: 1,
+      points: [
+        {
+          kind: "choice",
+          text: "Check lists",
+          reason: "Two items",
+          item: "030-unmet",
+          step: "review",
+          run: "run_1",
+        },
+        {
+          kind: "action",
+          text: "Check lists",
+          reason: "Two items",
+          item: "030-unmet",
+          step: "review",
+          run: "run_1",
+        },
+      ],
+    });
+    expect(
+      JSON.parse(oxo(["points", "run_2", "--json"]).stdout).points,
+    ).toEqual([]);
+  });
+
+  it.each([
+    ["choice", "Do it"],
+    ["action", "Do it", " "],
+    ["explanation", "Do it", "Why"],
+  ])("refuses an invalid point %s %s %s without writing", (...args) => {
+    const before = oxo(["points", "run_1", "--json"]).stdout;
+    const result = oxo(["point", "030-unmet", ...args], {
+      ORCA_TERMINAL_HANDLE: "term_worker",
+    });
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("choice|action");
+    expect(oxo(["points", "run_1", "--json"]).stdout).toBe(before);
+  });
+
   it("run ask answers the question's id", () => {
     const result = oxo(["ask", "Which base branch?", "--json"]);
     expect(result.stderr).toBe("");

@@ -2,6 +2,7 @@ import type {
   AdvancedRun,
   DeferredRun,
   MergedRun,
+  RunPoint,
   StartedRun,
 } from "../../logic/pipeline.contract/index.ts";
 import type {
@@ -20,6 +21,19 @@ const runAdvanceSchemaVersion = 1;
 const runDeferSchemaVersion = 1;
 const runMergeSchemaVersion = 1;
 const runTaskSchemaVersion = 1;
+
+export function renderPointsJson(points: RunPoint[]): string {
+  return json({ schemaVersion: runTaskSchemaVersion, points });
+}
+
+export function renderPointsLines(points: RunPoint[]): string {
+  return lines(
+    points.map(
+      ({ kind, text, reason, item, step, run }) =>
+        `${run} ${item} ${step} ${kind}: ${text} — ${reason}`,
+    ),
+  );
+}
 
 export function renderRunReadyJson(runId: string, tasks: ReadyTask[]): string {
   return json({ schemaVersion: runTaskSchemaVersion, runId, tasks });

@@ -54,8 +54,9 @@ describe("step prompts", () => {
     const report =
       "\n- Then report the task as succeeded, whatever the result.";
     expect(build?.prompt.endsWith(report)).toBe(true);
+    expect(build?.prompt).not.toContain("oxo run point");
     expect(rec.runner.plans[0]?.tasks[0]?.brief).toContain(
-      `${build?.prompt.slice(0, -report.length)}\n- Then finish the task, `,
+      `${build?.prompt.slice(0, -report.length)}\n- Before finishing, record each choice`,
     );
   });
 

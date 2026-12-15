@@ -6,6 +6,8 @@ import {
   type RunMerge,
   type RunNow,
   type RunNowAnswer,
+  type RunPoints,
+  type RunPointsAnswer,
   type RunsList,
   requests,
   runsRequests,
@@ -184,7 +186,14 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
           ? { answer, statuses, reading: new Set() }
           : null;
       view = pageView(answer, texts, statuses);
-      if (view.kind === "runs") select(view, startedBeforeLoad);
+      if (view.kind === "runs") {
+        const previous = selected;
+        select(view, startedBeforeLoad);
+        if (previous !== selected) {
+          points = null;
+          if (selected !== null && statuses.has(selected)) readPoints(selected);
+        }
+      }
       draw();
     } finally {
       loading = false;
@@ -205,6 +214,35 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
     }
   }
 
+  let points: RunPoints | null = null;
+  let pointsRequest = 0;
+
+  async function loadPoints(runId: string): Promise<RunPoints> {
+    try {
+      const answer = (await transport.request(runsRequests.runsPoints, {
+        ...host.project,
+        runId,
+      })) as RunPointsAnswer;
+      if (answer.kind !== "no-workspace") return answer;
+      const { cause, next } = workspaceMessage(answer.problem);
+      return { kind: "error", cause: `${cause} ${next}` };
+    } catch (error) {
+      return {
+        kind: "error",
+        cause: error instanceof Error ? error.message : String(error),
+      };
+    }
+  }
+
+  function readPoints(runId: string): void {
+    const request = ++pointsRequest;
+    void loadPoints(runId).then((answer) => {
+      if (closed || selected !== runId || request !== pointsRequest) return;
+      points = answer;
+      draw();
+    });
+  }
+
   function readStatuses(current: ListedRuns, runs: IndexedRun[]): void {
     if (closed || root.hidden || current !== listed) return;
     for (const { runId } of runs) {
@@ -214,6 +252,7 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
         if (closed || current !== listed) return;
         current.reading.delete(runId);
         current.statuses.set(runId, status);
+        if (selected === runId) readPoints(runId);
         view = pageView(current.answer, texts, current.statuses);
         draw();
       });
@@ -332,16 +371,20 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
 
   function pick(runId: string): void {
     startedRun = null;
-    if (runId !== selected) note = null;
+    if (runId !== selected) {
+      note = null;
+      points = null;
+    }
+    readPoints(runId);
     selected = runId;
     host.choose(runId);
     draw();
   }
 
-  // Everything render() shows comes from these four.
+  // Redraw when the selected run or any of its visible data changes.
   const redraw = redrawOnChange(render);
   function draw(): void {
-    redraw([view, selected, note, [...pending]]);
+    redraw([view, selected, points, note, [...pending]]);
   }
 
   function render(): void {
@@ -408,7 +451,7 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
         list.setAttribute("aria-label", t.title);
         return [
           ...(view.notice === null ? [] : [el("div", "a-notice", view.notice)]),
-          el("div", "a-body", list, runMain(row, act, note)),
+          el("div", "a-body", list, runMain(row, act, note, points)),
         ];
       }
     }

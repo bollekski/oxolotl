@@ -10,6 +10,8 @@ import { advanceRun } from "./advance.ts";
 import { tasksAtWork } from "./at-work.ts";
 import { deferRun, finishRun } from "./end-report.ts";
 import { mergeRun } from "./merge.ts";
+import { recordPoint } from "./points.ts";
+import { asRefusal } from "./refusal.ts";
 import { startRuns } from "./start.ts";
 
 export type RunsDependencies = {
@@ -38,6 +40,8 @@ export type RunsDependencies = {
 
 export function createRuns(dependencies: RunsDependencies): Runs {
   return {
+    recordPoint: (input) => recordPoint(dependencies, input),
+    pointsOf: (run) => asRefusal(dependencies.checkouts.pointsOf(run)),
     start: (request, prepareWorktree) =>
       startRuns(dependencies, request, prepareWorktree),
     merge: (runId) => mergeRun(dependencies, runId),

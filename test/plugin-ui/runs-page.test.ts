@@ -53,6 +53,7 @@ class RunElement {
 }
 
 const request = vi.fn();
+const points = vi.fn();
 const list = vi.fn<() => Promise<RunsList>>();
 const status = vi.fn<(runId: string) => Promise<RunNowAnswer>>();
 const stopped = {
@@ -63,22 +64,16 @@ const stopped = {
 
 beforeEach(() => {
   vi.useFakeTimers();
+  points.mockReset().mockResolvedValue({ kind: "points", points: [] });
   list.mockReset();
   status.mockReset().mockResolvedValue(stopped);
   request.mockReset().mockImplementation((name, input) => {
     if (name === "runs.list") return list();
+    if (name === "runs.points") return points(input.runId);
     if (name === "runs.now") return status(input.runId);
     throw new Error(`Unexpected request ${name}`);
   });
-  connect({
-    identity: orca,
-    locale: "en",
-    request,
-    on: vi.fn(),
-    onWorkspace: vi.fn(),
-    followFontSize: vi.fn(),
-    theme: "",
-  });
+  setLanguage("en");
   vi.stubGlobal("HTMLElement", RunElement);
   vi.stubGlobal("requestAnimationFrame", (draw: FrameRequestCallback) => {
     queueMicrotask(() => draw(performance.now()));
@@ -88,6 +83,18 @@ beforeEach(() => {
     createElement: () => new RunElement(),
   });
 });
+
+function setLanguage(locale: string) {
+  connect({
+    identity: orca,
+    locale,
+    request,
+    on: vi.fn(),
+    onWorkspace: vi.fn(),
+    followFontSize: vi.fn(),
+    theme: "",
+  });
+}
 
 afterEach(() => {
   vi.useRealTimers();
@@ -156,6 +163,70 @@ function rowState(root: RunElement, runId: string): string | undefined {
 }
 
 describe("loading the Runs page", () => {
+  it.each([
+    ["en", "Choice to confirm", "Action for you", "Reason: faster"],
+    ["de", "Entscheidung zum Bestätigen", "Aufgabe für dich", "Grund: faster"],
+  ])(
+    "shows points of the chosen ended run in %s",
+    async (locale, choice, action, reason) => {
+      setLanguage(locale);
+      list.mockResolvedValue(listed("newest", "older"));
+      points.mockResolvedValue({
+        kind: "points",
+        points: [
+          {
+            kind: "choice",
+            text: "Use cache",
+            reason: "faster",
+            item: "042-cache",
+            step: "fix-1",
+            run: "older",
+          },
+          {
+            kind: "action",
+            text: "Check size",
+            reason: "disk limit",
+            item: "042-cache",
+            step: "build",
+            run: "older",
+          },
+        ],
+      });
+      const { root, page, enter } = await hiddenRuns();
+      enter();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(points).toHaveBeenCalledExactlyOnceWith("older");
+      for (const text of [
+        choice,
+        action,
+        reason,
+        "Use cache",
+        "Check size",
+        "disk limit",
+        "042-cache · fix-1",
+      ])
+        expect(root.textContent).toContain(text);
+      page.close();
+    },
+  );
+
+  it("shows a failed read in place of the empty state", async () => {
+    list.mockResolvedValue(listed("older"));
+    const { root, page, enter } = await hiddenRuns();
+    enter();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(root.textContent).toContain("No worker has recorded");
+    points.mockResolvedValue({
+      kind: "error",
+      cause: "Damaged point in older",
+    });
+    page.reload();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(root.textContent).toContain("Damaged point in older");
+    expect(root.textContent).not.toContain("No worker has recorded");
+    page.close();
+  });
+
   it("counts the indexed runs while hidden without reading their statuses", async () => {
     list
       .mockResolvedValueOnce(listed("newest", "older"))

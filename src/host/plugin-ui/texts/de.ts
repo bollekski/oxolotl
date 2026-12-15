@@ -149,6 +149,16 @@ const textsWith = (h: HostPhrases): Texts => ({
     runUnder: (ancestor, count) =>
       `${ancestor} · ${count} ${count === 1 ? "Work Item" : "Work Items"}`,
     runMixed: (first, more) => `${first} + ${more} weitere`,
+    pointsTitle: "Punkte der Worker",
+    pointsHint: "Du kannst aus einem Punkt von Hand eine Aufgabe machen.",
+    loadingPoints: "Punkte der Worker werden geladen…",
+    noPoints:
+      "Für diesen Lauf hat noch kein Worker eine Entscheidung oder Aufgabe festgehalten.",
+    pointsError:
+      "Punkte der Worker konnten nicht gelesen werden. Prüfe die Ursache und öffne Läufe erneut.",
+    choice: "Entscheidung zum Bestätigen",
+    action: "Aufgabe für dich",
+    pointReason: (reason: string) => `Grund: ${reason}`,
     tasksTitle: "Tasks",
     noTasks: "Der Lauf hat keine Task.",
     tasksOrder: `Work Item · Step, in der geplanten Reihenfolge; Stand ${h.fromRunner}.`,

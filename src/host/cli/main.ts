@@ -165,6 +165,8 @@ import {
 import { renderNextJson, renderNextList } from "./next.ts";
 import { projectRootOf } from "./root.ts";
 import {
+  renderPointsJson,
+  renderPointsLines,
   renderRunAdvanceJson,
   renderRunAdvanceLines,
   renderRunAnswerJson,
@@ -304,7 +306,7 @@ type Command = {
   /** Option names besides --json. */
   options: OptionName[];
   /** How many positional arguments the command takes, such as ids; "several" is one and more. */
-  positionals: 0 | 1 | 2 | 3 | "one-or-two" | "several";
+  positionals: 0 | 1 | 2 | 3 | 4 | "one-or-two" | "several";
   /** Throws UsageError for a missing argument before it changes anything. */
   run(invocation: Invocation): Promise<Outcome>;
 };
@@ -1088,6 +1090,45 @@ const commands: Record<string, Command> = {
     options: ["summary", "result"],
     positionals: 0,
     run: (invocation) => reportTask(invocation, "failed"),
+  },
+  "run point": {
+    summary:
+      "Records a choice to confirm or an action for the user from the current worker, without waiting for an answer.",
+    synopsis: "<id> <choice|action> <text> <reason> [--json]",
+    options: [],
+    positionals: 4,
+    run: async ({ open, ids, options }) => {
+      const [item, kind, text, reason] = ids;
+      if (
+        !item?.trim() ||
+        (kind !== "choice" && kind !== "action") ||
+        !text?.trim() ||
+        !reason?.trim()
+      )
+        throw new UsageError(
+          "run point requires an item, choice or action, text and reason",
+        );
+      const { runs } = await open();
+      const point = await runs.recordPoint({ item, kind, text, reason });
+      const output = options.json
+        ? renderPointsJson([point])
+        : renderPointsLines([point]);
+      return { output, exitCode: 0 };
+    },
+  },
+  "run points": {
+    summary: "Lists the worker points of a run, including after it ended.",
+    synopsis: "<run> [--json]",
+    options: [],
+    positionals: 1,
+    run: async ({ open, ids, options }) => {
+      const { runs } = await open();
+      const points = await runs.pointsOf(onlyId(ids));
+      const output = options.json
+        ? renderPointsJson(points)
+        : renderPointsLines(points);
+      return { output, exitCode: 0 };
+    },
   },
   "run ask": {
     summary:

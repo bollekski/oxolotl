@@ -1,12 +1,14 @@
 // The answers to the requests of the Runs page, the dialog "Compose run" and the editor's state.
 
-import type { SkillService } from "../ui-facade.contract/index.ts";
+import { PipelineError } from "../../logic/pipeline.contract/index.ts";
+import type { RunPoints, SkillService } from "../ui-facade.contract/index.ts";
 import {
   editorStateRequests,
   isHostRefusal,
   parseProjectRequest,
   parseRunMergeRequest,
   parseRunNowRequest,
+  parseRunPointsRequest,
   parseRunsCheckRequest,
   parseRunsReadRequest,
   parseRunsStartRequest,
@@ -35,6 +37,20 @@ export function handleRunRequests(ui: UiContext, store: RunStore): void {
 
   handle(runsRequests.runsList, parseProjectRequest, (dir) =>
     listRuns(ui, dir, store),
+  );
+  handle(
+    runsRequests.runsPoints,
+    parseRunPointsRequest,
+    async (dir, { runId }): Promise<RunPoints> => {
+      try {
+        const runs = await store.runsOf(dir);
+        return { kind: "points", points: await runs.pointsOf(runId) };
+      } catch (error) {
+        if (error instanceof PipelineError || store.unreadable(error))
+          return { kind: "error", cause: error.message };
+        throw error;
+      }
+    },
   );
   handle(runsRequests.runsNow, parseRunNowRequest, (dir, { runId }) =>
     readRunNow(ui.uiState, dir, runId, store),

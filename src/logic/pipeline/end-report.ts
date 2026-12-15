@@ -90,6 +90,9 @@ export async function saveEndReport(
   const taskIds = run.tasks.map(({ taskId }) => taskId);
   const executions = await runner.taskExecutions(run.runId, taskIds);
   const findings = await reports.load(item.id);
+  const points = (await asRefusal(checkouts.pointsOf(run.runId))).filter(
+    (point) => point.item === item.id,
+  );
   const canaries = await asRefusal(evolution.canaries());
   const record = await asRefusal(checkouts.recordOf(run.runId));
   const changedTests = await changedTestsSection(
@@ -117,6 +120,17 @@ export async function saveEndReport(
         ...(item.criteria.length === 0
           ? ["(none)"]
           : item.criteria.flatMap(criterionLines)),
+        "",
+        "### Worker points",
+        "",
+        ...(points.length === 0
+          ? ["(none)"]
+          : points.map(({ kind, step, text, reason }) =>
+              `- ${kind} (${step}): ${text} — ${reason}`.replace(
+                /[\r\n]+/g,
+                " ",
+              ),
+            )),
         "",
         ...changedTests,
         "",

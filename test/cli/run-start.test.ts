@@ -52,13 +52,14 @@ afterEach(async () => {
   await removeProject(workspaces);
 });
 
-function run(args: string[], fail?: string) {
+function run(args: string[], fail?: string, cwd = project) {
   const result = spawnSync("node", [cli, "run", ...args], {
-    cwd: project,
+    cwd,
     encoding: "utf8",
     env: {
       ...process.env,
       PATH: pathWith(fakeOrcaDir),
+      ORCA_TERMINAL_HANDLE: "term_worker",
       FAKE_ORCA_LOG: join(project, ".orca-calls.jsonl"),
       FAKE_ORCA_WORKSPACES: workspaces,
       FAKE_ORCA_CLOSED: closed,
@@ -360,7 +361,37 @@ describe("run merge", () => {
 
   it("--json merges the finished run's branch into the branch it started from", async () => {
     await builtRun();
+    const there = worktree("010-ready");
+    listed = [
+      {
+        id: "run_1",
+        objective: "010-ready: Item",
+        tasks: [
+          {
+            id: "task_1",
+            status: "dispatched",
+            assignee: "term_worker",
+            title: "010-ready build",
+          },
+        ],
+      },
+    ];
+    expect(
+      run(
+        ["point", "010-ready", "action", "Check layout", "Narrow view"],
+        undefined,
+        there,
+      ).status,
+    ).toBe(0);
+    runListed("010-ready", "completed");
+    expect(
+      run(["finish", "010-ready", "run_1", "tasks_completed"], undefined, there)
+        .status,
+    ).toBe(0);
     const result = run(["merge", "run_1", "--json"]);
+    expect(
+      await readFile(join(project, ".oxolotl/runs/010-ready.md"), "utf8"),
+    ).toContain("- action (build): Check layout — Narrow view");
     expect(result.stderr).toBe("");
     expect(result.status).toBe(0);
     expect(JSON.parse(result.stdout)).toEqual({

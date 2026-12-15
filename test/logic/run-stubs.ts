@@ -53,6 +53,10 @@ export const untouched = {
     changedFiles: refuse("compare commits"),
     fileChanges: refuse("compare commits"),
     record: refuse("record a run"),
+    pointsOf: async () => [],
+    appendPoint: async () => {
+      throw new Error("Unexpected point");
+    },
     recordCanaryTasks: refuse("record a run"),
     recordOf: async () => null,
     records: async () => [],

@@ -196,6 +196,10 @@ export function recording(project: string): Recording {
       record: async (run) => {
         saved.push(run);
       },
+      pointsOf: async () => [],
+      appendPoint: async () => {
+        throw new Error("Unexpected point");
+      },
       recordCanaryTasks: async () => {
         throw new Error("start and merge add no tasks to a run");
       },

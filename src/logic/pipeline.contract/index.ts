@@ -6,7 +6,10 @@ import {
   type RunPurpose,
   type StepKind,
 } from "../../data/project-settings.contract/index.ts";
-import type { BranchMerge } from "../../data/run-checkouts.contract/index.ts";
+import type {
+  BranchMerge,
+  RunPoint,
+} from "../../data/run-checkouts.contract/index.ts";
 import type { SavedRunReport } from "../../data/run-reports.contract/index.ts";
 import type { CoachStart } from "../evolution.contract/index.ts";
 
@@ -337,7 +340,10 @@ export type TaskAtWork = {
   worker: string;
 };
 
+export type { RunPoint };
 export interface Runs {
+  recordPoint(input: Omit<RunPoint, "run" | "step">): Promise<RunPoint>;
+  pointsOf(run: string): Promise<RunPoint[]>;
   /**
    * Starts runs of the items along the pipeline (docs/domain-model.md, "Runs"): with `parallel`,
    * one run per group of items that no `blocked_by` connects, in the order of each group's first

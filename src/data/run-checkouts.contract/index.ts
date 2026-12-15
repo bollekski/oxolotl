@@ -67,7 +67,19 @@ export type BranchMerge =
   /** Nothing changed; the files both branches changed in ways that cannot be joined. */
   | { outcome: "conflict"; files: string[] };
 
+/** A worker's choice to confirm or an action it leaves to the user. */
+export type RunPoint = {
+  kind: "choice" | "action";
+  text: string;
+  reason: string;
+  item: string;
+  step: string;
+  run: string;
+};
+
 export interface RunCheckouts {
+  appendPoint(point: RunPoint): Promise<void>;
+  pointsOf(run: string): Promise<RunPoint[]>;
   /** The checkout of the project. Throws RunCheckoutError when it has no branch checked out. */
   current(): Promise<Checkout>;
   /**

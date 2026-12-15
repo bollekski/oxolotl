@@ -93,8 +93,9 @@ export function sessionReport(): string {
 // The worker's brief is written before the runner names the run and the task, so the commands
 // take neither: the runner finds them by the worker's session.
 /** The last lines for a run's task: the commands that finish it and ask the coordinator. */
-export function taskReport(cli: string): string {
+export function taskReport(cli: string, item: string): string {
   return lines(
+    `- Before finishing, record each choice you made with \`${cli} run point ${shellWord(item)} choice "<what you chose>" "<why>"\` and each action you leave to the user with \`${cli} run point ${shellWord(item)} action "<what to do>" "<why>"\`. Keep explanations in --result. If work depends on an answer, use run ask.`,
     `- Then finish the task, also when the results are bad: \`${cli} run complete --summary "<one line>" --result "<what you did, what you found, what is left>"\`. If you cannot finish it, such as without access to the repository, run \`${cli} run fail\` with the same options.`,
     "",
     "Questions:",

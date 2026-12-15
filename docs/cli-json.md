@@ -1254,6 +1254,29 @@ before the runner names them. Both exit 1 as well when the caller's session hold
 | `taskId` | string | The task reported. |
 | `outcome` | string | `completed` or `failed`. |
 
+### run point and run points
+
+Before finishing a task, its worker calls
+`oxo run point <id> <choice|action> <text> <reason> --json` once for each choice it made
+or action it leaves to the user. Quote text and reason as separate arguments. The runner
+identifies the run and step by the task the caller holds for the item. Missing or blank
+arguments and unknown kinds exit 2 with the allowed kinds and write nothing. A caller
+without that task exits 1. Use `run ask` when work needs an answer.
+
+`oxo run points <run> --json` reads all points in recording order from any worktree of the
+same clone, even after the session and run end. Both commands return `schemaVersion` 1
+and a `points` array. The write returns the single point just added. A read with no
+points returns an empty array. A damaged entry fails the read with its cause.
+
+| Field in each point | Type | Meaning |
+| --- | --- | --- |
+| `kind` | string | `choice` to confirm or `action` for the user. |
+| `text` | string | What the worker chose or asks the user to do. |
+| `reason` | string | Why the worker chose it or the action is needed. |
+| `item` | string | Work item ID. |
+| `step` | string | Step from the task title, including the round suffix when present. |
+| `run` | string | Run ID. |
+
 ### run ask
 
 `oxo run ask <question> --json` puts a question to the coordinator of the worker's run and

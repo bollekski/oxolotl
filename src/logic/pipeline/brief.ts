@@ -48,7 +48,9 @@ export function taskBriefOf(
   invokeSkill: SkillInvocation,
 ): string {
   const brief = inLanguage(
-    promptOf(step, item, context, cli, taskReport),
+    promptOf(step, item, context, cli, (command) =>
+      taskReport(command, item.id),
+    ),
     context.language,
   );
   const skill = skillOf(step, item, context.skills);
