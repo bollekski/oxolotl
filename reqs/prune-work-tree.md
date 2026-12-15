@@ -39,6 +39,9 @@ Step 1 is done; start at step 2.
   that concept decided in a session of its own; oxolotl never adds a review story to every feature.
 - `docs/domain-model.md` stays as reference. `docs/software-factory-roadmap.md` goes in step 6.
 - The checkout holds changes of other sessions. Stage only your own.
+- Batch 1 is carried out (2026-12-15): `release-2/040-merge-check` shrank to checks on the
+  integrated result and holds two bugs; `010`, `020`, `030` and `050` are gone. Items marked
+  `ready-for-human` stay startable, because the user may want to go through one with an agent.
 
 ## Procedure
 1. **View of the whole.** Done, see above.
@@ -61,27 +64,16 @@ Step 1 is done; start at step 2.
 From the review of 2026-12-15, by reading items and code, without running anything. The user has
 confirmed only the feature review.
 
-- **Merge into one feature, a merge with proof** (`020`, `030`, `040`, `050`): `oxo` runs the gates
-  itself on the integrated state before a merge and says what prevents it. Gates cost no tokens, so
-  this fits cheaper development. An objection stands until the next build, and a fix round repeats
-  every verify step. `advance` reads settings from the checkout the run started from, as the
-  automatic merge does. The changed-tests report covers all commits of a build, where
-  `src/logic/pipeline/changed-tests.ts` compares only the last one with its parent.
-  - `030` wants evidence outside the builder's write authority, while the epic postpones isolation:
-    without isolation the builder can write anything the user can.
-  - No pipeline of this repository has two verify steps, so `020` solves no case seen here.
 - **Merge into one feature, questions reach the user** (`065`, `120`): a list of open questions and
   one user command for "run waits" and "run ended". Leave out the deputy, question classes and the
   other events. `120` is the only feature of the epic that cites a real incident. `delivery` refers
   to the events of `065`.
 - **Merge into one feature, first steps** (`005`, `070`): correct the README, which still names
   `create-pipeline`, and name missing prerequisites before the first run.
-- **Turn into single small items**: the run start refuses `ready-for-human`, which
-  `src/logic/work/frontier.ts` lets through today; the operator skill routes a new request to
+- **Turn into single small items**: the operator skill routes a new request to
   shaping (`080`); the concrete audit findings in `100`, such as ids with a leading `-`.
 - **Keep**: `025`, see "Where it stands".
-- **Delete**: `010` (preview and start both reject a cycle; duplicate ids were the only difference
-  found between their item checks), `090` (`oxo-shape` raises contradictions), `110` (agents have
+- **Delete**: `090` (`oxo-shape` raises contradictions), `110` (agents have
   text search), `130` (`oxo-shape` does it with the user), the protected store and audit log of `100`.
 - **`060`**: independence is a principle, so it belongs in the view of the whole and in tests rather
   than in a feature. Its story serves only `standalone`; decide the two together.

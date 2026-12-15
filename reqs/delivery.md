@@ -44,7 +44,7 @@ works. A failed delivery shows its cause and cannot be confirmed.
 1. What makes a revision checked. The scope requires evidence of the required checks for the
    exact revision outside the builder's write access, and no delivery without it. Ways shown to
    the user: take today's `verified` items of the merged run (violates the scope: the builder
-   writes the verdict); build on `release-2/030-check-evidence` (large); let oxolotl run the
+   writes the verdict); let oxolotl run the
    project's `verify` commands on a clean checkout of the revision and keep the result outside
    every repository (small, no model, tests run again before each delivery).
 2. How to recover from a lost response of the delivery command without delivering twice.
