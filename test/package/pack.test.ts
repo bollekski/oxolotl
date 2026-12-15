@@ -21,6 +21,7 @@ describe("the npm package", () => {
     ["the plugin manifest", "orca-plugin.json"],
     ["the plugin worker", "src/host/plugin-worker/main.ts"],
     ["the plugin editor", "build/editor.ts"],
+    ["the browser views", "build/browser.js"],
     ["the oxolotl skill", "skills/oxolotl/SKILL.md"],
   ])("carries %s", (_, path) => {
     expect(paths).toContain(path);

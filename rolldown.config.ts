@@ -46,4 +46,20 @@ export const bridgeBundle = defineConfig({
   },
 });
 
-export default [editorBundle, bridgeBundle];
+const colors = readFileSync(
+  new URL("./docs/designs/orca-themes.css", import.meta.url),
+  "utf8",
+)
+  .split('[data-theme="mo-light"]')[0]
+  ?.replaceAll("orca-", "oxo-");
+const browserBundle = defineConfig({
+  input: "src/host/plugin-ui/browser.ts",
+  transform: {
+    define: {
+      ...editorBundle.transform?.define,
+      BROWSER_COLORS: JSON.stringify(colors),
+    },
+  },
+  output: { file: "build/browser.js", format: "esm" },
+});
+export default [editorBundle, browserBundle, bridgeBundle];

@@ -111,13 +111,57 @@ describe("oxo ui", () => {
     });
   });
 
-  it("prints address and token for people without --json", async () => {
-    const printed = await serve([], 2);
+  it("prints a link to the browser bundle and keeps appearance across ports", async () => {
+    const printed = await serve([]);
+    const address = printed
+      .split(" ")
+      .find((word) => word.startsWith("http://"));
+    if (!address) throw new Error("Missing browser link");
+    const link = new URL(address);
+    expect(link.hash).toMatch(/^#[A-Za-z0-9_-]{43}$/);
+    const page = await fetch(link);
+    const html = await page.text();
+    expect(html).toContain('src="/browser.js"');
+    expect(html).not.toContain(project);
+    const bundle = await fetch(new URL("/browser.js", link));
+    expect(bundle.headers.get("content-type")).toContain("javascript");
+    expect(await bundle.text()).toContain("prefers-color-scheme");
+    const path = new URL("/appearance", link);
+    expect((await fetch(path)).status).toBe(401);
+    const headers = { authorization: `Bearer ${link.hash.slice(1)}` };
+    expect(await (await fetch(path, { headers })).json()).toEqual({
+      project,
+      appearance: { theme: "system", language: "browser" },
+    });
+    const appearance = { theme: "dark", language: "de" };
+    const saved = await fetch(path, {
+      headers,
+      method: "PUT",
+      body: JSON.stringify(appearance),
+    });
+    expect(saved.status).toBe(200);
+    if (!server) throw new Error("Missing UI process");
+    server.kill("SIGTERM");
+    await once(server, "exit");
+    const next = await served();
+    const restored = await fetch(`${next.address}/appearance`, {
+      headers: { authorization: `Bearer ${next.token}` },
+    });
+    expect(await restored.json()).toEqual({ project, appearance });
+  });
 
-    expect(printed).toMatch(
-      new RegExp(
-        `^Serving the views of ${project} at http://127\\.0\\.0\\.1:\\d+ until stopped \\(Ctrl\\+C\\)\\.\\nToken: [A-Za-z0-9_-]{43}\\n$`,
-      ),
+  it("serves only the named interface, not the default one", async () => {
+    const at: Served = JSON.parse(await serve(["--bind", "::1", "--json"]));
+    expect(at.address).toMatch(/^http:\/\/\[::1\]:\d+$/);
+    expect((await fetch(at.address)).status).toBe(200);
+    await expect(
+      fetch(at.address.replace("[::1]", "127.0.0.1")),
+    ).rejects.toMatchObject({ cause: { code: "ECONNREFUSED" } });
+  });
+
+  it("rejects a wildcard before listening", async () => {
+    await expect(serve(["--bind", "0.0.0.0"])).rejects.toThrow(
+      "Invalid oxo ui --bind",
     );
   });
 

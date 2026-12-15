@@ -18,7 +18,7 @@ Linux) orca_cli=orca-ide ;;
 *) orca_cli=orca ;;
 esac
 npm run build
-rsync -a --delete --relative orca-plugin.json package.json build/editor.ts src skills deploy/
+rsync -a --delete --relative orca-plugin.json package.json build/editor.ts build/browser.js src skills deploy/
 if [ -n "${HC_TERMINAL_ID-}" ]; then
   node dist/host/cli/main.js init
 else

@@ -22,8 +22,9 @@ status (status bar). Decided by the user on 2026-12-07.
 - **Agent activity from oxolotl's own hooks.** Which tool an agent called, the source of the map's
   focus badges, comes from hooks of oxolotl's own that the agent catalog sets up in each agent, on
   every runner.
-- **Server binding and token.** `oxo ui` serves the facade over HTTP on loopback only, and every
-  request carries a token. A host that loads the bundle in its own editor (Orca, the first host)
+- **Server binding and token.** `oxo ui` serves the facade over HTTP on loopback by default. For browser views,
+  the user can name a single private address (feature `standalone`). Every data request
+  carries a token. A host that loads the bundle in its own editor (Orca, the first host)
   needs neither server nor token. A herdr app mod gets the token through `props` of
   the pane or tab that opens it, or by reading a file; `exec` of `oxo` failed there without node on
   the app's `PATH` (story `exchangeable-runner/010`, `docs/herdr-facts.md`).

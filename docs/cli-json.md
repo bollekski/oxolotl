@@ -1343,9 +1343,18 @@ for `run defer` and describe the item that ended.
 
 ## ui
 
-`oxo ui --json` serves the views' requests and events of the project in the current folder over
-HTTP on loopback until it gets SIGINT or SIGTERM, and prints one line once it listens: the
-address and the token every request carries as `Authorization: Bearer <token>`. A request
+Run `oxo ui` and open its printed link in a browser. The fragment holds the token. Keep the
+link private. The page and JavaScript are public and contain no project data. The browser
+sends the token in a bearer header for project data, appearance and events. Appearance is
+stored per project in the user's UI state.
+
+By default the server listens on 127.0.0.1. Use `--bind <ip>` to listen on one private
+address (10/8, 172.16/12, 192.168/16, 100.64/10 or fc00::/7) or loopback. HTTP is
+unencrypted. Use a trusted network or an encrypted private tunnel.
+
+`oxo ui [--bind <ip>] --json` serves the views' requests and events of the project in the current folder over
+HTTP until it gets SIGINT or SIGTERM, and prints one line once it listens: the
+address and the token every data request carries as `Authorization: Bearer <token>`. A data request
 without the token, or with another, gets 401. The port is free and new on each start, the token
 too.
 
@@ -1356,7 +1365,7 @@ too.
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `schemaVersion` | integer | Version of this output, currently 1. |
-| `address` | string | `http://127.0.0.1:<port>`: the server listens on the loopback interface only. |
+| `address` | string | `http://127.0.0.1:<port>`: by default, or the single address named by `--bind`. |
 | `token` | string | 43 characters of base64url, 256 random bits. |
 
 In a terminal of a host that labels its terminals, the server also names its project, address and

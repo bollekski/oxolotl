@@ -1,4 +1,4 @@
-// `oxo ui`: the UI facade of one project served on loopback (story portable-views/080). The UI
+// `oxo ui`: the UI facade of one project served on one address (story portable-views/080). The UI
 // state and the settings live in the user's folders. A host binding, such as the herdr app's in
 // whose terminal the server runs, brings the workspaces, the agents and the navigation; without
 // one the one workspace is the project's folder, no agent is observed and nothing navigates.
@@ -63,6 +63,7 @@ export type LocalUiSettings = {
   writeLog(line: string): void;
   /** The port to listen on; 0 lets the system pick a free one. */
   port: number;
+  bind?: string | undefined;
 };
 
 /** The served facade, with the token every request carries. */
@@ -77,7 +78,8 @@ export async function serveLocalUi(
     lines.push(message);
     settings.writeLog(message);
   };
-  const facade = localFacade(settings, settings.host(log), {
+  const uiState = createFileUiState(settings.folders);
+  const facade = localFacade(settings, uiState, settings.host(log), {
     post: (event, payload) => events.post(event, payload),
     log,
     readLog: async () => lines.join("\n"),
@@ -89,6 +91,8 @@ export async function serveLocalUi(
     projectDir: settings.projectDir,
     token,
     port: settings.port,
+    bind: settings.bind,
+    uiState,
   });
   const sweep = setInterval(
     () => void facade.sweepSessions(),
@@ -106,10 +110,10 @@ export async function serveLocalUi(
 
 function localFacade(
   settings: LocalUiSettings,
+  uiState: ViewHost["uiState"],
   { workspaces, observation, navigation }: UiHost,
   channel: Pick<ViewHost, "post" | "log" | "readLog">,
 ): UiFacade {
-  const uiState = createFileUiState(settings.folders);
   const host: ViewHost = {
     workspaces: serverProjectWorkspaces(workspaces, settings.projectDir),
     uiState,

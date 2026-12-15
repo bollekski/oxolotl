@@ -302,6 +302,22 @@ export const de: Texts = {
     loadFailed:
       "Skill-Dateien konnten nicht gelesen werden. Prüfe das Projekt und versuche es erneut.",
   },
+  appearance: {
+    title: "Darstellung",
+    theme: "Farbschema",
+    language: "Sprache",
+    system: "System",
+    light: "Hell",
+    dark: "Dunkel",
+    browser: "Browser",
+    de: "Deutsch",
+    en: "Englisch",
+    saving: "Speichert…",
+    failed: (cause: string) =>
+      `Darstellung konnte nicht gespeichert werden. ${cause} Prüfe den Server und versuche es erneut.`,
+    openFailed: (cause: string) =>
+      `Ansichten konnten nicht geöffnet werden. ${cause} Öffne den aktuellen Link aus oxo ui.`,
+  },
   settings: {
     tab: "Einstellungen",
     loading: "Projekteinstellungen werden gelesen …",

@@ -32,6 +32,8 @@ export const SETTINGS_CSS = `
 .settings-icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 .settings-header[aria-expanded=true]>.settings-icon{transform:rotate(90deg)}
 .settings-summary{font-size:.92rem;font-weight:400;text-align:right;color:var(--oxo-muted-foreground)}
+.settings-appearance{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.settings-appearance select{margin-inline-start:8px;min-height:28px;font:inherit;color:inherit;background:var(--oxo-background);border:1px solid var(--oxo-border);border-radius:4px}
 .settings-panel{padding:16px var(--settings-inset)}
 .settings-panel[hidden],.settings-article[hidden]{display:none}
 .settings-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;width:100%}
@@ -65,6 +67,7 @@ export const SETTINGS_CSS = `
 `;
 
 const labels = {
+  appearance: texts.appearance.title,
   project: texts.shell.project,
   stages: s.stages,
   gates: s.gates,
@@ -73,6 +76,7 @@ const labels = {
 };
 
 const marks = {
+  appearance: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M12 3v18",
   project: "M3 7h6l2 2h10v10H3z M3 7V5h7l2 2h8v2",
   stages:
     "M6 7v3m0 4v3 M6 3a2 2 0 1 0 0 4 2 2 0 1 0 0-4 M6 10a2 2 0 1 0 0 4 2 2 0 1 0 0-4 M6 17a2 2 0 1 0 0 4 2 2 0 1 0 0-4 M11 5h8m-8 7h6m-6 7h8",
@@ -110,6 +114,11 @@ export function mountSettings(
     pipelines: makeGroup("pipelines"),
   };
   const groups = Object.values(panels);
+  if (transport.appearance) {
+    const appearance = makeGroup("appearance");
+    appearance.panel.append(appearanceControls(transport.appearance));
+    groups.push(appearance);
+  }
   const skills = projectSkillActions(project, (installed) => {
     const count = current === null ? 0 : Object.keys(current.skills).length;
     const t = texts.skillFiles;
@@ -187,7 +196,8 @@ export function mountSettings(
       noPipelines.hidden = pipelineCount !== 0;
       const summary = summaries(settings, facts, pipelineCount);
       for (const group of groups)
-        group.summary.textContent = summary[group.section];
+        if (group.section !== "appearance")
+          group.summary.textContent = summary[group.section];
       panels.project.panel.replaceChildren(projectValues(facts));
       panels.stages.panel.replaceChildren(
         stageDetails(settings.stages, operator.action),
@@ -449,4 +459,46 @@ function failure(cause: string, next: string): HTMLElement {
   );
   note.setAttribute("role", "alert");
   return note;
+}
+
+function appearanceControls(
+  preferences: NonNullable<typeof transport.appearance>,
+) {
+  const t = texts.appearance;
+  const status = el("span", "");
+  status.setAttribute("role", "status");
+  const controls = el("div", "settings-appearance");
+  function field<Key extends keyof typeof preferences.value>(
+    key: Key,
+    values: readonly (typeof preferences.value)[Key][],
+  ) {
+    const select = el("select", "");
+    for (const value of values) select.add(new Option(t[value], value));
+    select.value = preferences.value[key];
+    select.onchange = async () => {
+      controls.setAttribute("aria-busy", "true");
+      for (const field of controls.querySelectorAll("select"))
+        field.disabled = true;
+      status.textContent = t.saving;
+      try {
+        await preferences.save({ ...preferences.value, [key]: select.value });
+        status.textContent = "";
+      } catch (error) {
+        select.value = preferences.value[key];
+        status.textContent = t.failed(messageOf(error));
+      } finally {
+        controls.removeAttribute("aria-busy");
+        for (const field of controls.querySelectorAll("select"))
+          field.disabled = false;
+        select.focus();
+      }
+    };
+    return el("label", "", t[key], select);
+  }
+  controls.append(
+    field("theme", ["system", "light", "dark"]),
+    field("language", ["browser", "de", "en"]),
+    status,
+  );
+  return controls;
 }

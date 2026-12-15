@@ -233,6 +233,7 @@ type Project = {
 };
 
 const optionSpecs = {
+  bind: { type: "string" },
   tracker: { type: "string" },
   stages: { type: "string" },
   map: { type: "string", multiple: true },
@@ -1168,9 +1169,9 @@ const commands: Record<string, Command> = {
   },
   ui: {
     summary:
-      'Serves the views\' requests and events of the project over HTTP on loopback until stopped, for a program whose views reach them by address and token; prints both (docs/cli-json.md, "ui").',
-    synopsis: "[--json]",
-    options: [],
+      "Serves this project's views and prints a browser link. Listens on loopback unless --bind names one private IP.",
+    synopsis: "[--bind <ip>] [--json]",
+    options: ["bind"],
     positionals: 0,
     run: async ({ texts, options }) => {
       const dir = projectRootOf(process.cwd());
@@ -1205,6 +1206,7 @@ const commands: Record<string, Command> = {
         cli: ownInvocation,
         writeLog: (line) => process.stderr.write(`${line}\n`),
         port: 0,
+        bind: options.bind,
       });
       const withdraw = await announceInAppTerminal(dir, served);
       process.stdout.write(

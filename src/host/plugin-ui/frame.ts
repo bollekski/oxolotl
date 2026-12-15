@@ -1,9 +1,14 @@
+import type { Appearance } from "../ui-facade.contract/index.ts";
 import { type Texts, textsFor } from "./texts/index.ts";
 
 type Subscription = { dispose(): void };
 
 /** One transport per editor. Install it before loading the pages, which capture their language. */
 export type Transport = {
+  readonly appearance?: {
+    readonly value: Appearance;
+    save(choice: Appearance): Promise<void>;
+  };
   readonly locale: string;
   readonly theme: string;
   request(

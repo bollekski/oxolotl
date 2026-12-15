@@ -1,5 +1,5 @@
-// The UI facade over HTTP on loopback, for a host whose views cannot run the facade themselves
-// (docs/components.md, "ui-server"; feature portable-views, "Decisions"). Every request carries
+// The UI facade over HTTP on one local address, for a host whose views cannot run the facade themselves
+// (docs/components.md, "ui-server"; feature portable-views, "Decisions"). Every data request carries
 // the server's token, because the server can start agents and any local page could reach it.
 //
 //   POST /requests/<name>   body: the request's input as JSON; answer: the facade's answer as JSON
@@ -12,10 +12,11 @@ import {
 } from "node:http";
 import type { AddressInfo } from "node:net";
 import { resolve } from "node:path";
-import type { UiFacade } from "../ui-facade.contract/index.ts";
-import type { JsonValue } from "../ui-state.contract/index.ts";
+import { appearanceOf, type UiFacade } from "../ui-facade.contract/index.ts";
+import type { JsonValue, UiState } from "../ui-state.contract/index.ts";
+import { listenAddress, serveBrowser } from "./browser.ts";
 
-/** The one address the server listens on: the loopback interface, never the network. */
+/** Default unless the user names one private address. */
 const LOOPBACK = "127.0.0.1";
 
 /** The largest request body the server reads; a view's input is far smaller. */
@@ -72,6 +73,8 @@ export type ServedUi = {
 
 type ServeOptions = {
   facade: UiFacade;
+  bind?: string | undefined;
+  uiState: UiState;
   events: EventChannel;
   projectDir: string;
   /** The secret every request carries as `Authorization: Bearer <token>`. */
@@ -80,11 +83,13 @@ type ServeOptions = {
   port: number;
 };
 
-/** Listens on loopback and answers the facade's requests and events for clients with the token. */
+/** Listens on one address and answers the facade's requests and events for clients with the token. */
 export async function serveUi({
   port,
+  bind = LOOPBACK,
   ...options
 }: ServeOptions): Promise<ServedUi> {
+  const host = listenAddress(bind);
   const server = createServer((request, response) => {
     void route(request, response, options).catch((error: unknown) => {
       if (!response.headersSent)
@@ -94,14 +99,14 @@ export async function serveUi({
   });
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
-    server.listen(port, LOOPBACK, () => {
+    server.listen(port, host, () => {
       server.off("error", reject);
       resolve();
     });
   });
   const { port: bound } = server.address() as AddressInfo;
   return {
-    address: `http://${LOOPBACK}:${bound}`,
+    address: `http://${host.includes(":") ? `[${host}]` : host}:${bound}`,
     close: () =>
       new Promise((resolve, reject) => {
         server.closeAllConnections();
@@ -113,8 +118,11 @@ export async function serveUi({
 async function route(
   request: IncomingMessage,
   response: ServerResponse,
-  { facade, events, projectDir, token }: Omit<ServeOptions, "port">,
+  { facade, events, projectDir, token, uiState }: Omit<ServeOptions, "port">,
 ): Promise<void> {
+  const path = new URL(request.url ?? "/", `http://${LOOPBACK}`).pathname;
+  if (request.method === "GET" && (path === "/" || path === "/browser.js"))
+    return serveBrowser(path, response);
   if (!carriesToken(request, token)) {
     send(response, 401, {
       error:
@@ -122,7 +130,35 @@ async function route(
     });
     return;
   }
-  const path = new URL(request.url ?? "/", `http://${LOOPBACK}`).pathname;
+
+  if (path === "/appearance") {
+    const entry = "browserAppearance";
+    if (request.method === "GET") {
+      const saved = await uiState.get(projectDir, entry);
+      send(response, 200, {
+        project: projectDir,
+        appearance:
+          saved === null
+            ? { theme: "system", language: "browser" }
+            : appearanceOf(saved),
+      });
+      return;
+    }
+    if (request.method !== "PUT") return refuseMethod(response, "GET, PUT");
+    const body = await readBody(request);
+    if (body.kind === "too-large")
+      return send(response, 413, {
+        error: "Send only theme and language to /appearance.",
+      });
+    let appearance: ReturnType<typeof appearanceOf>;
+    try {
+      appearance = appearanceOf(JSON.parse(body.text));
+    } catch (error) {
+      return send(response, 400, { error: messageOf(error) });
+    }
+    await uiState.set(projectDir, entry, appearance);
+    return send(response, 200, appearance);
+  }
   if (path === EVENTS_PATH) {
     if (request.method !== "GET") return refuseMethod(response, "GET");
     events.open(response);

@@ -358,6 +358,22 @@ export const en = {
     loadFailed:
       "Skill files could not be read. Check the project and try again.",
   },
+  appearance: {
+    title: "Appearance",
+    theme: "Theme",
+    language: "Language",
+    system: "System",
+    light: "Light",
+    dark: "Dark",
+    browser: "Browser",
+    de: "German",
+    en: "English",
+    saving: "Saving…",
+    failed: (cause: string) =>
+      `Could not save appearance. ${cause} Check the server and try again.`,
+    openFailed: (cause: string) =>
+      `Could not open the views. ${cause} Open the current link printed by oxo ui.`,
+  },
   settings: {
     tab: "Settings",
     loading: "Reading project settings …",
