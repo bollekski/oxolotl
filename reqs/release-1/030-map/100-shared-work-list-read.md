@@ -3,6 +3,7 @@ type: story
 refs: [ADR-0008, docs/domain-model.md]
 review: required
 built: 2f13b1cd26692a24968c06df3d3137e42c329728
+verified: 78d085c7a9cf9dc309f22c83bd8491871db63e00 review
 ---
 # Work Store für Karte und Liste je Anfrage einmal lesen
 
