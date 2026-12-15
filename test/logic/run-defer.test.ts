@@ -231,6 +231,18 @@ describe("run defer", () => {
     );
   });
 
+  it("shows both cache values as not available for a task no worker started", async () => {
+    const reports = reportStore();
+    await defer(
+      runWith(task("030-unmet verify-1", "open")),
+      "030-unmet",
+      reports,
+    );
+    expect(reports.saved.get("030-unmet")).toContain(
+      "- task_030-unmet_verify-1 030-unmet verify-1 (open) | Cache read: not available (runner found no dispatch for the task) | Cache write: not available (runner found no dispatch for the task)\n",
+    );
+  });
+
   const canary = (step: string, since: string): Canary => ({
     step,
     change: { model: "model-c" },

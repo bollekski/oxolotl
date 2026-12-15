@@ -409,7 +409,8 @@ and codex 0.174.0. A running codex 0.174.0 session showed the same token snapsho
   The measured path replaced punctuation and path separators in the checkout with hyphens.
   `assistant.message.usage` has `input_tokens`, `output_tokens`,
   `cache_read_input_tokens` and `cache_creation_input_tokens`. Several rows can share
-  one `message.id` and usage, so the adapter counts its last usage once. Earlier reports summed reads and writes. `system` rows with subtype `turn_duration` carry `durationMs`.
+  one `message.id` and usage, so the adapter counts its last usage once. `system` rows with
+  subtype `turn_duration` carry `durationMs`.
   The `cost-state` row carries cumulative `totalCostUSD`, `totalDuration` in milliseconds
   and `hasUnknownModelCost`. It can appear after the task completes, when the agent exits.
   Costs are shown when the recorded snapshots can be attributed to the task.
@@ -437,7 +438,8 @@ explains why. For claude, input already excludes both cache counts.
 
 The CLI returned `done` when regenerating
 `.oxolotl/runs/app-shell/010-head-and-pages.md` from that run in the evidence checkout
-`/tmp/oxolotl-run-report-final-run_f54a23c82500`. The report lists these completed tasks:
+`/tmp/oxolotl-run-report-final-run_f54a23c82500`. The report lists these completed tasks; until
+2026-12-15 reports had one `Cache` value, the sum of reads and writes:
 
 | Step | Agent | Input | Output | Cache | Cost | Dispatch duration |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
