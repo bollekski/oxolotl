@@ -365,7 +365,7 @@ describe("run defer", () => {
     });
     expect(asked).toEqual([["abc1234^", "abc1234", "test/**"]]);
     expect(reports.saved.get("030-unmet")).toContain(
-      "### Changed tests\n\n- test/a.test.ts: changed, 3 lines removed, 1 added\n- test/b.test.ts: removed, 40 lines removed, 0 added\n- test/d.bin: changed, binary\n\n### Tasks",
+      "### Changed tests\n\nLimited comparison: no build start recorded. Only the last build commit is shown.\n\n- test/a.test.ts: changed, 3 lines removed, 1 added\n- test/b.test.ts: removed, 40 lines removed, 0 added\n- test/d.bin: changed, binary\n\n### Tasks",
     );
   });
 
@@ -374,7 +374,8 @@ describe("run defer", () => {
       case: "the build changed no existing test file",
       story: "030-unmet",
       history: { tests: ["test/**"], changes: () => [] },
-      section: "(none)",
+      section:
+        "Limited comparison: no build start recorded. Only the last build commit is shown.\n\n(none)",
     },
     {
       case: "the item records no build",

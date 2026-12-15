@@ -16,6 +16,8 @@ export type RunRecord = {
   branches: { run: string; base: string } | null;
   /** Each task created while a canary ran on its step, with the version it got then. */
   canaryTasks: CanaryTask[];
+  /** Planned build tasks and the commit before their item's first dispatch. Older runs lack these. */
+  buildTasks?: { taskId: string; item: string; start: string | null }[];
   /** Who the run's start set in place of the pipeline's own; a fix round's tasks follow it too. */
   setups: RunSetups;
 };

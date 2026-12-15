@@ -1057,6 +1057,7 @@ describe("run start", () => {
         checkout: project,
         coordinator: "term_1",
         branches: { run: "run/x", base: "main" },
+        buildTasks: [{ taskId: "task_1", item: "010-ready", start: null }],
         canaryTasks: [],
         setups: { coordinator: null, steps: {} },
       },

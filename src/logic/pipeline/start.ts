@@ -371,6 +371,9 @@ async function launch(
       branches: worktree
         ? { run: created.worktree.branch, base: checkout.branch }
         : null,
+      buildTasks: made
+        .filter(({ step }) => step.kind === "build")
+        .map(({ taskId, item }) => ({ taskId, item, start: null })),
       canaryTasks: made.flatMap(
         ({ step, item, taskId }) =>
           canaryTaskOf({ step: step.id, item, taskId }, canaries) ?? [],

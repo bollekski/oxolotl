@@ -26,6 +26,7 @@ import {
   createJsonProjectSettings,
   createJsonProjectSettingsReadOnce,
 } from "../../data/project-settings.json/index.ts";
+import { recordBuildStart } from "../../data/run-checkouts.git/index.ts";
 import type { RunReports } from "../../data/run-reports.contract/index.ts";
 import { createGitRunReports } from "../../data/run-reports.git/index.ts";
 import { createJsonRunStore } from "../../data/run-store.json/index.ts";
@@ -1039,7 +1040,9 @@ const commands: Record<string, Command> = {
     positionals: 2,
     run: async ({ texts, ids, options }) => {
       const [runId, taskId] = ids as [string, string];
-      await ownRunner().startWorker({
+      const dir = projectRootOf(process.cwd());
+      await recordBuildStart(dir, runId, taskId);
+      await runnerFor(dir).startWorker({
         runId,
         taskId,
         agent: options.agent ?? null,

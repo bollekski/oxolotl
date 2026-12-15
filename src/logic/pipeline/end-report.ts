@@ -96,6 +96,7 @@ export async function saveEndReport(
     checkouts,
     (await settings.context()).tests,
     item,
+    record?.buildTasks?.find((task) => task.item === item.id)?.start ?? null,
   );
   const report = await reports.save(
     item.id,

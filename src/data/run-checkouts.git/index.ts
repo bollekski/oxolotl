@@ -8,6 +8,8 @@ import { git, gitOr } from "./git.ts";
 import { mergeBranch } from "./merge.ts";
 import { addCanaryTasks, readRecords, writeRecord } from "./records.ts";
 
+export { recordBuildStart } from "./records.ts";
+
 type GitRunCheckoutsSettings = {
   /** The project root: a checkout of a git repository. */
   projectDir: string;

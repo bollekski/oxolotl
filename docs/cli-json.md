@@ -1294,8 +1294,10 @@ with `/` yields subfolders. The verifier's findings in that file stay above the 
 Under `## End report` it names the conclusion, every criterion with its tick and verdict lines,
 the latest fix round and configured limit, under `### Changed tests` every existing test file the
 build changed or removed, and every task with its state. Changed tests come from the diff from the
-parent of `built` to `built`, among the files matching `tests` of `.oxolotl/oxolotl.json`: one
-line per file that exists at the parent, `- <file>: changed|removed, <n> lines removed, <m> added`,
+commit at the item's first build dispatch to its latest `built`, including fix rounds. The run
+record keeps that start separately for each item. Without a recorded start, the report marks
+the comparison as limited and compares the parent of `built` with `built`. Among files matching
+`tests` of `.oxolotl/oxolotl.json`, each file that existed at the start and differs gets one line, `- <file>: changed|removed, <n> lines removed, <m> added`,
 or `binary` in place of the counts; `(none)` without such a file, `(no build recorded)` without
 `built`, and a sentence that the test globs are not set without `tests`. Executed tasks list
 their step, role, agent, model, effort, tokens, cost, duration and `User messages: <n>`, the

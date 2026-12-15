@@ -15,18 +15,50 @@ import { git, gitOr } from "./git.ts";
 
 export async function writeRecord(
   folder: string,
-  { runId, checkout, coordinator, branches, canaryTasks, setups }: RunRecord,
+  {
+    runId,
+    checkout,
+    coordinator,
+    branches,
+    canaryTasks,
+    buildTasks,
+    setups,
+  }: RunRecord,
 ): Promise<void> {
   const values = {
     checkout,
     coordinator,
     setups: JSON.stringify(setups),
+    ...(buildTasks === undefined ? {} : { builds: JSON.stringify(buildTasks) }),
     ...(branches === null ? {} : { branch: branches.run, base: branches.base }),
   };
   for (const [key, value] of Object.entries(values)) {
     await git(folder, ["config", "--local", keyOf(runId, key), value]);
   }
   await addCanaryTasks(folder, runId, canaryTasks);
+}
+
+/** Capture HEAD in the coordinator's checkout before a builder can commit there. */
+export async function recordBuildStart(
+  folder: string,
+  runId: string,
+  taskId: string,
+): Promise<void> {
+  const tasks = (await readRecords(folder)).find(
+    (run) => run.runId === runId,
+  )?.buildTasks;
+  const task = tasks?.find((candidate) => candidate.taskId === taskId);
+  if (tasks === undefined || task === undefined || task.start !== null) return;
+  const start = (await git(folder, ["rev-parse", "--verify", "HEAD"])).trim();
+  const builds = tasks.map((candidate) =>
+    candidate.item === task.item ? { ...candidate, start } : candidate,
+  );
+  await git(folder, [
+    "config",
+    "--local",
+    keyOf(runId, "builds"),
+    JSON.stringify(builds),
+  ]);
 }
 
 export async function addCanaryTasks(
@@ -84,10 +116,19 @@ function recordOf(
     }
     return value;
   };
+  const builds = values.get("builds")?.at(-1);
   const hasBranches = values.has("branch") || values.has("base");
   return {
     runId,
     checkout: required("checkout"),
+    ...(builds === undefined
+      ? {}
+      : {
+          buildTasks: buildTasksOf(
+            builds,
+            `Invalid build tasks in the record of run ${runId}. ${fix}`,
+          ),
+        }),
     coordinator: required("coordinator"),
     branches: hasBranches
       ? { run: required("branch"), base: required("base") }
@@ -103,6 +144,33 @@ function recordOf(
       `The record of the run ${runId} holds setups that are no {"coordinator": <setup> | null, "steps": {<step>: <setup>}}, each setup {"agent", "model", "effort"}, each a text or null. ${fix}`,
     ),
   };
+}
+
+function buildTasksOf(
+  value: string,
+  refusal: string,
+): NonNullable<RunRecord["buildTasks"]> {
+  let tasks: unknown;
+  try {
+    tasks = JSON.parse(value);
+  } catch (error) {
+    throw new RunCheckoutError(refusal, { cause: error });
+  }
+  if (
+    !Array.isArray(tasks) ||
+    !tasks.every(
+      (task) =>
+        task !== null &&
+        typeof task === "object" &&
+        typeof task.taskId === "string" &&
+        typeof task.item === "string" &&
+        (task.start === null ||
+          (typeof task.start === "string" &&
+            /^[a-f0-9]{40,64}$/.test(task.start))),
+    )
+  )
+    throw new RunCheckoutError(refusal);
+  return tasks;
 }
 
 /** The setups of a record; a record from before setups were kept set none. */

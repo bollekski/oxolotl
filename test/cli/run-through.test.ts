@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { StartedRun } from "../../src/logic/pipeline.contract/index.ts";
 import { settingsJson, writeContextFile } from "../settings-file.ts";
 import { cli, gitProject, pathWith, removeProject } from "./project.ts";
@@ -103,7 +103,7 @@ function commitAll(message: string) {
   git(worktree, "commit", "--quiet", "-m", message);
 }
 
-beforeAll(async () => {
+beforeEach(async () => {
   project = await gitProject("run");
   workspaces = await mkdtemp(join(tmpdir(), "oxolotl-workspaces-"));
   worktree = join(workspaces, `run-${story}`);
@@ -125,12 +125,68 @@ beforeAll(async () => {
   git(project, "commit", "--quiet", "-m", "fixture");
 });
 
-afterAll(async () => {
+afterEach(async () => {
   await removeProject(project);
   await removeProject(workspaces);
 });
 
 describe("a run through oxo in the local work store", () => {
+  it("reports early test removals across build commits and excludes the preceding item", async () => {
+    await writeContextFile(project, settingsJson({ tests: ["*.test.ts"] }));
+    await writeFile(
+      join(project, "reqs/other.md"),
+      "---\ntype: story\n---\n# Other\n",
+    );
+    await writeFile(join(project, "other.test.ts"), "original\n");
+    await writeFile(join(project, "early.test.ts"), "original\n");
+    git(project, "add", ".");
+    git(project, "commit", "-qm", "Existing tests");
+    const {
+      runs: [run],
+    } = JSON.parse(
+      oxo(project, ["run", "start", "other", story, "--json"]),
+    ) as { runs: StartedRun[] };
+    if (run === undefined) throw new Error("run start started no run");
+    worktree = run.worktree.path;
+    const dispatch = (task: string) =>
+      oxo(worktree, ["run", "dispatch", run.runId, task], [], {
+        ORCA_TERMINAL_HANDLE: run.coordinator.handle,
+      });
+    dispatch("task_1");
+    await writeFile(join(worktree, "other.test.ts"), "changed\n");
+    commitAll("Build other");
+    dispatch("task_3");
+    git(worktree, "rm", "early.test.ts");
+    commitAll("Remove existing test");
+    dispatch("task_3");
+    await writeFile(join(worktree, "implementation.ts"), "export {};\n");
+    commitAll("Finish implementation");
+    oxo(worktree, ["built", story]);
+    commitAll("Record build");
+    oxo(
+      worktree,
+      ["run", "defer", story, "--run", run.runId],
+      [
+        {
+          id: run.runId,
+          objective: run.stories.join(" "),
+          tasks: run.tasks.map(({ taskId, title }) => ({
+            id: taskId,
+            title,
+            status: "completed",
+          })),
+        },
+      ],
+    );
+    const report = await readFile(
+      join(worktree, `.oxolotl/runs/${story}.md`),
+      "utf8",
+    );
+    expect(report).toContain(
+      "### Changed tests\n\n- early.test.ts: removed, 1 lines removed, 0 added\n\n### Tasks",
+    );
+  }, 30_000);
+
   it("automatically merges a verified story with merge: auto", async () => {
     const {
       runs: [run],
