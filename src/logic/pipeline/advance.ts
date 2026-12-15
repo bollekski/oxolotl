@@ -16,7 +16,7 @@ import type {
 } from "../runner.contract/index.ts";
 import type { ItemContent } from "../work.contract/index.ts";
 import { mergeAfterVerification } from "./auto-merge.ts";
-import { skillInvocationFor, taskBriefOf } from "./brief.ts";
+import { taskBriefOf } from "./brief.ts";
 import { canaryTaskOf, withCanary } from "./canary.ts";
 import { saveEndReport } from "./end-report.ts";
 import { verifySteps } from "./plan.ts";
@@ -29,6 +29,7 @@ import {
 } from "./run-progress.ts";
 import type { RunsDependencies } from "./runs.ts";
 import { setupsOfRun, withRecordedSetups } from "./setups.ts";
+import { skillInvocationFor } from "./step-skill.ts";
 
 // The one decision of oxolotl in a run (ADR-0012). Nothing is stored: the rounds come from the
 // titles of the run's tasks, `<story> fix-<n>` and `<story> <verify step>-<n>` (docs/domain-model.md,

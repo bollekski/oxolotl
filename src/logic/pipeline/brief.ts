@@ -1,13 +1,9 @@
 import { runReportOf } from "../../cross-cutting/product.model/index.ts";
-import type {
-  ProjectContext,
-  SkillMap,
-} from "../../data/project-settings.contract/index.ts";
-import type { AgentCatalog } from "../agent-catalog.contract/index.ts";
+import type { ProjectContext } from "../../data/project-settings.contract/index.ts";
 import type { Step, StepKind } from "../pipeline.contract/index.ts";
-import type { Runner } from "../runner.contract/index.ts";
 import type { ItemContent } from "../work.contract/index.ts";
 import { shellWord } from "./shell-word.ts";
+import { type SkillInvocation, skillOf } from "./step-skill.ts";
 
 const placeholder = /\{(id|story|refs|principles|verify)\}/g;
 type Placeholder = "id" | "story" | "refs" | "principles" | "verify";
@@ -16,8 +12,6 @@ type Placeholder = "id" | "story" | "refs" | "principles" | "verify";
 export type BriefStep = Pick<Step, "id" | "brief" | "purpose"> & {
   kind: StepKind;
 };
-
-type SkillInvocation = (skill: string) => string;
 
 /**
  * The brief of a session outside any run: the template with the placeholders filled, then how the
@@ -87,41 +81,6 @@ function promptOf(
     (_, name: Placeholder) => values[name],
   );
   return `${filled}\n\n${finishOf(step, item, cli, context, report)}`;
-}
-
-/**
- * The skill the step starts: a build or fix step the item's own skill first; then the mapped skill
- * of the step's purpose; without a purpose the choice by kind, the item's effective skill for a
- * build, `skills.verify` for a verify and `skills.fix` for a fix step.
- */
-function skillOf(
-  step: BriefStep,
-  item: ItemContent,
-  skills: SkillMap | undefined,
-): string | undefined {
-  const own =
-    item.effectiveSkill?.source === "item"
-      ? item.effectiveSkill.name
-      : undefined;
-  if (step.kind !== "verify" && own !== undefined) return own;
-  if (step.purpose !== null) return skills?.[step.purpose];
-  switch (step.kind) {
-    case "build":
-      return item.effectiveSkill?.name;
-    case "verify":
-      return skills?.verify;
-    case "fix":
-      return skills?.fix;
-  }
-}
-
-/** How the agent of the step, or the runner's default agent, calls a skill. */
-export function skillInvocationFor(
-  runner: Pick<Runner, "defaultAgent">,
-  agents: Pick<AgentCatalog, "skillInvocation">,
-  { agent }: Pick<Step, "agent">,
-): SkillInvocation {
-  return (skill) => agents.skillInvocation(agent ?? runner.defaultAgent, skill);
 }
 
 // A run's decision reads the facts of the build and its review from the item
