@@ -16,12 +16,12 @@ Changes: `src/logic/work/index.ts`, `src/logic/work/todos.ts`, `src/logic/work.c
 
 ## Acceptance criteria
 - [x] Bei einer Anfrage an `work.list` liest das Work-Modul den Arbeitsbaum einschließlich Todos einmal und die Debts einmal. Ein mitzählender Store-Adapter belegt die Aufrufe.
-  - evidence: test/logic/work.test.ts zählt je Liste einen list- und debts-Aufruf und keinen separaten todos-Aufruf.
+  - evidence: `test/logic/work.test.ts` "derives every part from one read of the tree and debts per request": list und debts je einmal, todos nie aufgerufen; `readWorkList` ruft nur `work.list()` einmal auf.
 - [x] Die Antwort verwendet die gemeinsam gelesenen Daten für Status, offene Todos, offene Debts und Frontier. Ein Test mit einem Store, der bei einem zweiten Lesen andere Daten liefern würde, belegt das.
-  - evidence: test/logic/work.test.ts prüft Status, offene Todos, Schuldentilgung und Frontier mit wechselnden Store-Daten.
+  - evidence: `test/logic/work.test.ts`, derselbe Test: Der Store liefert beim zweiten Lesen andere Daten; Status, offene Todos, offene Debts und Frontier stammen aus dem ersten Lesen.
 - [x] Eine weitere Anfrage liest die dann aktuellen Daten. Tests für `work.list` sichern die bestehenden Antworten für einen lesbaren, fehlenden und unlesbaren Work Store.
-  - evidence: test/plugin-worker/work.test.ts prüft zwei Anfragen am selben Worker sowie lesbaren, fehlenden und unlesbaren Store.
+  - evidence: `test/plugin-worker/work.test.ts` "reads changes between requests on the same worker", "is empty without a work store, naming its folder", "names the file and the cause when the work store cannot be read" und die Tests am Projekt `basic`.
 - [x] Aufrufer, die nur die Todos abrufen, können sie weiterhin ohne Lesen des übrigen Arbeitsbaums lesen.
-  - evidence: test/logic/work.test.ts prüft, dass todos() auch erledigte Todos ohne list() oder debts() liest.
+  - evidence: `test/logic/work.test.ts` "reads todos alone without loading the tree or debts"; `todos()` liest nur `store.todos()`.
 - [x] `npm run verify` läuft grün.
-  - evidence: npm run verify erfolgreich, 1786 Tests in 140 Dateien bestanden.
+  - evidence: `npm run verify` im Review grün: 140 Testdateien, 1786 Tests.
