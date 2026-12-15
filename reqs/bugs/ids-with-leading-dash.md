@@ -1,5 +1,6 @@
 ---
 type: bug
+review: required
 ---
 # # An id that starts with a dash reaches the runner's command line as an option
 
