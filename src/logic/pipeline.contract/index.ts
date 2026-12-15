@@ -268,7 +268,7 @@ export type AdvancedRun = { story: string } & (
       round: number;
       /** The pipeline's limit of fix rounds. */
       limit: number;
-      /** The fix task, optional two-axis review task, then the verify task. */
+      /** The fix task followed by all verify steps in dependency order. */
       tasks: StartedTask[];
     }
   | {
@@ -281,7 +281,7 @@ export type AdvancedRun = { story: string } & (
       openTasks: string[];
     }
   | {
-      /** The verify task of the latest round has not completed; nothing was added. */
+      /** A task of the latest round has not completed; nothing was added. */
       outcome: "round_open";
       round: number;
     }
@@ -375,7 +375,7 @@ export interface Runs {
    * merges when the effective merge gate is automatic and every item's checks passed; with a
    * mapped merge skill it leaves the branch unmerged and names that skill instead.
    * Counts the rounds from the run's task titles; adds nothing while the latest
-   * round's verify task has not completed. Throws PipelineError for an item without a verdict and
+   * round still has open tasks. Throws PipelineError for an item without a verdict and
    * for one without a run.
    */
   advance(item: string, pipeline: string, runId?: string): Promise<AdvancedRun>;

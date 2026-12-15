@@ -423,7 +423,7 @@ export interface Work {
    */
   builtAt(id: string, commit: string): Promise<PastBuilt>;
   /**
-   * Sets the verdict `verified: <sha> <verifier>` and removes `changes`. The caller passes a
+   * Sets `verified: <sha> <verifier>` unless the build already has `changes`. The caller passes a
    * commit hash and a verifier of one word. Throws WorkError like markBuilt.
    */
   markVerified(id: string, sha: string, verifier: string): Promise<void>;

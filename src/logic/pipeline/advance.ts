@@ -19,7 +19,7 @@ import { mergeAfterVerification } from "./auto-merge.ts";
 import { skillInvocationFor, taskBriefOf } from "./brief.ts";
 import { canaryTaskOf, withCanary } from "./canary.ts";
 import { saveEndReport } from "./end-report.ts";
-import { finalVerifyStep } from "./plan.ts";
+import { verifySteps } from "./plan.ts";
 import { asRefusal } from "./refusal.ts";
 import {
   fixRoundsOf,
@@ -37,8 +37,7 @@ import { setupsOfRun, withRecordedSetups } from "./setups.ts";
 /** Where a run of an unmet item stands after its latest verify. */
 type UnmetRunState = {
   pipeline: Pipeline;
-  /** The verify step a fix round repeats. */
-  verify: Step;
+  verify: Step[];
   item: ItemContent;
   run: StoryRun;
   /** The highest fix round of the run; 0 before the first. */
@@ -64,7 +63,7 @@ async function runStateOf(
 ): Promise<RunState> {
   const { work, pipelines, runner } = dependencies;
   const pipeline = await pipelines.pipeline(pipelineName);
-  const verify = finalVerifyStep(pipeline);
+  const verify = verifySteps(pipeline);
   const item = await work.content(story);
   const delivery = verdictDeliveryOf(item);
   if (delivery === "verified") return { delivery, pipeline, item };
@@ -267,7 +266,7 @@ function roundCompleted({
   verify,
   latestRound: round,
 }: Omit<UnmetRunState, "position">): boolean {
-  const tasks = ["fix", verify.id].map((step) =>
+  const tasks = ["fix", ...verify.map((step) => step.id)].map((step) =>
     roundTask(run, roundTitle(item.id, step, round)),
   );
   for (const task of tasks) {
@@ -292,7 +291,7 @@ function roundTask(run: StoryRun, title: string): RunTask {
 
 function fixRound(input: {
   fix: Fix;
-  verify: Step;
+  verify: Step[];
   item: ItemContent;
   context: ProjectContext;
   round: number;
@@ -304,7 +303,13 @@ function fixRound(input: {
   const fixKey = `fix-${round}`;
   const steps = [
     { ...fix, id: "fix", kind: "fix" as const, deps: [] },
-    { ...verify, deps: [fixKey] },
+    ...verify.map((step) => ({
+      ...step,
+      deps:
+        step.deps.length === 0
+          ? [fixKey]
+          : step.deps.map((dep) => `${dep}-${round}`),
+    })),
   ];
   return steps.map((step) => ({
     step: step.id,

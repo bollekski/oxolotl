@@ -149,7 +149,7 @@ describe("verified", () => {
 });
 
 describe("changes", () => {
-  it("writes the verdict changes and removes verified, and verified removes changes", async () => {
+  it("keeps changes across review commits until the next build", async () => {
     await run("verified", builtStory, "--by", "checker", "--sha", "abcdef1");
 
     const result = await run(
@@ -170,8 +170,12 @@ describe("changes", () => {
     expect(changed).not.toContain("verified:");
 
     await run("verified", builtStory, "--by", "checker", "--sha", "abcdef3");
+    expect(await source(builtStory)).toBe(changed);
+
+    await run("built", builtStory, "--sha", "abcdef4");
+    await run("verified", builtStory, "--by", "checker", "--sha", "abcdef4");
     const verified = await source(builtStory);
-    expect(verified).toContain("verified: abcdef3 checker\n");
+    expect(verified).toContain("verified: abcdef4 checker\n");
     expect(verified).not.toContain("changes:");
   });
 

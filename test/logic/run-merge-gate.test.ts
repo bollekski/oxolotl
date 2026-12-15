@@ -8,6 +8,7 @@ import {
   removeRunProject,
   runProject,
   runsOf,
+  workAt,
 } from "./run-project.ts";
 
 const story = "010-ready";
@@ -29,13 +30,21 @@ beforeEach(async () => {
 });
 afterEach(() => removeRunProject(project));
 
-async function pipelineFile(folder: string, merge: "auto" | "human") {
+async function pipelineFile(
+  folder: string,
+  merge: "auto" | "human",
+  reviews: { step: string; deps: string[] }[] = [],
+) {
   const pipelines = join(folder, ".oxolotl", "pipelines");
   await mkdir(pipelines, { recursive: true });
   await writeFile(
     join(pipelines, "default.json"),
     JSON.stringify({
-      steps: [{ step: "build" }, { step: "verify", deps: ["build"] }],
+      steps: [
+        { step: "build" },
+        { step: "verify", deps: ["build"] },
+        ...reviews,
+      ],
       fix: { step: "fix", rounds: 2 },
       merge,
     }),
@@ -73,6 +82,68 @@ describe("run steps", () => {
 });
 
 describe("run merge gate", () => {
+  it.each([
+    ["changes", "verified"],
+    ["verified", "changes"],
+  ] as const)(
+    "blocks automatic merge after %s then %s and repeats both reviews",
+    async (first, last) => {
+      const steps = join(project, ".oxolotl", "steps");
+      await mkdir(steps, { recursive: true });
+      await writeFile(
+        join(steps, "review.md"),
+        "---\nkind: verify\n---\n\nReview {id}.\n",
+      );
+      await pipelineFile(project, "auto", [
+        { step: "review", deps: ["verify"] },
+      ]);
+      const { kept, run, advance } = await started([story]);
+      const work = workAt(run.worktree.path, kept.checkouts);
+      await writeFile(
+        join(run.worktree.path, "reqs", story + ".md"),
+        "---\ntype: story\nreview: required\nbuilt: abc1234\n---\n# Ready\n\n- [x] Met\n",
+      );
+      const verdicts = {
+        changes: work.markChanges,
+        verified: work.markVerified,
+      };
+      await verdicts[first](story, "abc1234", "verify");
+      await verdicts[last](story, "abc1234", "review");
+      expect((await work.content(story)).delivery).toBe("unmet");
+      complete(kept, run.runId, story);
+      kept.runner.addTasks = async (id, tasks) => {
+        expect(tasks.map(({ key, deps }) => ({ key, deps }))).toEqual([
+          { key: "fix-1", deps: [] },
+          { key: "verify-1", deps: ["fix-1"] },
+          { key: "review-1", deps: ["verify-1"] },
+        ]);
+        const listed = kept.runner.tasks.get(id);
+        if (!listed) throw new Error("Missing run " + id);
+        return tasks.map(({ key, title }) => {
+          listed.push({ taskId: key, title, state: "open", worker: null });
+          return { key, taskId: key };
+        });
+      };
+      await expect(advance(story)).resolves.toMatchObject({
+        outcome: "fix_round",
+      });
+      expect(kept.checkouts.merges).toEqual([]);
+      await work.markBuilt(story, "def5678");
+      expect((await work.content(story)).delivery).toBe("built");
+      await work.markVerified(story, "def5678", "verify");
+      await expect(advance(story)).resolves.toMatchObject({
+        outcome: "tasks_open",
+      });
+      await work.markVerified(story, "def5678", "review");
+      complete(kept, run.runId, story);
+      expect((await work.content(story)).delivery).toBe("verified");
+      await expect(advance(story)).resolves.toMatchObject({ outcome: "done" });
+      expect(kept.checkouts.merges).toEqual([
+        { base: "main", branch: "run/x" },
+      ]);
+    },
+  );
+
   it.each(["auto", "human"] as const)(
     "applies merge: %s after the whole run has passed",
     async (merge) => {

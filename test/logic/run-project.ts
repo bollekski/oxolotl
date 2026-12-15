@@ -235,7 +235,7 @@ export function removeRunProject(project: string): Promise<void> {
   return rm(project, { recursive: true, force: true });
 }
 
-const workAt = (folder: string, checkouts: Recording["checkouts"]) =>
+export const workAt = (folder: string, checkouts: Recording["checkouts"]) =>
   createWork(
     createMarkdownWorkStore({ projectDir: folder, workDir: "reqs", checkouts }),
     createMarkdownDocumentStore({ projectDir: folder }),

@@ -18,7 +18,11 @@ says.
   `north-star.md` offers several reviews as a choice.
 
 ## Acceptance criteria
-- [ ] After one review records changes and another records verified for the same build, in either order, the item is not delivered and the automatic merge does not run
-- [ ] A fix round of a pipeline with several verify steps repeats each of them
-- [ ] A new build clears the objection, and the item is verified once every review of that build approves
-- [ ] `npm run verify` passes
+- [x] After one review records changes and another records verified for the same build, in either order, the item is not delivered and the automatic merge does not run
+  - evidence: test/logic/run-merge-gate.test.ts checks both verdict orders, unmet delivery and zero automatic merges. test/cli/mark.test.ts covers different review commits on one build.
+- [x] A fix round of a pipeline with several verify steps repeats each of them
+  - evidence: test/logic/run-merge-gate.test.ts asserts the fix-1, verify-1 and review-1 tasks with their dependencies.
+- [x] A new build clears the objection, and the item is verified once every review of that build approves
+  - evidence: test/logic/run-merge-gate.test.ts observes built after rebuilding, tasks_open during review, then verified and one automatic merge after both approvals.
+- [x] `npm run verify` passes
+  - evidence: npm run verify passed typecheck, lint and all 1795 tests across 140 files.

@@ -40,6 +40,8 @@ export async function markVerdict(
   verifier: string,
 ): Promise<void> {
   const { record, unit, items } = await findBuildable(store, id);
+  // Reviews can commit their findings at different HEADs. Only markBuilt starts a new build.
+  if (verdict === "verified" && record.changes !== null) return;
   await store.setVerdict(id, verdict, `${sha} ${verifier}`);
   const verification = { verified: `${sha} ${verifier}`, changes: null };
   if (verdict !== "verified" || !isDelivered({ ...record, ...verification }))

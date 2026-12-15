@@ -92,12 +92,13 @@ export function keptSteps(
   });
 }
 
-/** The verify step a fix round repeats and a verify-only run runs: the last one in dep order. */
-export function finalVerifyStep(pipeline: Pipeline): Step {
-  const verify = stepsInDepOrder(pipeline).findLast(
+/** Repeat every review with its dependencies on other reviews. */
+export function verifySteps(pipeline: Pipeline): Step[] {
+  const verify = keptSteps(
+    stepsInDepOrder(pipeline),
     (step) => step.kind === "verify",
   );
-  if (verify === undefined) {
+  if (verify.length === 0) {
     throw new PipelineError(
       `${pipeline.file}: the pipeline "${pipeline.name}" has no verify step, so nothing can review a build. Add a verify step, or start without review.`,
     );

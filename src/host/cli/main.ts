@@ -702,7 +702,7 @@ const commands: Record<string, Command> = {
   },
   verified: {
     summary:
-      "The verifier's last step when the build holds: stores the commit and the verifier, who is never the builder, and removes changes.",
+      "The verifier's last step when the build holds: stores the commit and the verifier unless a review requested changes. Only a new build clears changes.",
     synopsis: "<id> --by <verifier> [--sha <sha>] [--json]",
     options: ["sha", "by"],
     positionals: 1,

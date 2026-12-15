@@ -600,7 +600,8 @@ names an epic or feature, when the sha is not 7 to 64 lowercase hexadecimal digi
 ## verified
 
 `oxo verified <id> --by <verifier> [--sha <sha>] --json` records the verdict
-`verified: <sha> <verifier>` on a story, bug, todo or debt and removes the line `changes`. The
+`verified: <sha> <verifier>` on a story, bug, todo or debt unless a review has already
+requested changes. In that case the command leaves the verdict unchanged until `oxo built`. The
 verifier marks the criteria beforehand with `oxo criterion`. `--sha` and the
 placement in the file work as for `built`.
 
@@ -1063,10 +1064,10 @@ done or gets a fix round. For a verified item it writes the end report and answe
 Unmet, after a verdict `changes` or with an open criterion: it uses the named run or finds the
 newest run of the id through the runner, counts
 its fix rounds from the task titles `<id> fix-<n>`, and below the limit of the pipeline (`default`
-without `--pipeline`) adds a fix task `<id> fix-<n>` with the pipeline's fix brief and, after it, a
-verify task `<id> <step>-<n>` with the brief of the pipeline's last verify step, both sent from the
+without `--pipeline`) adds a fix task `<id> fix-<n>` with the pipeline's fix brief and, after it, one
+task `<id> <step>-<n>` per verify step, preserving dependencies between reviews. All are sent from the
 coordinator's own runner session, which the runner reads from the environment the command runs in.
-While the verify task of the latest round has not completed it adds nothing and
+While any task of the latest round remains open it adds nothing and
 answers `round_open`, so a second call after the same verify adds no round. At the limit it adds
 nothing and answers `limit_reached`. Below it, after a fix round that changed no file beside the
 item's record and `.oxolotl/runs/<id>.md`, it adds nothing and answers `no_progress`: another round

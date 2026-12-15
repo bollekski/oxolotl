@@ -57,8 +57,8 @@ Stored facts:
 - `built: <sha>` (story, bug, todo, debt): the builder's commit, set when the builder finishes;
   setting it removes the verdict on the earlier build.
 - `verified: <sha> <verifier>` or `changes: <sha> <verifier>` (story, bug, todo, debt): the
-  verifier's verdict on the build. The verifier is never the builder. Each verify writes one of
-  the two and removes the other.
+  verifier's verdict on the build. The verifier is never the builder. A request for changes
+  overrides any approval and stands until the next build.
 - `skill: <name>` (work item): the skill chosen for this item. It takes precedence over the
   mapping in ProjectContext.
 - `pays: <debt-id>` (story, bug): the debt this work pays.
@@ -291,7 +291,7 @@ current branch; one such run works in a checkout at a time.
   that starts with its item's id, and the runner finds an item's tasks by that prefix. A run's
   objective starts with the ids of its items, separated by spaces, and a colon, and the runner
   finds the newest run of an item by an objective that lists its id.
-- **Fix rounds.** A fix round adds the tasks `<id> fix-<n>` and `<id> <verify step>-<n>`;
+- **Fix rounds.** A fix round adds `<id> fix-<n>` and one `<id> <verify step>-<n>` per verify step;
   `run advance` counts the rounds from these titles. The fix task reads the open criteria and
   the findings in the run's report. A fix round that changed no file beside the item's record
   and its report leads to no further round: the user proves or overrules the open criteria, or
