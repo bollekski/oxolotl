@@ -1,6 +1,7 @@
 ---
 type: bug
 review: required
+built: 5bc928e4001fd87c0ad43aaa2bb98bc27185c44d
 ---
 # # The report on changed tests misses all but the last commit of a build
 
