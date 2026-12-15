@@ -1,6 +1,7 @@
 # oxolotl
 
-what it is: `north-star.md`
+Read `north-star.md` before any work here: the whole of oxolotl on one page, with the lines that
+hold everywhere. Only the user changes it. When your work contradicts it, tell the user first.
 
 ## Technology neutrality
 
