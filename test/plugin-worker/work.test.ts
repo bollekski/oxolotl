@@ -59,6 +59,32 @@ describe("work.list", () => {
     }
   });
 
+  it("reads changes between requests on the same worker", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "oxolotl-worker-"));
+    try {
+      await writeContextFile(dir, settingsJson());
+      await mkdir(join(dir, "reqs"));
+      const file = join(dir, "reqs/story.md");
+      const host = workerOn();
+      const request = () => host.request("work.list", { project: dir });
+      await writeFile(file, "---\ntype: story\n---\n# First\n");
+      expect(await request()).toMatchObject({
+        items: [{ title: "First" }],
+        frontier: ["story"],
+      });
+      await writeFile(
+        file,
+        "---\ntype: story\ndisposition: wontfix\n---\n# Second\n",
+      );
+      expect(await request()).toMatchObject({
+        items: [{ title: "Second" }],
+        frontier: [],
+      });
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
   it("answers every work item of the project the marker names", async () => {
     const answer = (await workerOn().request("work.list", {
       project: project("basic"),

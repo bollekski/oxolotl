@@ -332,6 +332,13 @@ export type FindingOf<R extends FindingRule> = Extract<Finding, { rule: R }>;
 export type Today = () => string;
 
 export interface Work {
+  /** One read per request, with open todos and debts and the frontier of stories and bugs. */
+  list(): Promise<{
+    items: ItemStatus[];
+    todos: TodoStatus[];
+    debts: DebtStatus[];
+    frontier: string[];
+  }>;
   /** Every work item, each parent before its children, siblings ordered by id. */
   status(includeRecords?: boolean): Promise<ItemStatus[]>;
   /**

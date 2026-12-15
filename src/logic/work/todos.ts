@@ -39,11 +39,8 @@ function isDueBy(
   return todo.done === null && todo.due !== null && todo.due <= today;
 }
 
-export async function todosOf(
-  store: WorkStore,
-  today: string,
-): Promise<TodoStatus[]> {
-  return (await store.todos())
+export function todosOf(todos: StoredTodo[], today: string): TodoStatus[] {
+  return todos
     .map((todo) => todoStatusOf(todo, today))
     .sort((a, b) => compareIds(a.id, b.id));
 }

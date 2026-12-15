@@ -296,27 +296,16 @@ async function readWorkList(projectDir: string): Promise<WorkList> {
     )
       return { kind: "empty", workDir };
     const work = workWith(projectDir, selection);
-    const [status, todos, debts, frontier] = await Promise.all([
-      work.status(),
-      work.todos(),
-      work.debts(),
-      work.next(),
-    ]);
-    const openTodos = todos.filter((todo) => todo.done === null);
-    return !status.some((item) => item.type !== "todo") &&
-      openTodos.length === 0 &&
-      debts.length === 0
+    const list = await work.list();
+    return !list.items.some((item) => item.type !== "todo") &&
+      list.todos.length === 0 &&
+      list.debts.length === 0
       ? { kind: "empty", workDir, ...capability }
       : {
           kind: "content",
           ...capability,
           project: basename(projectDir),
-          items: status,
-          todos: openTodos,
-          debts,
-          frontier: frontier
-            .filter((item) => item.type === "story" || item.type === "bug")
-            .map((item) => item.id),
+          ...list,
         };
   } catch (error) {
     if (isUnreadableStore(error))

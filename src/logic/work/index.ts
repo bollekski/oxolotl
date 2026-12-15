@@ -53,6 +53,26 @@ export function createWork(
     return settledDebts(stored, items);
   };
   return {
+    list: async () => {
+      const day = today();
+      const [items, storedDebts] = await Promise.all([
+        store.list(),
+        store.debts(),
+      ]);
+      const statuses = statusOf(items);
+      const todos = items.filter((item) => item.type === "todo");
+      return {
+        items: statuses,
+        todos: todosOf(
+          todos.filter((todo) => todo.done === null),
+          day,
+        ),
+        debts: openDebts(settledDebts(storedDebts, items)),
+        frontier: frontierOf(statuses, day, [])
+          .filter((item) => item.type === "story" || item.type === "bug")
+          .map((item) => item.id),
+      };
+    },
     status,
     debts: async () => openDebts(await debts()),
     debtsUnderReview: async () => debtsUnderReview(await debts()),
@@ -81,7 +101,10 @@ export function createWork(
     markChanges: (id, sha, verifier) =>
       markVerdict(store, id, "changes", sha, verifier),
     requireReview: (id) => requireReview(store, id),
-    todos: () => todosOf(store, today()),
+    todos: async () => {
+      const day = today();
+      return todosOf(await store.todos(), day);
+    },
     add: (request) => add(store, documents, request),
     addTodo: (request, now) => addTodo(store, request, now, today()),
     markDone: (id, now) => markDone(store, id, now),

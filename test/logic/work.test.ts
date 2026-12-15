@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { DocumentStore } from "../../src/data/document-store.contract/index.ts";
 import {
   type StoredContainer,
@@ -163,6 +163,62 @@ const documentsAt = (refs: string[]): DocumentStore => ({
     refs.includes(ref) ? { file: ref, title: ref, content: "" } : null,
 });
 const noDocuments = documentsAt([]);
+
+describe("work list", () => {
+  it("derives every part from one read of the tree and debts per request", async () => {
+    const list = vi
+      .fn<WorkStore["list"]>()
+      .mockResolvedValueOnce([
+        story("payer", { built: "abc", pays: "debt/paid" }),
+        story("ready", { blockedBy: ["payer"] }),
+        todo("todos/open", { due: "2026-11-24" }),
+        todo("todos/done", { done: "2026-11-23" }),
+      ])
+      .mockResolvedValue([story("later")]);
+    const debts = vi
+      .fn<WorkStore["debts"]>()
+      .mockResolvedValueOnce([debt("debt/paid"), debt("debt/open")])
+      .mockResolvedValue([debt("debt/later")]);
+    const todos = vi.fn<WorkStore["todos"]>().mockResolvedValue([]);
+    const work = createWork(
+      { ...storeOf([]), list, debts, todos },
+      noDocuments,
+      today,
+    );
+
+    expect(await work.list()).toMatchObject({
+      items: [
+        { id: "payer", delivery: "built" },
+        { id: "ready" },
+        { id: "todos/done" },
+        { id: "todos/open" },
+      ],
+      todos: [{ id: "todos/open", dueNow: true }],
+      debts: [{ id: "debt/open" }],
+      frontier: ["ready"],
+    });
+    expect(list).toHaveBeenCalledTimes(1);
+    expect(debts).toHaveBeenCalledTimes(1);
+    expect(todos).not.toHaveBeenCalled();
+    expect(await work.list()).toMatchObject({
+      items: [{ id: "later" }],
+      todos: [],
+      debts: [{ id: "debt/later" }],
+      frontier: ["later"],
+    });
+  });
+
+  it("reads todos alone without loading the tree or debts", async () => {
+    const store = storeOf([todo("todos/done", { done: "2026-11-23" })]);
+    const list = vi.spyOn(store, "list");
+    const debts = vi.spyOn(store, "debts");
+    expect(await createWork(store, noDocuments, today).todos()).toMatchObject([
+      { id: "todos/done" },
+    ]);
+    expect(list).not.toHaveBeenCalled();
+    expect(debts).not.toHaveBeenCalled();
+  });
+});
 
 async function statusOf(items: StoredWorkItem[]) {
   return createWork(storeOf(items), noDocuments, today).status();
