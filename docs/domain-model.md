@@ -265,6 +265,8 @@ another. By default it works in a worktree on a branch of its own, and several r
 several worktrees. Started without a worktree, it works in the workspace's checkout on its
 current branch; one such run works in a checkout at a time.
 
+- **Start.** By starting a run the user authorizes it; nothing else does. An item marked
+  `ready-for-human` can be started too, because the user may go through it with an agent.
 - **Parallel.** A start makes one run of all its items. A parallel start splits them into
   groups that no `blocked_by` connects and starts a run per group, each in a worktree of its
   own, so independent items run in parallel, each branch merged on its own. Two items share a

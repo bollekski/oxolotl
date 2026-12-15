@@ -1,6 +1,5 @@
 ---
 type: feature
-blocked_by: [release-1]
 disposition: wontfix
 ---
 # Container aus fremden Systemen

@@ -21,7 +21,7 @@ This is a conversation with the user, in German, at feature level.
 - **The user chooses how much is checked.** oxolotl offers a cheap way, such as stories that are only
   built, beside the thorough one. It is an option for oxolotl's users, not a general loosening.
 - **Deployment** belongs to a software factory and is still to come.
-- **The feature review stays** (`release-2/025-feature-review`).
+- **The feature review stays** (`feature-review`).
 
 Their raw notes are in `.notes/ideas.md` (untracked, main checkout only), section "wie behalten wir
 das große ganze im blick?": features are built one by one, each with its own view, until the house
@@ -30,16 +30,16 @@ direction, with ADRs used extremely sparingly. Ideas there: someone who looks fr
 improvements and revalues rules; milestone reviews, perhaps in loops.
 
 ### Where it stands (2026-12-15)
-Steps 1 to 4 are done. Continue with step 5, the list of delivered features.
+All steps are done.
 - `north-star.md` is the view of the whole and the measure for every decision below. Only the user
   changes it.
 - The user took the list of what comes next out of it. The order of the work lives in the work tree.
 - Exempt from pruning: `view-of-the-whole` (the same page for oxolotl's users, built after the
-  pruning) and `release-2/025-feature-review` with its story `010-decide-concept`. The user wants
+  pruning) and `feature-review` with its story `010-decide-concept`. The user wants
   that concept decided in a session of its own; oxolotl never adds a review story to every feature.
-- `docs/domain-model.md` stays as reference. `docs/software-factory-roadmap.md` goes in step 6.
+- `docs/domain-model.md` stays as reference. `docs/software-factory-roadmap.md` is deleted (step 6).
 - The checkout holds changes of other sessions. Stage only your own.
-- Batch 1 is carried out (2026-12-15): `release-2/040-merge-check` shrank to checks on the
+- Batch 1 is carried out (2026-12-15): `merge-check` (then `release-2/040-merge-check`) shrank to checks on the
   integrated result and holds two bugs; `010`, `020`, `030` and `050` are gone. Items marked
   `ready-for-human` stay startable, because the user may want to go through one with an agent.
 - Batch 2 is carried out (2026-12-15): the user keeps `065` and `120` as they are, two features
@@ -55,11 +55,21 @@ Steps 1 to 4 are done. Continue with step 5, the list of delivered features.
   `price-table`, with the split of cache reads and writes as its story `010-cache-split`.
   `organic-tree`, the rest of `price-table` and three todos are gone. The todo on worker questions
   stays and is due on 2027-01-15.
-- **For step 5:** `Delivery` and `Maturity` in `src/logic/work.contract/index.ts` still carry
-  `accepted` and `specified`, which only approvals would have derived. The debt triggers other than
-  `read` can be set and have no effect. Offer the user to remove both.
-- **For step 6:** `release-2` holds only `025`, `040`, `065` and `120`; its goal and decisions
-  describe the old scope. Propose to dissolve the epic.
+- Step 5 is done (2026-12-15): the user saw the list of delivered features and removes none for now,
+  the states `accepted` and `specified` and the debt triggers without effect included.
+- Step 6 is done (2026-12-15): the epic `release-2` is dissolved, and its features `feature-review`,
+  `merge-check`, `run-hooks` and `run-questions` stand on their own. No item strictly needs another
+  beyond the `blocked_by` already set, so the agreed order stands here:
+  1. the bugs `later-review-hides-objection` and `changed-tests-miss-commits` under `merge-check`
+  2. `bugs/ids-with-leading-dash` and `bugs/actions-pinned-by-tag`
+  3. `view-of-the-whole`, after shaping settles its two open questions with the user
+  4. `merge-check`, which still has to be cut into stories
+  5. `delivery`, which uses the same check
+  6. `run-hooks`, then `run-questions`
+  7. `standalone`, then `project-stats`
+
+  Independent of this order, two stories wait for a conversation with the user:
+  `feature-review/010-decide-concept` and `run-questions/010-worker-decisions`.
 - How the user answers: one line per number ("ok", "weg", "behalten"). "ok" accepts the
   recommendation, "behalten" keeps the item unchanged, "weg" deletes it, without the replacement
   when the recommendation was to shrink it.
@@ -95,5 +105,7 @@ Steps 1 to 4 are done. Continue with step 5, the list of delivered features.
   - evidence: reqs/view-of-the-whole.md; Where it stands exempts it from pruning
 - [x] The user has decided on every feature with undelivered work and every open story, bug and todo outside them, except the exempt ones, and the tree shows each decision
   - evidence: Batches 1 to 5 with the user on 2026-12-15, one commit each: 2dbbcde, 6c8e561, 94ddae7, d42f453 and the commit of batch 5; Where it stands lists each decision
-- [ ] The user has seen the list of delivered features, and each one they want removed has a story
-- [ ] No remaining item waits for a whole release, and `oxo check` reports no finding
+- [x] The user has seen the list of delivered features, and each one they want removed has a story
+  - evidence: The user saw the list on 2026-12-15 and wants none of them removed for now, so there is no story
+- [x] No remaining item waits for a whole release, and `oxo check` reports no finding
+  - evidence: The epic release-2 is dissolved and no blocked_by names an epic; oxo check reports No findings (2026-12-15)

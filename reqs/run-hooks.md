@@ -13,7 +13,7 @@ these products.
 ## Decisions (user, 2026-12-13)
 - A hook only reacts. It never changes the outcome of a run: a failed hook shows as failed in the
   run's report, and the run goes on. Whatever must be able to stop a run is a step.
-- Part of release-2, as an interface; the concrete deploys, pull requests and notifiers are the
+- It is an interface; the concrete deploys, pull requests and notifiers are the
   user's own actions behind it.
 
 ## Proposal
@@ -34,8 +34,7 @@ these products.
   advance today (`src/data/project-settings.contract/index.ts`, feature `worker-skills`).
 - A hook command runs with the same trust as the project's `verify` commands; the user's
   configuration is the authority, as for verify.
-- The roadmap (`docs/software-factory-roadmap.md`, M4 step 3) asks for notification through a
-  user-selected channel; `question.asked` serves it.
+- A run left unattended notifies the user through a channel they choose; `question.asked` serves it.
 - Open: where hooks are configured (pipeline file, project settings or both) and whether a run
   can switch a hook off for itself.
 - Open: what `merged` means under `merge: human`, when the user merges through oxolotl.

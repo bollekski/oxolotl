@@ -17,7 +17,7 @@ the project's command, keeps its outcome and reports it. Read them before buildi
   `src/data/project-settings.contract/`). The command decides target, strategy and its own checks.
 - The command runs in a clean checkout of the head of the base branch, so the revision delivered
   is exactly the committed one. The project's `verify` commands run there first; only when all pass
-  does the delivery command start. `release-2/040-merge-check` runs the same commands before a
+  does the delivery command start. `merge-check` runs the same commands before a
   merge; whichever is built second reuses the first.
 - The record of each delivery (revision, start, end, outcome, address or cause, confirmation)
   lives outside every repository and worktree, so the builder of a run cannot write it. Proposal:

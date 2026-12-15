@@ -17,13 +17,13 @@ run covers only in part gets no feature review in that run.
   affected stories as fix rounds", "fix them right away on the run's branch". oxolotl offers the
   means for each of these; it does not pick one.
 - The feature review is a step, not a hook: it can change the run's outcome, and a hook never does
-  (feature `release-2/065-run-hooks`).
+  (feature `run-hooks`).
 
 ## Context
 - Today a run works only stories, bugs, todos and debts; a step is `build`, `verify` or `fix`
   (`src/logic/pipeline.contract/index.ts`). A step for a feature is new scope.
-- The event "feature completed" is the same that `release-2/065-run-hooks` emits.
+- The event "feature completed" is the same that `run-hooks` emits.
 - Open: whether a feature carries a verdict of its own, which automatic merge would then need, or
   whether the review reaches the run's outcome only through the items it changes. Feature
-  `release-2/040-merge-check` holds the bug that a later review hides an earlier objection.
+  `merge-check` holds the bug that a later review hides an earlier objection.
 - Open: how a pipeline names the feature review step and its brief.

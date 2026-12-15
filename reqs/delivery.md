@@ -22,7 +22,7 @@ works. A failed delivery shows its cause and cannot be confirmed.
 ## Decisions (user, 2026-12-14)
 - The user asks for every delivery explicitly. Nothing is delivered automatically after a merge.
   A delivery after every completed feature is the user's own action on the run events of
-  `release-2/065-run-hooks`, outside this feature.
+  `run-hooks`, outside this feature.
 - Delivery belongs to the project. The project names its delivery command in its settings, the
   way it names `verify`. The command decides target, strategy (replace, or start beside the old
   version and switch), its own checks of start, reachability and revision, and how to go back.
