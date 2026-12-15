@@ -280,7 +280,7 @@ user reads.
 
 - `run-report` delivers cost, tokens and duration per step, which the retrospective and every
   measure after level 2 by hand need.
-- `approvals` is deferred; the promote or reject answer is recorded in `history.md`, not as an
+- oxolotl has no approvals; the promote or reject answer is recorded in `history.md`, not as an
   approval.
 - `run-questions` carries the factory's questions to the user, the coach's question among them,
   and records the answers the coach reads as corrections.

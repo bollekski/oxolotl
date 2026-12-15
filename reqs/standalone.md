@@ -22,7 +22,7 @@ and the native views of the herdr app). Later this grows into "oxolotl standalon
   and dark values of `docs/designs/orca-themes.css`. Under Orca, Orca's theme and language hold
   and the section does not show: it is an optional capability of the host.
 - Out of scope: installing the views as an app (PWA), remote hosts outside the user's private
-  network (`remote-hosts`).
+  network.
 
 ## Constraints
 - Technology neutrality (`AGENTS.md`): the views name capabilities; a brand only in the Orca

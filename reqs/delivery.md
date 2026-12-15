@@ -15,8 +15,7 @@ from the host's app on their phone, opens the reported address on the phone and 
 works. A failed delivery shows its cause and cannot be confirmed.
 
 ## Context
-- Source: milestone M5 (deployment) of `docs/software-factory-roadmap.md`; `release-2` leaves
-  deployment out.
+- Source: step 5 (deploy) of `north-star.md`.
 - Shaped on 2026-12-14 as part of an epic for a personal assistant that the user dropped the same
   day. The decisions below do not depend on it.
 
@@ -40,16 +39,12 @@ works. A failed delivery shows its cause and cannot be confirmed.
 - The destination is whatever the project's command delivers to. Oxolotl hosts and pays for
   nothing.
 
-## Open decisions (user postponed, 2026-12-14)
-1. What makes a revision checked. The scope requires evidence of the required checks for the
-   exact revision outside the builder's write access, and no delivery without it. Ways shown to
-   the user: take today's `verified` items of the merged run (violates the scope: the builder
-   writes the verdict); let oxolotl run the
-   project's `verify` commands on a clean checkout of the revision and keep the result outside
-   every repository (small, no model, tests run again before each delivery).
-2. How to recover from a lost response of the delivery command without delivering twice.
-
-Both are listed in `.oxolotl/open-points.md`.
+## Decisions (user, 2026-12-15)
+- A revision counts as checked when the project's `verify` commands pass on a clean checkout of
+  exactly that revision. Oxolotl runs them itself before each delivery and keeps the result outside
+  every repository. It costs no tokens; the checks run again before each delivery.
+- Recovery from a lost response of the delivery command is left out until a case happens. The user
+  then looks at the target themselves.
 
 ## Scope
 General merge automation, deployment to several environments, recovery strategies inside
@@ -58,6 +53,4 @@ prerequisite of the demonstration, not work of this repository.
 
 ## Stories
 1. `delivery/010-delivery-command`: Deliver the project's current version from the terminal
-2. `delivery/020-checked-revision`: Deliver only a checked revision
-3. `delivery/030-no-double-delivery`: A lost response delivers nothing twice
-4. `delivery/040-famos-acceptance`: Deliver famOS and confirm it from the phone
+2. `delivery/040-famos-acceptance`: Deliver famOS and confirm it from the phone

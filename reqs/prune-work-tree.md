@@ -30,7 +30,7 @@ direction, with ADRs used extremely sparingly. Ideas there: someone who looks fr
 improvements and revalues rules; milestone reviews, perhaps in loops.
 
 ### Where it stands (2026-12-15)
-Step 1 is done; start at step 2.
+Steps 1 and 2 are done, and batches 1 to 4 of steps 3 and 4. Continue with batch 5, the last one.
 - `north-star.md` is the view of the whole and the measure for every decision below. Only the user
   changes it.
 - The user took the list of what comes next out of it. The order of the work lives in the work tree.
@@ -48,8 +48,24 @@ Step 1 is done; start at step 2.
 - Batch 3 is carried out (2026-12-15): `standalone` took over the transport story of `060` and waits
   for no release. `060`, `090`, `100`, `110` and `130` are gone; two findings of the security audit
   became `bugs/ids-with-leading-dash` and `bugs/actions-pinned-by-tag`.
-- Still to decide: `delivery`, `approvals`, `debt-triggers`, `todo-pipeline`, `remote-hosts`,
-  `organic-tree`, `project-stats`, `price-table` with `report-cache-split`, and the open todos.
+- Batch 4 is carried out (2026-12-15): `delivery` shrank to `010` and `040`, and `010` runs the
+  `verify` commands before it delivers. `approvals`, `debt-triggers`, `todo-pipeline` and
+  `remote-hosts` are gone.
+- **Batch 5, still to decide:** `organic-tree`, `project-stats`, `price-table` with
+  `report-cache-split`, and the four open todos under `reqs/todos/`. The todo on worker questions is
+  due on 2026-12-17; `AGENTS.md` ("Orca worker questions", a change of another session) covers the
+  same bug.
+- **For step 5:** `Delivery` and `Maturity` in `src/logic/work.contract/index.ts` still carry
+  `accepted` and `specified`, which only approvals would have derived. The debt triggers other than
+  `read` can be set and have no effect. Offer the user to remove both.
+- **For step 6:** `release-2` holds only `025`, `040`, `065` and `120`; its goal and decisions
+  describe the old scope. Propose to dissolve the epic.
+- How the user answers: one line per number ("ok", "weg", "behalten"). "ok" accepts the
+  recommendation, "behalten" keeps the item unchanged, "weg" deletes it, without the replacement
+  when the recommendation was to shrink it.
+- `oxo init`, which `AGENTS.md` asks for after a change under `skills/`, also writes hooks with
+  absolute paths of this machine into `.claude/settings.json` and `.codex/hooks.json`. The session of
+  2026-12-15 took them back before committing.
 
 ## Procedure
 1. **View of the whole.** Done, see above.

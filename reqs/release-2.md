@@ -17,8 +17,8 @@ Source: `docs/software-factory-roadmap.md` (proposal of 2026-12-13), milestones 
   up and change a project from its sources). Unattended batches (M4), deployment (M5) and
   measured improvement (M6) come after release-2.
 - No new authorization concept: the user starting a run authorizes it. Approvals stay deferred
-  (feature `approvals`). Work marked `ready-for-human` stays visible and never starts as an
-  agent task.
+  (changed on 2026-12-15: the feature is deleted). Work marked `ready-for-human` stays visible
+  and startable, because the user may go through it with an agent (changed on 2026-12-15).
 - Execution rights: release-2 makes the limits of a run visible and keeps control records and
   evidence outside the builder's write authority. Isolation per role (credentials, network,
   file system) comes after release-2.
