@@ -16,9 +16,11 @@ This is a conversation with the user, in German, at feature level.
 ### What the user said (2026-12-15)
 - **View of the whole, first.** Agents, and partly the user, lack the view of the whole. A living
   document makes transparent to both what otherwise sits only in the user's head. Oxolotl's users
-  need the same, so it is a feature of oxolotl too. It is built before everything else.
+  need the same, so it is a feature of oxolotl too (`view-of-the-whole`).
 - **Independence** matters to them everywhere; it is why components have contracts.
-- **Cheaper development**: more building, less reviewing, with a known loss of quality.
+- **The user chooses how much is checked.** oxolotl offers a cheap way, such as stories that are only
+  built, beside the thorough one. It is an option for oxolotl's users, not a general loosening.
+- **Deployment** belongs to a software factory and is still to come.
 - **The feature review stays** (`release-2/025-feature-review`).
 
 Their raw notes are in `.notes/ideas.md` (untracked, main checkout only), section "wie behalten wir
@@ -27,23 +29,19 @@ of cards collapses. The mechanism must leave sessions room instead of forcing th
 direction, with ADRs used extremely sparingly. Ideas there: someone who looks from above, suggests
 improvements and revalues rules; milestone reviews, perhaps in loops.
 
-### Points to raise
-- `north-star.md` says "Quality is proven, not trusted" and has every delivery checked by someone
-  other than its builder. Cheaper development loosens that. Ask what the new line is.
-- Four of the five pipelines in `.oxolotl/pipelines/` use a reviewer that fixes its own findings
-  and finishes the item; `claude-builder` also merges automatically. Ask whether that is the
-  intended cheap path.
-- An earlier project's living North Star grew by addenda until it held three layers of
-  contradictions (`docs/kickoff-software-factory.md`). A living document therefore needs an owner, a
-  moment at which it is rewritten, and a size limit.
-- `north-star.md`, `docs/domain-model.md` and `docs/software-factory-roadmap.md` each hold a part of
-  the whole. Ask whether the view extends or replaces one of them, so that no further document
-  competes with them.
+### Where it stands (2026-12-15)
+Step 1 is done; start at step 2.
+- `north-star.md` is the view of the whole and the measure for every decision below. Only the user
+  changes it.
+- The user took the list of what comes next out of it. The order of the work lives in the work tree.
+- Exempt from pruning: `view-of-the-whole` (the same page for oxolotl's users, built after the
+  pruning) and `release-2/025-feature-review` with its story `010-decide-concept`. The user wants
+  that concept decided in a session of its own; oxolotl never adds a review story to every feature.
+- `docs/domain-model.md` stays as reference. `docs/software-factory-roadmap.md` goes in step 6.
+- The checkout holds changes of other sessions. Stage only your own.
 
 ## Procedure
-1. **View of the whole.** Settle with the user what it shows, who updates it and when, and how an
-   agent comes to read it. Write the first version for oxolotl itself and commit it once the user
-   approves it. Shape the product side as a feature with `oxo-shape` and make it the first to build.
+1. **View of the whole.** Done, see above.
 2. **Prepare.** Read every epic and feature with undelivered work, its open stories, and the open
    stories, bugs and todos outside them. Check their claims against the code: several are stale.
 3. **Decide per feature**, in batches of at most five. Show per feature, in bullets: what the user
@@ -56,7 +54,8 @@ improvements and revalues rules; milestone reviews, perhaps in loops.
    `blocked_by: [release-2]` with the actual prerequisite or remove it.
 5. **Delivered features.** Show them once as a plain list and ask which the user never uses. Each
    one named becomes a story to remove it from the product.
-6. **Order.** Agree on what is built next and delete the roadmap if the view has replaced it.
+6. **Order.** Agree on what is built next, record it in the work tree with `blocked_by` where one
+   item needs another, and delete `docs/software-factory-roadmap.md` with every reference to it.
 
 ## Starting recommendations for `release-2`
 From the review of 2026-12-15, by reading items and code, without running anything. The user has
@@ -80,8 +79,7 @@ confirmed only the feature review.
 - **Turn into single small items**: the run start refuses `ready-for-human`, which
   `src/logic/work/frontier.ts` lets through today; the operator skill routes a new request to
   shaping (`080`); the concrete audit findings in `100`, such as ids with a leading `-`.
-- **Keep, find the cheapest form**: `025`. A closing story per feature needs no new kind of step, but
-  someone has to add it; a pipeline step runs by itself.
+- **Keep**: `025`, see "Where it stands".
 - **Delete**: `010` (preview and start both reject a cycle; duplicate ids were the only difference
   found between their item checks), `090` (`oxo-shape` raises contradictions), `110` (agents have
   text search), `130` (`oxo-shape` does it with the user), the protected store and audit log of `100`.
@@ -89,10 +87,14 @@ confirmed only the feature review.
   than in a feature. Its story serves only `standalone`; decide the two together.
 
 ## Acceptance criteria
-- [ ] A committed document shows the whole of oxolotl, the user has approved it, and it names who updates it and when
-- [ ] The document states the user's line on independence and on the balance of building and reviewing, and `north-star.md` does not contradict it
-- [ ] `AGENTS.md` leads every agent to the document
-- [ ] The view of the whole for oxolotl's users is a feature with its first stories, ahead of all other open work
-- [ ] The user has decided on every feature with undelivered work and every open story, bug and todo outside them, and the tree shows each decision
+- [x] A committed document shows the whole of oxolotl, the user has approved it, and it names who updates it and when
+  - evidence: north-star.md, approved by the user on 2026-12-15, committed in e01cbb8; its first paragraph says who changes it and how
+- [x] The document states the user's line on independence and on how much is checked
+  - evidence: north-star.md, Lines that hold everywhere: Independent; Quality is proven, and the user chooses how much proof
+- [x] `AGENTS.md` leads every agent to the document
+  - evidence: AGENTS.md, first paragraph
+- [x] The view of the whole for oxolotl's users is a story that the pruning kept
+  - evidence: reqs/view-of-the-whole.md; Where it stands exempts it from pruning
+- [ ] The user has decided on every feature with undelivered work and every open story, bug and todo outside them, except the exempt ones, and the tree shows each decision
 - [ ] The user has seen the list of delivered features, and each one they want removed has a story
 - [ ] No remaining item waits for a whole release, and `oxo check` reports no finding
