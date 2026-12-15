@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -83,6 +83,18 @@ describe("debts --path --json", () => {
     );
     expect(JSON.parse(inParser.stdout).path).toBe("src/parser/lexer.ts");
     expect(JSON.parse(absolute.stdout).path).toBe("src/parser/lexer.ts");
+  });
+
+  it("takes a file that does not exist from a working directory behind a link", async () => {
+    const folder = await mkdtemp(join(tmpdir(), "oxolotl-link-"));
+    const link = join(folder, "project");
+    try {
+      await symlink(project, link, "junction");
+      const { stdout } = await debts(link, "--path", "src/new.ts", "--json");
+      expect(JSON.parse(stdout).path).toBe("src/new.ts");
+    } finally {
+      await removeProject(folder);
+    }
   });
 
   it("refuses a file outside the project", async () => {

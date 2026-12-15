@@ -14,6 +14,10 @@ migration instructions.
   and need no migration.
 - On Windows, a run finds its agents' sessions when Git writes the checkout's
   path with `/` and the agent with backslashes.
+- On Windows, `oxo ui` answers a client that names the project folder with
+  backslashes.
+- `oxo debts --path` takes a file that does not exist yet when the working
+  directory is reached through a symlink or a Windows short name.
 
 ## [0.2.1]
 

@@ -11,6 +11,7 @@ import {
   type ServerResponse,
 } from "node:http";
 import type { AddressInfo } from "node:net";
+import { resolve } from "node:path";
 import type { UiFacade } from "../ui-facade.contract/index.ts";
 import type { JsonValue } from "../ui-state.contract/index.ts";
 
@@ -177,13 +178,17 @@ async function answer(
     typeof input === "object" &&
     input !== null &&
     "project" in input &&
-    typeof input.project === "string" &&
-    input.project !== projectDir
+    typeof input.project === "string"
   ) {
-    send(response, 400, {
-      error: `This server serves ${projectDir}. Send that folder or null as the project.`,
-    });
-    return;
+    // On Windows git writes `/` in a path where a client may write a backslash.
+    if (resolve(input.project) !== resolve(projectDir)) {
+      send(response, 400, {
+        error: `This server serves ${projectDir}. Send that folder or null as the project.`,
+      });
+      return;
+    }
+    // The facade keeps its state by this path, so it gets one spelling.
+    input = { ...input, project: projectDir };
   }
   let answered: unknown;
   try {

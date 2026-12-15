@@ -1,5 +1,13 @@
 import { realpath } from "node:fs/promises";
-import { isAbsolute, relative, resolve, sep } from "node:path";
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+  sep,
+} from "node:path";
 import type { ReadDebt } from "../../logic/work.contract/index.ts";
 
 // `debts --path`. The JSON is the versioned contract of docs/cli-json.md (ADR-0009). It knows no
@@ -9,28 +17,36 @@ const debtsSchemaVersion = 1;
 
 /**
  * The file named by `--path`, relative to the project folder with `/` as separator. A path that
- * does not exist is taken as written, since its debts still apply. Throws for a file outside the
- * project.
+ * does not exist counts too, since its debts still apply. Throws for a file outside the project.
  */
 export async function projectFileOf(
   projectDir: string,
   path: string,
   cwd: string,
 ): Promise<string> {
-  const absolute = await realpath(resolve(cwd, path)).catch(
-    (error: unknown) => {
-      if (error instanceof Error && "code" in error && error.code === "ENOENT")
-        return resolve(cwd, path);
-      throw error;
-    },
-  );
-  const file = relative(projectDir, absolute);
+  const file = relative(projectDir, await realPathOf(resolve(cwd, path)));
   if (file === "" || file.startsWith("..") || isAbsolute(file)) {
     throw new Error(
       `${path} lies outside the project ${projectDir}. Name a file inside the project's repository.`,
     );
   }
   return file.split(sep).join("/");
+}
+
+/**
+ * The path without symlinks and short names, as git names the project folder. Of a path that does
+ * not exist, the part that does is resolved.
+ */
+async function realPathOf(path: string): Promise<string> {
+  try {
+    return await realpath(path);
+  } catch (error) {
+    const missing =
+      error instanceof Error && "code" in error && error.code === "ENOENT";
+    const parent = dirname(path);
+    if (!missing || parent === path) throw error;
+    return join(await realPathOf(parent), basename(path));
+  }
 }
 
 export function renderDebtsJson(file: string, debts: ReadDebt[]): string {
