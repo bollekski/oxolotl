@@ -6,6 +6,15 @@ migration instructions.
 
 ## [Unreleased]
 
+### Fixed
+
+- On Windows, setup and starts work again after the skills were installed.
+  `.oxolotl/installed-skills.json` records its paths with `/` on every
+  platform; records that 0.2.1 or earlier wrote with backslashes stay readable
+  and need no migration.
+- On Windows, a run finds its agents' sessions when Git writes the checkout's
+  path with `/` and the agent with backslashes.
+
 ## [0.2.1]
 
 ### Added

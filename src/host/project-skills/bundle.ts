@@ -8,7 +8,7 @@ import {
   rename,
   unlink,
 } from "node:fs/promises";
-import { dirname, join, relative, sep } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { configDir, name } from "../../cross-cutting/product.model/index.ts";
 import type { AgentSkills } from "../../logic/agent-catalog.contract/index.ts";
@@ -34,8 +34,10 @@ export const companionSkillFile = join(
   "SKILL.md",
 );
 
+/** The digest of each installed file by its path, relative to the project with `/` as separator. */
 type Ledger = Record<string, string>;
 type Change = {
+  /** Relative to the project, with `/` as separator on every platform. */
   path: string;
   before: Buffer | null;
   after: Buffer | null;
@@ -51,12 +53,12 @@ export type SkillChanges = {
 
 export async function hasBundledSkill(skill: string): Promise<boolean> {
   const name = skill.replace(/^[/$]/, "");
-  return (await bundledSkillFiles()).includes(`${name}${sep}SKILL.md`);
+  return (await bundledSkillFiles()).includes(`${name}/SKILL.md`);
 }
 
 export async function bundledSkillNames(): Promise<string[]> {
   return (await bundledSkillFiles())
-    .filter((file) => file.endsWith(`${sep}SKILL.md`))
+    .filter((file) => file.endsWith("/SKILL.md"))
     .map(dirname);
 }
 
@@ -72,21 +74,21 @@ export async function planProjectSkills(
   // These are the project folders earlier releases installed into before recording ownership.
   const folders = new Set(
     action === "remove"
-      ? [join(".claude", "skills"), join(".agents", "skills")]
+      ? [".claude/skills", ".agents/skills"]
       : agents.map(({ projectFolders }) => projectFolders[0]),
   );
   const targets = new Map<string, Buffer | null>();
   for (const folder of folders) {
     for (const [file, contents] of known)
-      targets.set(join(folder, file), contents);
+      targets.set(`${folder}/${file}`, contents);
     for (const file of Object.keys(legacyPaths))
-      if (!targets.has(join(folder, file)))
-        targets.set(join(folder, file), null);
+      if (!targets.has(`${folder}/${file}`))
+        targets.set(`${folder}/${file}`, null);
   }
   for (const path of Object.keys(ledger))
     if (
       action === "remove" ||
-      [...folders].some((folder) => path.startsWith(`${folder}${sep}`))
+      [...folders].some((folder) => path.startsWith(`${folder}/`))
     )
       if (!targets.has(path)) targets.set(path, null);
 
@@ -100,7 +102,9 @@ export async function planProjectSkills(
     const hash = before === null ? null : digest(before);
     const former = [...folders].some(
       (folder) =>
-        hash !== null && legacyPaths[relative(folder, path)]?.includes(hash),
+        hash !== null &&
+        path.startsWith(`${folder}/`) &&
+        legacyPaths[path.slice(folder.length + 1)]?.includes(hash),
     );
     if (before !== null && recorded === undefined && !former) {
       if (after !== null) throw new SkillConflict(path);
@@ -124,7 +128,7 @@ const legacyPaths: Readonly<Record<string, readonly string[]>> = {
   ...legacy,
   ...Object.fromEntries(
     Object.entries(retiredSkills).map(([skill, versions]) => [
-      join(skill, "SKILL.md"),
+      `${skill}/SKILL.md`,
       versions,
     ]),
   ),
@@ -290,11 +294,17 @@ function readLedger(contents: Buffer | null): Ledger {
   if (contents === null) return {};
   try {
     const value: unknown = JSON.parse(contents.toString());
+    if (typeof value !== "object" || value === null || Array.isArray(value))
+      throw new Error("invalid file record");
+    // Up to 0.2.1 oxolotl recorded the paths with backslashes on Windows.
+    const ledger: Record<string, unknown> = Object.fromEntries(
+      Object.entries(value).map(([path, hash]) => [
+        path.replaceAll("\\", "/"),
+        hash,
+      ]),
+    );
     if (
-      typeof value !== "object" ||
-      value === null ||
-      Array.isArray(value) ||
-      !Object.entries(value).every(
+      !Object.entries(ledger).every(
         ([path, hash]) =>
           /^\.[\w-]+\/skills\/[\w-]+\/(?:[\w.-]+\/)*[\w.-]+$/.test(path) &&
           (path.split("/")[2] === name ||
@@ -305,7 +315,7 @@ function readLedger(contents: Buffer | null): Ledger {
       )
     )
       throw new Error("invalid file record");
-    return value as Ledger;
+    return ledger as Ledger;
   } catch (error) {
     throw new Error(
       `${skillLedger}: cannot read installed skill records. Restore the file from a backup and try again.`,
@@ -325,24 +335,30 @@ async function bundledContents(): Promise<Map<string, Buffer>> {
   );
 }
 
+/** The bundled files relative to the bundle, with `/` as separator. */
 async function bundledSkillFiles(): Promise<string[]> {
   try {
-    const entries = await readdir(bundledSkills, {
-      recursive: true,
-      withFileTypes: true,
-    });
-    return entries
-      .filter((entry) => entry.isFile())
-      .map((entry) =>
-        relative(bundledSkills, join(entry.parentPath, entry.name)),
-      )
-      .sort();
+    return (await filesBelow(bundledSkills)).sort();
   } catch (error) {
     throw new Error(
       `${bundledSkills}: cannot read bundled skills. Reinstall the package and rerun setup.`,
       { cause: error },
     );
   }
+}
+
+async function filesBelow(folder: string): Promise<string[]> {
+  const entries = await readdir(folder, { withFileTypes: true });
+  const nested = await Promise.all(
+    entries.map(async (entry) => {
+      if (entry.isDirectory())
+        return (await filesBelow(join(folder, entry.name))).map(
+          (file) => `${entry.name}/${file}`,
+        );
+      return entry.isFile() ? [entry.name] : [];
+    }),
+  );
+  return nested.flat();
 }
 
 export async function freshSkillPaths(
@@ -353,7 +369,7 @@ export async function freshSkillPaths(
     agents.map(({ projectFolders }) => projectFolders[0]),
   );
   return [...folders].flatMap((folder) =>
-    files.map((file) => join(folder, file)),
+    files.map((file) => `${folder}/${file}`),
   );
 }
 

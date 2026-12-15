@@ -1,6 +1,6 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import type {
   AgentSession,
   AgentSessions,
@@ -125,6 +125,16 @@ function sessionEntries(contents: string): SessionEntry[] {
   return entries;
 }
 
+/**
+ * Whether `recorded` names the folder `checkout`. On Windows git writes `/` in a path where the
+ * agents write a backslash.
+ */
+function isFolder(recorded: unknown, checkout: string): boolean {
+  return (
+    typeof recorded === "string" && resolve(recorded) === resolve(checkout)
+  );
+}
+
 /** Whether codex wrote the session for the checkout's own conversation, not for a subagent. */
 function codexWorker(
   first: SessionEntry | undefined,
@@ -133,8 +143,8 @@ function codexWorker(
   const meta = record(first?.payload);
   return (
     first?.type === "session_meta" &&
-    meta?.cwd === checkout &&
-    record(meta.source)?.subagent === undefined
+    isFolder(meta?.cwd, checkout) &&
+    record(meta?.source)?.subagent === undefined
   );
 }
 
@@ -164,7 +174,7 @@ function userMessage(
     return entry.type === "response_item" ? record(entry.payload) : undefined;
   if (
     entry.type !== "user" ||
-    entry.cwd !== checkout ||
+    !isFolder(entry.cwd, checkout) ||
     entry.isSidechain === true
   )
     return undefined;

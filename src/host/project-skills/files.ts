@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { lstat, readFile } from "node:fs/promises";
-import { join, sep } from "node:path";
+import { join } from "node:path";
 
 export function digest(contents: Buffer | string): string {
   return createHash("sha256").update(contents).digest("hex");
@@ -21,12 +21,15 @@ export class SkillConflict extends Error {
   }
 }
 
-/** Inspect each directory before following it, including agent directories and the ledger. */
+/**
+ * Inspect each directory before following it, including agent directories and the ledger. `path` is
+ * relative to the project, with `/` as separator.
+ */
 export async function inspect(
   projectDir: string,
   path: string,
 ): Promise<Buffer | null> {
-  const segments = path.split(sep);
+  const segments = path.split("/");
   let current = projectDir;
   let relative = "";
   try {
@@ -34,7 +37,7 @@ export async function inspect(
       if (segment === "" || segment === "." || segment === "..")
         throw new SkillConflict(path);
       current = join(current, segment);
-      relative = join(relative, segment);
+      relative = relative === "" ? segment : `${relative}/${segment}`;
       const entry = await lstat(current);
       if (
         index === segments.length - 1 ? !entry.isFile() : !entry.isDirectory()
