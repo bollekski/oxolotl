@@ -1,6 +1,7 @@
 ---
 type: story
 disposition: ready-for-human
+built: 29f79ef6abee09920d46564fc6b298a841dadea6
 ---
 # Prune the work tree with the user, starting from a view of the whole
 
