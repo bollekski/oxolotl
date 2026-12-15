@@ -1,5 +1,6 @@
 ---
 type: bug
+review: required
 ---
 # # A later positive review hides an earlier objection
 

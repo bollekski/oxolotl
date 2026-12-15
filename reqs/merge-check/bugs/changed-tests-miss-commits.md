@@ -1,5 +1,6 @@
 ---
 type: bug
+review: required
 ---
 # # The report on changed tests misses all but the last commit of a build
 
