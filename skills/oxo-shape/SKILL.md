@@ -32,11 +32,13 @@ Work through these in order; each answer changes the questions after it.
 4. **Consequences.** Say them yourself, without waiting to be asked: what changes for the people who use it and for behaviour that exists; what breaks or gets harder later; the edge case that breaks the idea; what it costs to keep (maintenance, new concepts, steps the user must take).
 5. **Acceptance.** How someone observes that it works.
 
-A request that is clear and checked takes a short pass: state your understanding per topic and let the user correct it. A request that is expensive to reverse, or reaches several components, services or people, takes questions until every topic is settled.
+A clear and checked request takes a short pass. Use the playback below to state your understanding per topic and let the user correct it. For a request that is expensive to reverse or reaches several components, services or people, pursue each unresolved topic until it has an answer or an explicit open point.
 
 ### Play it back
 
-When the topics are settled, say the whole request back in a few sentences of your own: what it is and why, what the user does today, the assumption and whether it is checked, the consequences, what stays open. Ask whether both sides mean the same. Correct it until the user says yes. A short interview gets a short playback.
+Before recommending a result, say the request back in a few sentences of your own. Cover what and why, what the user does today and what their tools deliver, the assumption and its supporting evidence or pending check, the consequences and what stays open. Ask whether both sides mean the same. Correct it until the user says yes.
+
+Record the confirmed playback in any requirement you create or update, whatever the result. If the request stays in an open point, keep the playback there. If neither exists, return it with the result.
 
 ### Result
 
@@ -55,8 +57,6 @@ Apply [the level definitions and session budget](levels.md) to the change from t
 When the user asks to discuss the cut, save the requirements already settled by the source. Show which outcome the first story would deliver on its own and what a later story would add. Let the user settle the cut before marking stories ready to build.
 
 ## 3. Write the requirement
-
-Record in the item the request became the confirmed playback: what the user does today and what their tools deliver for it, the assumption with the evidence that confirms it or the check it waits for, the consequences and what stays open.
 
 - **Story.** Give the builder the outcome, the existing behaviour and decisions it relies on, and observable acceptance criteria. For each criterion, describe the situation, action and result someone can check. Explain briefly why this build fits a session.
 - **Feature.** Write the spec from the source and answers. Preserve constraints, exclusions and their reasons. When the assumption is checked and prerequisites are ready, propose stories that each demonstrate a change end to end. Give each the story handoff above. Check the cut against the whole spec, including cases that cross story boundaries. If a dependency or open design question prevents a sound cut, hand over the spec with the exact prerequisite, decision or prototype observation that would let slicing resume.
