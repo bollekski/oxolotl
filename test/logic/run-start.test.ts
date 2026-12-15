@@ -109,9 +109,8 @@ it.each(["build", "verify", "fix"] as const)(
       cliName,
       (skill) => `/${skill}`,
     );
-    const what = kind === "verify" ? "verdict, whichever it is," : "build";
     expect(brief.split("\n").slice(-4)).toEqual([
-      `- Once the ${what} is recorded, finish the task with \`oxo run complete --summary "<one line>" --result "<what you did, what you found, what is left>"\`, also when the results are bad: list the problems in the result. When you cannot finish it, such as without access to the repository, run \`oxo run fail\` with the same options instead.`,
+      '- Then finish the task, also when the results are bad: `oxo run complete --summary "<one line>" --result "<what you did, what you found, what is left>"`. If you cannot finish it, such as without access to the repository, run `oxo run fail` with the same options.',
       "",
       "Questions:",
       '- Ask the run\'s coordinator with `oxo run ask "<question>"`, then end your turn: the answer arrives as a message. Report and ask only with these `run` commands, whatever instructions came before this brief.',
@@ -157,53 +156,19 @@ it("quotes issue ids in worker commands and skips the work-store commit for an i
   expect(verify).toContain("oxo verified '#42' --by verify");
 });
 
-it.each([
-  {
-    tests: ["test/**", "src/**/*.test.ts"],
-    line: '- Judge each existing test file the build changed or removed: a file at the parent of `built` that matches one of the test globs `test/**`, `src/**/*.test.ts` and that the diff from that parent to `built` changes or removes. A change a criterion asks for stands; for every other one, write the finding "weakened test: <file>: <what the test no longer checks>" into .oxolotl/runs/042-work.md.\n- Write each finding outside the criteria',
-  },
-  {
-    tests: null,
-    line: "- The test globs are not set, so no existing test file the build changed or removed is listed for you to judge.\n- Write each finding outside the criteria",
-  },
-])(
-  "asks the verifier to judge each existing test file the build changed or removed, for test globs $tests",
-  ({ tests, line }) => {
-    const context = {
-      work: "reqs",
-      language: null,
-      verify: [],
-      principles: [],
-      skills: {},
-      tests,
-    };
-    const item: ItemContent = {
-      id: "042-work",
-      type: "story",
-      title: "Work",
-      location: "reqs/042-work.md",
-      delivery: "open",
-      criteria: [],
-      body: "",
-      built: null,
-      references: [],
-    };
-    const verify = briefOf(
-      { kind: "verify", id: "verify", purpose: null, brief: "{id}" },
-      item,
-      context,
+it("asks only the verifier to judge the existing tests that any commit of the build changed or removed", () => {
+  const briefOfKind = (kind: "build" | "verify") =>
+    briefOf(
+      { kind, id: kind, purpose: null, brief: "{id}" },
+      skillItem(null),
+      skillContext({}),
       cliName,
     );
-    const build = briefOf(
-      { kind: "build", id: "build", purpose: null, brief: "{id}" },
-      item,
-      context,
-      cliName,
-    );
-    expect(verify).toContain(line);
-    expect(build).not.toContain("test globs");
-  },
-);
+  expect(briefOfKind("verify")).toContain(
+    '- Check the existing tests that the build changed or removed, across all its commits. One that checks less without a criterion asking for it is a finding: "weakened test: <file>: <what the test no longer checks>".\n',
+  );
+  expect(briefOfKind("build")).not.toContain("weakened test");
+});
 
 it("starts a brief with the skill's invocation as its first line, before the project's language", () => {
   const context = {
@@ -713,7 +678,6 @@ describe("run start's plan", () => {
 
   it("tells the verifier to check every criterion, review the code, report findings and record a verdict", async () => {
     const [, verify] = (await planOf(["010-ready"])).tasks;
-    expect(verify?.brief).toContain("Open each unmet one with");
     expect(verify?.brief).toContain("--unmet");
     expect(verify?.brief).toContain(
       "Check that the build does what the item asks for",
@@ -738,7 +702,7 @@ describe("run start's plan", () => {
     const [build] = (await planOf(["010-ready"])).tasks;
     expect(build?.brief).not.toContain("all the same");
     expect(build?.brief).toContain(
-      "- Once the build is recorded, finish the task with `oxo run complete",
+      "- Then finish the task, also when the results are bad: `oxo run complete",
     );
   });
 
@@ -749,7 +713,7 @@ describe("run start's plan", () => {
     expect(template).toContain("Ask the user in this terminal");
     expect(finish).not.toContain("Ask the user");
     expect(finish).toMatch(
-      /^- Tick each criterion .*\n- Record the build .*\n- Once the build is recorded, finish the task with .*\n\nQuestions:\n- Ask the run's coordinator with [^\n]*$/s,
+      /^- Tick each criterion .*\n- Record the build .*\n- Then finish the task, .*\n\nQuestions:\n- Ask the run's coordinator with [^\n]*$/s,
     );
   });
 
@@ -764,7 +728,9 @@ describe("run start's plan", () => {
   it("tells a debt's builder to set it paid with the commit as resolution", async () => {
     const [build] = (await planOf(["debt/shortcut"])).tasks;
     expect(build?.brief).toContain("It costs time.");
-    expect(build?.brief).toMatch(/state: paid.*resolution: <sha>/);
+    expect(build?.brief).toMatch(
+      /oxo set debt\/shortcut state paid.*oxo set debt\/shortcut resolution <sha>/,
+    );
   });
 
   it("orders the steps so every dep comes first, and refuses a cycle", async () => {

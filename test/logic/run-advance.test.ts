@@ -312,7 +312,7 @@ describe("run advance", () => {
     await advance(runner, "030-unmet");
     const fix = runner.added[0]?.tasks[0];
     expect(fix?.brief).toContain(
-      "The findings are in .oxolotl/runs/030-unmet.md, the open criteria carry",
+      "The findings are in .oxolotl/runs/030-unmet.md; an open criterion carries its `unmet` line.",
     );
     expect(fix?.brief).toContain("`oxo show 030-unmet --json`");
     expect(fix?.brief).toContain("oxo criterion 030-unmet <n> --evidence");

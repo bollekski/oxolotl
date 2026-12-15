@@ -52,10 +52,10 @@ describe("step prompts", () => {
       coordinator: null,
     });
     const report =
-      "\n- Report the task as succeeded once the build is recorded.";
+      "\n- Then report the task as succeeded, whatever the result.";
     expect(build?.prompt.endsWith(report)).toBe(true);
     expect(rec.runner.plans[0]?.tasks[0]?.brief).toContain(
-      `${build?.prompt.slice(0, -report.length)}\n- Once the build is recorded, finish the task with `,
+      `${build?.prompt.slice(0, -report.length)}\n- Then finish the task, `,
     );
   });
 

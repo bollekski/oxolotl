@@ -1,6 +1,6 @@
 import { runReportOf } from "../../cross-cutting/product.model/index.ts";
 import type { AgentSetup, Pipeline } from "../pipeline.contract/index.ts";
-import { inLanguage } from "./brief.ts";
+import { inLanguage } from "./brief-texts.ts";
 import type { PlannedStep } from "./plan.ts";
 import { shellWord } from "./shell-word.ts";
 
