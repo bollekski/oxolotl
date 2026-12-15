@@ -482,7 +482,7 @@ describe("run start's coordinator", () => {
   it("starts an item's tasks only once run advance answered done for the item before", async () => {
     const brief = await coordinatorBrief(["010-ready", "050-bug"]);
     expect(brief).toContain(
-      "An item is done on `done` from advance, or after all its tasks if it has no verify step",
+      "An item is done on `done` from advance. Then go to the next item",
     );
     expect(brief).toContain("oxo run advance <id> --pipeline default --json");
   });

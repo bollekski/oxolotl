@@ -107,8 +107,13 @@ export function hasCriteria({ type }: Pick<ItemContent, "type">): boolean {
 }
 
 /** The parts that apply, one per line; a part whose condition is false is left out. */
-function lines(...parts: (string | false)[]): string {
+export function lines(...parts: (string | false)[]): string {
   return parts.filter((part) => part !== false).join("\n");
+}
+
+/** As `lines`, with the parts in one line. */
+export function sentences(...parts: (string | false)[]): string {
+  return parts.filter((part) => part !== false).join(" ");
 }
 
 const starterContext =
@@ -128,3 +133,135 @@ export const starterBriefs = {
   verify: `Check that the build does what the item asks for: every acceptance criterion of a story or bug, the text of a todo or debt. Review the code of the build against the principles and the rules of the project. Run every gate.\n\n${starterContext}`,
   fix: `Fix every unmet criterion and every finding of the item until every gate passes. ${clarify} ${unfinished}\n\n${starterContext}`,
 };
+
+// The coordinator's brief. The coordinator works the task graph through the CLI alone, so the
+// texts hold for every runner (story exchangeable-runner/050-briefs-speak-oxo).
+
+/** What the commands of the coordinator's brief name. */
+export type CoordinatorCommands = {
+  /** The command that calls the CLI. */
+  cli: string;
+  runId: string;
+  pipeline: string;
+  /** The run's only item; null when it has several, so the commands take `<id>`. */
+  onlyItem: string | null;
+};
+
+export function coordinatorHeader(
+  runId: string,
+  place: { path: string; branch: string; isWorktree: boolean },
+): string {
+  return `Coordinate ${runId} in ${place.isWorktree ? "worktree" : "checkout"} ${place.path} on branch ${place.branch}. Work through the items in order:`;
+}
+
+export function startTasks({ cli, runId }: CoordinatorCommands): string {
+  const run = shellWord(runId);
+  return `Work the tasks with these \`run\` commands only: list the ready ones with \`${cli} run ready ${run} --json\` and start each one of the current item with \`${cli} run dispatch ${run} <task> --json\`, adding \`--agent\`, \`--model\` and \`--effort\` as listed with it.`;
+}
+
+export const itemDone = {
+  onAdvance: "An item is done on `done` from advance.",
+  onAdvanceOrTasks:
+    "An item is done on `done` from advance, or after all its tasks if it has no verify step.",
+  onTasks: "An item is done after all its tasks.",
+} as const;
+
+export const nextItem =
+  "Then go to the next item or end the run after the last item.";
+
+export const itemPlaceholder =
+  "Replace `<id>` with the item's id, quoting ids that start with #.";
+
+/** What to do on each kind of news from a worker. */
+export function workerNews({ cli, runId }: CoordinatorCommands): string {
+  return sentences(
+    "On `finished`, list ready tasks again to start its dependents.",
+    `On \`asking\`, answer with \`${cli} run answer ${shellWord(runId)} <questionId> "<answer>"\`, asking the user first when the decision is theirs.`,
+    "On `failed` or `blocked`, show the summary and reason to the user and wait for their decision.",
+  );
+}
+
+export function finishUnverified(commands: CoordinatorCommands): string {
+  return `When all tasks of an item without a verify step completed, run \`${finishCommand(commands, "tasks_completed")}\` before moving on.`;
+}
+
+export function advanceAfterVerify(commands: CoordinatorCommands): string {
+  const { cli, runId } = commands;
+  return `After each verify task, run \`${cli} run advance ${itemWord(commands)} ${pipelineOption(commands)} --json --run ${shellWord(runId)}\`.`;
+}
+
+export const tasksOpen = {
+  withoutFix:
+    "On `tasks_open`, wait for the remaining tasks, then advance again.",
+  withFix:
+    "On `tasks_open` or `round_open`, wait for the remaining tasks, then advance again.",
+} as const;
+
+export function startFixRound(fixSetup: string): string {
+  return `On \`fix_round\`, start the added tasks when ready: fix uses ${fixSetup}, checks use their original step settings.`;
+}
+
+/** Who merges the run's branch when the user leaves it to the run. */
+export const autoMergeText = {
+  advance:
+    "The last successful advance merges the branch. Show any merge error to the user.",
+  skill:
+    "The last successful advance leaves the branch unmerged and names the merge skill with branch and base: start it as named and show its outcome to the user.",
+} as const;
+
+export const userQuestion =
+  "For any question to the user, present only the decision and its answers in this terminal and wait for the answer. Name the item's title, the exact open criteria (or say none remain) and any relevant findings in plain language, without run mechanics.";
+
+export const offerOnNoProgress =
+  "On `no_progress`, offer to provide evidence, record your own verdict, stop, or defer the item.";
+
+export const offerOnLimit =
+  "On `limit_reached`, offer to stop or defer the item.";
+
+export function findingsPlace({ onlyItem }: CoordinatorCommands): string {
+  return `The findings are in \`${runReportOf(onlyItem ?? "<id>")}\`.`;
+}
+
+// A standing `changes` refuses every approval until the next build, so the build is recorded anew.
+export function approveAgainstChanges(commands: CoordinatorCommands): string {
+  const { cli } = commands;
+  const item = itemWord(commands);
+  return `When the user approves the item against a standing \`changes\`, first repeat \`${cli} built ${item} --sha <sha>\` with its stored build, then run \`${cli} verified ${item} --by <user>\`.`;
+}
+
+export function stopRun(commands: CoordinatorCommands): string {
+  return `When the user chooses to stop or has recorded their evidence or verdict, run \`${finishCommand(commands, "stopped")}\`, then end the run.`;
+}
+
+export function deferItem(commands: CoordinatorCommands): string {
+  const { cli, runId } = commands;
+  return `When the user chooses to defer, stop work on the item, run \`${cli} run defer ${itemWord(commands)} ${pipelineOption(commands)} --run ${shellWord(runId)}\`, then end the run.`;
+}
+
+/** After the last item, the deliver skill with the run's branch, base and items, and its report. */
+export function deliverRun(
+  { invocation, base }: { invocation: string; base: string },
+  branch: string,
+  items: string[],
+): string {
+  return lines(
+    `After the last item, before ending the run, start the deliver skill: \`${invocation} branch ${branch} base ${base} items ${items.join(" ")}\`.`,
+    "Your last message of the run names whether the deliver skill ran and its outcome as the skill reports it.",
+  );
+}
+
+function finishCommand(
+  commands: CoordinatorCommands,
+  reason: "tasks_completed" | "stopped",
+): string {
+  const { cli, runId } = commands;
+  return `${cli} run finish ${itemWord(commands)} ${shellWord(runId)} ${reason} ${pipelineOption(commands)}`;
+}
+
+function itemWord({ onlyItem }: CoordinatorCommands): string {
+  return onlyItem === null ? "<id>" : shellWord(onlyItem);
+}
+
+function pipelineOption({ pipeline }: CoordinatorCommands): string {
+  return `--pipeline ${shellWord(pipeline)}`;
+}
