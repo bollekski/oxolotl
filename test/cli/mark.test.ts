@@ -169,7 +169,11 @@ describe("changes", () => {
     expect(changed).toContain("changes: abcdef2 reviewer\n");
     expect(changed).not.toContain("verified:");
 
-    await run("verified", builtStory, "--by", "checker", "--sha", "abcdef3");
+    await expect(
+      run("verified", builtStory, "--by", "checker", "--sha", "abcdef3"),
+    ).rejects.toThrow(
+      /carries changes: abcdef2 reviewer.*stands until the next build/,
+    );
     expect(await source(builtStory)).toBe(changed);
 
     await run("built", builtStory, "--sha", "abcdef4");

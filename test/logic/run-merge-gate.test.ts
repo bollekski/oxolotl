@@ -100,7 +100,7 @@ describe("run merge gate", () => {
       const { kept, run, advance } = await started([story]);
       const work = workAt(run.worktree.path, kept.checkouts);
       await writeFile(
-        join(run.worktree.path, "reqs", story + ".md"),
+        join(run.worktree.path, "reqs", `${story}.md`),
         "---\ntype: story\nreview: required\nbuilt: abc1234\n---\n# Ready\n\n- [x] Met\n",
       );
       const verdicts = {
@@ -108,7 +108,12 @@ describe("run merge gate", () => {
         verified: work.markVerified,
       };
       await verdicts[first](story, "abc1234", "verify");
-      await verdicts[last](story, "abc1234", "review");
+      const lastVerdict = verdicts[last](story, "abc1234", "review");
+      if (last === "verified")
+        await expect(lastVerdict).rejects.toThrow(
+          /stands until the next build/,
+        );
+      else await lastVerdict;
       expect((await work.content(story)).delivery).toBe("unmet");
       complete(kept, run.runId, story);
       kept.runner.addTasks = async (id, tasks) => {
@@ -118,7 +123,7 @@ describe("run merge gate", () => {
           { key: "review-1", deps: ["verify-1"] },
         ]);
         const listed = kept.runner.tasks.get(id);
-        if (!listed) throw new Error("Missing run " + id);
+        if (!listed) throw new Error(`Missing run ${id}`);
         return tasks.map(({ key, title }) => {
           listed.push({ taskId: key, title, state: "open", worker: null });
           return { key, taskId: key };

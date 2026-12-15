@@ -58,7 +58,8 @@ Stored facts:
   setting it removes the verdict on the earlier build.
 - `verified: <sha> <verifier>` or `changes: <sha> <verifier>` (story, bug, todo, debt): the
   verifier's verdict on the build. The verifier is never the builder. A request for changes
-  overrides any approval and stands until the next build.
+  overrides any approval and stands until the next build. A human who decides against it records
+  the build again, then their own verdict.
 - `skill: <name>` (work item): the skill chosen for this item. It takes precedence over the
   mapping in ProjectContext.
 - `pays: <debt-id>` (story, bug): the debt this work pays.

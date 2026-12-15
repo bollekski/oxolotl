@@ -41,7 +41,11 @@ export async function markVerdict(
 ): Promise<void> {
   const { record, unit, items } = await findBuildable(store, id);
   // Reviews can commit their findings at different HEADs. Only markBuilt starts a new build.
-  if (verdict === "verified" && record.changes !== null) return;
+  if (verdict === "verified" && record.changes !== null) {
+    throw new WorkError(
+      `${id} carries changes: ${record.changes}. That objection stands until the next build, so this approval is not recorded. Leave it and finish your review; the fix round records a new build.`,
+    );
+  }
   await store.setVerdict(id, verdict, `${sha} ${verifier}`);
   const verification = { verified: `${sha} ${verifier}`, changes: null };
   if (verdict !== "verified" || !isDelivered({ ...record, ...verification }))

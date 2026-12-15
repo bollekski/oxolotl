@@ -600,8 +600,8 @@ names an epic or feature, when the sha is not 7 to 64 lowercase hexadecimal digi
 ## verified
 
 `oxo verified <id> --by <verifier> [--sha <sha>] --json` records the verdict
-`verified: <sha> <verifier>` on a story, bug, todo or debt unless a review has already
-requested changes. In that case the command leaves the verdict unchanged until `oxo built`. The
+`verified: <sha> <verifier>` on a story, bug, todo or debt. While the item carries `changes`, it
+writes nothing and exits 1: that objection stands until `oxo built` records the next build. The
 verifier marks the criteria beforehand with `oxo criterion`. `--sha` and the
 placement in the file work as for `built`.
 

@@ -565,6 +565,9 @@ describe("run start's coordinator", () => {
     expect(brief).toContain(
       "provide evidence, record your own verdict, stop, or defer the item",
     );
+    expect(brief).toContain(
+      "first repeat `oxo built 010-ready --sha <sha>` with its stored build, then run `oxo verified 010-ready --by <user>`",
+    );
     expect(brief).toContain("stop or defer the item");
     expect(brief).toContain("oxo run defer 010-ready --pipeline default");
     expect(brief).toMatch(

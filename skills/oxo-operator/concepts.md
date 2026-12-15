@@ -43,7 +43,7 @@ leave it as it is.
 ## Fix rounds
 
 After an unmet verdict the coordinator adds a **fix round**: a fix task that resolves the open
-criteria and the report's findings, then the verify step again. The pipeline's `fix.rounds` caps
+criteria and the report's findings, then every verify step again. The pipeline's `fix.rounds` caps
 the rounds; without a fix step the first unmet verdict ends the item's work. A fix round that
 changed no file beside the item and its report leads to no further round. When the rounds end with
 the item still unmet, the user decides: prove or overrule the open criteria, or defer the item.

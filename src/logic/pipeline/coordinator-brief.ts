@@ -103,7 +103,7 @@ function coordinatorInstructions({
     ...completed,
     `After each verify task, run \`${advance}\`${idHint}.`,
     `On \`tasks_open\`${pipeline.fix === null ? "" : " or `round_open`"}, wait for the remaining tasks, then advance again.${pipeline.fix === null ? "" : ` On \`fix_round\`, start the added tasks when ready: fix uses ${setupText(pipeline.fix)}, checks use their original step settings.`}${autoMerge === null ? "" : autoMergeText[autoMerge]}`,
-    `${questionLine} ${pipeline.fix === null ? noFixDecision(id) : fixDecision(id)} ${stop} ${defer}`,
+    `${questionLine} ${pipeline.fix === null ? noFixDecision(id) : fixDecision(id, argument, cli)} ${stop} ${defer}`,
   ];
 }
 
@@ -144,8 +144,8 @@ function deliverInstructions({
   ];
 }
 
-function fixDecision(id: string): string {
-  return `On \`no_progress\` or \`limit_reached\`, take the open criteria from advance and findings from \`${runReportOf(id)}\`. For \`no_progress\`, offer to provide evidence, record your own verdict, stop, or defer the item. For \`limit_reached\`, offer to stop or defer the item.`;
+function fixDecision(id: string, argument: string, cli: string): string {
+  return `On \`no_progress\` or \`limit_reached\`, take the open criteria from advance and findings from \`${runReportOf(id)}\`. For \`no_progress\`, offer to provide evidence, record your own verdict, stop, or defer the item. When the user approves the item against a standing \`changes\`, first repeat \`${cli} built ${argument} --sha <sha>\` with its stored build, then run \`${cli} verified ${argument} --by <user>\`. For \`limit_reached\`, offer to stop or defer the item.`;
 }
 
 function noFixDecision(id: string): string {
