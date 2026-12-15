@@ -1,5 +1,6 @@
 ---
 type: feature
+first_delivered: true
 ---
 # oxolotl standalone: the views in a local browser
 
