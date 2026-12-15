@@ -23,6 +23,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.tag || github.ref }}
+          fetch-depth: 2
+      # The tag's commit holds only the plugin's files (scripts/release-tree.ts). Its parent is the
+      # commit of main it was made from, with the tests and the build configuration.
+      - name: Check out the commit of main below the release commit
+        run: |
+          if ! git cat-file -e HEAD:build/editor.ts; then
+            echo "The tag's commit has no build/editor.ts, so scripts/publish-catalog.sh did not make it. Tag the release with that script." >&2
+            exit 1
+          fi
+          git checkout --detach HEAD^
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'

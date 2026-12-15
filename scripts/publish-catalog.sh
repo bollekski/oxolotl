@@ -252,22 +252,22 @@ note "origin has no tag $tag yet."
 pause
 
 stage "Release commit"
-say "Builds build/editor.ts from HEAD and puts it into a release commit on top of HEAD."
-say "main stays without build/ (.gitignore); only the tag $tag points at the release commit."
+say "Builds build/editor.ts from HEAD and makes a release commit on top of HEAD: the bundle and"
+say "only those files of HEAD that the plugin needs (scripts/release-tree.ts)."
+say "main stays as it is; only the tag $tag points at the release commit."
 npm run build:editor
-local index_dir; index_dir=$(mktemp -d)
-GIT_INDEX_FILE="$index_dir/index" git read-tree HEAD
-GIT_INDEX_FILE="$index_dir/index" git add -f build/editor.ts
-local tree; tree=$(GIT_INDEX_FILE="$index_dir/index" git write-tree)
-rm -rf "$index_dir"
+local tree; tree=$(node scripts/release-tree.ts)
 local release; release=$(git commit-tree "$tree" -p HEAD -m "Release oxolotl $version with the editor bundle")
-local changed; changed=$(git diff --name-only HEAD "$release")
+local changed; changed=$(git diff --name-only --no-renames --diff-filter=d HEAD "$release")
 if [[ "$changed" != "build/editor.ts" ]]; then
-  warn "The release commit changes '$changed' instead of build/editor.ts only."
+  warn "Besides leaving files out, the release commit changes '$changed' instead of build/editor.ts only."
   exit 1
 fi
-"$orca_cli" plugin validate . >/dev/null
-note "Release commit $release adds build/editor.ts to $(git rev-parse --short HEAD); orca plugin validate passes."
+local release_dir; release_dir=$(mktemp -d)
+git archive "$release" | tar -x -C "$release_dir"
+"$orca_cli" plugin validate "$release_dir" >/dev/null
+rm -rf "$release_dir"
+note "Release commit $release holds $(git ls-tree -r --name-only "$release" | wc -l) files on top of $(git rev-parse --short HEAD); orca plugin validate passes."
 confirm "Tag the release commit as $tag?" || exit 1
 git tag -f -a "$tag" -m "$tag" "$release"
 pause
@@ -338,7 +338,7 @@ confirm "Did the run carry $RUN_STORY to verified with neither node nor npm on P
 stage "Record"
 say "Ticks criteria 2 to 5 of $story and commits the story."
 node src/host/cli/main.ts criterion "$story" 2 --evidence "status.json lists $repo; releases.lock.json pins $plugin_id@$version to $release"
-node src/host/cli/main.ts criterion "$story" 3 --evidence "$tag is $release: HEAD plus build/editor.ts built from HEAD by npm run build:editor (git diff --name-only names build/editor.ts only)"
+node src/host/cli/main.ts criterion "$story" 3 --evidence "$tag is $release: the plugin's files of HEAD plus build/editor.ts built from HEAD by npm run build:editor (git diff --diff-filter=d names build/editor.ts only)"
 node src/host/cli/main.ts criterion "$story" 4 --evidence "installed from $catalog_git: plugins.lock.json resolvedCommit $installed, build/editor.ts present; the status-bar item opened the editor"
 node src/host/cli/main.ts criterion "$story" 5 --evidence "on a machine without node and npm, a run from the catalog plugin carried $RUN_STORY to verified"
 if confirm "Commit the story now?"; then

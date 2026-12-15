@@ -6,6 +6,11 @@ migration instructions.
 
 ## [Unreleased]
 
+### Changed
+
+- The plugin from Orca's catalog brings only the files it needs, without
+  oxolotl's own tests, requirements and design documents.
+
 ### Fixed
 
 - An id can no longer contain a name with a leading dash, so no command reads an
