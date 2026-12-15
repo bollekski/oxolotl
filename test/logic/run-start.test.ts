@@ -1325,7 +1325,7 @@ describe("the skills the coordinator starts", () => {
       start: [
         "Write everything in the language de.",
         "",
-        "Coordinate run_1 in worktree <project>/worktree on branch run/x. Work through the items in order:",
+        "Coordinate run_1 in worktree <worktree> on branch run/x. Work through the items in order:",
       ],
     },
   ])(
@@ -1334,7 +1334,9 @@ describe("the skills the coordinator starts", () => {
       await configure(skills);
       const brief = await coordinatorBrief(["010-ready"]);
       expect(brief.split("\n").slice(0, 3)).toEqual(
-        start.map((line) => line.replace("<project>", project)),
+        start.map((line) =>
+          line.replace("<worktree>", join(project, "worktree")),
+        ),
       );
     },
   );

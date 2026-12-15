@@ -49,7 +49,7 @@ beforeEach(async () => {
     { id: "ws-1", path: project, name: "run", branch: "main" },
     {
       id: "ws-session",
-      path: `${project}/worktree`,
+      path: join(project, "worktree"),
       name: "session",
       branch: "session/x",
     },
@@ -315,7 +315,7 @@ describe("session.launch and sessions.list", () => {
   it("keeps a session while one of several workspaces of its folder lists its terminal", async () => {
     workspaces.push({
       id: "ws-second",
-      path: `${project}/worktree`,
+      path: join(project, "worktree"),
       name: "second",
       branch: "session/x",
     });

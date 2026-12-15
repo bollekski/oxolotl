@@ -5,7 +5,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { contextFile } from "../../src/cross-cutting/product.model/index.ts";
-import { cli, gitProject, removeProject, writePipeline } from "./project.ts";
+import {
+  cli,
+  gitProject,
+  pathWith,
+  removeProject,
+  writePipeline,
+} from "./project.ts";
 
 // Runs the built CLI over a committed copy of test/fixtures/run on the branch main, with
 // test/fake-orca first on PATH, which makes real git worktrees below a folder of the test.
@@ -49,7 +55,7 @@ function run(args: string[], fail?: string) {
     encoding: "utf8",
     env: {
       ...process.env,
-      PATH: `${fakeOrcaDir}:${process.env.PATH}`,
+      PATH: pathWith(fakeOrcaDir),
       FAKE_ORCA_LOG: join(project, ".orca-calls.jsonl"),
       FAKE_ORCA_WORKSPACES: workspaces,
       FAKE_ORCA_CLOSED: closed,

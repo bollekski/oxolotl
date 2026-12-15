@@ -32,6 +32,7 @@ import {
   fakeOrcaHost,
 } from "../fake-orca-host/index.ts";
 import { pipelinesAt, settingsAt, untouched } from "../logic/run-stubs.ts";
+import { homeEnv } from "../user-home.ts";
 
 // What the map shows live: the workers of runs from the tasks agents.list names for Orca's agents
 // (1.4.287, 2026-12-03) and the default pipeline, with test/fake-orca/orca as Orca's CLI, and the
@@ -64,7 +65,7 @@ const activityHook = join(
 );
 /** Where the activity hook of an agent whose home is `home` reports, as the worker follows it. */
 const activityFolderOf = (home: string) =>
-  activityFolder({ platform: process.platform, home, env: {} });
+  activityFolder({ platform: process.platform, home, env: homeEnv(home) });
 
 let dir: string;
 const saved = { ...process.env };
@@ -383,7 +384,7 @@ describe("the focus of an agent", () => {
       encoding: "utf8",
       env: {
         PATH: process.env.PATH,
-        HOME: dir,
+        ...homeEnv(dir),
         ORCA_TERMINAL_HANDLE: "term_1",
       },
     });

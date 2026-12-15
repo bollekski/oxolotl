@@ -19,5 +19,8 @@ deploy/
 .archify/
 archify/
 
+# Launchers the tests put beside their fake CLIs on Windows.
+test/fake-*/*.exe
+
 # Local ownership records for the ignored skill copies above.
 .oxolotl/installed-skills.json

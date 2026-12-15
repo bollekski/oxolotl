@@ -4,7 +4,8 @@ import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cli, gitProject, removeProject } from "./project.ts";
+import { homeEnv } from "../user-home.ts";
+import { cli, gitProject, pathWith, removeProject } from "./project.ts";
 
 // Story portable-views/080: the built CLI serves the UI facade of a committed copy of
 // test/fixtures/run over HTTP on loopback, with test/fake-orca first on PATH as the runner of the
@@ -50,10 +51,10 @@ async function serve(args: string[], lineCount = 1): Promise<string> {
     cwd: project,
     env: {
       ...process.env,
-      HOME: outside,
+      ...homeEnv(outside),
       XDG_STATE_HOME: join(outside, "state"),
       XDG_CONFIG_HOME: join(outside, "config"),
-      PATH: `${fakeOrcaDir}:${process.env.PATH}`,
+      PATH: pathWith(fakeOrcaDir),
       FAKE_ORCA_LOG: join(project, ".orca-calls.jsonl"),
       FAKE_ORCA_WORKSPACES: join(outside, "workspaces"),
       FAKE_ORCA_RUNS: "[]",
@@ -227,9 +228,13 @@ describe("oxo ui", () => {
 
     const implicit = await answer(at, "work.list", { project: null });
     const explicit = await answer(at, "work.list", { project });
+    const respelled = await answer(at, "work.list", {
+      project: `${project}/reqs/..`,
+    });
     const other = await ask(at, "work.list", { project: outside });
 
     expect(implicit).toEqual(explicit);
+    expect(respelled).toEqual(explicit);
     expect(other.status).toBe(400);
     expect(await other.json()).toEqual({
       error: `This server serves ${project}. Send that folder or null as the project.`,
@@ -289,13 +294,17 @@ describe("oxo ui", () => {
     expect(heard).toContain(`data: ${JSON.stringify({ project })}`);
   });
 
-  it("stops on SIGTERM with exit code 0", async () => {
-    await served();
-    const child = server as ChildProcess;
+  // Windows ends a process without a signal it could hear.
+  it.skipIf(process.platform === "win32")(
+    "stops on SIGTERM with exit code 0",
+    async () => {
+      await served();
+      const child = server as ChildProcess;
 
-    child.kill("SIGTERM");
-    const [code] = await once(child, "exit");
+      child.kill("SIGTERM");
+      const [code] = await once(child, "exit");
 
-    expect(code).toBe(0);
-  });
+      expect(code).toBe(0);
+    },
+  );
 });

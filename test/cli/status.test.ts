@@ -196,7 +196,7 @@ describe("status", () => {
           encoding: "utf8",
           stdio: "pipe",
         }),
-      ).toThrow(/No work store at .*\/reqs\./);
+      ).toThrow(/No work store at .*[\\/]reqs\./);
     } finally {
       await removeProject(empty);
     }

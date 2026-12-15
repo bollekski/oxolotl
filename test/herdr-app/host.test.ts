@@ -28,7 +28,9 @@ import {
   HcRefusal,
   hcCli,
 } from "../../src/logic/runner.herdr/index.ts";
+import { gitRootOf, pathWith } from "../cli/project.ts";
 import { silentAgentActivity } from "../fake-agent-activity.ts";
+import { writeExecutable } from "../windows-launcher/index.ts";
 
 // Story portable-views/090: in a terminal of the herdr app, oxo ui's facade takes the app's
 // spaces as workspaces, observes the agents of herdr-core (through the herdr runner's
@@ -39,8 +41,9 @@ let repo: string;
 let outside: string;
 
 beforeAll(async () => {
-  repo = await mkdtemp(join(tmpdir(), "oxolotl-herdr-host-"));
-  execFileSync("git", ["init", "--quiet", "-b", "main"], { cwd: repo });
+  const folder = await mkdtemp(join(tmpdir(), "oxolotl-herdr-host-"));
+  execFileSync("git", ["init", "--quiet", "-b", "main"], { cwd: folder });
+  repo = gitRootOf(folder);
   await mkdir(join(repo, "src"));
   outside = await mkdtemp(join(tmpdir(), "oxolotl-no-repo-"));
 });
@@ -468,13 +471,12 @@ describe("oxo ui with the herdr app as host (story portable-views/090)", () => {
     const realGit = execFileSync("sh", ["-c", "command -v git"], {
       encoding: "utf8",
     }).trim();
-    await writeFile(
+    writeExecutable(
       join(bin, "git"),
       `#!/bin/sh\nif [ "$1" = "-C" ] && [ "$2" = "${moving}" ] && [ "$3" = "branch" ]; then mv "${moving}" "${moving}-moved"; fi\nexec "${realGit}" "$@"\n`,
-      { mode: 0o755 },
     );
     const path = process.env.PATH;
-    process.env.PATH = `${bin}:${path}`;
+    process.env.PATH = pathWith(bin);
     try {
       const { facade } = facadeOver(
         fakeClis({
@@ -578,12 +580,9 @@ describe("oxo ui with the herdr app as host (story portable-views/090)", () => {
     async (answer, exit, cause) => {
       const bin = await mkdtemp(join(tmpdir(), "oxolotl-hc-"));
       const stub = join(bin, "hc");
-      await writeFile(
+      writeExecutable(
         stub,
         `#!/bin/sh\nprintf '%s' '${answer}'\nexit ${exit}\n`,
-        {
-          mode: 0o755,
-        },
       );
       try {
         const { clis } = fakeClis();

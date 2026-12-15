@@ -59,7 +59,9 @@ beforeEach(async () => {
   );
 });
 
-afterEach(() => rmSync(project, { recursive: true, force: true }));
+afterEach(() =>
+  rmSync(project, { recursive: true, force: true, maxRetries: 10 }),
+);
 
 async function file(path: string, ...lines: string[]) {
   await mkdir(dirname(join(project, path)), { recursive: true });

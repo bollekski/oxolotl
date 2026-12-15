@@ -73,7 +73,7 @@ const read = (path: string) =>
 
 const all = () =>
   readdirSync(join(project, "reqs"), { recursive: true })
-    .map(String)
+    .map((path) => String(path).replaceAll("\\", "/"))
     .filter((path) => path.endsWith(".md"))
     .sort();
 

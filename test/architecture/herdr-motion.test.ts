@@ -28,7 +28,7 @@ function parsed(file: string, source: string): ESTree.Program {
  */
 function moduleOf(file: string, specifier: string): string | null {
   if (!specifier.startsWith(".")) return null;
-  const path = join(dirname(file), specifier);
+  const path = join(dirname(file), specifier).replaceAll("\\", "/");
   const bridged = /^src\/host\/herdr-app\/mod\/bridge\/([^/]+)\.js$/.exec(path);
   return bridged === null ? path : `src/host/plugin-ui/native/${bridged[1]}.ts`;
 }

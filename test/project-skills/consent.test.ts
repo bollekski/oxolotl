@@ -151,7 +151,7 @@ it("lists and removes only installed unchanged files, keeping personal files and
       skip: false,
     }),
   ).toEqual({ kind: "removed" });
-  expect(await readdir(join(project, dirname(operatorFile)))).toEqual(
+  expect((await readdir(join(project, dirname(operatorFile)))).sort()).toEqual(
     [basename(operatorFile), basename(personalFile)].sort(),
   );
   expect(await readFile(join(project, operatorFile), "utf8")).toBe(

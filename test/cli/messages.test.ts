@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { cli, gitProject, removeProject } from "./project.ts";
+import { cli, gitProject, pathWith, removeProject } from "./project.ts";
 
 // Runs the built CLI with test/fake-orca first on PATH, as `orca` is in an Orca terminal, and a
 // claude session of the task in a config folder of its own.
@@ -60,7 +60,7 @@ describe("messages", () => {
         encoding: "utf8",
         env: {
           ...process.env,
-          PATH: `${fakeOrcaDir}:${process.env.PATH}`,
+          PATH: pathWith(fakeOrcaDir),
           FAKE_ORCA_LOG: join(outside, "orca.log"),
           CLAUDE_CONFIG_DIR: outside,
           FAKE_ORCA_RUNS: JSON.stringify([

@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { cli, fixtureProjects } from "./project.ts";
+import { cli, fixtureProjects, pathWith } from "./project.ts";
 
 // The task commands of a run against test/fake-orca, first on PATH as `orca` is in an Orca
 // terminal; the runner's own tests hold each call and answer, these the wiring of the CLI.
@@ -44,7 +44,7 @@ function oxo(args: string[], env: Record<string, string> = {}) {
     encoding: "utf8",
     env: {
       ...process.env,
-      PATH: `${fakeOrcaDir}:${process.env.PATH}`,
+      PATH: pathWith(fakeOrcaDir),
       FAKE_ORCA_LOG: log,
       FAKE_ORCA_RUNS: JSON.stringify([run]),
       ORCA_TERMINAL_HANDLE: "term_self",

@@ -138,7 +138,7 @@ describe("project.settings", () => {
 
     expect(await worker().read()).toMatchObject({
       kind: "error",
-      cause: expect.stringContaining(`${contextFile}: invalid JSON`),
+      cause: expect.stringContaining(`${join(contextFile)}: invalid JSON`),
     });
   });
 });

@@ -7,6 +7,8 @@ import {
   editorMarker,
 } from "../../src/cross-cutting/product.model/index.ts";
 import { writeContextFile } from "../settings-file.ts";
+import { homeEnv } from "../user-home.ts";
+import { writeExecutable } from "../windows-launcher/index.ts";
 import {
   cli,
   gitProject,
@@ -17,7 +19,7 @@ import {
 } from "./project.ts";
 
 const judgements = { verify: {}, principles: [] };
-const sourceCli = new URL("../../src/host/cli/main.ts", import.meta.url);
+const sourceCli = join(import.meta.dirname, "../../src/host/cli/main.ts");
 
 const installedSkills = [
   "oxo-companion",
@@ -62,9 +64,7 @@ async function config() {
 }
 
 async function stubGh(script: string) {
-  await writeFile(join(project, "bin", "gh"), `#!/bin/sh\n${script}\n`, {
-    mode: 0o755,
-  });
+  writeExecutable(join(project, "bin", "gh"), `#!/bin/sh\n${script}\n`);
 }
 
 describe("init", () => {
@@ -202,10 +202,10 @@ describe("init", () => {
     expect(run(["init"]).status).toBe(0);
     const env = {
       ...process.env,
-      HOME: project,
+      ...homeEnv(project),
       PATH: projectBinPath(project),
     };
-    const setup = spawnSync(process.execPath, [sourceCli.pathname, "init"], {
+    const setup = spawnSync(process.execPath, [sourceCli, "init"], {
       cwd: project,
       encoding: "utf8",
       env,
@@ -223,7 +223,11 @@ describe("init", () => {
       const activity = spawnSync(command, {
         shell: true,
         cwd: project,
-        env: { ...env, PATH: "/usr/bin:/bin" },
+        // The hook needs a shell with `env`, on Windows the one of Git.
+        env:
+          process.platform === "win32"
+            ? env
+            : { ...env, PATH: "/usr/bin:/bin" },
         input: JSON.stringify({
           tool_input: { command: "oxo show 010-ready" },
         }),
@@ -281,7 +285,7 @@ describe("init", () => {
 
     expect(result.status).toBe(1);
     expect(result.stderr).toMatch(
-      /init: .*\.claude\/settings\.json is no JSON .* Fix the file and run init again\./,
+      /init: .*\.claude[\\/]settings\.json is no JSON .* Fix the file and run init again\./,
     );
     expect(await readFile(join(project, ".claude/settings.json"), "utf8")).toBe(
       "{ broken",

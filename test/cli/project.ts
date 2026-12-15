@@ -3,6 +3,7 @@ import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { afterAll, beforeAll } from "vitest";
+import { writeExecutable } from "../windows-launcher/index.ts";
 
 // The CLI takes the git repository around its working directory as the project root, so each
 // test runs it in a copy of a fixture that is a git repository of its own.
@@ -11,18 +12,33 @@ const root = join(import.meta.dirname, "../..");
 /** The CLI as built by test/build-cli.ts. */
 export const cli = join(root, "dist/host/cli/main.js");
 
-/** A fresh git repository in a temporary folder, holding a copy of the fixture if one is named. */
+/**
+ * A fresh git repository in a temporary folder, holding a copy of the fixture if one is named. The
+ * path is the one git names, as the CLI takes it: on Windows with `/` and without short names.
+ */
 export async function gitProject(fixture?: string): Promise<string> {
   const dir = await mkdtemp(join(tmpdir(), "oxolotl-"));
   if (fixture !== undefined) {
     await cp(join(root, "test/fixtures", fixture), dir, { recursive: true });
   }
   execFileSync("git", ["init", "--quiet"], { cwd: dir });
-  return dir;
+  return gitRootOf(dir);
+}
+
+export function gitRootOf(dir: string): string {
+  return execFileSync("git", ["rev-parse", "--show-toplevel"], {
+    cwd: dir,
+    encoding: "utf8",
+  }).trim();
+}
+
+/** PATH with these folders first. */
+export function pathWith(...folders: string[]): string {
+  return [...folders, process.env.PATH].join(delimiter);
 }
 
 export function projectBinPath(dir: string): string {
-  return [join(dir, "bin"), process.env.PATH].join(delimiter);
+  return pathWith(join(dir, "bin"));
 }
 
 export async function stubAgentDiscovery(
@@ -35,7 +51,7 @@ export async function stubAgentDiscovery(
     : { ok: false, error: discovery };
   const bin = join(dir, "bin");
   await mkdir(bin, { recursive: true });
-  await writeFile(
+  writeExecutable(
     join(bin, "orca"),
     `#!/usr/bin/env node
 if (process.argv.slice(2).join(" ") !== "agent installed --json") {
@@ -45,7 +61,6 @@ if (process.argv.slice(2).join(" ") !== "agent installed --json") {
 console.log(${JSON.stringify(JSON.stringify(answer))});
 process.exitCode = ${found ? 0 : 1};
 `,
-    { mode: 0o755 },
   );
 }
 
@@ -81,7 +96,8 @@ export async function writePipeline(
 }
 
 export function removeProject(dir: string): Promise<void> {
-  return rm(dir, { recursive: true, force: true });
+  // Windows refuses while a process that just ended still holds the folder.
+  return rm(dir, { recursive: true, force: true, maxRetries: 10 });
 }
 
 /**

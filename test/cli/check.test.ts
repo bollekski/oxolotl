@@ -46,7 +46,7 @@ describe("check with test globs", () => {
       });
       expect(result.status).toBe(1);
       expect(result.stderr).toContain(
-        '.oxolotl/oxolotl.json: tests is ["test/**",3]; write a list of texts',
+        `${join(".oxolotl", "oxolotl.json")}: tests is ["test/**",3]; write a list of texts`,
       );
       await writeContextFile(dir, settingsJson({ tests: ["test/**"] }));
       expect(await checkIn(dir)).toEqual({
@@ -405,7 +405,7 @@ describe("check of the skills a run starts", () => {
 
       expect(result.status).toBe(1);
       expect(result.stderr).toContain(
-        '.oxolotl/steps/verify.md: purpose is "audit"; write one of cut, story, bug, verify, review, fix, or remove the line',
+        `${join(".oxolotl", "steps", "verify.md")}: purpose is "audit"; write one of cut, story, bug, verify, review, fix, or remove the line`,
       );
     } finally {
       await removeProject(dir);

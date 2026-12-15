@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { settingsJson, writeContextFile } from "../settings-file.ts";
-import { cli, gitProject, removeProject } from "./project.ts";
+import { cli, gitProject, pathWith, removeProject } from "./project.ts";
 
 // Runs the built CLI with test/fake-orca first on PATH, as `orca` is in an Orca terminal.
 const fakeOrcaDir = join(import.meta.dirname, "../fake-orca");
@@ -20,7 +20,7 @@ async function evolveIn(evolution: unknown) {
       encoding: "utf8",
       env: {
         ...process.env,
-        PATH: `${fakeOrcaDir}:${process.env.PATH}`,
+        PATH: pathWith(fakeOrcaDir),
         FAKE_ORCA_LOG: log,
       },
     });

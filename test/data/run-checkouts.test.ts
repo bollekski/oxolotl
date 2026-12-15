@@ -39,7 +39,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   await removeProject(dir);
-  await rm(worktrees, { recursive: true, force: true });
+  await removeProject(worktrees);
 });
 
 describe("the current checkout", () => {

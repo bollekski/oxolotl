@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { activityFolder } from "../../src/host/ui-state.json/index.ts";
+import { homeEnv } from "../user-home.ts";
 
 // Runs the built activity hook (test/build-cli.ts) as claude and codex do after a tool call: the
 // call as JSON on stdin, the runner's terminal in the environment.
@@ -26,7 +27,7 @@ function runHook(input: string, env: Record<string, string>) {
   const result = spawnSync(process.execPath, [hook], {
     input,
     encoding: "utf8",
-    env: { PATH: process.env.PATH ?? "", HOME: home, ...env },
+    env: { PATH: process.env.PATH ?? "", ...homeEnv(home), ...env },
   });
   return {
     stdout: result.stdout,
@@ -41,7 +42,7 @@ const toolCall = JSON.stringify({
   tool_input: { command: "oxo show 010-ready" },
 });
 const folder = () =>
-  activityFolder({ platform: process.platform, home, env: {} });
+  activityFolder({ platform: process.platform, home, env: homeEnv(home) });
 
 describe("activity hook", () => {
   it.each([

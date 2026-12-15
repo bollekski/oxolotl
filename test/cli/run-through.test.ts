@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { StartedRun } from "../../src/logic/pipeline.contract/index.ts";
 import { settingsJson, writeContextFile } from "../settings-file.ts";
-import { cli, gitProject, removeProject } from "./project.ts";
+import { cli, gitProject, pathWith, removeProject } from "./project.ts";
 
 // One run of a story with review in the local work store: run start with test/fake-orca, then
 // builder and verifier do what their briefs say, running each `oxo` command a brief names, and
@@ -33,7 +33,7 @@ function oxo(
     env: {
       ...process.env,
       ...session,
-      PATH: `${fakeOrcaDir}:${process.env.PATH}`,
+      PATH: pathWith(fakeOrcaDir),
       FAKE_ORCA_LOG: join(project, ".orca-calls.jsonl"),
       FAKE_ORCA_WORKSPACES: workspaces,
       FAKE_ORCA_RUNS: JSON.stringify(runs),

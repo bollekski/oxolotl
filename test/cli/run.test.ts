@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { cli, fixtureProjects } from "./project.ts";
+import { cli, fixtureProjects, pathWith } from "./project.ts";
 
 // Runs the built CLI with test/fake-orca first on PATH, as `orca` is in an Orca terminal. `run
 // start`, `run verify` and `run merge` have their own tests in run-start.test.ts.
@@ -22,7 +22,7 @@ function runAdvance(
     env: {
       ...process.env,
       ORCA_TERMINAL_HANDLE: place === "coordinator" ? "term_9" : "",
-      PATH: `${fakeOrcaDir}:${process.env.PATH}`,
+      PATH: pathWith(fakeOrcaDir),
       FAKE_ORCA_LOG: log,
       FAKE_ORCA_RUNS: JSON.stringify(runs),
     },
@@ -47,7 +47,7 @@ function runEnd(args: string[], runs: unknown[]) {
     env: {
       ...process.env,
       ...committer,
-      PATH: `${fakeOrcaDir}:${process.env.PATH}`,
+      PATH: pathWith(fakeOrcaDir),
       FAKE_ORCA_LOG: freshLog(),
       FAKE_ORCA_RUNS: JSON.stringify(runs),
     },

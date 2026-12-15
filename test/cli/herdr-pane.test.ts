@@ -3,11 +3,14 @@ import { once } from "node:events";
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { homeEnv } from "../user-home.ts";
+import { writeExecutable } from "../windows-launcher/index.ts";
 import {
   cli,
   gitProject,
-  projectBinPath,
+  pathWith,
   removeProject,
   stubAgentDiscovery,
 } from "./project.ts";
@@ -34,10 +37,9 @@ afterEach(async () => {
 
 async function fakeAppCheck(exitCode: number, said = ""): Promise<string> {
   const log = join(project, ".app-calls");
-  await writeFile(
+  writeExecutable(
     join(project, "bin", "herdr-app"),
     `#!/bin/sh\necho "$@" >> ${JSON.stringify(log)}\nprintf '%s' ${JSON.stringify(said)}\nexit ${exitCode}\n`,
-    { mode: 0o755 },
   );
   return log;
 }
@@ -48,7 +50,7 @@ function init(args: string[] = []) {
     encoding: "utf8",
     env: {
       ...process.env,
-      PATH: `${projectBinPath(project)}:${fakeHcDir}`,
+      PATH: pathWith(join(project, "bin"), fakeHcDir),
       HC_TERMINAL_ID: "t1",
       HERDR_APP_HOME: appHome,
       FAKE_HC_STATE: join(project, ".hc-state.json"),
@@ -69,7 +71,9 @@ describe("oxo init in a terminal of the herdr app", () => {
       `Installed the herdr app's pane in ${folder}; open it with "oxolotl" in the app's command palette.`,
     );
     expect(await readFile(calls, "utf8")).toBe(`check ${folder}\n`);
-    const { launch } = await import(join(folder, "launch.js"));
+    const { launch } = await import(
+      pathToFileURL(join(folder, "launch.js")).href
+    );
     expect(launch.argv).toEqual([process.execPath, cli]);
   });
 
@@ -106,7 +110,8 @@ describe("oxo ui in a terminal of herdr-core", () => {
   });
 
   // If label removal throws before shutdown, the server's timer keeps the process alive.
-  it.each([true, false])(
+  // Windows ends a process without a signal it could hear.
+  it.skipIf(process.platform === "win32").each([true, false])(
     "names the server in its terminal labels and exits on SIGTERM (terminal still exists: %s)",
     async (terminalExists) => {
       const state = join(project, ".hc-state.json");
@@ -121,10 +126,10 @@ describe("oxo ui in a terminal of herdr-core", () => {
         cwd: project,
         env: {
           ...process.env,
-          HOME: appHome,
+          ...homeEnv(appHome),
           XDG_STATE_HOME: join(appHome, "state"),
           XDG_CONFIG_HOME: join(appHome, "config"),
-          PATH: `${fakeHcDir}:${process.env.PATH}`,
+          PATH: pathWith(fakeHcDir),
           HC_TERMINAL_ID: "t5",
           ORCA_TERMINAL_HANDLE: "",
           FAKE_HC_STATE: state,
@@ -177,10 +182,10 @@ describe("oxo ui in a terminal of herdr-core", () => {
       cwd: project,
       env: {
         ...process.env,
-        HOME: appHome,
+        ...homeEnv(appHome),
         XDG_STATE_HOME: join(appHome, "state"),
         XDG_CONFIG_HOME: join(appHome, "config"),
-        PATH: `${fakeHcDir}:${fakeAppDir}:${process.env.PATH}`,
+        PATH: pathWith(fakeHcDir, fakeAppDir),
         HC_TERMINAL_ID: "t5",
         ORCA_TERMINAL_HANDLE: "",
         FAKE_HC_STATE: state,

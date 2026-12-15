@@ -12,6 +12,7 @@ import {
 } from "../../src/host/ui-facade.contract/index.ts";
 import { fakeOrcaHost } from "../fake-orca-host/index.ts";
 import { settingsJson, writeContextFile } from "../settings-file.ts";
+import { writeExecutable } from "../windows-launcher/index.ts";
 import { invokeCli } from "./invoke.ts";
 import {
   cli,
@@ -201,9 +202,7 @@ describe("GitHub work store in the CLI", { timeout: 20_000 }, () => {
       runs: [{ runId: "fixture-run", items: ["#3", "#9"] }],
     });
     await mkdir(join(project, "bin"));
-    await writeFile(join(project, "bin", "gh"), "#!/bin/sh\nexit 1\n", {
-      mode: 0o755,
-    });
+    writeExecutable(join(project, "bin", "gh"), "#!/bin/sh\nexit 1\n");
     vi.stubEnv("PATH", projectBinPath(project));
     vi.stubEnv("GITHUB_TOKEN", "");
     const failed = run(["status"], "no-fetch", "");
@@ -597,9 +596,7 @@ describe("GitHub work store in the CLI", { timeout: 20_000 }, () => {
 
     await mkdir(join(project, "bin"));
     const gh = join(project, "bin/gh");
-    await writeFile(gh, "#!/bin/sh\nprintf 'fixture-token\\n'\n", {
-      mode: 0o755,
-    });
+    writeExecutable(gh, "#!/bin/sh\nprintf 'fixture-token\\n'\n");
     origin("set-url", "origin", "https://github.com/example/work.git");
     expect(run(["status"], "valid", "").status).toBe(0);
     origin("set-url", "origin", "ssh://git@github.com/example/work.git");

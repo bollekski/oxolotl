@@ -9,6 +9,7 @@ import {
   type RunPlan,
 } from "../../src/logic/runner.contract/index.ts";
 import { hcCli } from "../../src/logic/runner.herdr/index.ts";
+import { writeExecutable } from "../windows-launcher/index.ts";
 import { herdrRunnerOver } from "./herdr-runner.ts";
 
 // Runs the herdr runner against test/fake-hc/hc, whose terminals live in a state file the test
@@ -503,9 +504,7 @@ describe("herdr runner", () => {
     "names the command up to --, the exit code and hc's output when %j answers no JSON",
     async (args, command) => {
       const stub = join(dir, "broken-hc");
-      await writeFile(stub, "#!/bin/sh\necho 'core is gone' >&2\nexit 7\n", {
-        mode: 0o755,
-      });
+      writeExecutable(stub, "#!/bin/sh\necho 'core is gone' >&2\nexit 7\n");
 
       await expect(hcCli(stub)(args)).rejects.toThrow(
         new RunnerError(

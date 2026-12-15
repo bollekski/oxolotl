@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cli, gitProject, removeProject } from "./project.ts";
+import { cli, gitProject, pathWith, removeProject } from "./project.ts";
 
 // Runs the built CLI in a terminal of the herdr app (HC_TERMINAL_ID, test/fake-hc first on PATH)
 // and outside any runner's terminal; test/cli/run-start.test.ts runs it in an Orca terminal.
@@ -36,7 +36,7 @@ function oxo(args: string[], terminal: "herdr" | "none") {
     env: {
       ...process.env,
       HOME: outside,
-      PATH: `${fakeHcDir}:${process.env.PATH}`,
+      PATH: pathWith(fakeHcDir),
       ORCA_TERMINAL_HANDLE: "",
       HC_TERMINAL_ID: terminal === "herdr" ? "t_user" : "",
       FAKE_HC_STATE: join(outside, "hc.json"),

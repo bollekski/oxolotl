@@ -197,7 +197,9 @@ describe("a project without files", () => {
     const settings = settingsOf(project);
     const read = settings.context();
     await expect(read).rejects.toThrow(ProjectSettingsError);
-    await expect(read).rejects.toThrow(`${contextFile} is missing. Run init`);
+    await expect(read).rejects.toThrow(
+      `${join(contextFile)} is missing. Run init`,
+    );
     expect(await settings.pipelines()).toEqual([]);
   });
 
@@ -325,7 +327,7 @@ describe("evolution", () => {
       await mkdir(folder, { recursive: true });
       await writeFile(join(folder, "build.md"), "---\none in three\n---\n");
       await expect(settingsOf(project).evolution()).rejects.toThrow(
-        /proposals\/build\.md: the frontmatter line "one in three" is no line <key>: <value>/,
+        /proposals[\\/]build\.md: the frontmatter line "one in three" is no line <key>: <value>/,
       );
     } finally {
       await rm(project, { recursive: true, force: true });
