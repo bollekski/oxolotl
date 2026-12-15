@@ -1,5 +1,6 @@
 ---
 type: story
+review: required
 ---
 # Shaping asks whether to build before how
 
