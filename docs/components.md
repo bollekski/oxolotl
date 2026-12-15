@@ -140,6 +140,10 @@ build dispatch, null before it, from which the end report compares the test file
 <since> candidate|live`, which the end report names. Every worktree of the clone shares the records, no commit carries them, and they may be
 lost: `run merge` then refuses the run, and its branch is merged by hand.
 
+The worker points of a run (`docs/domain-model.md`, "Runs") lie beside its record, as one JSON
+`point` value each under `oxolotl-run-points.<runId>`. The section is separate, so reading the
+records of all runs loads no free text.
+
 - A worktree starts from the branch the project's checkout has checked out; a checkout without a
   branch is refused, and so are item files that differ from the last commit.
 - A run **works** while a worker holds one of its tasks, or a task is open and the coordinator's

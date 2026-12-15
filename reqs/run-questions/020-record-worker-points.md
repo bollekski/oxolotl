@@ -38,18 +38,18 @@ Fits one session: one command, one brief text, one section of the end report and
 
 ## Acceptance criteria
 - [x] A worker records a choice and an action through `oxo`; each is read back as JSON with kind, text, reason, item, step and run, also after the worker's session ended
-  - evidence: test/cli/run-tasks.test.ts reads both points after the worker leaves and scopes them to the run.
+  - evidence: test/cli/run-tasks.test.ts records both kinds and reads them by run as JSON with all six fields after the worker left; the runners report only the task a session still holds, so step and run are right for a reused session.
 - [x] A point without a reason or with an unknown kind is refused with exit 2, a message that names the allowed kinds, and no record
-  - evidence: test/cli/run-tasks.test.ts rejects missing and blank reasons and an unknown kind with exit 2, both kinds in usage and unchanged records.
+  - evidence: test/cli/run-tasks.test.ts refuses a missing reason, a blank reason and an unknown kind with exit 2 and unchanged records; checked by hand too: the usage names choice|action.
 - [x] The brief of every build, fix and verify task of a run tells the worker to record each choice it took and each action it leaves to the user before it finishes the task, and to keep explanations in its result
-  - evidence: test/logic/run-start.test.ts checks both commands and the result instruction for build, verify and fix.
+  - evidence: test/logic/run-start.test.ts checks the line for build, verify and fix; taskReport in src/logic/pipeline/brief-texts.ts puts it before the finish command.
 - [x] The end report of the item lists its points with kind, text, reason and step, and says so when there are none
-  - evidence: test/cli/run-start.test.ts checks the point in the merged end report. test/cli/run.test.ts checks the empty section.
+  - evidence: src/logic/pipeline/end-report.ts writes the section Worker points; test/cli/run-start.test.ts checks an entry, test/cli/run.test.ts the empty section.
 - [x] The tab Runs shows the points of the chosen run with kind, text, reason, item and step, in English and German, also after the run ended; a run without points shows that it has none, and a failed read shows its error there
-  - evidence: test/plugin-ui/runs-page.test.ts checks the chosen ended run in both languages, empty and failed reads. Manual steps in docs/live-check/run-questions-020-record-worker-points.md.
+  - evidence: test/plugin-ui/runs-page.test.ts checks an ended run in English and German, the empty state and the failed read; test/plugin-worker/runs.test.ts reads the points without a live runner. Not looked at in the running editor.
 - [x] A run with a recorded point reaches its end and its merge without waiting for an answer
-  - evidence: test/cli/run-start.test.ts records an action in a worktree, finishes the item and merges its branch without an answer.
+  - evidence: test/cli/run-start.test.ts records an action, finishes the item and merges the branch without an answer.
 - [x] `docs/cli-json.md` and `docs/domain-model.md` describe the command and the record
-  - evidence: docs/cli-json.md documents run point and run points. docs/domain-model.md defines worker points under Runs.
+  - evidence: docs/cli-json.md, run point and run points; docs/domain-model.md, Worker points under Runs.
 - [x] `npm run verify` passes
-  - evidence: npm run verify passed typecheck, lint and all 1,863 tests in 144 files.
+  - evidence: npm run verify in the review: exit 0, 1,863 tests in 144 files passed.
