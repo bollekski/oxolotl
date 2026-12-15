@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { connect } from "../../src/host/plugin-ui/frame.ts";
 import type {
   RunNowAnswer,
   RunsList,
@@ -68,7 +69,14 @@ beforeEach(() => {
     if (name === "runs.now") return status(input.runId);
     throw new Error(`Unexpected request ${name}`);
   });
-  vi.stubGlobal("orca", { locale: "en", plugin: { request } });
+  connect({
+    locale: "en",
+    request,
+    on: vi.fn(),
+    onWorkspace: vi.fn(),
+    followFontSize: vi.fn(),
+    theme: "",
+  });
   vi.stubGlobal("HTMLElement", RunElement);
   vi.stubGlobal("requestAnimationFrame", (draw: FrameRequestCallback) => {
     queueMicrotask(() => draw(performance.now()));
@@ -179,6 +187,7 @@ describe("loading the Runs page", () => {
     });
     expect(status).toHaveBeenCalledExactlyOnceWith("older");
     expect(currentRun(root)).toBe("run:older");
+    expect(root.textContent).toContain("older");
     page.close();
   });
 

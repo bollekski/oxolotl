@@ -12,7 +12,7 @@ import {
   type WorkspaceProblem,
 } from "../../ui-facade.contract/index.ts";
 import { button, el } from "../element.ts";
-import { frame, messageOf, texts } from "../frame.ts";
+import { messageOf, texts, transport } from "../frame.ts";
 import { settingFaultText } from "../setting-fault.ts";
 import { launchOperator } from "../settings/operator.ts";
 import { withSkillConsent } from "../settings/skill-consent.ts";
@@ -40,7 +40,7 @@ import {
   singleSection,
 } from "./parts.ts";
 
-/** A start creates a worktree, tasks and an agent: more than Orca's 30 s. */
+/** A start creates a worktree, tasks and an agent: more than the host's 30 s. */
 const START_TIMEOUT_MS = 120_000;
 /** How long the line about a start stays, unless it holds the focus or the pointer. */
 const NOTICE_MS = 15_000;
@@ -106,7 +106,7 @@ async function ask<Answer extends { kind: string }>(
   input: object,
 ): Promise<Answered<Answer> | { kind: "error"; cause: string }> {
   try {
-    const answer = (await frame.plugin.request(method, input)) as
+    const answer = (await transport.request(method, input)) as
       | Answer
       | { kind: "no-workspace"; problem: WorkspaceProblem };
     return "problem" in answer
@@ -198,7 +198,7 @@ async function send(project: ProjectRequest, call: StartCall): Promise<Sent> {
   try {
     const answer = await withSkillConsent(
       async (skillConfirmation) =>
-        (await frame.plugin.request(
+        (await transport.request(
           method,
           {
             ...project,

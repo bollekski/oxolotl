@@ -15,11 +15,10 @@ async function openEditor(read: () => Promise<Typography | null>) {
       change = handler;
     },
   });
-  const { followEditorFontSize } = await import(
-    "../../src/host/plugin-ui/frame.ts"
-  );
+  await import("../../src/host/plugin-ui/binding/start.ts");
+  const { transport } = await import("../../src/host/plugin-ui/frame.ts");
   const style = { fontSize: "", fontFamily: "" };
-  const opened = followEditorFontSize(style);
+  const opened = transport.followFontSize(style);
   return {
     style,
     opened,

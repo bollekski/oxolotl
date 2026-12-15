@@ -15,7 +15,7 @@ import {
   type StepSetup,
 } from "../../ui-facade.contract/index.ts";
 import { button, el, loadingNote } from "../element.ts";
-import { frame, messageOf, texts } from "../frame.ts";
+import { messageOf, texts, transport } from "../frame.ts";
 import { agentLogo } from "../map/agent-logo.ts";
 import { operatorActions } from "../settings/operator.ts";
 import { combo } from "../setup-fields.ts";
@@ -94,7 +94,7 @@ export function mountPipelines(
       content.replaceChildren(loadingNote(s.loading));
     let answer: PipelinesSetups;
     try {
-      answer = (await frame.plugin.request(
+      answer = (await transport.request(
         pipelineRequests.pipelinesSetups,
         project,
       )) as PipelinesSetups;
@@ -290,7 +290,7 @@ export function mountPipelines(
     draw();
     let answer: SetupsSaved;
     try {
-      answer = (await frame.plugin.request(pipelineRequests.pipelinesSave, {
+      answer = (await transport.request(pipelineRequests.pipelinesSave, {
         ...project,
         ...saveRequestOf(pipeline, draft),
       })) as SetupsSaved;

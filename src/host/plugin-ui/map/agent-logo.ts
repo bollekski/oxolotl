@@ -1,7 +1,7 @@
 // The logo of an agent as a small inline SVG, harvested from the predecessor's map: identity beside
-// its name on the map's badges, the list "Agents" and the peek. The marks are Orca's own agent
-// icons, so an agent looks the same here as in Orca's status bar: the path data of its renderer
-// bundle `agent-catalog` (Orca 1.4.264), Claude's starburst, OpenAI's knot for Codex and Gemini's
+// its name on the map's badges, the list "Agents" and the peek. The marks are the host's own agent
+// icons, so an agent looks the same here as in the host's status bar: the path data of its renderer
+// bundle `agent-catalog` (version 1.4.264), Claude's starburst, OpenAI's knot for Codex and Gemini's
 // sparkle for Antigravity. State never comes from the logo. It carries no CSS of a page, only its
 // own class `agent-logo`.
 import { texts } from "../frame.ts";
@@ -115,7 +115,7 @@ const claude: Mark = {
   draw: () => [svg("path", { d: CLAUDE, fill: "#D97757" })],
 };
 
-/** In the text colour, as Orca draws it, so it reads on light and dark. */
+/** In the text colour, as the host draws it, so it reads on light and dark. */
 const openai: Mark = {
   viewBox: "0 0 24 24",
   draw: () => [
@@ -180,19 +180,19 @@ const neutral: Mark = {
       cy: 12,
       r: 9,
       fill: "none",
-      stroke: "var(--orca-muted-foreground)",
+      stroke: "var(--oxo-muted-foreground)",
       "stroke-width": 2,
     }),
     svg("circle", {
       cx: 12,
       cy: 12,
       r: 3,
-      fill: "var(--orca-muted-foreground)",
+      fill: "var(--oxo-muted-foreground)",
     }),
   ],
 };
 
-/** Orca's names of the agents it starts, as roles and `agents.list` name them. */
+/** The host's names of the agents it starts, as roles and `agents.list` name them. */
 const MARKS: Record<string, Mark> = {
   claude,
   codex: openai,
@@ -200,7 +200,7 @@ const MARKS: Record<string, Mark> = {
   agy: gemini,
 };
 
-/** The mark of `agent`, the neutral one for an agent the map does not know or Orca does not name. */
+/** The mark of `agent`, the neutral one for an agent the map does not know or the host does not name. */
 function markOf(agent: string | null): Mark {
   const mark =
     agent === null || !Object.hasOwn(MARKS, agent) ? undefined : MARKS[agent];
@@ -210,7 +210,7 @@ function markOf(agent: string | null): Mark {
 /** How many logos the page has drawn: each one's masks and filters get ids of their own. */
 let drawn = 0;
 
-/** The logo of `agent` at `size` CSS pixels, named for screen readers and on hover; `agent` is null when Orca does not name its kind. */
+/** The logo of `agent` at `size` CSS pixels, named for screen readers and on hover; `agent` is null when the host does not name its kind. */
 export function agentLogo(agent: string | null, size = 16): SVGSVGElement {
   const name = agent === null ? texts.unknownAgent : texts.agentName(agent);
   const mark = markOf(agent);

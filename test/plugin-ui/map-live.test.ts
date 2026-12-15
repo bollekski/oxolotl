@@ -36,6 +36,7 @@ async function openMap(project: string) {
   const frame = host.editorFrame();
   vi.stubGlobal("orca", frame);
   vi.resetModules();
+  await import("../../src/host/plugin-ui/binding/start.ts");
   const { followLive } = await import("../../src/host/plugin-ui/map/live.ts");
   const live = followLive({ project }, () => {});
   return Object.assign(frame, { stop: live.stop });
@@ -59,6 +60,7 @@ describe("the map of several open editors", () => {
     }));
     vi.stubGlobal("orca", host.editorFrame());
     vi.resetModules();
+    await import("../../src/host/plugin-ui/binding/start.ts");
     const { followLive } = await import("../../src/host/plugin-ui/map/live.ts");
     const { waitingAgentCount } = await import(
       "../../src/host/plugin-ui/map/live-model.ts"

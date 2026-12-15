@@ -11,7 +11,7 @@ import {
   requirementRequests,
 } from "../../ui-facade.contract/index.ts";
 import { el } from "../element.ts";
-import { frame as orca, texts } from "../frame.ts";
+import { texts, transport } from "../frame.ts";
 import { paced } from "../paced.ts";
 import { settingFaultText } from "../setting-fault.ts";
 import { seen } from "../sight.ts";
@@ -84,7 +84,7 @@ export function requirementsPage(
   /** Sends a request that acts; resolves null once it worked, else why not. */
   async function ask(request: string, input: object): Promise<string | null> {
     try {
-      const answer = (await orca.plugin.request(request, {
+      const answer = (await transport.request(request, {
         ...project,
         ...input,
       })) as ActionAnswer | CaptureAnswer;
@@ -115,7 +115,7 @@ export function requirementsPage(
     const mine = ++asked;
     let details: RequirementsDetails;
     try {
-      details = (await orca.plugin.request(
+      details = (await transport.request(
         requirementRequests.details,
         project,
       )) as RequirementsDetails;

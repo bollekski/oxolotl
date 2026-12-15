@@ -261,16 +261,16 @@ type StarLook = {
 /** What works at a badge's star, in words: the step of a run's worker, else a session. */
 const badgeWork = (badge: Badge) => badge.step ?? texts.map.badge.session;
 
-/** Orca's state of a badge's terminal in words, null while Orca does not name one. */
+/** The host's state of a badge's terminal in words, null while the host does not name one. */
 const badgeState = (badge: Badge) =>
   badge.state === null ? null : texts.map.agentState[badge.state];
 
-/** The text of a badge, the same on the star and in the node panel: what works there and Orca's state. */
+/** The text of a badge, the same on the star and in the node panel: what works there and the host's state. */
 export function badgeText(badge: Badge): string {
   return texts.map.badge.live(badgeWork(badge), badgeState(badge));
 }
 
-/** The classes of a badge: at work, with Orca's state. */
+/** The classes of a badge: at work, with the host's state. */
 export function badgeClass(badge: Badge): string {
   return badge.state === null ? "k-running" : `k-running k-${badge.state}`;
 }

@@ -8,7 +8,7 @@ import {
   runsRequests,
 } from "../../ui-facade.contract/index.ts";
 import { button, el, keyed, loadingNote } from "../element.ts";
-import { frame, texts } from "../frame.ts";
+import { texts, transport } from "../frame.ts";
 import { workspaceMessage } from "../workspace-message.ts";
 import { markdownNode } from "./markdown.ts";
 import { parseMarkdown } from "./markdown-model.ts";
@@ -26,7 +26,7 @@ export type ReadState = {
   editError: string | null;
 };
 
-/** `close` leaves the read view, `retry` reads the text again, `edit` opens the file in Orca's editor. */
+/** `close` leaves the read view, `retry` reads the text again, `edit` opens the file in the host's editor. */
 type ReadActions = { close(): void; retry(): void; edit(): void };
 
 function bodyNodes(state: ReadState, act: ReadActions): HTMLElement[] {
@@ -129,7 +129,7 @@ export function fetchRead(
     state.answer = answer;
     done();
   };
-  void frame.plugin
+  void transport
     .request(runsRequests.runsRead, { ...project, id: state.id })
     .then(
       (answered) => {
@@ -146,7 +146,7 @@ export function fetchRead(
     );
 }
 
-/** Opens the entry in Orca's editor (`item.open`); a refusal lands in `editError`. */
+/** Opens the entry in the host's editor (`item.open`); a refusal lands in `editError`. */
 export function editRead(
   state: ReadState,
   project: ProjectRequest,
@@ -158,16 +158,14 @@ export function editRead(
     state.editError = reason;
     done();
   };
-  void frame.plugin
-    .request(requests.itemOpen, { ...project, id: state.id })
-    .then(
-      (answered) => {
-        const answer = answered as ItemOpen;
-        if (answer.kind === "opened") return land(null);
-        if (answer.kind === "error") return land(answer.cause);
-        const { cause, next } = workspaceMessage(answer.problem);
-        land(`${cause} ${next}`);
-      },
-      (_error: unknown) => land(texts.runs.requestFailed),
-    );
+  void transport.request(requests.itemOpen, { ...project, id: state.id }).then(
+    (answered) => {
+      const answer = answered as ItemOpen;
+      if (answer.kind === "opened") return land(null);
+      if (answer.kind === "error") return land(answer.cause);
+      const { cause, next } = workspaceMessage(answer.problem);
+      land(`${cause} ${next}`);
+    },
+    (_error: unknown) => land(texts.runs.requestFailed),
+  );
 }

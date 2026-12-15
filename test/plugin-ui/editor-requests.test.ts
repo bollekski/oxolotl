@@ -1,6 +1,7 @@
 // How often an editor asks the worker for its work store, and that it asks only while someone can
 // see the answer: src/host/plugin-ui/editor-project.ts against the frames of the fake Orca host.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { editorTransport } from "../../src/host/plugin-ui/binding/frame.ts";
 import { followWork } from "../../src/host/plugin-ui/editor-project.ts";
 import {
   events,
@@ -31,7 +32,7 @@ function openEditor(seen: () => Promise<void> = onScreen) {
   const frame = host.editorFrame();
   let refreshes = 0;
   const stop = followWork(
-    frame,
+    editorTransport(frame),
     { project: "/first" },
     async () => {
       refreshes++;

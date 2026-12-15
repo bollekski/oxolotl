@@ -1,6 +1,6 @@
 // What the map shows live, without DOM (harvested from the predecessor's map): the badge at a star,
 // from a worker of a run that holds its story's task, from a single session or from an agent of the
-// workspace whose focus is on it, with Orca's state of its terminal; who works below a door; the
+// workspace whose focus is on it, with the host's state of its terminal; who works below a door; the
 // agents of the workspace that stand at no star; the signs above the stars while the field zooms;
 // and the peek's rhythm.
 import type {
@@ -14,7 +14,7 @@ import type {
 import type { View } from "./model.ts";
 
 /**
- * `answer` of `work.live` in the shape this editor draws, else null. Orca reloads the editor on
+ * `answer` of `work.live` in the shape this editor draws, else null. The host reloads the editor on
  * its own while a worker keeps its code until a restart, so the two may disagree on the shape.
  */
 export function readLiveWork(answer: unknown): LiveWork | null {
@@ -48,7 +48,7 @@ function isPart(part: unknown, list: string): boolean {
 }
 
 /**
- * Everything live the map draws its badges from: the workers of runs, the single sessions, Orca's
+ * Everything live the map draws its badges from: the workers of runs, the single sessions, the host's
  * agents, and the ids of the stars. An agent whose focus names no star stands at none.
  */
 export type LiveInputs = {
@@ -77,8 +77,8 @@ export function liveInputs(
 }
 
 /**
- * The badge of a star: an agent at work on it. `state` is Orca's state of its terminal, null while
- * Orca lists no agent in it; `agent` null when Orca does not name its kind; `step` the step of a
+ * The badge of a star: an agent at work on it. `state` is the host's state of its terminal, null while
+ * The host lists no agent in it; `agent` null when the host does not name its kind; `step` the step of a
  * run's worker, null for any other agent.
  */
 export type Badge = {
@@ -119,7 +119,7 @@ function atWork(inputs: LiveInputs): AtWork[] {
 }
 
 /**
- * Each single session whose agent Orca lists, at the agent's focus, and until a turn names an item
+ * Each single session whose agent the host lists, at the agent's focus, and until a turn names an item
  * at the one it started at.
  */
 function sessionsAtWork(

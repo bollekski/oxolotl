@@ -6,7 +6,7 @@ import {
   type SkillDecision,
 } from "../../ui-facade.contract/index.ts";
 import { button, el } from "../element.ts";
-import { frame, messageOf, texts } from "../frame.ts";
+import { messageOf, texts, transport } from "../frame.ts";
 import { logo } from "../logo.ts";
 import { settingFaultText } from "../setting-fault.ts";
 import { workspaceMessage } from "../workspace-message.ts";
@@ -23,7 +23,7 @@ export async function launchOperator(
   try {
     const answer = await withSkillConsent(
       async (skillConfirmation) =>
-        (await frame.plugin.request(
+        (await transport.request(
           projectSettingsRequests.launch,
           {
             ...project,

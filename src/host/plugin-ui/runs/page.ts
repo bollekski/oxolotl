@@ -12,7 +12,7 @@ import {
   type TerminalFocus,
 } from "../../ui-facade.contract/index.ts";
 import { button, el, loadingNote } from "../element.ts";
-import { frame, texts } from "../frame.ts";
+import { texts, transport } from "../frame.ts";
 import { paced } from "../paced.ts";
 import { redrawOnChange } from "../redraw.ts";
 import { seen } from "../sight.ts";
@@ -98,7 +98,7 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
   async function load(): Promise<ListAnswer> {
     let answer: RunsList;
     try {
-      answer = (await frame.plugin.request(
+      answer = (await transport.request(
         runsRequests.runsList,
         host.project,
       )) as RunsList;
@@ -123,7 +123,7 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
   let listed: ListedRuns | null = null;
   /**
    * The runs whose status may still change, so the page reads them again: those without an answer
-   * yet, those Orca could not read, and those whose coordinator is not known closed.
+   * yet, those the host could not read, and those whose coordinator is not known closed.
    */
   function unsettled(current: ListedRuns): IndexedRun[] {
     return current.answer.runs.filter(({ runId }) => {
@@ -193,7 +193,7 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
 
   async function loadStatus(runId: string): Promise<RunNow> {
     try {
-      const answer = (await frame.plugin.request(runsRequests.runsNow, {
+      const answer = (await transport.request(runsRequests.runsNow, {
         ...host.project,
         runId,
       })) as RunNowAnswer;
@@ -285,7 +285,7 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
     showTerminal(terminal) {
       const action = texts.runs.showTerminal;
       perform("terminal", action, requests.terminalFocus, async () => {
-        const answer = (await frame.plugin.request(requests.terminalFocus, {
+        const answer = (await transport.request(requests.terminalFocus, {
           terminal,
         })) as TerminalFocus;
         // The page may show a stale state, such as a terminal closed meanwhile.
@@ -302,7 +302,7 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
     merge(runId) {
       const key = `merge:${runId}`;
       perform(key, texts.runs.merge, runsRequests.runsMerge, async () => {
-        const answer = (await frame.plugin.request(runsRequests.runsMerge, {
+        const answer = (await transport.request(runsRequests.runsMerge, {
           ...host.project,
           runId,
         })) as RunMerge;

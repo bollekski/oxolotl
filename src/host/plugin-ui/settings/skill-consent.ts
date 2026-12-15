@@ -9,16 +9,16 @@ import { texts } from "../frame.ts";
 const t = texts.skillFiles;
 
 export const SKILL_CONSENT_CSS = `
-.skill-consent{box-sizing:border-box;width:min(560px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;border:1px solid var(--orca-border);border-radius:8px;background:var(--orca-card);color:var(--orca-foreground);padding:16px;overflow-wrap:anywhere}
-.skill-consent::backdrop{background:var(--orca-background);opacity:.65}
+.skill-consent{box-sizing:border-box;width:min(560px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;border:1px solid var(--oxo-border);border-radius:8px;background:var(--oxo-card);color:var(--oxo-foreground);padding:16px;overflow-wrap:anywhere}
+.skill-consent::backdrop{background:var(--oxo-background);opacity:.65}
 .skill-consent h2{margin:0}
 .skill-paths{list-style:none;padding:0;max-height:45vh;overflow:auto}
-.skill-paths li{border-block-end:1px solid var(--orca-border);padding:6px 0}
+.skill-paths li{border-block-end:1px solid var(--oxo-border);padding:6px 0}
 .skill-paths p{margin:4px 0}
 .skill-paths label{display:flex;align-items:center;gap:6px;min-height:24px}
-.skill-path-kind{color:var(--orca-muted-foreground);margin-inline-end:8px}
+.skill-path-kind{color:var(--oxo-muted-foreground);margin-inline-end:8px}
 .skill-consent-actions{display:flex;gap:8px;flex-wrap:wrap}
-.skill-consent button:focus-visible,.skill-consent input:focus-visible{outline:2px solid var(--orca-ring)}
+.skill-consent button:focus-visible,.skill-consent input:focus-visible{outline:2px solid var(--oxo-ring)}
 `;
 
 type Cancelled = { kind: "cancelled" };

@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { delimiter, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { editorTransport } from "../../src/host/plugin-ui/binding/frame.ts";
 import { followWork } from "../../src/host/plugin-ui/editor-project.ts";
 import { buildField } from "../../src/host/plugin-ui/map/model.ts";
 import activate from "../../src/host/plugin-worker/main.ts";
@@ -229,7 +230,7 @@ describe("GitHub work store in the CLI", { timeout: 20_000 }, () => {
     });
     const refresh = vi.fn(async () => (await ask("work.list")) as WorkList);
     const stop = followWork(
-      host.editorFrame(project),
+      editorTransport(host.editorFrame(project)),
       request,
       async () => {
         await refresh();

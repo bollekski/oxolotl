@@ -80,6 +80,7 @@ async function editor() {
     },
   });
   vi.resetModules();
+  await import("../../src/host/plugin-ui/binding/start.ts");
   return {
     node: await import("../../src/host/plugin-ui/map/node.ts"),
     peek: await import("../../src/host/plugin-ui/map/peek.ts"),

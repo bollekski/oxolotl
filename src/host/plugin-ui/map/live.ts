@@ -12,7 +12,7 @@ import {
   startRequests,
   type TerminalFocus,
 } from "../../ui-facade.contract/index.ts";
-import { frame, texts } from "../frame.ts";
+import { texts, transport } from "../frame.ts";
 import { paced } from "../paced.ts";
 import { seen } from "../sight.ts";
 import { readLiveWork, readSessions } from "./live-model.ts";
@@ -36,11 +36,11 @@ export type MapLive = {
   stop: () => void;
 };
 
-/** Brings the terminal to the front in Orca; why it did not, or null when it did. */
+/** Brings the terminal to the front in the host; why it did not, or null when it did. */
 export async function focusTerminal(terminal: string): Promise<string | null> {
   let answer: TerminalFocus;
   try {
-    answer = (await frame.plugin.request(requests.terminalFocus, {
+    answer = (await transport.request(requests.terminalFocus, {
       terminal,
     })) as TerminalFocus;
   } catch {
@@ -73,7 +73,7 @@ export function followLive(
   ): Promise<Answer | Failed> {
     try {
       return (
-        read(await frame.plugin.request(method, project)) ?? {
+        read(await transport.request(method, project)) ?? {
           kind: "failed",
           cause: texts.map.unknownAnswer(method),
         }
@@ -103,11 +103,11 @@ export function followLive(
     if ((payload as { project: string }).project === project.project) heard();
   };
   const subscriptions = [
-    frame.plugin.on(events.agentStateChanged, heard),
-    frame.plugin.on(events.focusChanged, heard),
-    frame.plugin.on(sessionsChanged, heardOfProject),
+    transport.on(events.agentStateChanged, heard),
+    transport.on(events.focusChanged, heard),
+    transport.on(sessionsChanged, heardOfProject),
     // A run that advances changes its items, and its new tasks bring new workers.
-    frame.plugin.on(events.workChanged, heardOfProject),
+    transport.on(events.workChanged, heardOfProject),
   ];
   document.addEventListener("visibilitychange", heard);
   reloads.now();

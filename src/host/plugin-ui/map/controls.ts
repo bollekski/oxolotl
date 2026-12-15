@@ -1,5 +1,5 @@
 // The map's settings in its head (map.ts): the switches "Horizontal" and "Motion", the pulse
-// controls of tune.ts, and the note when a setting did not land in Orca's storage. They hold
+// controls of tune.ts, and the note when a setting did not land in the host's storage. They hold
 // `settings`, the level the map shows included, and show it in the map's frame.
 import {
   type MapSettings,
@@ -10,7 +10,7 @@ import {
   requests,
 } from "../../ui-facade.contract/index.ts";
 import { button, el } from "../element.ts";
-import { frame, texts } from "../frame.ts";
+import { texts, transport } from "../frame.ts";
 import { workspaceMessage } from "../workspace-message.ts";
 import { pulseCss } from "./css.ts";
 import { createTune } from "./tune.ts";
@@ -156,7 +156,7 @@ export function refreshControls(
   return [action, interval];
 }
 
-/** Keeps `settings` for the project in Orca's storage; `fail` says when it did not land. */
+/** Keeps `settings` for the project in the host's storage; `fail` says when it did not land. */
 export function saveMapControls(to: {
   project: ProjectRequest;
   settings: MapSettings;
@@ -166,7 +166,7 @@ export function saveMapControls(to: {
     to.fail.textContent = reason === null ? "" : texts.map.saveFailed(reason);
     to.fail.title = to.fail.textContent;
   };
-  void frame.plugin
+  void transport
     .request(requests.mapSaveSettings, { ...to.project, settings: to.settings })
     .then(
       (answer) => saved(reasonOf(answer as MapSettingsSaved)),

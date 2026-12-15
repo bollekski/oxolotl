@@ -5,7 +5,7 @@ import {
   requests,
 } from "../ui-facade.contract/index.ts";
 import { button, el, element } from "./element.ts";
-import { frame, messageOf, texts } from "./frame.ts";
+import { messageOf, texts, transport } from "./frame.ts";
 import { logo } from "./logo.ts";
 import { operatorActions } from "./settings/operator.ts";
 import { workspaceMessage } from "./workspace-message.ts";
@@ -80,7 +80,7 @@ export function noWorkItems(
 }
 
 async function openContext(project: ProjectRequest): Promise<void> {
-  const answer = (await frame.plugin.request(
+  const answer = (await transport.request(
     requests.contextOpen,
     project,
   )) as ContextOpen;
@@ -123,7 +123,7 @@ export function unreadableWork(
         log,
         t.openingLog,
         async () => {
-          const lines = (await frame.plugin.request(
+          const lines = (await transport.request(
             requests.pluginLog,
             {},
           )) as string;

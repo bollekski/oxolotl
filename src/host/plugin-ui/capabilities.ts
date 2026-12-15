@@ -4,7 +4,7 @@ import {
   type HostCapabilities,
   requests,
 } from "../ui-facade.contract/index.ts";
-import { frame, messageOf } from "./frame.ts";
+import { messageOf, transport } from "./frame.ts";
 
 let asked: Promise<HostCapabilities> | null = null;
 
@@ -23,7 +23,7 @@ export function showWithNavigation(control: HTMLElement): void {
 
 async function ask(): Promise<HostCapabilities> {
   return readCapabilities(
-    await frame.plugin.request(requests.hostCapabilities, {}),
+    await transport.request(requests.hostCapabilities, {}),
   );
 }
 

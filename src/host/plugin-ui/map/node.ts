@@ -11,7 +11,7 @@ import {
 } from "../../ui-facade.contract/index.ts";
 import { showWithNavigation } from "../capabilities.ts";
 import { button, el } from "../element.ts";
-import { frame, texts } from "../frame.ts";
+import { texts, transport } from "../frame.ts";
 import type { StartTarget } from "../start/model.ts";
 import { workspaceMessage } from "../workspace-message.ts";
 import { agentLogo } from "./agent-logo.ts";
@@ -112,7 +112,7 @@ export function createNodePanel(host: NodeHost): NodePanel {
     const mine = ++acting;
     let cause: string | null;
     try {
-      const answer = (await frame.plugin.request(requests.itemOpen, {
+      const answer = (await transport.request(requests.itemOpen, {
         ...host.project,
         id: item.id,
       })) as ItemOpen;
@@ -260,7 +260,7 @@ function isOpen(item: ItemStatus): boolean {
   );
 }
 
-/** Why Orca did not open the file, or null when it did. */
+/** Why the host did not open the file, or null when it did. */
 function causeOf(answer: ItemOpen): string | null {
   switch (answer.kind) {
     case "opened":

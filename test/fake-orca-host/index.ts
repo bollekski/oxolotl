@@ -1,4 +1,4 @@
-import type { OrcaFrame } from "../../src/host/plugin-ui/frame.ts";
+import type { OrcaFrame } from "../../src/host/plugin-ui/binding/frame.ts";
 import {
   hostedWorker,
   type OrcaPluginApi,

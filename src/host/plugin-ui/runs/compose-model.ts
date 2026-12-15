@@ -108,7 +108,7 @@ export function prefillChosen(
 }
 
 /**
- * The dialog reopened from `kept`, the run it held before Orca dropped its frame, as far as its
+ * The dialog reopened from `kept`, the run it held before the host dropped its frame, as far as its
  * items are still offered. A pipeline that is gone gives way to the preferred one, and the steps
  * left out and the setups typed for it go with it. `dropped` names the ids that are gone.
  */

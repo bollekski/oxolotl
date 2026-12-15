@@ -5,7 +5,7 @@ import {
   projectSettingsRequests,
 } from "../../ui-facade.contract/index.ts";
 import { button, el } from "../element.ts";
-import { frame, messageOf, texts } from "../frame.ts";
+import { messageOf, texts, transport } from "../frame.ts";
 import { logo } from "../logo.ts";
 import { svg } from "../map/svg.ts";
 import { mountPipelines, noPipelinesNotes } from "../pipelines/page.ts";
@@ -20,24 +20,24 @@ export const SETTINGS_CSS = `
 .settings-article{width:min(100%,760px);margin-inline:auto}
 .settings-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:20px}
 .settings-head h1{margin:0;font-size:clamp(1.6rem,3vw,2.4rem)}
-.settings-groups{border:1px solid var(--orca-border);border-radius:10px;background:var(--orca-card)}
-.settings-group+.settings-group,.settings-stage+.settings-stage,.settings-gate+.settings-gate{border-top:1px solid var(--orca-border)}
+.settings-groups{border:1px solid var(--oxo-border);border-radius:10px;background:var(--oxo-card)}
+.settings-group+.settings-group,.settings-stage+.settings-stage,.settings-gate+.settings-gate{border-top:1px solid var(--oxo-border)}
 .settings-group h2{margin:0;font-size:1.05rem}
 .settings-header{display:grid;grid-template-columns:32px auto minmax(0,1fr) 16px;align-items:center;gap:12px;box-sizing:border-box;width:100%;min-height:64px;padding:10px var(--settings-inset);text-align:left;border:0;border-radius:inherit;background:none;cursor:pointer}
 .settings-group:first-child,.settings-group:first-child h2{border-radius:9px 9px 0 0}
 .settings-group:last-child,.settings-group:last-child h2{border-radius:0 0 9px 9px}
-.settings-header:hover,.settings-header[aria-expanded=true]{background:var(--orca-secondary)}
-.settings-header:focus-visible{outline:2px solid var(--orca-ring);outline-offset:-3px}
-.settings-badge{display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--orca-border);border-radius:6px;background:var(--orca-muted)}
+.settings-header:hover,.settings-header[aria-expanded=true]{background:var(--oxo-secondary)}
+.settings-header:focus-visible{outline:2px solid var(--oxo-ring);outline-offset:-3px}
+.settings-badge{display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--oxo-border);border-radius:6px;background:var(--oxo-muted)}
 .settings-icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 .settings-header[aria-expanded=true]>.settings-icon{transform:rotate(90deg)}
-.settings-summary{font-size:.92rem;font-weight:400;text-align:right;color:var(--orca-muted-foreground)}
+.settings-summary{font-size:.92rem;font-weight:400;text-align:right;color:var(--oxo-muted-foreground)}
 .settings-panel{padding:16px var(--settings-inset)}
 .settings-panel[hidden],.settings-article[hidden]{display:none}
 .settings-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;width:100%}
-.settings-facts dt,.settings-stage-facts,.settings-gate dt{color:var(--orca-muted-foreground)}
+.settings-facts dt,.settings-stage-facts,.settings-gate dt{color:var(--oxo-muted-foreground)}
 .settings-facts dd{margin:4px 0 0;font-weight:600}
-.settings-facts div+div{border-left:1px solid var(--orca-border);padding-left:8px}
+.settings-facts div+div{border-left:1px solid var(--oxo-border);padding-left:8px}
 .settings-stages{list-style:none;padding:0;margin:0}
 .settings-stage{display:flex;align-items:center;gap:8px;padding:8px 0}
 .settings-stage .a-btn{margin-left:auto}
@@ -46,7 +46,7 @@ export const SETTINGS_CSS = `
 .settings-gate dd{margin:4px 0 0}
 .settings-map{width:100%;table-layout:fixed;border-collapse:collapse;text-align:left}
 .settings-map th,.settings-map td{padding:5px 8px}
-.settings-map td{border-top:1px solid var(--orca-border)}
+.settings-map td{border-top:1px solid var(--oxo-border)}
 .settings-notice{margin:clamp(0px,8vh,64px) auto 0;width:min(100%,440px);display:flex;flex-direction:column;align-items:flex-start;gap:12px}
 .settings-notice[hidden]{display:none}
 .settings-loading{display:grid;gap:12px;width:100%}
@@ -221,7 +221,7 @@ export function mountSettings(
     if (current === null || article.hidden) showNotice(loading());
     let answer: ProjectSettingsAnswer;
     try {
-      answer = (await frame.plugin.request(
+      answer = (await transport.request(
         projectSettingsRequests.read,
         project,
       )) as ProjectSettingsAnswer;

@@ -1,5 +1,5 @@
 // Which project the editor shows and how it follows that project's work store. Without DOM, so
-// the tests drive it with a frame of the fake Orca host.
+// the tests drive it with a fake host through its transport.
 import {
   events,
   type ProjectFocused,
@@ -9,7 +9,7 @@ import {
   type WorkChanged,
   type WorkWatch,
 } from "../ui-facade.contract/index.ts";
-import type { OrcaFrame } from "./frame.ts";
+import type { Transport } from "./frame.ts";
 import { paced, rest } from "./paced.ts";
 
 /** How long the editor rests after taking in a change before it takes in the next. */
@@ -23,39 +23,38 @@ export type EditorProject =
   | {
       marker: "empty";
       request: ProjectRequest;
-      /** The workspace the folder came from; null while Orca focuses none. */
+      /** The workspace the folder came from; null while the host focuses none. */
       workspace: string | null;
     };
 
 /** The project folder the marker file holds, null for an empty one. */
 export async function markerFolder(
-  orca: OrcaFrame,
+  transport: Transport,
   notInEditor: string,
 ): Promise<string | null> {
-  if (orca.document === undefined) throw new Error(notInEditor);
-  const { content } = await orca.document.get();
-  const text = content.kind === "text" ? content.text.trim() : "";
+  if (transport.readMarker === undefined) throw new Error(notInEditor);
+  const text = (await transport.readMarker()).trim();
   return text === "" ? null : text;
 }
 
 /**
  * The project of an editor on a marker file holding `folder`. An empty file means the project of
  * the focused workspace, which the editor asks for once and then names in each request: the focus
- * moves on while Orca keeps the editor.
+ * moves on while the host keeps the editor.
  */
 export async function projectOfMarker(
-  orca: OrcaFrame,
+  transport: Transport,
   folder: string | null,
 ): Promise<EditorProject> {
   if (folder !== null)
     return { marker: "folder", request: { project: folder } };
-  return focusedProject(orca);
+  return focusedProject(transport);
 }
 
 async function focusedProject(
-  orca: OrcaFrame,
+  transport: Transport,
 ): Promise<Extract<EditorProject, { marker: "empty" }>> {
-  const answer = (await orca.plugin.request(
+  const answer = (await transport.request(
     requests.projectFocused,
     {},
   )) as ProjectFocused;
@@ -70,13 +69,13 @@ async function focusedProject(
 
 /**
  * Corrects the project of an editor on an empty marker file while it opens. Right after a switch
- * Orca may still name the workspace left behind, so an editor that is on screen while Orca focuses
+ * The host may still name the workspace left behind, so an editor that is on screen while the host focuses
  * another workspace shows that workspace's project, and `moved` hears it. Once a focus held
  * `FOCUS_SETTLE_MS` while the editor was on screen, the editor keeps its project: a later focus
  * is the user working elsewhere, and a hidden frame may still count as on screen.
  */
 export function followFocus(
-  orca: OrcaFrame,
+  transport: Transport,
   opened: EditorProject,
   seen: () => Promise<void>,
   moved: (project: ProjectRequest) => void,
@@ -97,7 +96,7 @@ export function followFocus(
       }
       let next: typeof own;
       try {
-        next = await focusedProject(orca);
+        next = await focusedProject(transport);
       } catch (error) {
         // The editor keeps its project; the next change of the focus asks again.
         console.error(`${requests.projectFocused} failed: ${reasonOf(error)}`);
@@ -110,9 +109,8 @@ export function followFocus(
     0,
     seen,
   );
-  const focusChanges = orca.on("workspace.changed", ({ context }) => {
-    if (context?.workspaceId === undefined) return;
-    focus = context.workspaceId;
+  const focusChanges = transport.onWorkspace((workspace) => {
+    focus = workspace;
     check.ask();
   });
   // Disposing stops new checks; the flag also ends a check that is already queued or waiting.
@@ -124,12 +122,12 @@ export function followFocus(
 
 /**
  * Watches the project's work store through the worker and calls `refresh` at once and after each
- * change, until the returned function is called. The renewal keeps the worker busy, so Orca does
- * not stop it while the editor is open; should Orca stop it anyway, the next renewal starts it with
+ * change, until the returned function is called. The renewal keeps the worker busy, so the host does
+ * not stop it while the editor is open; should the host stop it anyway, the next renewal starts it with
  * a new watch, and `refresh` catches up.
  */
 export function followWork(
-  orca: OrcaFrame,
+  transport: Transport,
   project: ProjectRequest,
   refresh: () => Promise<void>,
   seen: () => Promise<void>,
@@ -142,7 +140,7 @@ export function followWork(
   const renew = async (): Promise<boolean> => {
     let answer: WorkWatch;
     try {
-      answer = (await orca.plugin.request(
+      answer = (await transport.request(
         requests.workWatch,
         project,
       )) as WorkWatch;
@@ -167,7 +165,7 @@ export function followWork(
     REFRESH_REST_MS,
     seen,
   );
-  const heard = orca.plugin.on(events.workChanged, (payload) => {
+  const heard = transport.on(events.workChanged, (payload) => {
     if ((payload as WorkChanged).project === project.project) changes.ask();
   });
   changes.now();

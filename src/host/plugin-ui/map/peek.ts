@@ -5,7 +5,7 @@
 import { requests, type TerminalPeek } from "../../ui-facade.contract/index.ts";
 import { showWithNavigation } from "../capabilities.ts";
 import { button, el } from "../element.ts";
-import { frame, texts } from "../frame.ts";
+import { texts, transport } from "../frame.ts";
 import { seen } from "../sight.ts";
 import { agentLogo } from "./agent-logo.ts";
 import { focusTerminal } from "./live.ts";
@@ -142,7 +142,7 @@ async function read(parts: Parts, mine: Open): Promise<void> {
   const asked = ++mine.asked;
   let answer: TerminalPeek;
   try {
-    answer = (await frame.plugin.request(requests.terminalPeek, {
+    answer = (await transport.request(requests.terminalPeek, {
       terminal: mine.target.terminal,
       lines: PEEK_LINES,
     })) as TerminalPeek;

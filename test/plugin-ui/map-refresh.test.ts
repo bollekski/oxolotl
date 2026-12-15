@@ -31,6 +31,7 @@ afterEach(() => vi.unstubAllGlobals());
 it("offers the tracker refresh actions, saves the selected interval and reloads immediately", async () => {
   const request = vi.fn(async () => ({ kind: "saved" }));
   vi.stubGlobal("orca", { locale: "en", plugin: { request } });
+  await import("../../src/host/plugin-ui/binding/start.ts");
   vi.stubGlobal("document", {
     createElement: (tag: string) => new Element(tag),
     createElementNS: (_namespace: string, tag: string) => new Element(tag),

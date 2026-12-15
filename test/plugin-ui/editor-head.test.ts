@@ -83,9 +83,17 @@ class Element {
   }
 }
 
-beforeEach(() => {
+async function openFrame(frame: {
+  locale: string;
+  plugin?: { request: unknown };
+}) {
   vi.resetModules();
-  vi.stubGlobal("orca", { locale: "en" });
+  vi.stubGlobal("orca", frame);
+  await import("../../src/host/plugin-ui/binding/start.ts");
+}
+
+beforeEach(async () => {
+  await openFrame({ locale: "en" });
   vi.stubGlobal("document", {
     createElement: (tag: string) => new Element(tag),
     createElementNS: (_namespace: string, tag: string) => new Element(tag),
@@ -113,7 +121,7 @@ describe("editor navigation", () => {
   ])(
     "opens Runs from the waiting notice in %s",
     async (locale, label, title) => {
-      vi.stubGlobal("orca", { locale });
+      await openFrame({ locale });
       const { createEditorHead } = await import(
         "../../src/host/plugin-ui/editor-head.ts"
       );
@@ -213,7 +221,7 @@ describe("editor navigation", () => {
     "starts the operator without a task from the logo button in the head in %s",
     async (locale, label, started) => {
       const request = vi.fn(async () => ({ kind: "launched", terminal: "t" }));
-      vi.stubGlobal("orca", { locale, plugin: { request } });
+      await openFrame({ locale, plugin: { request } });
       vi.stubGlobal("EDITOR_AXOLOTL_URL", "data:image/png;base64,logo");
       const [{ createEditorHead }, { operatorActions }, { texts }] =
         await Promise.all([
@@ -344,7 +352,7 @@ describe("Settings accordion", () => {
         return { kind: "launched", terminal: "stage" };
       throw new Error(`Unexpected request ${method}`);
     });
-    vi.stubGlobal("orca", { locale: "en", plugin: { request } });
+    await openFrame({ locale: "en", plugin: { request } });
     const { mountSettings } = await import(
       "../../src/host/plugin-ui/settings/page.ts"
     );
@@ -432,7 +440,7 @@ describe("Settings accordion", () => {
         };
       throw new Error(`Unexpected request ${method}`);
     });
-    vi.stubGlobal("orca", { locale: "en", plugin: { request } });
+    await openFrame({ locale: "en", plugin: { request } });
     vi.stubGlobal("EDITOR_AXOLOTL_URL", "data:image/png;base64,logo");
     vi.stubGlobal(
       "Option",
@@ -520,7 +528,7 @@ describe("Settings accordion", () => {
         };
       throw new Error(`Unexpected request ${method}`);
     });
-    vi.stubGlobal("orca", { locale: "en", plugin: { request } });
+    await openFrame({ locale: "en", plugin: { request } });
     const { mountSettings } = await import(
       "../../src/host/plugin-ui/settings/page.ts"
     );
@@ -564,7 +572,7 @@ describe("Settings accordion", () => {
         return { kind: "launched", terminal: "setup" };
       throw new Error(`Unexpected request ${method}`);
     });
-    vi.stubGlobal("orca", { locale: "de", plugin: { request } });
+    await openFrame({ locale: "de", plugin: { request } });
     vi.stubGlobal("EDITOR_AXOLOTL_URL", "data:image/png;base64,logo");
     const { mountSettings } = await import(
       "../../src/host/plugin-ui/settings/page.ts"

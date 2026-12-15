@@ -19,6 +19,7 @@ import type {
   Pulse,
   StartMode,
 } from "../../ui-facade.contract/index.ts";
+import { hostCommand, hostName } from "../binding/identity.ts";
 import type { StarState } from "../map/model.ts";
 import type {
   ChipKey,
@@ -30,7 +31,7 @@ import type {
 
 // English texts of the editor, the source of every other language (.claude/rules/ui.md).
 
-/** Orca's names of the agents it starts, as roles and `agents.list` name them. */
+/** The host's names of the agents it starts, as roles and `agents.list` name them. */
 const AGENT_NAMES: ReadonlyMap<string, string> = new Map([
   ["claude", "Claude"],
   ["codex", "Codex"],
@@ -38,7 +39,7 @@ const AGENT_NAMES: ReadonlyMap<string, string> = new Map([
   ["agy", "Antigravity"],
 ]);
 
-const pluginSettings = `Orca under Settings › Plugins › ${name}`;
+const pluginSettings = `${hostName} under Settings › Plugins › ${name}`;
 
 const findings: { [R in FindingRule]: (finding: FindingOf<R>) => string } = {
   "invalid-record": ({ message }) => message,
@@ -105,7 +106,7 @@ export const en = {
     emptyTitle: "No run in this project yet.",
     emptyHint: "Runs you start in this editor appear here, the newest ten.",
     errorTitle: "Runs unreadable",
-    requestFailed: `The plugin ran into an error; its log in Orca names the cause. Check that the ${name} plugin is active in Orca, then open this editor again.`,
+    requestFailed: `The plugin ran into an error; its log in ${hostName} names the cause. Check that the ${name} plugin is active in ${hostName}, then open this editor again.`,
     started: (start: string) => `Started ${start}`,
     dateTime: (at: {
       year: string;
@@ -118,7 +119,7 @@ export const en = {
       finished: "finished",
       stopped: "stopped",
       unknown: "unknown",
-      unreadable: "Orca unreadable",
+      unreadable: `${hostName} unreadable`,
     },
     merged: "merged",
     runUnder: (ancestor: string, count: number) =>
@@ -126,8 +127,7 @@ export const en = {
     runMixed: (first: string, more: number) => `${first} + ${more} more`,
     tasksTitle: "Tasks",
     noTasks: "The run holds no task.",
-    tasksOrder:
-      "Work item · step, in the order the run was planned; state from Orca.",
+    tasksOrder: `Work item · step, in the order the run was planned; state from ${hostName}.`,
     task: {
       waiting: "waiting",
       running: "running",
@@ -143,12 +143,11 @@ export const en = {
     inWorktree: "its own worktree",
     inCheckout: "the checkout",
     runLabel: "Run",
-    runHint: "in Orca",
+    runHint: `in ${hostName}`,
     showTerminal: "Show terminal",
     terminalHint:
       "Brings the coordinator's tab to the front. Steer the run there.",
-    terminalNotFocused:
-      "Orca did not move to the terminal; another view took the focus. Try again.",
+    terminalNotFocused: `${hostName} did not move to the terminal; another view took the focus. Try again.`,
     merge: "Merge",
     merging: "Merging …",
     mergeHint: "Merges the run's branch into the branch it started from",
@@ -161,9 +160,9 @@ export const en = {
     conflictNext: (base: string) =>
       `Nothing changed. Merge into ${base} by hand and resolve these files.`,
     runUnknown: (run: string) =>
-      `Orca no longer knows the run ${run}, for example after a restart, so the state of its tasks is gone.`,
+      `${hostName} no longer knows the run ${run}, for example after a restart, so the state of its tasks is gone.`,
     runUnreadable: (cause: string) =>
-      `Orca's state of the run is unreadable: ${cause} The page asks again in 5 s.`,
+      `${hostName}'s state of the run is unreadable: ${cause} The page asks again in 5 s.`,
     titlesUnreadable: (cause: string) => `Titles not read: ${cause}`,
     actionFailed: (action: string) => `${action} failed`,
   },
@@ -301,7 +300,7 @@ export const en = {
     starting: "Starting …",
     errorTitle: "Start failed",
     runnerAnswered: (code: string, cause: string) =>
-      `Orca answered ${code}: ${cause}`,
+      `${hostName} answered ${code}: ${cause}`,
     offerErrorTitle: "Offer unreadable",
     // The read view of an offered entry, beside the offer or over it on a narrow dialog.
     read: {
@@ -502,12 +501,11 @@ export const en = {
     lockSettingsLoading: "Waiting for the templates …",
     lockEffort: "Effort needs a model: enter one or clear the effort.",
     lockPrompt: "The prompt is empty.",
-    noAgent:
-      "Orca lists no agent this plugin starts. Install one and reopen the dialog.",
+    noAgent: `${hostName} lists no agent this plugin starts. Install one and reopen the dialog.`,
     retryStart: "Resolve the cause, then try starting again here.",
     errorTitle: "Not started",
     runnerAnswered: (code: string, cause: string) =>
-      `Orca answered ${code}: ${cause}`,
+      `${hostName} answered ${code}: ${cause}`,
     startedRun: (pipeline: string, id: string) =>
       `Started a run with pipeline ${pipeline} over ${id}.`,
     startedSession: (agent: string, id: string) =>
@@ -516,8 +514,7 @@ export const en = {
     sessionsFailed: (reason: string) =>
       `Single sessions not read, their badges may be missing. ${reason}`,
     dismiss: "Dismiss notice",
-    requestFailed:
-      "The plugin ran into an error; its log in Orca names the cause. Reopen the dialog.",
+    requestFailed: `The plugin ran into an error; its log in ${hostName} names the cause. Reopen the dialog.`,
     // The herdr app's pane (story portable-views/130-native-forms): the start is a view of its own.
     paneEmpty: "No entry to start",
     paneEmptyWhy:
@@ -545,23 +542,20 @@ export const en = {
     openingContext: (contextFile: string) => `Opening ${contextFile} …`,
   },
   requestErrorTitle: "The list could not be loaded.",
-  requestErrorNext:
-    "Look at the plugin's log in Orca, then open this editor again.",
+  requestErrorNext: `Look at the plugin's log in ${hostName}, then open this editor again.`,
   workspaceErrorTitle: "It is unclear which project this editor shows.",
-  noFocusedWorkspace: "Orca shows no workspace.",
-  noFocusedWorkspaceNext:
-    "Open the project's workspace in Orca, then this editor again.",
+  noFocusedWorkspace: `${hostName} shows no workspace.`,
+  noFocusedWorkspaceNext: `Open the project's workspace in ${hostName}, then this editor again.`,
   ambiguousWorkspace: (count: number, name: string, branch: string) =>
-    `Orca lists ${count} workspaces named "${name}" on branch "${branch}", so the focused project is unclear.`,
+    `${hostName} lists ${count} workspaces named "${name}" on branch "${branch}", so the focused project is unclear.`,
   ambiguousWorkspaceNext: (marker: string) =>
     `Write the project's absolute folder into ${marker} and open it again.`,
   unlistedWorkspace: (path: string) =>
-    `Orca lists no workspace at ${path}, the folder the marker file names.`,
-  unlistedWorkspaceNext:
-    "Add the folder to Orca as a project, or correct the marker file.",
+    `${hostName} lists no workspace at ${path}, the folder the marker file names.`,
+  unlistedWorkspaceNext: `Add the folder to ${hostName} as a project, or correct the marker file.`,
   markerErrorTitle: "The marker file could not be read.",
-  notInEditor: "This page runs only as Orca's editor for the marker file.",
-  markerErrorNext: (marker: string) => `Open ${marker} in Orca again.`,
+  notInEditor: `This page runs only as ${hostName}'s editor for the marker file.`,
+  markerErrorNext: (marker: string) => `Open ${marker} in ${hostName} again.`,
   kinds: {
     epic: "Epic",
     feature: "Feature",
@@ -668,7 +662,7 @@ export const en = {
           : `Hide ${count} finished entries`,
       finishedEntries: (count: number) =>
         count === 1 ? "✓ 1 finished entry" : `✓ ${count} finished entries`,
-      openHint: "A click opens the file in Orca's editor",
+      openHint: `A click opens the file in ${hostName}'s editor`,
     },
     check: {
       title: (errors: number, warnings: number) =>
@@ -683,7 +677,7 @@ export const en = {
         count === 1
           ? `1 uncommitted file under ${workDir}/`
           : `${count} uncommitted files under ${workDir}/`,
-      hint: `${name} commits nothing. The button opens Orca's Source Control, or closes it if it is open.`,
+      hint: `${name} commits nothing. The button opens ${hostName}'s Source Control, or closes it if it is open.`,
       show: "Show Source Control",
       failed: "Uncommitted files not counted",
     },
@@ -761,7 +755,7 @@ export const en = {
       submit: "Delete",
       failed: "Not deleted",
     },
-    requestFailed: `The plugin ran into an error; its log in Orca names the cause. Look at the plugin's log in Orca, then open ${editorMarker} again.`,
+    requestFailed: `The plugin ran into an error; its log in ${hostName} names the cause. Look at the plugin's log in ${hostName}, then open ${editorMarker} again.`,
   },
   shell: {
     work: "Work",
@@ -820,9 +814,9 @@ export const en = {
     viewFailed: "This view could not read its data.",
     viewFailedNext: "Try again; the detail above names the cause.",
   },
-  /** Orca's names of the agents it starts, as the map shows them; a name it does not know stands as it is. */
+  /** The host's names of the agents it starts, as the map shows them; a name it does not know stands as it is. */
   agentName: (agent: string): string => AGENT_NAMES.get(agent) ?? agent,
-  /** An agent whose kind Orca does not name. */
+  /** An agent whose kind the host does not name. */
   unknownAgent: "Agent",
   map: {
     reviewSign: "◎ Review open",
@@ -840,7 +834,7 @@ export const en = {
         state === null ? what : `${what} · ${state}`,
       agents: (count: number) => (count === 1 ? "1 agent" : `${count} agents`),
       failed: (reason: string) =>
-        `Workers of runs not read: ${reason} The map asks again at the next change of an agent; if this stays, look at the plugin's log in Orca.`,
+        `Workers of runs not read: ${reason} The map asks again at the next change of an agent; if this stays, look at the plugin's log in ${hostName}.`,
     },
     focusFailed: (agent: string, reason: string) =>
       `Location of "${agent}" unknown, its logo may sit wrong. ${reason}`,
@@ -850,12 +844,11 @@ export const en = {
       count: (count: number) => `Agents ${count}`,
       hint: "Agents in this workspace without a work item on the map: expand or collapse",
       loading: "Loading agents …",
-      empty:
-        "No agent without a work item. Agents you start in Orca appear here.",
+      empty: `No agent without a work item. Agents you start in ${hostName} appear here.`,
       untitled: "Untitled agent",
-      noTerminal: "Orca names no terminal, peek not possible",
+      noTerminal: `${hostName} names no terminal, peek not possible`,
       failed: (reason: string) =>
-        `Agents not read: ${reason} If Orca names a missing approval, approve ${name} in Orca under Settings › Plugins; the list asks again at the next change of an agent.`,
+        `Agents not read: ${reason} If ${hostName} names a missing approval, approve ${name} in ${hostName} under Settings › Plugins; the list asks again at the next change of an agent.`,
     },
     kinds: { project: "Project", epic: "Epic", feature: "Feature" },
     caption: (done: number, total: number, next: number) =>
@@ -919,7 +912,7 @@ export const en = {
     // Shown while the keyboard is on a star.
     keys: "Arrows: next star · Enter: open · Esc: close, one level up · Double-click the field: rest position",
     saveFailed: (reason: string) => `Setting not saved: ${reason}`,
-    // Orca's state of an agent, sign and word; the colour only repeats it.
+    // ${hostName}'s state of an agent, sign and word; the colour only repeats it.
     agentState: {
       working: "● working",
       waiting: "? waiting for you",
@@ -933,10 +926,9 @@ export const en = {
       title: (name: string) => `Peek: ${name}`,
       loading: "Loading the last lines …",
       empty: "The terminal has not printed anything yet.",
-      denied: `Peek needs the approval to read terminals. Approve ${name} in Orca under Settings › Plugins, then open the peek again.`,
+      denied: `Peek needs the approval to read terminals. Approve ${name} in ${hostName} under Settings › Plugins, then open the peek again.`,
       errorTitle: "Terminal not read",
-      errorNext:
-        "Close the peek and open it again, or switch to the terminal in Orca's tabs.",
+      errorNext: `Close the peek and open it again, or switch to the terminal in ${hostName}'s tabs.`,
       toTerminal: "To terminal",
       close: "Close",
       lines: "Last lines of the terminal, read-only",
@@ -957,20 +949,17 @@ export const en = {
           : `waits for ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`}`,
       frees: (titles: string[]) => `frees: ${titles.join(", ")}`,
       open: "Open",
-      openHint: "Opens the file in Orca's editor",
+      openHint: `Opens the file in ${hostName}'s editor`,
       openFailed: (id: string) => `${id} did not open.`,
       close: "Close",
       terminal: "Show terminal",
-      terminalHint: "Brings the agent's terminal to the front in Orca",
-      terminalFailed:
-        "The terminal did not come to the front. Switch to it in Orca's terminal tabs.",
-      terminalNotFocused:
-        "Orca did not move to the terminal; another view took the focus. Try again.",
+      terminalHint: `Brings the agent's terminal to the front in ${hostName}`,
+      terminalFailed: `The terminal did not come to the front. Switch to it in ${hostName}'s terminal tabs.`,
+      terminalNotFocused: `${hostName} did not move to the terminal; another view took the focus. Try again.`,
     },
     unknownAnswer: (method: string) =>
-      `plugin.request ${method}: the worker answered in a shape this editor does not know. Run "orca plugin restart local.${name}", then open this editor again.`,
-    requestFailed:
-      "The plugin ran into an error; its log in Orca names the cause. Open this editor again.",
+      `plugin.request ${method}: the worker answered in a shape this editor does not know. Run "${hostCommand} plugin restart local.${name}", then open this editor again.`,
+    requestFailed: `The plugin ran into an error; its log in ${hostName} names the cause. Open this editor again.`,
   },
 };
 

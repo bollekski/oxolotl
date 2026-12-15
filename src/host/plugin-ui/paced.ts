@@ -1,5 +1,5 @@
-// How often the editor may ask the worker. Orca admits 120 requests per 10 s from all editors of
-// the plugin together (docs/orca-facts.md, "Panels"), so a burst of events must not become a burst
+// How often the editor may ask the worker. The host admits 120 requests per 10 s from all editors of
+// the plugin together, so a burst of events must not become a burst
 // of requests, and an editor out of sight must not take its share.
 
 type Paced = {

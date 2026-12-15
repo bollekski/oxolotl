@@ -15,7 +15,7 @@ import {
   type WorkspaceProblem,
 } from "../../ui-facade.contract/index.ts";
 import { button, el, loadingNote } from "../element.ts";
-import { frame, texts } from "../frame.ts";
+import { texts, transport } from "../frame.ts";
 import { withSkillConsent } from "../settings/skill-consent.ts";
 import { workspaceMessage } from "../workspace-message.ts";
 import {
@@ -46,7 +46,7 @@ import {
 } from "./compose-read.ts";
 import { NARROW_READ } from "./css.ts";
 
-/** A start creates a worktree, the run's tasks and the coordinator: more than Orca's 30 s. */
+/** A start creates a worktree, the run's tasks and the coordinator: more than the host's 30 s. */
 const START_TIMEOUT_MS = 120_000;
 /** Typing in a field checks once it rests, not once per key. */
 const CHECK_DELAY_MS = 250;
@@ -55,7 +55,7 @@ const CHECK_DELAY_MS = 250;
 export type ComposeMemory = {
   last(): LastStart | null;
   keep(last: LastStart): void;
-  /** The run of the dialog that was open when Orca dropped the editor's frame. */
+  /** The run of the dialog that was open when the host dropped the editor's frame. */
   draft(): ComposeDraft | null;
   /** Hears each change of the open dialog's run, and null once it closes or starts. */
   keepDraft(draft: ComposeDraft | null): void;
@@ -147,7 +147,7 @@ export function openCompose(host: ComposeHost, chosen?: string[]): void {
 }
 
 /**
- * Reopens the dialog with the run it held when Orca dropped the editor's frame, as far as its
+ * Reopens the dialog with the run it held when the host dropped the editor's frame, as far as its
  * items are still offered. A dialog that is open already stays as it is.
  */
 export function resumeCompose(host: ComposeHost, draft: ComposeDraft): void {
@@ -200,7 +200,7 @@ async function askOffer(
   project: ProjectRequest,
 ): Promise<NonNullable<Open["offer"]>> {
   try {
-    const answer = (await frame.plugin.request(
+    const answer = (await transport.request(
       runsRequests.runsOffer,
       project,
     )) as RunsOffer;
@@ -244,7 +244,7 @@ function recheck(d: Open): void {
 
 async function askChecks(request: object): Promise<Checks> {
   try {
-    const answer = (await frame.plugin.request(
+    const answer = (await transport.request(
       runsRequests.runsCheck,
       request,
     )) as RunsCheck;
@@ -355,7 +355,7 @@ async function askStart(
   try {
     const answer = await withSkillConsent(
       async (skillConfirmation) =>
-        (await frame.plugin.request(
+        (await transport.request(
           runsRequests.runsStart,
           {
             ...project,

@@ -4,12 +4,15 @@ import { readFile, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  editorTransport,
+  type OrcaFrame,
+} from "../../src/host/plugin-ui/binding/frame.ts";
+import {
   followFocus,
   followWork,
   markerFolder,
   projectOfMarker,
 } from "../../src/host/plugin-ui/editor-project.ts";
-import type { OrcaFrame } from "../../src/host/plugin-ui/frame.ts";
 import activate from "../../src/host/plugin-worker/main.ts";
 import {
   type ProjectRequest,
@@ -51,8 +54,9 @@ function context(workspaceId: string) {
 const onScreen = () => Promise.resolve();
 
 async function openedProject(editor: OrcaFrame): Promise<ProjectRequest> {
-  const folder = await markerFolder(editor, "not in an editor");
-  return (await projectOfMarker(editor, folder)).request;
+  const transport = editorTransport(editor);
+  const folder = await markerFolder(transport, "not in an editor");
+  return (await projectOfMarker(transport, folder)).request;
 }
 
 async function work(editor: OrcaFrame, project: ProjectRequest) {
@@ -89,7 +93,12 @@ describe("an editor opened on an empty marker file", () => {
       const title = answer.items.find((item) => item.id === storyId)?.title;
       shown = `${answer.project}: ${title}`;
     };
-    const stop = followWork(editor, project, refresh, onScreen);
+    const stop = followWork(
+      editorTransport(editor),
+      project,
+      refresh,
+      onScreen,
+    );
     host.focus(context("ws-second"));
 
     await retitle(first, "Renamed in the first project");
@@ -130,11 +139,14 @@ describe("an editor opened while Orca still named the workspace left behind", ()
 
   async function openEditor(marker = "") {
     const editor = host.editorFrame(marker);
-    const folder = await markerFolder(editor, "not in an editor");
-    const opened = await projectOfMarker(editor, folder);
+    const transport = editorTransport(editor);
+    const folder = await markerFolder(transport, "not in an editor");
+    const opened = await projectOfMarker(transport, folder);
     const frame = screen();
     const moved: ProjectRequest[] = [];
-    followFocus(editor, opened, frame.seen, (project) => moved.push(project));
+    followFocus(transport, opened, frame.seen, (project) =>
+      moved.push(project),
+    );
     return { editor, frame, moved };
   }
 

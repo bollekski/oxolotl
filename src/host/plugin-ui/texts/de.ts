@@ -3,11 +3,12 @@ import {
   editorMarker,
   name,
 } from "../../../cross-cutting/product.model/index.ts";
+import { hostCommand, hostName } from "../binding/identity.ts";
 import { en, type Texts } from "./en.ts";
 
 // German texts. Work Store, Work Item and the like stay as the domain model names them.
 
-const pluginSettings = `Orca unter Einstellungen › Plugins › ${name}`;
+const pluginSettings = `${hostName} unter Einstellungen › Plugins › ${name}`;
 
 export const de: Texts = {
   pipelines: {
@@ -53,7 +54,7 @@ export const de: Texts = {
     emptyHint:
       "Läufe, die du in diesem Editor startest, erscheinen hier, die neuesten zehn.",
     errorTitle: "Läufe nicht lesbar",
-    requestFailed: `Im Plugin ist ein Fehler aufgetreten; sein Log in Orca nennt die Ursache. Prüfen, ob das Plugin ${name} in Orca aktiv ist, dann diesen Editor erneut öffnen.`,
+    requestFailed: `Im Plugin ist ein Fehler aufgetreten; sein Log in ${hostName} nennt die Ursache. Prüfen, ob das Plugin ${name} in ${hostName} aktiv ist, dann diesen Editor erneut öffnen.`,
     started: (start) => `Gestartet ${start}`,
     dateTime: (at) => `${at.day}.${at.month}.${at.year} ${at.time}`,
     state: {
@@ -61,7 +62,7 @@ export const de: Texts = {
       finished: "fertig",
       stopped: "angehalten",
       unknown: "unbekannt",
-      unreadable: "Orca nicht lesbar",
+      unreadable: `${hostName} nicht lesbar`,
     },
     merged: "gemergt",
     runUnder: (ancestor, count) =>
@@ -69,8 +70,7 @@ export const de: Texts = {
     runMixed: (first, more) => `${first} + ${more} weitere`,
     tasksTitle: "Tasks",
     noTasks: "Der Lauf hat keine Task.",
-    tasksOrder:
-      "Work Item · Step, in der geplanten Reihenfolge; Stand von Orca.",
+    tasksOrder: `Work Item · Step, in der geplanten Reihenfolge; Stand von ${hostName}.`,
     task: {
       waiting: "wartet",
       running: "läuft",
@@ -86,12 +86,11 @@ export const de: Texts = {
     inWorktree: "eigenem Worktree",
     inCheckout: "dem Checkout",
     runLabel: "Lauf",
-    runHint: "in Orca",
+    runHint: `in ${hostName}`,
     showTerminal: "Terminal zeigen",
     terminalHint:
       "Holt den Tab des Koordinators nach vorn. Dort wird der Lauf gesteuert.",
-    terminalNotFocused:
-      "Orca wechselte nicht zum Terminal; eine andere Ansicht nahm den Fokus. Erneut versuchen.",
+    terminalNotFocused: `${hostName} wechselte nicht zum Terminal; eine andere Ansicht nahm den Fokus. Erneut versuchen.`,
     merge: "Mergen",
     merging: "Wird gemergt …",
     mergeHint: "Mergt den Branch des Laufs in den Branch, von dem er startete",
@@ -102,9 +101,9 @@ export const de: Texts = {
     conflictNext: (base) =>
       `Nichts geändert. Von Hand in ${base} mergen und diese Dateien auflösen.`,
     runUnknown: (run) =>
-      `Orca kennt den Lauf ${run} nicht mehr, etwa nach einem Neustart; der Stand seiner Tasks ist weg.`,
+      `${hostName} kennt den Lauf ${run} nicht mehr, etwa nach einem Neustart; der Stand seiner Tasks ist weg.`,
     runUnreadable: (cause) =>
-      `Orcas Stand des Laufs ist nicht lesbar: ${cause} Die Seite fragt in 5 s erneut.`,
+      `${hostName}s Stand des Laufs ist nicht lesbar: ${cause} Die Seite fragt in 5 s erneut.`,
     titlesUnreadable: (cause) => `Titel nicht gelesen: ${cause}`,
     actionFailed: (action) => `${action} fehlgeschlagen`,
   },
@@ -243,7 +242,7 @@ export const de: Texts = {
     start: "Lauf starten",
     starting: "Startet …",
     errorTitle: "Start fehlgeschlagen",
-    runnerAnswered: (code, cause) => `Orca meldet ${code}: ${cause}`,
+    runnerAnswered: (code, cause) => `${hostName} meldet ${code}: ${cause}`,
     offerErrorTitle: "Angebot nicht lesbar",
     read: {
       open: (title) => `${title} lesen`,
@@ -438,11 +437,10 @@ export const de: Texts = {
     lockEffort:
       "Effort braucht ein Modell: trag eins ein oder leer den Effort.",
     lockPrompt: "Der Prompt ist leer.",
-    noAgent:
-      "Orca listet keinen Agenten, den dieses Plugin startet. Installier einen und öffne den Dialog neu.",
+    noAgent: `${hostName} listet keinen Agenten, den dieses Plugin startet. Installier einen und öffne den Dialog neu.`,
     retryStart: "Behebe die Ursache und versuche den Start hier erneut.",
     errorTitle: "Nicht gestartet",
-    runnerAnswered: (code, cause) => `Orca antwortete ${code}: ${cause}`,
+    runnerAnswered: (code, cause) => `${hostName} antwortete ${code}: ${cause}`,
     startedRun: (pipeline, id) =>
       `Lauf mit der Pipeline ${pipeline} über ${id} gestartet.`,
     startedSession: (agent, id) =>
@@ -451,8 +449,7 @@ export const de: Texts = {
     sessionsFailed: (reason) =>
       `Einzelne Sessions nicht gelesen, ihre Badges fehlen womöglich. ${reason}`,
     dismiss: "Hinweis schließen",
-    requestFailed:
-      "Im Plugin ist ein Fehler aufgetreten; sein Log in Orca nennt die Ursache. Öffne den Dialog neu.",
+    requestFailed: `Im Plugin ist ein Fehler aufgetreten; sein Log in ${hostName} nennt die Ursache. Öffne den Dialog neu.`,
     paneEmpty: "Kein Eintrag zum Starten",
     paneEmptyWhy:
       "Ein Start beginnt bei einem Eintrag: wähle Start an einem Eintrag in der Liste, dann erscheint sein Start hier.",
@@ -479,23 +476,20 @@ export const de: Texts = {
     openingContext: (contextFile) => `${contextFile} wird geöffnet …`,
   },
   requestErrorTitle: "Die Liste ließ sich nicht laden.",
-  requestErrorNext:
-    "Das Log des Plugins in Orca ansehen, dann diesen Editor erneut öffnen.",
+  requestErrorNext: `Das Log des Plugins in ${hostName} ansehen, dann diesen Editor erneut öffnen.`,
   workspaceErrorTitle: "Unklar, welches Projekt dieser Editor zeigt.",
-  noFocusedWorkspace: "Orca zeigt keinen Workspace.",
-  noFocusedWorkspaceNext:
-    "Den Workspace des Projekts in Orca öffnen, dann diesen Editor erneut.",
+  noFocusedWorkspace: `${hostName} zeigt keinen Workspace.`,
+  noFocusedWorkspaceNext: `Den Workspace des Projekts in ${hostName} öffnen, dann diesen Editor erneut.`,
   ambiguousWorkspace: (count, name, branch) =>
-    `Orca listet ${count} Workspaces namens „${name}“ auf Branch „${branch}“, daher ist das fokussierte Projekt unklar.`,
+    `${hostName} listet ${count} Workspaces namens „${name}“ auf Branch „${branch}“, daher ist das fokussierte Projekt unklar.`,
   ambiguousWorkspaceNext: (marker) =>
     `Den absoluten Ordner des Projekts in ${marker} schreiben und die Datei erneut öffnen.`,
   unlistedWorkspace: (path) =>
-    `Orca listet keinen Workspace unter ${path}, dem Ordner aus der Markerdatei.`,
-  unlistedWorkspaceNext:
-    "Den Ordner in Orca als Projekt hinzufügen oder die Markerdatei korrigieren.",
+    `${hostName} listet keinen Workspace unter ${path}, dem Ordner aus der Markerdatei.`,
+  unlistedWorkspaceNext: `Den Ordner in ${hostName} als Projekt hinzufügen oder die Markerdatei korrigieren.`,
   markerErrorTitle: "Die Markerdatei ließ sich nicht lesen.",
-  notInEditor: "Diese Seite läuft nur als Orca-Editor der Markerdatei.",
-  markerErrorNext: (marker) => `${marker} in Orca erneut öffnen.`,
+  notInEditor: `Diese Seite läuft nur als ${hostName}-Editor der Markerdatei.`,
+  markerErrorNext: (marker) => `${marker} in ${hostName} erneut öffnen.`,
   kinds: {
     epic: "Epic",
     feature: "Feature",
@@ -596,7 +590,7 @@ export const de: Texts = {
         count === 1
           ? "✓ 1 erledigter Eintrag"
           : `✓ ${count} erledigte Einträge`,
-      openHint: "Klick öffnet die Datei in Orcas Editor",
+      openHint: `Klick öffnet die Datei in ${hostName}s Editor`,
     },
     check: {
       title: (errors, warnings) =>
@@ -631,7 +625,7 @@ export const de: Texts = {
         count === 1
           ? `1 uncommittete Datei unter ${workDir}/`
           : `${count} uncommittete Dateien unter ${workDir}/`,
-      hint: `${name} committet nichts. Der Knopf öffnet Orcas Source Control oder schließt sie, wenn sie offen ist.`,
+      hint: `${name} committet nichts. Der Knopf öffnet ${hostName}s Source Control oder schließt sie, wenn sie offen ist.`,
       show: "Source Control zeigen",
       failed: "Uncommittete Dateien nicht gezählt",
     },
@@ -705,7 +699,7 @@ export const de: Texts = {
       submit: "Löschen",
       failed: "Nicht gelöscht",
     },
-    requestFailed: `Im Plugin ist ein Fehler aufgetreten; sein Log in Orca nennt die Ursache. Öffne ${editorMarker} neu.`,
+    requestFailed: `Im Plugin ist ein Fehler aufgetreten; sein Log in ${hostName} nennt die Ursache. Öffne ${editorMarker} neu.`,
   },
   shell: {
     work: "Arbeit",
@@ -777,7 +771,7 @@ export const de: Texts = {
       live: (what, state) => (state === null ? what : `${what} · ${state}`),
       agents: (count) => (count === 1 ? "1 Agent" : `${count} Agenten`),
       failed: (reason) =>
-        `Worker der Läufe nicht gelesen: ${reason} Die Karte fragt bei der nächsten Änderung eines Agenten erneut; bleibt das, das Log des Plugins in Orca ansehen.`,
+        `Worker der Läufe nicht gelesen: ${reason} Die Karte fragt bei der nächsten Änderung eines Agenten erneut; bleibt das, das Log des Plugins in ${hostName} ansehen.`,
     },
     focusFailed: (agent, reason) =>
       `Ort von „${agent}“ unbekannt, sein Logo kann falsch sitzen. ${reason}`,
@@ -786,12 +780,11 @@ export const de: Texts = {
       count: (count) => `Agenten ${count}`,
       hint: "Agenten in diesem Workspace ohne Work Item auf der Karte: ein- oder ausklappen",
       loading: "Lädt die Agenten …",
-      empty:
-        "Kein Agent ohne Work Item. Agenten, die du in Orca startest, erscheinen hier.",
+      empty: `Kein Agent ohne Work Item. Agenten, die du in ${hostName} startest, erscheinen hier.`,
       untitled: "Agent ohne Titel",
-      noTerminal: "Orca nennt kein Terminal, Einblick nicht möglich",
+      noTerminal: `${hostName} nennt kein Terminal, Einblick nicht möglich`,
       failed: (reason) =>
-        `Agenten nicht gelesen: ${reason} Nennt Orca eine fehlende Freigabe, ${name} in Orca unter Einstellungen › Plugins freigeben; die Liste fragt bei der nächsten Änderung eines Agenten erneut.`,
+        `Agenten nicht gelesen: ${reason} Nennt ${hostName} eine fehlende Freigabe, ${name} in ${hostName} unter Einstellungen › Plugins freigeben; die Liste fragt bei der nächsten Änderung eines Agenten erneut.`,
     },
     kinds: { project: "Projekt", epic: "Epic", feature: "Feature" },
     caption: (done, total, next) =>
@@ -867,10 +860,9 @@ export const de: Texts = {
       title: (name) => `Einblick: ${name}`,
       loading: "Lädt die letzten Zeilen …",
       empty: "Das Terminal hat noch nichts ausgegeben.",
-      denied: `Einblick braucht die Freigabe, Terminals zu lesen. Gib ${name} in Orca unter Einstellungen › Plugins frei, dann öffne den Einblick erneut.`,
+      denied: `Einblick braucht die Freigabe, Terminals zu lesen. Gib ${name} in ${hostName} unter Einstellungen › Plugins frei, dann öffne den Einblick erneut.`,
       errorTitle: "Terminal nicht gelesen",
-      errorNext:
-        "Schließ den Einblick und öffne ihn erneut, oder wechsle in Orcas Tabs zum Terminal.",
+      errorNext: `Schließ den Einblick und öffne ihn erneut, oder wechsle in ${hostName}s Tabs zum Terminal.`,
       toTerminal: "Zum Terminal",
       close: "Schließen",
       lines: "Letzte Zeilen des Terminals, nur lesend",
@@ -886,19 +878,16 @@ export const de: Texts = {
           : `wartet auf ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} und ${names[names.length - 1]}`}`,
       frees: (titles) => `gibt frei: ${titles.join(", ")}`,
       open: "Öffnen",
-      openHint: "Öffnet die Datei in Orcas Editor",
+      openHint: `Öffnet die Datei in ${hostName}s Editor`,
       openFailed: (id) => `${id} ließ sich nicht öffnen.`,
       close: "Schließen",
       terminal: "Terminal zeigen",
-      terminalHint: "Holt das Terminal des Agenten in Orca nach vorn",
-      terminalFailed:
-        "Das Terminal kam nicht nach vorn. Wechsle in Orcas Terminal-Tabs zu ihm.",
-      terminalNotFocused:
-        "Orca wechselte nicht zum Terminal; eine andere Ansicht nahm den Fokus. Erneut versuchen.",
+      terminalHint: `Holt das Terminal des Agenten in ${hostName} nach vorn`,
+      terminalFailed: `Das Terminal kam nicht nach vorn. Wechsle in ${hostName}s Terminal-Tabs zu ihm.`,
+      terminalNotFocused: `${hostName} wechselte nicht zum Terminal; eine andere Ansicht nahm den Fokus. Erneut versuchen.`,
     },
     unknownAnswer: (method) =>
-      `plugin.request ${method}: Der Worker antwortet in einer Form, die dieser Editor nicht kennt. „orca plugin restart local.${name}“ ausführen, dann diesen Editor erneut öffnen.`,
-    requestFailed:
-      "Im Plugin ist ein Fehler aufgetreten; sein Log in Orca nennt die Ursache. Diesen Editor erneut öffnen.",
+      `plugin.request ${method}: Der Worker antwortet in einer Form, die dieser Editor nicht kennt. „${hostCommand} plugin restart local.${name}“ ausführen, dann diesen Editor erneut öffnen.`,
+    requestFailed: `Im Plugin ist ein Fehler aufgetreten; sein Log in ${hostName} nennt die Ursache. Diesen Editor erneut öffnen.`,
   },
 };

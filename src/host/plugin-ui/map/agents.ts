@@ -1,4 +1,4 @@
-// The list "Agents" of the map (harvested from the predecessor's map): the agents Orca runs in the
+// The list "Agents" of the map (harvested from the predecessor's map): the agents the host runs in the
 // workspace that stand at no star, each with logo, title and state, in a corner of the field that
 // folds away. A click on an entry opens the peek into its terminal.
 import type { WorkspaceAgent } from "../../ui-facade.contract/index.ts";
@@ -109,7 +109,7 @@ function entries(
   }
 }
 
-/** One agent: a button that opens the peek, or a plain line when Orca names no terminal. */
+/** One agent: a button that opens the peek, or a plain line when the host names no terminal. */
 function entry(agent: WorkspaceAgent, host: AgentsListHost): HTMLElement {
   const a = texts.map.agents;
   const parts = [

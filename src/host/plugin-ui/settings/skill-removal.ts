@@ -5,7 +5,7 @@ import {
   skillRequests,
 } from "../../ui-facade.contract/index.ts";
 import { button, el } from "../element.ts";
-import { frame, messageOf, texts } from "../frame.ts";
+import { messageOf, texts, transport } from "../frame.ts";
 import { withSkillConsent } from "./skill-consent.ts";
 
 const t = texts.skillFiles;
@@ -24,7 +24,7 @@ export function projectSkillActions(
   async function reload() {
     const current = ++revision;
     try {
-      const answer = (await frame.plugin.request(
+      const answer = (await transport.request(
         skillRequests.list,
         project,
       )) as InstalledSkillsAnswer;
@@ -64,7 +64,7 @@ export function projectSkillActions(
     try {
       const result = await withSkillConsent(
         async (skillConfirmation) =>
-          (await frame.plugin.request(skillRequests.remove, {
+          (await transport.request(skillRequests.remove, {
             ...project,
             ...(skillConfirmation === undefined ? {} : { skillConfirmation }),
           })) as RemoveSkillsAnswer,
