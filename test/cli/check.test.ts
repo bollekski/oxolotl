@@ -30,6 +30,29 @@ describe("check --json", () => {
     );
   });
 
+  it("reports files with a leading dash before reading their contents", async () => {
+    const dir = await gitProject("basic");
+    try {
+      await writeFile(join(dir, "reqs/-login.md"), "");
+      await mkdir(join(dir, "reqs/-login"));
+      await writeFile(join(dir, "reqs/-login/child.md"), "");
+      await writeFile(join(dir, "reqs/debt/-slow.md"), "");
+      const result = await checkIn(dir, "--json");
+      expect(result.exitCode).toBe(1);
+      expect(JSON.parse(result.stdout).findings).toEqual(
+        ["-login", "-login/child", "debt/-slow"].map((id) => ({
+          severity: "error",
+          rule: "invalid-record",
+          id,
+          location: `reqs/${id}.md`,
+          message: expect.stringContaining("leading dash"),
+        })),
+      );
+    } finally {
+      await removeProject(dir);
+    }
+  });
+
   it("finds nothing in a sound tree", async () => {
     expect(await findings("basic")).toEqual([]);
   });

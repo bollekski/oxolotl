@@ -1140,6 +1140,16 @@ describe("run start", () => {
     expect(kept.calls).toEqual([]);
   });
 
+  it("keeps a manually added id with a leading dash out of the runner", async () => {
+    const ready = await readFile(join(project, "reqs/010-ready.md"));
+    await writeFile(join(project, "reqs/-ready.md"), ready);
+
+    await expect(runs().start(request(["-ready"]))).rejects.toThrow(
+      "No work item or debt has the id -ready",
+    );
+    expect(kept.calls).toEqual([]);
+  });
+
   it("refuses a run with a worktree over uncommitted items, and takes them without one", async () => {
     kept.checkouts.uncommitted = async (files) => files;
     await expect(runs().start(request(["010-ready"]))).rejects.toThrow(

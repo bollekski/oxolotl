@@ -2,6 +2,7 @@ import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { contextFile } from "../../cross-cutting/product.model/index.ts";
 import {
+  type InvalidRecord,
   type Restore,
   type StoredDebt,
   type StoredTodo,
@@ -26,7 +27,12 @@ export type StoreRoot = {
   workDir: string;
 };
 
+export function hasLeadingDash(id: string): boolean {
+  return /(^|\/)-/.test(id);
+}
+
 type Folder = {
+  invalid: InvalidRecord[];
   path: string;
   idPrefix: string;
   parent: string | null;
@@ -34,11 +40,14 @@ type Folder = {
   workDir: string;
 };
 
-export async function listItems(root: StoreRoot): Promise<StoredWorkItem[]> {
+export async function listItems(
+  root: StoreRoot,
+  invalid: InvalidRecord[] = [],
+): Promise<StoredWorkItem[]> {
   const { projectDir, workDir } = root;
   const path = join(projectDir, workDir);
   const items = await listFolder(
-    { path, idPrefix: "", parent: null, workDir },
+    { path, idPrefix: "", parent: null, workDir, invalid },
     await entriesOfRoot(root),
   );
   const misplaced = items.find(
@@ -76,7 +85,9 @@ async function listFolder(
     .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
     .map((entry) => entry.name);
   const itemsHere = await Promise.all(
-    fileNames.map((name) => readItem(folder, name)),
+    fileNames
+      .filter((name) => includeOrReportInvalid(folder, name))
+      .map((name) => readItem(folder, name)),
   );
   const below = await Promise.all(
     all
@@ -86,6 +97,22 @@ async function listFolder(
   return [...itemsHere, ...below.flat()];
 }
 
+function includeOrReportInvalid(
+  folder: Pick<Folder, "workDir" | "idPrefix" | "invalid">,
+  name: string,
+): boolean {
+  const id = folder.idPrefix + name.slice(0, -".md".length);
+  if (!hasLeadingDash(id)) return true;
+  folder.invalid.push({
+    severity: "error",
+    id,
+    location: `${folder.workDir}/${id}.md`,
+    message:
+      "An id cannot contain a name with a leading dash. Rename the file or folder.",
+  });
+  return false;
+}
+
 async function listSubfolder(
   folder: Folder,
   name: string,
@@ -93,11 +120,17 @@ async function listSubfolder(
 ): Promise<StoredWorkItem[]> {
   const path = join(folder.path, name);
   const idPrefix = `${folder.idPrefix}${name}/`;
-  const { workDir } = folder;
+  const { workDir, invalid } = folder;
   if (name === bugsDir)
-    return listBugs({ path, idPrefix, parent: folder.parent, workDir });
+    return listBugs({
+      path,
+      idPrefix,
+      parent: folder.parent,
+      workDir,
+      invalid,
+    });
   if (folder.idPrefix === "" && name === todosDir) {
-    return listTodos({ path, idPrefix, parent: null, workDir });
+    return listTodos({ path, idPrefix, parent: null, workDir, invalid });
   }
   if (folder.idPrefix === "" && name === debtDir) return [];
   if (!fileNames.includes(`${name}.md`)) {
@@ -106,7 +139,7 @@ async function listSubfolder(
     );
   }
   return listFolder(
-    { path, idPrefix, parent: `${folder.idPrefix}${name}`, workDir },
+    { path, idPrefix, parent: `${folder.idPrefix}${name}`, workDir, invalid },
     await readEntries(path),
   );
 }
@@ -138,6 +171,7 @@ export async function listTodosOf(root: StoreRoot): Promise<StoredTodo[]> {
   return listTodos({
     path: join(projectDir, workDir, todosDir),
     idPrefix: `${todosDir}/`,
+    invalid: [],
     parent: null,
     workDir,
   });
@@ -161,7 +195,10 @@ async function listTodos(folder: Folder): Promise<StoredTodo[]> {
   });
 }
 
-export async function listDebts(root: StoreRoot): Promise<StoredDebt[]> {
+export async function listDebts(
+  root: StoreRoot,
+  invalid: InvalidRecord[] = [],
+): Promise<StoredDebt[]> {
   const { projectDir, workDir } = root;
   const debtFolder = (await entriesOfRoot(root)).find(
     (entry) => entry.isDirectory() && entry.name === debtDir,
@@ -170,9 +207,11 @@ export async function listDebts(root: StoreRoot): Promise<StoredDebt[]> {
   const path = join(projectDir, workDir, debtDir);
   const entries = await readEntries(path);
   rejectFolders(path, entries, `a ${debtDir}/ folder holds only debt files`);
+  const folder = { workDir, idPrefix: `${debtDir}/`, invalid };
   return Promise.all(
     entries
       .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
+      .filter((entry) => includeOrReportInvalid(folder, entry.name))
       .map(async (entry) => {
         const id = `${debtDir}/${entry.name.slice(0, -".md".length)}`;
         const file = join(path, entry.name);

@@ -212,6 +212,11 @@ describe("add", () => {
       /release-1\/010-alpha\/010-open is taken: .* Give another name\. Nothing written\./,
     ],
     [
+      "a name with a leading dash",
+      ["add", "story", "--", "-login"],
+      /leading dash/,
+    ],
+    [
       "a name with a slash",
       ["add", "story", "a/b"],
       /"a\/b" is no name\. Give one segment of an id/,

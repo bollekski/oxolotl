@@ -1,6 +1,6 @@
 import type { NewRecord } from "../work-store.contract/index.ts";
 import { RecordPlaceError } from "../work-store.contract/index.ts";
-import { bugsDir, debtDir, todosDir } from "./layout.ts";
+import { bugsDir, debtDir, hasLeadingDash, todosDir } from "./layout.ts";
 
 // Which ids a record of each kind may take: the layout of the work store (layout.ts) gives the
 // folder of a todo, a debt and a bug.
@@ -104,6 +104,11 @@ function parentOf(kind: Kind, to: string, refusal: string): string | null {
 
 function rejectInvalidId(id: string): string[] {
   const segments = id.split("/");
+  if (hasLeadingDash(id)) {
+    throw new RecordPlaceError(
+      `${JSON.stringify(id)} is no id. Give each name without a leading dash.`,
+    );
+  }
   if (!segments.every((name) => segment.test(name))) {
     throw new RecordPlaceError(
       `${JSON.stringify(id)} is no id. Give names separated by /, each without spaces, commas, colons, brackets or a leading dot.`,

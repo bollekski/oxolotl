@@ -4,6 +4,7 @@ import {
   type RunCheckouts,
 } from "../run-checkouts.contract/index.ts";
 import {
+  type InvalidRecord,
   verdicts,
   type WorkStore,
   WorkStoreError,
@@ -49,6 +50,14 @@ export function createMarkdownWorkStore(
   rejectInvalidWorkDir(settings.workDir);
   return {
     watch: (listener) => watchStore(settings, listener),
+    inspect: async () => {
+      const invalid: InvalidRecord[] = [];
+      const [items, debts] = await Promise.all([
+        listItems(settings, invalid),
+        listDebts(settings, invalid),
+      ]);
+      return { items, debts, invalid };
+    },
     list: () => listItems(settings),
     debts: () => listDebts(settings),
     todos: () => listTodosOf(settings),

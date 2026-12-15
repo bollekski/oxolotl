@@ -137,6 +137,8 @@ describe("Work.move", () => {
       "x/f",
       "which the work store does not hold",
     ],
+    ["a dash on an ancestor", "e/f", "-e/f", "leading dash"],
+    ["a dash on a debt", "debt/d", "debt/-d", "leading dash"],
     ["a name with a space", "e/f", "e/a b", "is no id"],
     ["a path out of the store", "e/f", "../f", "is no id"],
     ["a story into the todos", "e/f/s", "todos/s", "lies outside todos/"],
