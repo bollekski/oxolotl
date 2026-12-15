@@ -19,7 +19,6 @@ import type {
   Pulse,
   StartMode,
 } from "../../ui-facade.contract/index.ts";
-import { hostCommand, hostName } from "../binding/identity.ts";
 import type { StarState } from "../map/model.ts";
 import type {
   ChipKey,
@@ -28,6 +27,7 @@ import type {
   TabKey,
   Triage,
 } from "../requirements/model.ts";
+import type { HostIdentity, HostPhrases } from "./host.ts";
 
 // English texts of the editor, the source of every other language (.claude/rules/ui.md).
 
@@ -39,7 +39,90 @@ const AGENT_NAMES: ReadonlyMap<string, string> = new Map([
   ["agy", "Antigravity"],
 ]);
 
-const pluginSettings = `${hostName} under Settings › Plugins › ${name}`;
+export const agentName = (agent: string): string =>
+  AGENT_NAMES.get(agent) ?? agent;
+
+/** The phrases for the host, in English. */
+function phrasesOf(host: HostIdentity): HostPhrases {
+  return host.kind === "plugin"
+    ? pluginPhrases(host.name, host.command)
+    : serverPhrases(host.name);
+}
+
+function pluginPhrases(host: string, command: string): HostPhrases {
+  return {
+    name: host,
+    runner: host,
+    runnerLabel: host,
+    inRunner: `in ${host}`,
+    fromRunner: `from ${host}`,
+    runState: `${host}'s state of the run`,
+    inTabs: `in ${host}'s tabs`,
+    inTerminalTabs: `in ${host}'s terminal tabs`,
+    starter: "this plugin",
+    inEditor: `in ${host}'s editor`,
+    sourceControl: `${host}'s Source Control`,
+    failed: `The plugin ran into an error; its log in ${host} names the cause.`,
+    checkHost: `Check that the ${name} plugin is active in ${host}, then open this editor again.`,
+    readLogAndReopen: `Look at the plugin's log in ${host}, then open this editor again.`,
+    reopenMarker: `Look at the plugin's log in ${host}, then open ${editorMarker} again.`,
+    reopen: "Open this editor again.",
+    ifItStays: `look at the plugin's log in ${host}`,
+    settingsPlace: `${host} under Settings › Plugins › ${name}`,
+    settingsName: "plugin settings",
+    settingsFailed: "Plugin settings not usable",
+    operatorSettings: "the plugin's operator settings",
+    logName: "plugin log",
+    openLog: "Open plugin log",
+    readingLog: "Reading the plugin log …",
+    emptyLog: "The plugin log has no entries.",
+    openProject: `Open the project's workspace in ${host}, then this editor again.`,
+    unlisted: (path) =>
+      `${host} lists no workspace at ${path}, the folder the marker file names.`,
+    unlistedNext: `Add the folder to ${host} as a project, or correct the marker file.`,
+    agentsFailedNext: `If ${host} names a missing approval, approve ${name} in ${host} under Settings › Plugins; the list asks again at the next change of an agent.`,
+    peekDenied: `Peek needs the approval to read terminals. Approve ${name} in ${host} under Settings › Plugins, then open the peek again.`,
+    unknownAnswerNext: `Run "${command} plugin restart local.${name}", then open this editor again.`,
+  };
+}
+
+function serverPhrases(host: string): HostPhrases {
+  const reopen = "then open this view again.";
+  const checkServer = `Check that ${cliName} ui still runs, ${reopen}`;
+  return {
+    name: host,
+    runner: "The runner",
+    runnerLabel: "Runner",
+    inRunner: "in the runner",
+    fromRunner: "from the runner",
+    runState: "The runner's state of the run",
+    inTabs: "in the runner's tabs",
+    inTerminalTabs: "in the runner's terminal tabs",
+    starter: name,
+    inEditor: "in an editor",
+    sourceControl: "source control",
+    failed: `The request to ${name}'s server failed.`,
+    checkHost: checkServer,
+    readLogAndReopen: checkServer,
+    reopenMarker: checkServer,
+    reopen: checkServer,
+    ifItStays: `check that ${cliName} ui still runs`,
+    settingsPlace: `settings.json in ${name}'s folder of your user configuration`,
+    settingsName: "user settings",
+    settingsFailed: "User settings not usable",
+    operatorSettings: "the operator's user settings",
+    logName: "server log",
+    openLog: "Open server log",
+    readingLog: "Reading the server log …",
+    emptyLog: "The server log has no entries.",
+    openProject: `Open the project in ${host}, ${reopen}`,
+    unlisted: (path) => `${host} lists no workspace at ${path}.`,
+    unlistedNext: `Open the folder in ${host}, ${reopen}`,
+    agentsFailedNext: "The list asks again at the next change of an agent.",
+    peekDenied: "The runner does not allow reading this terminal.",
+    unknownAnswerNext: `Restart ${cliName} ui, ${reopen}`,
+  };
+}
 
 const findings: { [R in FindingRule]: (finding: FindingOf<R>) => string } = {
   "invalid-record": ({ message }) => message,
@@ -63,7 +146,7 @@ const findings: { [R in FindingRule]: (finding: FindingOf<R>) => string } = {
     "Trigger read needs the files whose reading shows the debt. Set paths: to their globs, or drop read.",
 };
 
-export const en = {
+const textsWith = (h: HostPhrases) => ({
   pipelines: {
     tab: "Pipelines",
     title: "Pipelines",
@@ -106,7 +189,7 @@ export const en = {
     emptyTitle: "No run in this project yet.",
     emptyHint: "Runs you start in this editor appear here, the newest ten.",
     errorTitle: "Runs unreadable",
-    requestFailed: `The plugin ran into an error; its log in ${hostName} names the cause. Check that the ${name} plugin is active in ${hostName}, then open this editor again.`,
+    requestFailed: `${h.failed} ${h.checkHost}`,
     started: (start: string) => `Started ${start}`,
     dateTime: (at: {
       year: string;
@@ -119,7 +202,7 @@ export const en = {
       finished: "finished",
       stopped: "stopped",
       unknown: "unknown",
-      unreadable: `${hostName} unreadable`,
+      unreadable: `${h.runnerLabel} unreadable`,
     },
     merged: "merged",
     runUnder: (ancestor: string, count: number) =>
@@ -127,7 +210,7 @@ export const en = {
     runMixed: (first: string, more: number) => `${first} + ${more} more`,
     tasksTitle: "Tasks",
     noTasks: "The run holds no task.",
-    tasksOrder: `Work item · step, in the order the run was planned; state from ${hostName}.`,
+    tasksOrder: `Work item · step, in the order the run was planned; state ${h.fromRunner}.`,
     task: {
       waiting: "waiting",
       running: "running",
@@ -143,11 +226,11 @@ export const en = {
     inWorktree: "its own worktree",
     inCheckout: "the checkout",
     runLabel: "Run",
-    runHint: `in ${hostName}`,
+    runHint: h.inRunner,
     showTerminal: "Show terminal",
     terminalHint:
       "Brings the coordinator's tab to the front. Steer the run there.",
-    terminalNotFocused: `${hostName} did not move to the terminal; another view took the focus. Try again.`,
+    terminalNotFocused: `${h.runner} did not move to the terminal; another view took the focus. Try again.`,
     merge: "Merge",
     merging: "Merging …",
     mergeHint: "Merges the run's branch into the branch it started from",
@@ -160,9 +243,9 @@ export const en = {
     conflictNext: (base: string) =>
       `Nothing changed. Merge into ${base} by hand and resolve these files.`,
     runUnknown: (run: string) =>
-      `${hostName} no longer knows the run ${run}, for example after a restart, so the state of its tasks is gone.`,
+      `${h.runner} no longer knows the run ${run}, for example after a restart, so the state of its tasks is gone.`,
     runUnreadable: (cause: string) =>
-      `${hostName}'s state of the run is unreadable: ${cause} The page asks again in 5 s.`,
+      `${h.runState} is unreadable: ${cause} The page asks again in 5 s.`,
     titlesUnreadable: (cause: string) => `Titles not read: ${cause}`,
     actionFailed: (action: string) => `${action} failed`,
   },
@@ -300,7 +383,7 @@ export const en = {
     starting: "Starting …",
     errorTitle: "Start failed",
     runnerAnswered: (code: string, cause: string) =>
-      `${hostName} answered ${code}: ${cause}`,
+      `${h.runner} answered ${code}: ${cause}`,
     offerErrorTitle: "Offer unreadable",
     // The read view of an offered entry, beside the offer or over it on a narrow dialog.
     read: {
@@ -379,8 +462,7 @@ export const en = {
     tab: "Settings",
     loading: "Reading project settings …",
     error: "Could not read the project settings",
-    errorNext:
-      "Correct the file or check the plugin log, then read the settings again.",
+    errorNext: `Correct the file or check the ${h.logName}, then read the settings again.`,
     retry: "Read again",
     empty: "Set up this project",
     uninitialized:
@@ -434,7 +516,7 @@ export const en = {
     starting: "Starting operator…",
     started: "Operator started.",
     launchFailed: "The operator could not start.",
-    launchNext: "Check the plugin's operator settings and try again.",
+    launchNext: `Check ${h.operatorSettings} and try again.`,
     typeYourself: (command: string) =>
       `The agent starts this skill only from a single typed line, and this line is too long for that. Open an agent session in the project and type: ${command}`,
   },
@@ -499,7 +581,7 @@ export const en = {
       `Step ${step} of pipeline ${pipeline}`,
     noTemplates: "No template readable. Write the prompt yourself.",
     templatesFailed: "Step templates not readable",
-    settingsFailed: "Plugin settings not usable",
+    settingsFailed: h.settingsFailed,
     promptLabel: "Prompt",
     lockPipelinesLoading: "Waiting for the pipelines …",
     lockPipelinesFailed: "Without readable pipelines no run starts.",
@@ -518,11 +600,11 @@ export const en = {
     lockSettingsLoading: "Waiting for the templates …",
     lockEffort: "Effort needs a model: enter one or clear the effort.",
     lockPrompt: "The prompt is empty.",
-    noAgent: `${hostName} lists no agent this plugin starts. Install one and reopen the dialog.`,
+    noAgent: `${h.runner} lists no agent ${h.starter} starts. Install one and reopen the dialog.`,
     retryStart: "Resolve the cause, then try starting again here.",
     errorTitle: "Not started",
     runnerAnswered: (code: string, cause: string) =>
-      `${hostName} answered ${code}: ${cause}`,
+      `${h.runner} answered ${code}: ${cause}`,
     startedRun: (pipeline: string, id: string) =>
       `Started a run with pipeline ${pipeline} over ${id}.`,
     startedSession: (agent: string, id: string) =>
@@ -531,7 +613,7 @@ export const en = {
     sessionsFailed: (reason: string) =>
       `Single sessions not read, their badges may be missing. ${reason}`,
     dismiss: "Dismiss notice",
-    requestFailed: `The plugin ran into an error; its log in ${hostName} names the cause. Reopen the dialog.`,
+    requestFailed: `${h.failed} Reopen the dialog.`,
     // The herdr app's pane (story portable-views/130-native-forms): the start is a view of its own.
     paneEmpty: "No entry to start",
     paneEmptyWhy:
@@ -545,12 +627,12 @@ export const en = {
       "Epics, features and stories will appear here once the project has a work store. Setup creates it with you.",
     setup: "Set up",
     errorTitle: "Work store unreadable",
-    errorText: `${name} could not read the work of this project. Fix the file named below or look into the plugin log, then read again.`,
+    errorText: `${name} could not read the work of this project. Fix the file named below or look into the ${h.logName}, then read again.`,
     retry: "Read again",
     readingAgain: "Reading again …",
-    log: "Open plugin log",
-    openingLog: "Reading the plugin log …",
-    emptyLog: "The plugin log has no entries.",
+    log: h.openLog,
+    openingLog: h.readingLog,
+    emptyLog: h.emptyLog,
     actionFailed: "The action failed. Try again.",
     noItemsTitle: "No work items yet.",
     noItemsText: (workDir: string, contextFile: string) =>
@@ -559,20 +641,19 @@ export const en = {
     openingContext: (contextFile: string) => `Opening ${contextFile} …`,
   },
   requestErrorTitle: "The list could not be loaded.",
-  requestErrorNext: `Look at the plugin's log in ${hostName}, then open this editor again.`,
+  requestErrorNext: h.readLogAndReopen,
   workspaceErrorTitle: "It is unclear which project this editor shows.",
-  noFocusedWorkspace: `${hostName} shows no workspace.`,
-  noFocusedWorkspaceNext: `Open the project's workspace in ${hostName}, then this editor again.`,
+  noFocusedWorkspace: `${h.name} shows no workspace.`,
+  noFocusedWorkspaceNext: h.openProject,
   ambiguousWorkspace: (count: number, name: string, branch: string) =>
-    `${hostName} lists ${count} workspaces named "${name}" on branch "${branch}", so the focused project is unclear.`,
+    `${h.name} lists ${count} workspaces named "${name}" on branch "${branch}", so the focused project is unclear.`,
   ambiguousWorkspaceNext: (marker: string) =>
     `Write the project's absolute folder into ${marker} and open it again.`,
-  unlistedWorkspace: (path: string) =>
-    `${hostName} lists no workspace at ${path}, the folder the marker file names.`,
-  unlistedWorkspaceNext: `Add the folder to ${hostName} as a project, or correct the marker file.`,
+  unlistedWorkspace: h.unlisted,
+  unlistedWorkspaceNext: h.unlistedNext,
   markerErrorTitle: "The marker file could not be read.",
-  notInEditor: `This page runs only as ${hostName}'s editor for the marker file.`,
-  markerErrorNext: (marker: string) => `Open ${marker} in ${hostName} again.`,
+  notInEditor: `This page runs only as ${h.name}'s editor for the marker file.`,
+  markerErrorNext: (marker: string) => `Open ${marker} in ${h.name} again.`,
   kinds: {
     epic: "Epic",
     feature: "Feature",
@@ -679,7 +760,7 @@ export const en = {
           : `Hide ${count} finished entries`,
       finishedEntries: (count: number) =>
         count === 1 ? "✓ 1 finished entry" : `✓ ${count} finished entries`,
-      openHint: `A click opens the file in ${hostName}'s editor`,
+      openHint: `A click opens the file ${h.inEditor}`,
     },
     check: {
       title: (errors: number, warnings: number) =>
@@ -694,7 +775,7 @@ export const en = {
         count === 1
           ? `1 uncommitted file under ${workDir}/`
           : `${count} uncommitted files under ${workDir}/`,
-      hint: `${name} commits nothing. The button opens ${hostName}'s Source Control, or closes it if it is open.`,
+      hint: `${name} commits nothing. The button opens ${h.sourceControl}, or closes it if it is open.`,
       show: "Show Source Control",
       failed: "Uncommitted files not counted",
     },
@@ -706,8 +787,7 @@ export const en = {
     },
     capture: {
       title: "Capture new",
-      description:
-        "Idea, bug and debt start an agent session in a new tab, with the prompt from the plugin settings.",
+      description: `Idea, bug and debt start an agent session in a new tab, with the prompt from the ${h.settingsName}.`,
       label: "One line",
       placeholder: "The idea, the error or the debt",
       kinds: {
@@ -721,15 +801,15 @@ export const en = {
     },
     settingFault: {
       promptEmpty: (setting: string) =>
-        `The setting ${setting} is empty. Fill it in with a prompt that holds {text} in ${pluginSettings}.`,
+        `The setting ${setting} is empty. Fill it in with a prompt that holds {text} in ${h.settingsPlace}.`,
       promptWithoutText: (setting: string) =>
-        `The setting ${setting} holds no {text}, so what you typed would be lost. Add {text} in ${pluginSettings}.`,
+        `The setting ${setting} holds no {text}, so what you typed would be lost. Add {text} in ${h.settingsPlace}.`,
       notText: (setting: string) =>
-        `The setting ${setting} is no text. Correct it in ${pluginSettings}.`,
+        `The setting ${setting} is no text. Correct it in ${h.settingsPlace}.`,
       unknownAgent: (value: string, known: string[]) =>
-        `The setting agent is "${value}", expected one of ${known.join(", ")}. Correct it in ${pluginSettings}.`,
+        `The setting agent is "${value}", expected one of ${known.join(", ")}. Correct it in ${h.settingsPlace}.`,
       effortWithoutModel: (effort: string, model: string) =>
-        `The setting ${effort} is set but ${model} is empty: an effort needs a model. Fill in ${model} or empty ${effort} in ${pluginSettings}.`,
+        `The setting ${effort} is set but ${model} is empty: an effort needs a model. Fill in ${model} or empty ${effort} in ${h.settingsPlace}.`,
     },
     markDone: "Done",
     markDoneHint: "Marks the todo done, commits nothing",
@@ -772,7 +852,7 @@ export const en = {
       submit: "Delete",
       failed: "Not deleted",
     },
-    requestFailed: `The plugin ran into an error; its log in ${hostName} names the cause. Look at the plugin's log in ${hostName}, then open ${editorMarker} again.`,
+    requestFailed: `${h.failed} ${h.reopenMarker}`,
   },
   shell: {
     work: "Work",
@@ -832,7 +912,7 @@ export const en = {
     viewFailedNext: "Try again; the detail above names the cause.",
   },
   /** The host's names of the agents it starts, as the map shows them; a name it does not know stands as it is. */
-  agentName: (agent: string): string => AGENT_NAMES.get(agent) ?? agent,
+  agentName,
   /** An agent whose kind the host does not name. */
   unknownAgent: "Agent",
   map: {
@@ -851,7 +931,7 @@ export const en = {
         state === null ? what : `${what} · ${state}`,
       agents: (count: number) => (count === 1 ? "1 agent" : `${count} agents`),
       failed: (reason: string) =>
-        `Workers of runs not read: ${reason} The map asks again at the next change of an agent; if this stays, look at the plugin's log in ${hostName}.`,
+        `Workers of runs not read: ${reason} The map asks again at the next change of an agent; if this stays, ${h.ifItStays}.`,
     },
     focusFailed: (agent: string, reason: string) =>
       `Location of "${agent}" unknown, its logo may sit wrong. ${reason}`,
@@ -861,11 +941,11 @@ export const en = {
       count: (count: number) => `Agents ${count}`,
       hint: "Agents in this workspace without a work item on the map: expand or collapse",
       loading: "Loading agents …",
-      empty: `No agent without a work item. Agents you start in ${hostName} appear here.`,
+      empty: `No agent without a work item. Agents you start ${h.inRunner} appear here.`,
       untitled: "Untitled agent",
-      noTerminal: `${hostName} names no terminal, peek not possible`,
+      noTerminal: `${h.runner} names no terminal, peek not possible`,
       failed: (reason: string) =>
-        `Agents not read: ${reason} If ${hostName} names a missing approval, approve ${name} in ${hostName} under Settings › Plugins; the list asks again at the next change of an agent.`,
+        `Agents not read: ${reason} ${h.agentsFailedNext}`,
     },
     kinds: { project: "Project", epic: "Epic", feature: "Feature" },
     caption: (done: number, total: number, next: number) =>
@@ -943,9 +1023,9 @@ export const en = {
       title: (name: string) => `Peek: ${name}`,
       loading: "Loading the last lines …",
       empty: "The terminal has not printed anything yet.",
-      denied: `Peek needs the approval to read terminals. Approve ${name} in ${hostName} under Settings › Plugins, then open the peek again.`,
+      denied: h.peekDenied,
       errorTitle: "Terminal not read",
-      errorNext: `Close the peek and open it again, or switch to the terminal in ${hostName}'s tabs.`,
+      errorNext: `Close the peek and open it again, or switch to the terminal ${h.inTabs}.`,
       toTerminal: "To terminal",
       close: "Close",
       lines: "Last lines of the terminal, read-only",
@@ -966,18 +1046,22 @@ export const en = {
           : `waits for ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`}`,
       frees: (titles: string[]) => `frees: ${titles.join(", ")}`,
       open: "Open",
-      openHint: `Opens the file in ${hostName}'s editor`,
+      openHint: `Opens the file ${h.inEditor}`,
       openFailed: (id: string) => `${id} did not open.`,
       close: "Close",
       terminal: "Show terminal",
-      terminalHint: `Brings the agent's terminal to the front in ${hostName}`,
-      terminalFailed: `The terminal did not come to the front. Switch to it in ${hostName}'s terminal tabs.`,
-      terminalNotFocused: `${hostName} did not move to the terminal; another view took the focus. Try again.`,
+      terminalHint: `Brings the agent's terminal to the front ${h.inRunner}`,
+      terminalFailed: `The terminal did not come to the front. Switch to it ${h.inTerminalTabs}.`,
+      terminalNotFocused: `${h.runner} did not move to the terminal; another view took the focus. Try again.`,
     },
     unknownAnswer: (method: string) =>
-      `plugin.request ${method}: the worker answered in a shape this editor does not know. Run "${hostCommand} plugin restart local.${name}", then open this editor again.`,
-    requestFailed: `The plugin ran into an error; its log in ${hostName} names the cause. Open this editor again.`,
+      `plugin.request ${method}: the worker answered in a shape this editor does not know. ${h.unknownAnswerNext}`,
+    requestFailed: `${h.failed} ${h.reopen}`,
   },
-};
+});
 
-export type Texts = typeof en;
+export type Texts = ReturnType<typeof textsWith>;
+
+export function englishTexts(host: HostIdentity): Texts {
+  return textsWith(phrasesOf(host));
+}

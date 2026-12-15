@@ -1,5 +1,5 @@
 import type { Appearance } from "../ui-facade.contract/index.ts";
-import { type Texts, textsFor } from "./texts/index.ts";
+import { type HostIdentity, type Texts, textsFor } from "./texts/index.ts";
 
 type Subscription = { dispose(): void };
 
@@ -9,6 +9,7 @@ export type Transport = {
     readonly value: Appearance;
     save(choice: Appearance): Promise<void>;
   };
+  readonly identity: HostIdentity;
   readonly locale: string;
   readonly theme: string;
   request(
@@ -27,7 +28,7 @@ export let texts: Texts;
 
 export function connect(host: Transport): void {
   transport = host;
-  texts = textsFor(host.locale);
+  texts = textsFor(host.locale, host.identity);
 }
 
 export function messageOf(error: unknown): string {

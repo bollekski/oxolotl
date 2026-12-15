@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { orca } from "../../src/host/plugin-ui/binding/identity.ts";
 import {
   type Compose,
   type ComposeInput,
@@ -15,8 +16,10 @@ import {
   toggleStepsAll,
   typeSetup,
 } from "../../src/host/plugin-ui/runs/compose-model.ts";
-import { en } from "../../src/host/plugin-ui/texts/en.ts";
+import { textsFor } from "../../src/host/plugin-ui/texts/index.ts";
 import type { OfferedItem } from "../../src/host/ui-facade.contract/index.ts";
+
+const en = textsFor("en", orca);
 
 const item = (
   id: string,

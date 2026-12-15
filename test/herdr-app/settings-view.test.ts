@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { herdr } from "../../src/host/plugin-ui/binding/identity.ts";
 import {
   gateRows,
   groupSummaries,
@@ -13,7 +14,7 @@ import type { ProjectSettingsView } from "../../src/host/ui-facade.contract/inde
 
 // Story portable-views/130-native-forms: what the pane's view "settings" shows.
 
-const en = textsFor("en");
+const en = textsFor("en", herdr);
 
 const settings: ProjectSettingsView = {
   initialized: true,

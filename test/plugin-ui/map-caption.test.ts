@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { orca } from "../../src/host/plugin-ui/binding/identity.ts";
 import { starCaption } from "../../src/host/plugin-ui/map/caption.ts";
 import type { Star } from "../../src/host/plugin-ui/map/model.ts";
-import { en } from "../../src/host/plugin-ui/texts/en.ts";
+import { textsFor } from "../../src/host/plugin-ui/texts/index.ts";
+
+const en = textsFor("en", orca);
 
 // Story portable-views/170: the HTML map and the herdr app mod's map label a star with the same words.
 

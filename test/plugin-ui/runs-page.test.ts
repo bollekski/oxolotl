@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { orca } from "../../src/host/plugin-ui/binding/identity.ts";
 import { connect } from "../../src/host/plugin-ui/frame.ts";
 import type {
   RunNowAnswer,
@@ -70,6 +71,7 @@ beforeEach(() => {
     throw new Error(`Unexpected request ${name}`);
   });
   connect({
+    identity: orca,
     locale: "en",
     request,
     on: vi.fn(),

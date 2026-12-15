@@ -26,9 +26,12 @@ import {
   views,
   viewsOf,
 } from "../../src/host/herdr-app/mod/views.js";
-import { de } from "../../src/host/plugin-ui/texts/de.ts";
-import { en } from "../../src/host/plugin-ui/texts/en.ts";
+import { herdr } from "../../src/host/plugin-ui/binding/identity.ts";
+import { textsFor } from "../../src/host/plugin-ui/texts/index.ts";
 import { editorPages } from "../../src/host/ui-facade.contract/editor-state.ts";
+
+const en = textsFor("en", herdr);
+const de = textsFor("de", herdr);
 
 // Story portable-views/090: the herdr app's pane. The mod's modules without gpui-kit and the
 // herdr module run here with fakes of hc and fetch; main.js is checked by `herdr-app check`.
@@ -65,7 +68,13 @@ describe("installMod", () => {
       texts.en.views.list,
       texts.de.pane.retry,
       texts.de.requirements.tabs.tree,
-    ]).toEqual(["List", "Erneut versuchen", "Baum"]);
+      texts.en.noFocusedWorkspace,
+    ]).toEqual([
+      "List",
+      "Erneut versuchen",
+      "Baum",
+      "herdr shows no workspace.",
+    ]);
     const { initialPage } = await import(join(folder, "bridge", "list.js"));
     expect(typeof initialPage).toBe("function");
     expect((await import(join(folder, "launch.js"))).launch).toEqual(launch);

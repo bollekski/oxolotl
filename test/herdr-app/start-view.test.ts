@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { herdr } from "../../src/host/plugin-ui/binding/identity.ts";
 import {
   keptChoice,
   StartForm,
@@ -13,7 +14,7 @@ import {
 
 // Story portable-views/130-native-forms: the state of the pane's start dialog.
 
-const en = textsFor("en");
+const en = textsFor("en", herdr);
 
 const pick = { agent: "alpha", model: null, effort: null };
 

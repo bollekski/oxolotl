@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { herdr } from "../../src/host/plugin-ui/binding/identity.ts";
 import {
   type LoadedPipelines,
   PipelinesForm,
@@ -9,7 +10,7 @@ import type { EditablePipeline } from "../../src/host/ui-facade.contract/index.t
 
 // Story portable-views/130-native-forms: the form of the pane's view "pipelines" and its save.
 
-const en = textsFor("en");
+const en = textsFor("en", herdr);
 
 const none = { agent: null, model: null, effort: null };
 

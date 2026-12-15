@@ -10,8 +10,9 @@ import {
 } from "../../src/data/run-checkouts.git/index.ts";
 import { WorkStoreError } from "../../src/data/work-store.contract/index.ts";
 import { createMarkdownWorkStore } from "../../src/data/work-store.markdown/index.ts";
+import { orca } from "../../src/host/plugin-ui/binding/identity.ts";
 import { pageView } from "../../src/host/plugin-ui/runs/model.ts";
-import { en } from "../../src/host/plugin-ui/texts/en.ts";
+import { textsFor } from "../../src/host/plugin-ui/texts/index.ts";
 import { createRunnerCache } from "../../src/host/ui-facade/runner-reads.ts";
 import { handleRunRequests } from "../../src/host/ui-facade/runs-handlers.ts";
 import type {
@@ -39,6 +40,8 @@ import {
   runsOf,
 } from "../logic/run-project.ts";
 import { untouched } from "../logic/run-stubs.ts";
+
+const en = textsFor("en", orca);
 
 // The Runs page and the dialog "Compose run" against the real Logic over a copy of
 // test/fixtures/run, with a fake runner and fake run checkouts.

@@ -24,6 +24,8 @@ migration instructions.
   backslashes.
 - `oxo debts --path` takes a file that does not exist yet when the working
   directory is reached through a symlink or a Windows short name.
+- In the herdr app and in the browser, messages name that host, its runner and
+  its settings file instead of Orca and its plugin settings.
 
 ## [0.2.1]
 

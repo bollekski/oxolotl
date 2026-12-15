@@ -3,6 +3,7 @@ import { el } from "../element.ts";
 import { connect, messageOf } from "../frame.ts";
 import { editorStyle } from "../style.ts";
 import { textsFor } from "../texts/index.ts";
+import { browser } from "./identity.ts";
 import { browserLocale, browserTheme } from "./preferences.ts";
 
 declare const BROWSER_COLORS: string;
@@ -19,7 +20,7 @@ async function authorized(path: string, options: RequestInit = {}) {
 
 /** The server answers every failure as `{"error"}`; a program in between may answer anything. */
 async function failureOf(path: string, response: Response): Promise<string> {
-  const pageTexts = textsFor(document.documentElement.lang).appearance;
+  const pageTexts = textsFor(document.documentElement.lang, browser).appearance;
   if (response.status === 401) return pageTexts.linkInvalid;
   const body = await response.text();
   if (response.headers.get("content-type") !== "application/json")
@@ -79,6 +80,7 @@ async function start() {
       history.go(0);
   });
   connect({
+    identity: browser,
     locale,
     theme: BROWSER_COLORS,
     appearance: {
@@ -135,7 +137,7 @@ function showOpenFailure(error: unknown) {
   const message = el(
     "p",
     "t-text",
-    textsFor(lang).appearance.openFailed(messageOf(error)),
+    textsFor(lang, browser).appearance.openFailed(messageOf(error)),
   );
   message.setAttribute("role", "alert");
   document.body.replaceChildren(el("div", "t-center", message));

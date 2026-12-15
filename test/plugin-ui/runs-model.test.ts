@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { orca } from "../../src/host/plugin-ui/binding/identity.ts";
 import {
   mergeNote,
   once,
@@ -7,12 +8,14 @@ import {
   runTitle,
   selection,
 } from "../../src/host/plugin-ui/runs/model.ts";
-import { en } from "../../src/host/plugin-ui/texts/en.ts";
+import { textsFor } from "../../src/host/plugin-ui/texts/index.ts";
 import type {
   IndexedRun,
   RunNow,
 } from "../../src/host/ui-facade.contract/index.ts";
 import type { RunTask } from "../../src/logic/runner.contract/index.ts";
+
+const en = textsFor("en", orca);
 
 const task = (
   title: string,

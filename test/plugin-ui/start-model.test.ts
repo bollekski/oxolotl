@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { orca } from "../../src/host/plugin-ui/binding/identity.ts";
 import {
   type ChecksAnswer,
   COORDINATOR,
@@ -13,12 +14,14 @@ import {
   startView,
   typeSetup,
 } from "../../src/host/plugin-ui/start/model.ts";
-import { en } from "../../src/host/plugin-ui/texts/en.ts";
+import { textsFor } from "../../src/host/plugin-ui/texts/index.ts";
 import type {
   ItemObstacle,
   PipelineCheck,
   StartChoice,
 } from "../../src/host/ui-facade.contract/index.ts";
+
+const en = textsFor("en", orca);
 
 const role = { agent: "claude", model: null, effort: null };
 

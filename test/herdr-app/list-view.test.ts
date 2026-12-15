@@ -1,12 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 import { treeStep } from "../../src/host/herdr-app/mod/views/list-keys.js";
+import { herdr } from "../../src/host/plugin-ui/binding/identity.ts";
 import {
   readList,
   requestMove,
   requestTodo,
   startAt,
 } from "../../src/host/plugin-ui/native/list.ts";
-import { en } from "../../src/host/plugin-ui/texts/en.ts";
+import { textsFor } from "../../src/host/plugin-ui/texts/index.ts";
+
+const en = textsFor("en", herdr);
 
 describe("native requirements facade", () => {
   it("reports a work-store error even when the facade answered successfully", async () => {

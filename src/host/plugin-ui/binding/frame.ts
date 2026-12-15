@@ -1,4 +1,5 @@
 import { messageOf, type Transport } from "../frame.ts";
+import { orca } from "./identity.ts";
 import { theme } from "./theme.ts";
 
 type EditorTypography = { readonly fontSize: number };
@@ -41,6 +42,7 @@ export type OrcaFrame = {
 export function editorTransport(frame: OrcaFrame): Transport {
   const marker = frame.document;
   return {
+    identity: orca,
     locale: frame.locale,
     theme,
     request: (...args) => frame.plugin.request(...args),
