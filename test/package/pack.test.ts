@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 // prepack instead of building a second time while other tests run the CLI from dist/.
 const root = join(import.meta.dirname, "../..");
 const packed = JSON.parse(
-  execFileSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], {
+  execSync("npm pack --dry-run --json --ignore-scripts", {
     cwd: root,
     encoding: "utf8",
   }),

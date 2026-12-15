@@ -30,7 +30,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "rm -rf dist build && tsc -p tsconfig.build.json && npm run build:editor",
+    "build": "node -e \"for (const folder of ['dist', 'build']) fs.rmSync(folder, { recursive: true, force: true })\" && tsc -p tsconfig.build.json && npm run build:editor",
     "prepack": "npm run build",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
