@@ -1,5 +1,6 @@
 ---
 type: epic
+first_delivered: true
 ---
 # Release 1
 
