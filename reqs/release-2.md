@@ -23,8 +23,8 @@ Source: `docs/software-factory-roadmap.md` (proposal of 2026-12-13), milestones 
   evidence outside the builder's write authority. Isolation per role (credentials, network,
   file system) comes after release-2.
 - Running without a host (feature `standalone`) comes after release-2. Release-2 binds nothing it
-  adds to one host, so that a local runner and browser views can follow without rework (feature
-  `release-2/060-host-neutral`).
+  adds to one host, so that a local runner and browser views can follow without rework (line
+  "Independent" of `north-star.md`).
 - The open stories on the shared pipeline and item checks moved here from release-1; release-1
   keeps its other open units and no longer blocks the features moved here.
 - Every feature keeps the axolotl principle of `north-star.md`: it removes concepts or keeps

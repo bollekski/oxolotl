@@ -25,7 +25,7 @@ these products.
 - Actions: `command` (oxo runs it and gives it the event on stdin) and `skill` (an agent session
   with that skill, agent setup and the event, like a step).
 - `oxo` emits the events at the run's state transitions, not the runner, so hooks work on every
-  runner and without a host (feature `release-2/060-host-neutral`).
+  runner and without a host (feature `standalone`).
 - The coordinator purpose `deliver` becomes a `skill` hook on `run.ended`: one concept replaces
   a special case (axolotl principle, `north-star.md`).
 

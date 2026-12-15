@@ -45,6 +45,11 @@ Step 1 is done; start at step 2.
 - Batch 2 is carried out (2026-12-15): the user keeps `065` and `120` as they are, two features
   with their full scope. `005`, `070` and `080` are gone; the README names the operator for new
   pipelines, and the operator skill sends a new request to `oxo-shape`.
+- Batch 3 is carried out (2026-12-15): `standalone` took over the transport story of `060` and waits
+  for no release. `060`, `090`, `100`, `110` and `130` are gone; two findings of the security audit
+  became `bugs/ids-with-leading-dash` and `bugs/actions-pinned-by-tag`.
+- Still to decide: `delivery`, `approvals`, `debt-triggers`, `todo-pipeline`, `remote-hosts`,
+  `organic-tree`, `project-stats`, `price-table` with `report-cache-split`, and the open todos.
 
 ## Procedure
 1. **View of the whole.** Done, see above.
@@ -62,17 +67,6 @@ Step 1 is done; start at step 2.
    one named becomes a story to remove it from the product.
 6. **Order.** Agree on what is built next, record it in the work tree with `blocked_by` where one
    item needs another, and delete `docs/software-factory-roadmap.md` with every reference to it.
-
-## Starting recommendations for `release-2`
-From the review of 2026-12-15, by reading items and code, without running anything. The user has
-confirmed only the feature review.
-
-- **Turn into single small items**: the concrete audit findings in `100`, such as ids with a leading `-`.
-- **Keep**: `025`, see "Where it stands".
-- **Delete**: `090` (`oxo-shape` raises contradictions), `110` (agents have
-  text search), `130` (`oxo-shape` does it with the user), the protected store and audit log of `100`.
-- **`060`**: independence is a principle, so it belongs in the view of the whole and in tests rather
-  than in a feature. Its story serves only `standalone`; decide the two together.
 
 ## Acceptance criteria
 - [x] A committed document shows the whole of oxolotl, the user has approved it, and it names who updates it and when
