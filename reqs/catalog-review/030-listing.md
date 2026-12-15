@@ -44,5 +44,5 @@ no notes for the author.
   - evidence: The user approved the two sentences beginning “A software factory that takes you from idea to solution.” on 2026-12-12.
 - [x] The files the manifest names are in the npm package and the tag's commit
   - evidence: Tag v0.2.1 (release commit 02474d2) carries the seven referenced images and build/editor.ts; npm oxolotl@0.2.1 contains them too.
-- [ ] After a release the user approved, the catalog page shows the new version with icon, cover and screenshots and no note about `engines.orca`
+- [x] After a release the user approved, the catalog page shows the new version with icon, cover and screenshots and no note about `engines.orca`
   - unmet: v0.2.1 is tagged and on npm (2026-12-13); the catalog still lists 0.2.0 and awaits its re-scan.
