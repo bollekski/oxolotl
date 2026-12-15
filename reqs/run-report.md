@@ -21,7 +21,7 @@ Der Runner liefert die Messwerte hinter `runner.contract`. Die Namen claude und 
 
 Entscheidungen des Nutzers vom 2026-12-04:
 - Eine große Story, bewusst nicht geschnitten. Sie ist größer als eine Session. Empfohlene Reihenfolge: Abschlusswege, dann Fakten messen, dann Messwerte.
-- Kosten stehen nur dort, wo der Agent sie selbst meldet. oxolotl rechnet Tokens nicht in Kosten um; das übernimmt später das Feature `price-table`.
+- Kosten stehen nur dort, wo der Agent sie selbst meldet. oxolotl rechnet Tokens nicht in Kosten um; das übernimmt später das Feature `project-stats`.
 - claude und codex liefern echte Werte. Jeder andere Agent zeigt „nicht verfügbar“.
 
 ## Acceptance criteria

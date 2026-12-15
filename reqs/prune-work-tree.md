@@ -30,7 +30,7 @@ direction, with ADRs used extremely sparingly. Ideas there: someone who looks fr
 improvements and revalues rules; milestone reviews, perhaps in loops.
 
 ### Where it stands (2026-12-15)
-Steps 1 and 2 are done, and batches 1 to 4 of steps 3 and 4. Continue with batch 5, the last one.
+Steps 1 to 4 are done. Continue with step 5, the list of delivered features.
 - `north-star.md` is the view of the whole and the measure for every decision below. Only the user
   changes it.
 - The user took the list of what comes next out of it. The order of the work lives in the work tree.
@@ -51,10 +51,10 @@ Steps 1 and 2 are done, and batches 1 to 4 of steps 3 and 4. Continue with batch
 - Batch 4 is carried out (2026-12-15): `delivery` shrank to `010` and `040`, and `010` runs the
   `verify` commands before it delivers. `approvals`, `debt-triggers`, `todo-pipeline` and
   `remote-hosts` are gone.
-- **Batch 5, still to decide:** `organic-tree`, `project-stats`, `price-table` with
-  `report-cache-split`, and the four open todos under `reqs/todos/`. The todo on worker questions is
-  due on 2026-12-17; `AGENTS.md` ("Orca worker questions", a change of another session) covers the
-  same bug.
+- Batch 5 is carried out (2026-12-15): `project-stats` stays and took over the computed cost from
+  `price-table`, with the split of cache reads and writes as its story `010-cache-split`.
+  `organic-tree`, the rest of `price-table` and three todos are gone. The todo on worker questions
+  stays and is due on 2027-01-15.
 - **For step 5:** `Delivery` and `Maturity` in `src/logic/work.contract/index.ts` still carry
   `accepted` and `specified`, which only approvals would have derived. The debt triggers other than
   `read` can be set and have no effect. Offer the user to remove both.
@@ -93,6 +93,7 @@ Steps 1 and 2 are done, and batches 1 to 4 of steps 3 and 4. Continue with batch
   - evidence: AGENTS.md, first paragraph
 - [x] The view of the whole for oxolotl's users is a story that the pruning kept
   - evidence: reqs/view-of-the-whole.md; Where it stands exempts it from pruning
-- [ ] The user has decided on every feature with undelivered work and every open story, bug and todo outside them, except the exempt ones, and the tree shows each decision
+- [x] The user has decided on every feature with undelivered work and every open story, bug and todo outside them, except the exempt ones, and the tree shows each decision
+  - evidence: Batches 1 to 5 with the user on 2026-12-15, one commit each: 2dbbcde, 6c8e561, 94ddae7, d42f453 and the commit of batch 5; Where it stands lists each decision
 - [ ] The user has seen the list of delivered features, and each one they want removed has a story
 - [ ] No remaining item waits for a whole release, and `oxo check` reports no finding

@@ -2,7 +2,7 @@
 type: todo
 source: Orca-Bug Worker-Frage, Refactoring-Session
 created: 2026-12-03 08:07
-due: 2026-12-17
+due: 2027-01-15
 ---
 # Prüfen, ob Orca Worker-Fragen jetzt bis zur Antwort des Coordinators warten lässt
 
