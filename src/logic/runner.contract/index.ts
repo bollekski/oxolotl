@@ -137,7 +137,8 @@ export type TaskExecution = {
   effort: Measured<string>;
   inputTokens: Measured<number>;
   outputTokens: Measured<number>;
-  cacheTokens: Measured<number>;
+  cacheReadTokens: Measured<number>;
+  cacheWriteTokens: Measured<number>;
   cost: Measured<{ amount: number; currency: string }>;
   durationMs: Measured<number>;
   /**

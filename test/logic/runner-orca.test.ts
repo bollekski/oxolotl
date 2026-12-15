@@ -95,120 +95,168 @@ const runner = () =>
   });
 
 describe("Orca runner", () => {
-  it("uses the worker's token snapshots even when its prompt is also recorded by a guardian", async () => {
-    process.env.CODEX_HOME = dir;
-    process.env.FAKE_ORCA_WORKERS = JSON.stringify([
-      {
-        taskId: "task_1",
-        dispatchId: "ctx_1",
-        details: {
-          dispatch: {
-            hostScope: { kind: "local" },
-            dispatchedAt: "2026-12-04 12:00:00",
-            completedAt: "2026-12-04T12:00:07.500Z",
-          },
-          worker: {
-            startOptions: {
-              launch: {
-                effective: {
-                  agent: "codex",
-                  model: "example-model",
-                  effort: "medium",
+  it.each([
+    {
+      read: 70,
+      written: 8,
+      inputTokens: {
+        unavailable: "unknown whether input includes cache writes",
+      },
+      cacheReadTokens: 60,
+      cacheWriteTokens: 5,
+    },
+    {
+      read: 70,
+      written: undefined,
+      inputTokens: { unavailable: "agent did not report cache write tokens" },
+      cacheReadTokens: 60,
+      cacheWriteTokens: {
+        unavailable: "agent did not report cache write tokens",
+      },
+    },
+    {
+      read: undefined,
+      written: 8,
+      inputTokens: { unavailable: "agent did not report cache read tokens" },
+      cacheReadTokens: {
+        unavailable: "agent did not report cache read tokens",
+      },
+      cacheWriteTokens: 5,
+    },
+    {
+      read: 70,
+      written: 3,
+      inputTokens: 90,
+      cacheReadTokens: 60,
+      cacheWriteTokens: 0,
+    },
+  ])(
+    "uses the worker's token deltas despite a guardian (reads $read, writes $written)",
+    async ({
+      read,
+      written,
+      inputTokens,
+      cacheReadTokens,
+      cacheWriteTokens,
+    }) => {
+      process.env.CODEX_HOME = dir;
+      process.env.FAKE_ORCA_WORKERS = JSON.stringify([
+        {
+          taskId: "task_1",
+          dispatchId: "ctx_1",
+          details: {
+            dispatch: {
+              hostScope: { kind: "local" },
+              dispatchedAt: "2026-12-04 12:00:00",
+              completedAt: "2026-12-04T12:00:07.500Z",
+            },
+            worker: {
+              startOptions: {
+                launch: {
+                  effective: {
+                    agent: "codex",
+                    model: "example-model",
+                    effort: "medium",
+                  },
                 },
               },
             },
           },
         },
-      },
-    ]);
-    const folder = join(dir, "sessions/2026/12/04");
-    await mkdir(folder, { recursive: true });
-    const prompt = {
-      type: "response_item",
-      timestamp: "2026-12-04T12:00:01.000Z",
-      payload: {
-        role: "user",
-        type: "message",
-        content: [
-          {
-            type: "input_text",
-            text: "Your task ID is: task_1\n--dispatch-id ctx_1\n=== TASK ===",
-          },
-        ],
-      },
-    };
-    const snapshot = (
-      timestamp: string,
-      input: number,
-      output: number,
-      read: number,
-      written: number,
-    ) => ({
-      type: "event_msg",
-      timestamp,
-      payload: {
-        type: "token_count",
-        info: {
-          total_token_usage: {
-            input_tokens: input,
-            output_tokens: output,
-            cached_input_tokens: read,
-            cache_write_input_tokens: written,
+      ]);
+      const folder = join(dir, "sessions/2026/12/04");
+      await mkdir(folder, { recursive: true });
+      const prompt = {
+        type: "response_item",
+        timestamp: "2026-12-04T12:00:01.000Z",
+        payload: {
+          role: "user",
+          type: "message",
+          content: [
+            {
+              type: "input_text",
+              text: "Your task ID is: task_1\n--dispatch-id ctx_1\n=== TASK ===",
+            },
+          ],
+        },
+      };
+      const snapshot = (
+        timestamp: string,
+        input: number,
+        output: number,
+        read: number | undefined,
+        written: number | undefined,
+      ) => ({
+        type: "event_msg",
+        timestamp,
+        payload: {
+          type: "token_count",
+          info: {
+            total_token_usage: {
+              input_tokens: input,
+              output_tokens: output,
+              cached_input_tokens: read,
+              cache_write_input_tokens: written,
+            },
           },
         },
-      },
-    });
-    const said = (time: string, text: string) => ({
-      type: "response_item",
-      timestamp: `2026-12-04T12:00:${time}Z`,
-      payload: {
-        role: "user",
-        type: "message",
-        content: [{ type: "input_text", text }],
-      },
-    });
-    const entries = [
-      snapshot("2026-12-04T11:59:58.000Z", 50, 5, 10, 0),
-      prompt,
-      said("01.100", "<skill>\n<name>caveman</name>\n</skill>"),
-      said(
-        "02.000",
-        "You have 1 orchestration message. Run `orca orchestration check --terminal term_1`.",
-      ),
-      said("03.000", "keep the tests"),
-      snapshot("2026-12-04T12:00:06.000Z", 200, 30, 70, 5),
-      said("08.000", "thanks"),
-    ];
-    for (const [file, source] of [
-      ["rollout-worker.jsonl", "cli"],
-      ["rollout-guardian.jsonl", { subagent: { other: "guardian" } }],
-    ] as const) {
-      const meta = { type: "session_meta", payload: { cwd: "/repo", source } };
-      await writeFile(
-        join(folder, file),
-        `${[meta, ...entries].map((row) => JSON.stringify(row)).join("\n")}\n`,
-      );
-    }
+      });
+      const said = (time: string, text: string) => ({
+        type: "response_item",
+        timestamp: `2026-12-04T12:00:${time}Z`,
+        payload: {
+          role: "user",
+          type: "message",
+          content: [{ type: "input_text", text }],
+        },
+      });
+      const entries = [
+        snapshot("2026-12-04T11:59:58.000Z", 50, 5, 10, 3),
+        prompt,
+        said("01.100", "<skill>\n<name>caveman</name>\n</skill>"),
+        said(
+          "02.000",
+          "You have 1 orchestration message. Run `orca orchestration check --terminal term_1`.",
+        ),
+        said("03.000", "keep the tests"),
+        snapshot("2026-12-04T12:00:06.000Z", 200, 30, read, written),
+        said("08.000", "thanks"),
+      ];
+      for (const [file, source] of [
+        ["rollout-worker.jsonl", "cli"],
+        ["rollout-guardian.jsonl", { subagent: { other: "guardian" } }],
+      ] as const) {
+        const meta = {
+          type: "session_meta",
+          payload: { cwd: "/repo", source },
+        };
+        await writeFile(
+          join(folder, file),
+          `${[meta, ...entries].map((row) => JSON.stringify(row)).join("\n")}\n`,
+        );
+      }
 
-    expect(await runner().taskExecutions("run_1", ["task_1"])).toEqual(
-      new Map([
-        [
-          "task_1",
-          {
-            agent: "codex",
-            model: "example-model",
-            effort: "medium",
-            inputTokens: 90,
-            outputTokens: 25,
-            cacheTokens: 65,
-            cost: { unavailable: "agent did not report costs" },
-            durationMs: 7500,
-            userMessages: 1,
-          },
-        ],
-      ]),
-    );
-  });
+      expect(await runner().taskExecutions("run_1", ["task_1"])).toEqual(
+        new Map([
+          [
+            "task_1",
+            {
+              agent: "codex",
+              model: "example-model",
+              effort: "medium",
+              inputTokens,
+              outputTokens: 25,
+              cacheReadTokens,
+              cacheWriteTokens,
+              cost: { unavailable: "agent did not report costs" },
+              durationMs: 7500,
+              userMessages: 1,
+            },
+          ],
+        ]),
+      );
+    },
+  );
 
   it("counts the messages the user typed into a claude worker, without Orca's text", async () => {
     process.env.CLAUDE_CONFIG_DIR = dir;

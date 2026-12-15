@@ -57,7 +57,8 @@ export async function executionOf(
       },
     inputTokens: usage.inputTokens,
     outputTokens: usage.outputTokens,
-    cacheTokens: usage.cacheTokens,
+    cacheReadTokens: usage.cacheReadTokens,
+    cacheWriteTokens: usage.cacheWriteTokens,
     cost: usage.cost,
     durationMs:
       end === undefined || end < at
@@ -97,7 +98,8 @@ function unavailableExecution(
     effort: missing,
     inputTokens: missing,
     outputTokens: missing,
-    cacheTokens: missing,
+    cacheReadTokens: missing,
+    cacheWriteTokens: missing,
     cost: missing,
     durationMs: missing,
     userMessages: missing,

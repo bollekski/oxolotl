@@ -409,8 +409,7 @@ and codex 0.174.0. A running codex 0.174.0 session showed the same token snapsho
   The measured path replaced punctuation and path separators in the checkout with hyphens.
   `assistant.message.usage` has `input_tokens`, `output_tokens`,
   `cache_read_input_tokens` and `cache_creation_input_tokens`. Several rows can share
-  one `message.id` and usage, so the adapter counts its last usage once. Cache is the
-  sum of reads and writes. `system` rows with subtype `turn_duration` carry `durationMs`.
+  one `message.id` and usage, so the adapter counts its last usage once. Earlier reports summed reads and writes. `system` rows with subtype `turn_duration` carry `durationMs`.
   The `cost-state` row carries cumulative `totalCostUSD`, `totalDuration` in milliseconds
   and `hasUnknownModelCost`. It can appear after the task completes, when the agent exits.
   Costs are shown when the recorded snapshots can be attributed to the task.
@@ -420,11 +419,21 @@ and codex 0.174.0. A running codex 0.174.0 session showed the same token snapsho
   `token_count` carries a cumulative snapshot in `info.total_token_usage` with
   `input_tokens`, `output_tokens`, `cached_input_tokens` and `cache_write_input_tokens`.
   The adapter subtracts the prior snapshot if the session already had usage. Cache
-  reads are part of the reported input count; the adapter subtracts them from the input,
-  so input means uncached input for codex as for claude. `turn_context.payload` records the
+  reads are part of the reported input count. `turn_context.payload` records the
   model and effort. `task_complete` carries
   `duration_ms`, along with Unix seconds for start and completion. Neither measured
   codex version showed a cost field in its session records.
+
+On 2026-12-15 with Orca 1.4.309 installed on Linux, all 3,129 cumulative
+`token_count` snapshots for this checkout reported `cache_write_input_tokens: 0`.
+Counts by codex CLI version were 895 (0.174.0), 233 (0.175.0), 717 (0.177.1),
+504 (0.177.3) and 780 (0.177.4). This sample cannot establish whether
+`input_tokens` includes positive cache writes.
+
+The report shows reads and writes separately. For codex, when the task's write
+delta is zero, uncached input is the input delta minus the read delta. When the
+write delta is positive or unavailable, the report marks input unavailable and
+explains why. For claude, input already excludes both cache counts.
 
 The CLI returned `done` when regenerating
 `.oxolotl/runs/app-shell/010-head-and-pages.md` from that run in the evidence checkout

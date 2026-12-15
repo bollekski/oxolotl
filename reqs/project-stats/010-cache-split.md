@@ -14,7 +14,11 @@ Today `TaskExecution` (`src/logic/runner.contract/index.ts`) carries one `cacheT
 The statistics of `project-stats` compute cost from these values (decided with the user on 2026-12-15). Reports written until then keep only the sum.
 
 ## Acceptance criteria
-- [ ] Each task line of an end report shows cache read tokens and cache write tokens as two values, each with its unit
-- [ ] A value the agent does not report shows "not available" with the reason, and the other one still shows
-- [ ] Input tokens contain neither cache reads nor cache writes, and `docs/orca-facts.md` records the measurement for codex cache writes with version and date
-- [ ] `npm run verify` passes
+- [x] Each task line of an end report shows cache read tokens and cache write tokens as two values, each with its unit
+  - evidence: test/logic/run-defer.test.ts checks Cache read: 8 tokens and Cache write: 0 tokens on the same task line.
+- [x] A value the agent does not report shows "not available" with the reason, and the other one still shows
+  - evidence: test/logic/runner-orca.test.ts covers either counter missing. test/logic/run-defer.test.ts checks the reason alongside 7 read tokens.
+- [x] Input tokens contain neither cache reads nor cache writes, and `docs/orca-facts.md` records the measurement for codex cache writes with version and date
+  - evidence: docs/orca-facts.md, Task usage (2026-12-15). All 3,129 snapshots had zero writes. As agreed, positive or missing writes make Codex input unavailable. runner-orca.test.ts and runner-herdr.test.ts cover the input calculations.
+- [x] `npm run verify` passes
+  - evidence: npm run verify exited 0 with 1,798 tests passing in 140 files.

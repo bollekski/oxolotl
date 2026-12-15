@@ -13,7 +13,8 @@ export function missingUsage(reason: string): SessionUsage {
   return {
     inputTokens: missing,
     outputTokens: missing,
-    cacheTokens: missing,
+    cacheReadTokens: missing,
+    cacheWriteTokens: missing,
     cost: missing,
     userMessages: missing,
   };

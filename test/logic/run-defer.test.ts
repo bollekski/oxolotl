@@ -44,10 +44,28 @@ function runnerWith(run: StoryRun | null): Runner {
                   effort: "medium",
                   inputTokens: 10,
                   outputTokens: 4,
-                  cacheTokens: 0,
+                  cacheReadTokens: 8,
+                  cacheWriteTokens: 0,
                   cost: { unavailable: "agent did not report costs" },
                   durationMs: 480,
                   userMessages: 2,
+                } satisfies TaskExecution,
+              ],
+              [
+                "task_030-unmet_fix-2",
+                {
+                  agent: "agent-a",
+                  model: "model-b",
+                  effort: "medium",
+                  inputTokens: 11,
+                  outputTokens: 5,
+                  cacheReadTokens: 7,
+                  cacheWriteTokens: {
+                    unavailable: "agent did not report cache write tokens",
+                  },
+                  cost: { unavailable: "agent did not report costs" },
+                  durationMs: 180,
+                  userMessages: 0,
                 } satisfies TaskExecution,
               ],
             ]
@@ -197,13 +215,16 @@ describe("run defer", () => {
       "- [x] Met criterion\n- [ ] Open criterion\n  - unmet: the open criterion still fails",
     );
     expect(report).toContain(
-      "- task_030-unmet_fix-1 030-unmet fix-1 (completed) | Step: fix-1 | Role: fix | Agent: agent-a | Model: model-b | Effort: medium | Input: 10 tokens | Output: 4 tokens | Cache: 0 tokens | Cost: not available (agent did not report costs) | Duration: 480 ms | User messages: 2\n",
+      "- task_030-unmet_fix-1 030-unmet fix-1 (completed) | Step: fix-1 | Role: fix | Agent: agent-a | Model: model-b | Effort: medium | Input: 10 tokens | Output: 4 tokens | Cache read: 8 tokens | Cache write: 0 tokens | Cost: not available (agent did not report costs) | Duration: 480 ms | User messages: 2\n",
     );
     expect(report).toContain(
       "- task_030-unmet_verify-1 030-unmet verify-1 (completed) | Step: verify-1 | Role: verify",
     );
     expect(report).toContain(
       "- task_030-unmet_fix-2 030-unmet fix-2 (completed) | Step: fix-2 | Role: fix",
+    );
+    expect(report).toContain(
+      "Cache read: 7 tokens | Cache write: not available (agent did not report cache write tokens)",
     );
     expect(report).toContain(
       "- task_030-unmet_verify-2 030-unmet verify-2 (completed) | Step: verify-2 | Role: verify",

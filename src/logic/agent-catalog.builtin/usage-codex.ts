@@ -37,17 +37,13 @@ export function codexUsage(
   return {
     model: text(context?.model),
     effort: text(context?.effort),
-    inputTokens: measure(uncachedInput(input, cached), "input tokens"),
+    inputTokens: uncachedInput(input, cached, writes),
     outputTokens: measure(
       delta(before, after, "output_tokens"),
       "output tokens",
     ),
-    cacheTokens: measure(
-      cached === undefined || writes === undefined
-        ? undefined
-        : cached + writes,
-      "cache tokens",
-    ),
+    cacheReadTokens: measure(cached, "cache read tokens"),
+    cacheWriteTokens: measure(writes, "cache write tokens"),
     cost: unavailable("agent did not report costs"),
   };
 }
@@ -66,14 +62,23 @@ function turnSpans(entry: Entry, end: number): boolean {
   );
 }
 
-// codex counts cache reads in its input tokens; the report shows them as cache only, as for claude.
+// Only zero writes were observed. See Task usage in docs/orca-facts.md.
 function uncachedInput(
   input: number | undefined,
-  cached: number | undefined,
-): number | undefined {
-  return input === undefined || cached === undefined || cached > input
-    ? undefined
-    : input - cached;
+  reads: number | undefined,
+  writes: number | undefined,
+): TokenUsage["inputTokens"] {
+  if (input === undefined)
+    return unavailable("agent did not report input tokens");
+  if (reads === undefined)
+    return unavailable("agent did not report cache read tokens");
+  if (writes === undefined)
+    return unavailable("agent did not report cache write tokens");
+  if (writes > 0)
+    return unavailable("unknown whether input includes cache writes");
+  if (reads > input)
+    return unavailable("cache reads exceed reported input tokens");
+  return input - reads;
 }
 
 function snapshot(entry: Entry | undefined): Entry | undefined {

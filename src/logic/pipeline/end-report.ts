@@ -170,8 +170,12 @@ function taskLine(
   execution: TaskExecution | undefined,
 ): string {
   const label = `- ${task.taskId} ${task.title} (${task.state})`;
+  const cache = [
+    `Cache read: ${show(execution?.cacheReadTokens, tokens)}`,
+    `Cache write: ${show(execution?.cacheWriteTokens, tokens)}`,
+  ];
   if (execution === undefined && task.state === "open" && task.worker === null)
-    return label;
+    return [label, ...cache].join(" | ");
   const step = task.title.slice(story.length + 1);
   const role =
     stepNamed(pipeline, step)?.kind ??
@@ -185,7 +189,7 @@ function taskLine(
     `Effort: ${show(execution?.effort, String)}`,
     `Input: ${show(execution?.inputTokens, tokens)}`,
     `Output: ${show(execution?.outputTokens, tokens)}`,
-    `Cache: ${show(execution?.cacheTokens, tokens)}`,
+    ...cache,
     `Cost: ${show(execution?.cost, ({ amount, currency }) => `${amount} ${currency}`)}`,
     `Duration: ${show(execution?.durationMs, (value) => `${value} ms`)}`,
     `User messages: ${show(execution?.userMessages, String)}`,

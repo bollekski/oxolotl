@@ -47,7 +47,14 @@ export function claudeUsage(
     model: models.size > 0 ? [...models].join(", ") : undefined,
     inputTokens: measure(sum(usages, "input_tokens"), "input tokens"),
     outputTokens: measure(sum(usages, "output_tokens"), "output tokens"),
-    cacheTokens: measure(cacheTokens(usages), "cache tokens"),
+    cacheReadTokens: measure(
+      sum(usages, "cache_read_input_tokens"),
+      "cache read tokens",
+    ),
+    cacheWriteTokens: measure(
+      sum(usages, "cache_creation_input_tokens"),
+      "cache write tokens",
+    ),
     cost: claudeCost(entries, start, task, boundary),
   };
 }
@@ -74,14 +81,6 @@ function sum(usages: Entry[], key: string): number | undefined {
     total += count;
   }
   return total;
-}
-
-function cacheTokens(usages: Entry[]): number | undefined {
-  const reads = sum(usages, "cache_read_input_tokens");
-  const writes = sum(usages, "cache_creation_input_tokens");
-  return reads === undefined || writes === undefined
-    ? undefined
-    : reads + writes;
 }
 
 function claudeCost(
