@@ -1,7 +1,7 @@
 ---
 type: story
 review: required
-built: 8486fb587a68ea9eec8e2cf6ddd098a97cfd4aee
+built: dc4f3c5a9dfd1441bf0e36fe5a040681bcead868
 ---
 # Shaping asks whether to build before how
 
