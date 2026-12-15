@@ -1,5 +1,6 @@
 ---
 type: feature
+first_delivered: true
 ---
 # # Before a merge oxolotl runs the project's checks on the integrated result
 
