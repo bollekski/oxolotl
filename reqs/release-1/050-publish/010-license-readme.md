@@ -27,7 +27,7 @@ Nachtrag 2026-11-25 (2): Die Installation aus Orcas Katalog ist der einzige nöt
 - [x] `LICENSE` trägt den MIT-Text mit Jahr und Inhaber, `package.json` `license: MIT`
   - evidence: Review: `LICENSE` is the MIT text with `Copyright (c) 2026 bollekski`; `package.json` line 6 has `"license": "MIT"`.
 - [x] Das README nennt Zweck, Installation aus Orcas Katalog als einzigen nötigen Schritt, die CLI per npm als Option, `.oxolotl/oxolotl.json` als optionale Einstellung und einen ersten Lauf
-  - evidence: Review: `README.md` keeps logo and purpose, names the Orca catalog install as the only step, `npm install -g oxolotl` as optional, `.oxolotl/oxolotl.json` as never-required settings and a first run whose labels (`Start setup`, `Start`, `Run`, `Start run`) match `src/host/plugin-ui/texts/en.ts`; linked `docs/terminal.md`, `CONTRIBUTING.md`, `docs/brand/logo.jpeg` exist.
+  - evidence: Review: `README.md` keeps logo and purpose, names the Orca catalog install as the only step, `npm install -g oxolotl` as optional, `.oxolotl/oxolotl.json` as never-required settings and a first run whose labels (`Start setup`, `Start`, `Run`, `Start run`) match `src/host/plugin-ui/texts/en.ts`; linked `docs/terminal.md`, `CONTRIBUTING.md`, `docs/brand/logo.png` exist.
 - [x] Das README sagt, dass Agenten eines Runs mit den Rechten des Nutzers laufen
   - evidence: Review: `README.md` section Security says the agents of a run work with the user's rights and oxolotl does not restrict them.
 - [x] Jeder Befehl im README läuft wie geschrieben

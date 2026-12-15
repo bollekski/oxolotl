@@ -1624,7 +1624,7 @@ const agentCatalog = createBuiltinAgentCatalog(userModelsFile);
  */
 function runnerFor(dir: string): Runner {
   if (isSet(process.env.HC_TERMINAL_ID)) return herdrRunner(dir);
-  // In an Orca terminal the shim `orca` is on PATH (docs/orca-facts.md, "Plugin worker").
+  // Orca terminals put the CLI on PATH (docs/orca-facts.md, "Plugin worker").
   if (isSet(process.env.ORCA_TERMINAL_HANDLE))
     return createOrcaRunner({
       cli: "orca",

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/brand/logo.jpeg" alt="oxolotl" width="320">
+  <img src="docs/brand/logo.png" alt="oxolotl" width="320">
 </p>
 
 This is an early release with possible breaking changes, and feedback is welcome.

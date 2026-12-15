@@ -1,5 +1,6 @@
 ---
 type: story
+verified: micha
 ---
 # Orca's catalog page advertises oxolotl and shows no notes for the author
 

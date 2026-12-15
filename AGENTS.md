@@ -56,6 +56,13 @@ Write every instruction for agents where both read it: `AGENTS.md`, `.claude/rul
 `skills/`. `CLAUDE.md`, `.claude/settings.json` and `.codex/` hold only the wiring of one
 agent.
 
+## Orca worker questions
+
+When a worker asks a question that the user must answer, first reply to the worker with
+`orchestration reply`: "Wait, the answer follows." Then ask the user, then reply with the answer.
+Orca treats the question as unanswered otherwise, and the worker continues without it. Delete this
+section when https://github.com/stablyai/orca/issues/49273 is fixed.
+
 ## Rules
 
 `.claude/rules/` holds the rules for particular files; each names the files it governs in
