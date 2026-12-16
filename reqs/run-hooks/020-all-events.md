@@ -1,6 +1,7 @@
 ---
 type: story
 blocked_by: [run-hooks/010-command-hooks]
+review: required
 ---
 # Hooks react to every other event, user.needed among them
 

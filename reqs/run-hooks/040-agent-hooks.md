@@ -1,6 +1,7 @@
 ---
 type: story
 blocked_by: [run-hooks/030-wait-and-runs-tab]
+review: required
 ---
 # An agent session reacts to an event and replaces the purpose deliver
 

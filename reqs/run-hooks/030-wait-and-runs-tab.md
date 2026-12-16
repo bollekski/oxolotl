@@ -1,6 +1,7 @@
 ---
 type: story
 blocked_by: [run-hooks/010-command-hooks]
+review: required
 ---
 # A run waits for an action, and the tab Runs shows every outcome
 
