@@ -20,17 +20,18 @@ In the herdr app the user starts each agent at their side from the same menu as 
 
 ## Acceptance criteria
 - [x] On every page the head shows one button "Agents" that opens a menu with operator, companion and coach and the same sentences as in Orca; the button "Companion" is gone
-  - evidence: shell.js paneHead uses AgentsMenu on both layouts for all pages. test/herdr-app/agents.test.ts checks all three descriptions in English and German.
+  - evidence: src/host/herdr-app/mod/shell.js: paneHead draws AgentsMenu on every page in both layouts and has no Companion button. test/herdr-app/agents.test.ts checks label and the three sentences in English and German.
 - [x] "Operator" starts the operator, "Companion" opens the companion page, "Coach" starts a coach session in the herdr app; each shows its start until it is done or failed
-  - evidence: test/herdr-app/agents.test.ts exercises operator.launch, Companion navigation and coach.launch, pending and completed feedback and double-start prevention. views/companion.js shows session loading.
+  - evidence: test/herdr-app/agents.test.ts checks operator.launch, the switch to the companion page, coach.launch, and the coach's pending, started and failed feedback. Review: agents.js feedback() draws operatorFeedback and the coach's state in the head; views/companion.js draws its own start.
 - [x] Evolution off, a waiting proposal or candidate, an invalid setting and a refused start show the same texts and next steps as in Orca
-  - evidence: test/herdr-app/agents.test.ts covers setup when off, pending proposal and candidate, invalid settings, stale reads and refused launches using the shared texts.
+  - evidence: test/herdr-app/agents.test.ts: evolution off, waiting proposal and candidate, invalid setting, unreadable setting and refused start. The texts are the ones of src/host/plugin-ui/texts that Orca uses.
 - [x] The settings show the section "Evolution" with the same content as in Orca
-  - evidence: views/settings.js adds Evolution after Pipelines. test/herdr-app/agents.test.ts checks summary and level text in both languages.
+  - evidence: Review: views/settings.js draws the group Evolution after Pipelines from evolutionSection, with the summary and level text of settings/page.ts. test/herdr-app/agents.test.ts checks both texts; no test draws the settings view itself.
 - [x] The menu and each entry are reachable by mouse and by a key or the palette
-  - evidence: test/herdr-app/agents.test.ts exercises the installed menu via click actions, Alt+A, arrow keys and Enter. ui.js gives each entry an id and click handler.
+  - evidence: test/herdr-app/agents.test.ts: click actions, Alt+A, arrow keys and Enter, a press outside, and a second click on the trigger, which closes the menu (fixed in cf9ecbd). Each entry has an id and a click handler in ui.js agentPopup.
 - [x] The menu works in a pane 320 px wide, in German and English
-  - evidence: shell.js puts the trigger beside the shrinking breadcrumb in a second row at 320 px. ui.js anchors a 288 px vertical popup on the right. test/herdr-app/agents.test.ts checks both languages.
+  - evidence: Review: below 640 px shell.js puts the trigger beside the truncating location in a second row; the menu is 288 px wide, anchored to the trigger's right edge and scrolls vertically. test/herdr-app/agents.test.ts covers both languages. Checked on the code, not drawn at 320 px.
 - [x] `herdr-app check` passes on the mod
-  - evidence: herdr-app check passed on the installed mod at /tmp/oxo140-mWLmIt/mods/oxolotl. npm run verify passed all 1999 tests.
+  - evidence: herdr-app check passed on the mod installed from the code of cf9ecbd; npm run verify passed (1999 tests).
 - [ ] `docs/live-check/evolution-140-start-coach-herdr.md` holds the click steps for the user
+  - unmet: No click-step file was written: the coordinator's later instruction rules out files under docs/live-check/.
