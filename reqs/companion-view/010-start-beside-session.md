@@ -2,6 +2,7 @@
 type: story
 disposition: ready-for-agent
 review: required
+built: 48171120841d216001ad481ba5aa2dc4553f9fc6
 ---
 # A companion starts in a terminal beside the session it watches
 
