@@ -32,8 +32,6 @@
 
 ## Run-end actions
 
-When the user wants a session to act at the end of a run, propose an entry in
-`hooks` with `on: "run.ended"`, `agent` and `prompt`. Include `model` and `effort` if
-the user chooses them. Start the prompt with `/skill` when it calls one.
-Set `wait: true` when the agent changes files. Ask the user to confirm the hook before
-writing it into `.oxolotl/oxolotl.json`, then run `oxo check`.
+When the user wants a session to act at the end of a run, propose an agent hook on `run.ended` as
+[hooks](../oxo-operator/possibilities.md#hooks) describes. Ask the user to confirm the hook before
+writing it, then run `oxo check`.

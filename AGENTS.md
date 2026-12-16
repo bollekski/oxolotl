@@ -49,6 +49,12 @@ changing a file under `skills/`, refresh the copies from the Git root with
 `ELECTRON_RUN_AS_NODE=1 /opt/Orca/orca-ide src/host/cli/main.ts init`; without flags it keeps
 every setting.
 
+## Possibilities
+
+`skills/oxo-operator/possibilities.md` tells users and the operator what oxolotl can do for them.
+A change that adds, changes or removes something a user can ask for, or a difference between hosts,
+updates it in the same commit. `test/skills/possibilities.test.ts` checks its events and hook examples.
+
 ## Agents
 
 Claude Code and Codex both work in this repo, interactively and in runs, on oxolotl itself too.

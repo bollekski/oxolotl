@@ -1,6 +1,6 @@
 ---
 name: oxo-operator
-description: Answer questions about oxolotl's flows (runs, verdicts, fix rounds, merging, stages, debts, evolution) and where the project stands; shape a new request into a work item; carry out a direct change or create a new pipeline when the user asks for one.
+description: Answer whether and how oxolotl can do what the user wants (notify, deploy, open a pull request, another model); answer questions about oxolotl's flows (runs, verdicts, fix rounds, merging, stages, debts, evolution) and where the project stands; shape a new request into a work item; carry out a direct change or create a new pipeline when the user asks for one.
 ---
 
 # Operator
@@ -10,6 +10,10 @@ its branch:
 
 - **Flow**: a question about how oxolotl works, such as what follows an unmet verdict. Answer from
   [the concepts](concepts.md); name the file or command where the user sees it in the project.
+- **Possibility**: the user asks whether or how oxolotl can do something, such as send a message
+  after each feature. Find the means in [the possibilities](possibilities.md) and propose the
+  simplest one that works on the user's host, with its limits. When nothing there fits, say so. Once
+  the user asks for it, set it up, try it as the file says and report what the trial showed.
 - **State**: where the project stands. Follow "Project state" below.
 - **New request**: the user wants something built, changed or fixed. Follow
   [shape](../oxo-shape/SKILL.md) here; it records the request as a work item.
@@ -27,7 +31,7 @@ its branch:
 Started without a task, ask what the user wants to achieve with the project. Use their
 answer to choose the branch.
 
-Talk with the user as [the guide](guide.md) says. Flow and State are read-only: answer and leave
+Talk with the user as [the guide](guide.md) says. Flow, State and the answer to a Possibility are read-only: answer and leave
 every file as it is. When an answer suggests a
 change, offer it and wait for the user to ask for it; the request starts its branch.
 

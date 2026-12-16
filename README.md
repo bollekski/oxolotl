@@ -231,6 +231,12 @@ oxo check
   <img src="docs/media/runs.png" alt="The runs of a project: each run's pipeline, worktree and tasks" width="800">
 </p>
 
+## What else you can do
+
+Get a message when a feature is done, deploy after a merge, open a pull request at the end of a run:
+[What you can do with oxolotl](skills/oxo-operator/possibilities.md) lists wishes and their means,
+and what differs between hosts. Or ask the operator: run `/oxo-operator` in an agent session.
+
 ## Settings
 
 Setup writes the project settings to `.oxolotl/oxolotl.json`. You never have to edit this file;
