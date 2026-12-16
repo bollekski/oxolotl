@@ -5,6 +5,7 @@ refs: [docs/evolution.md]
 disposition: ready-for-agent
 review: required
 built: 0bed166a62230b195b1290c135b81fa1835f30e5
+verified: a2e1d4c7a5d075ae72d7f10f36ff0753bcd6495c review
 ---
 # The head's "Agents" menu starts operator, companion and coach, in Orca
 
