@@ -135,7 +135,16 @@ const textsWith = (h: HostPhrases): Texts => ({
     emptyHint:
       "Läufe, die du in diesem Editor startest, erscheinen hier, die neuesten zehn.",
     errorTitle: "Läufe nicht lesbar",
+    errorNext: "Behebe die Ursache, dann lies erneut.",
+    readAgain: "Erneut lesen",
     requestFailed: `${h.failed} ${h.checkHost}`,
+    runningTitle: "In Arbeit",
+    noneRunning: "Kein Lauf läuft.",
+    finishedTitle: "Abgeschlossen",
+    noneFinished: "Noch kein Lauf ist beendet.",
+    allRuns: "Alle Läufe",
+    closeRun: "Lauf schließen",
+    tasksDone: (done, total) => `${done} von ${total} fertig`,
     started: (start) => `Gestartet ${start}`,
     dateTime: (at) => `${at.day}.${at.month}.${at.year} ${at.time}`,
     state: {

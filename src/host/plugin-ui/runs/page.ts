@@ -1,5 +1,5 @@
 // The Runs page loads the index, then reads each run's status independently. model.ts prepares
-// what the page draws: the list of runs and the chosen run's detail.
+// what the page draws: the list of runs (list.ts) and the chosen run beside it (detail.ts).
 import {
   type IndexedRun,
   type ProjectRequest,
@@ -15,7 +15,7 @@ import {
   runsRequests,
   type TerminalFocus,
 } from "../../ui-facade.contract/index.ts";
-import { button, el, loadingNote } from "../element.ts";
+import { button, el, keyed, loadingNote } from "../element.ts";
 import { texts, transport } from "../frame.ts";
 import { paced } from "../paced.ts";
 import { redrawOnChange } from "../redraw.ts";
@@ -26,16 +26,14 @@ import {
   openCompose,
   resumeCompose,
 } from "./compose-dialog.ts";
-import { type Act, mark, runMain, runSign } from "./detail.ts";
+import { type Act, RUN_TITLE_KEY, runPane } from "./detail.ts";
+import { cardKey, runList } from "./list.ts";
 import {
-  loud,
   type MergeNote,
   mergeNote,
   once,
   type PageView,
   pageView,
-  type RunRow,
-  selection,
 } from "./model.ts";
 
 /** How often the page asks for the state of a run that may still change. */
@@ -51,10 +49,10 @@ type ListedRuns = {
 
 type RunsHost = {
   project: ProjectRequest;
-  /** The run the user chose last; null for the newest. */
+  /** The run that was open last; null for the list alone. */
   run: string | null;
-  /** Hears each run the user picks, and the started one. */
-  choose: (runId: string) => void;
+  /** Hears each run the user opens, the started one, and null when they close it. */
+  choose: (runId: string | null) => void;
   /** The total shown in the editor head, null while the index is unavailable. */
   showCount: (total: number | null) => void;
   /** The last composed run, which the dialog opens with. */
@@ -80,6 +78,7 @@ export type MountedRuns = {
 export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
   /** null until the worker answered the first time. */
   let view: PageView | null = null;
+  /** The open run; null while the list stands alone. */
   let selected: string | null = host.run;
   /** A run to select once a request made after its start lists it. */
   let startedRun: string | null = null;
@@ -88,7 +87,10 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
   /** The keys of the buttons whose request is out (`once`); their buttons stay locked. */
   const pending = new Set<string>();
   const count = el("span", "a-num");
-  const composeButton = button("a-btn", () => compose(), texts.compose.open);
+  const composeButton = keyed(
+    button("a-btn", () => compose(), texts.compose.open),
+    "compose",
+  );
   const head = el(
     "div",
     "a-head",
@@ -96,8 +98,13 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
     count,
     el("span", "a-head-end", composeButton),
   );
-  const content = el("div", "a-content");
-  root.replaceChildren(el("div", "a-page", head, content));
+  const page = el("div", "a-page a-runs-page");
+  page.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || drawn === null || drawn.run === null) return;
+    event.preventDefault();
+    closeRun();
+  });
+  root.replaceChildren(page);
 
   async function load(): Promise<ListAnswer> {
     let answer: RunsList;
@@ -151,7 +158,7 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
     return statuses;
   }
 
-  /** Selects the run started here once a list asked for after its start names it. */
+  /** Opens the run started here once a list asked for after its start names it; a run no longer listed closes. */
   function select(
     runs: Extract<PageView, { kind: "runs" }>,
     startedBeforeLoad: string | null,
@@ -164,7 +171,9 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
       selected = startedBeforeLoad;
       startedRun = null;
     } else {
-      selected = selection(runs, selected);
+      selected = runs.rows.some((row) => row.runId === selected)
+        ? selected
+        : null;
     }
   }
 
@@ -187,6 +196,7 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
         answer.kind === "runs"
           ? { answer, statuses, reading: new Set() }
           : null;
+      pending.delete("read-again");
       view = pageView(answer, texts, statuses);
       if (view.kind === "runs") {
         const previous = selected;
@@ -386,6 +396,7 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
         return failed(texts.runs.merge, `${cause} ${next}`);
       });
     },
+    close: closeRun,
     busy: (key) => pending.has(key),
   };
 
@@ -407,9 +418,8 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
   function pick(runId: string): void {
     startedRun = null;
     if (runId !== selected) {
-      note = null;
-      points = null;
-      hookActions = null;
+      forgetDetail();
+      focusNext = RUN_TITLE_KEY;
     }
     readPoints(runId);
     selected = runId;
@@ -418,6 +428,39 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
     draw();
   }
 
+  /** Drops what belongs to the run that was open. */
+  function forgetDetail(): void {
+    note = null;
+    points = null;
+    hookActions = null;
+  }
+
+  /** Leaves the open run; the list keeps the focus on its card. */
+  function closeRun(): void {
+    if (selected === null) return;
+    focusNext = cardKey(selected);
+    selected = null;
+    forgetDetail();
+    host.choose(null);
+    draw();
+  }
+
+  /** Asks again after a failed list; the button stays busy until the answer is there. */
+  function readAgain(): void {
+    pending.add("read-again");
+    draw();
+    reload();
+  }
+
+  /** The node to focus after the next redraw; null keeps the focus where it is. */
+  let focusNext: string | null = null;
+  /** The scrolled nodes of the last redraw and the run they showed. */
+  let drawn: {
+    list: HTMLElement;
+    run: HTMLElement | null;
+    runId: string | null;
+  } | null = null;
+
   // Redraw when the selected run or any of its visible data changes.
   const redraw = redrawOnChange(render);
   function draw(): void {
@@ -425,78 +468,110 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
   }
 
   function render(): void {
-    // A redraw keeps the focus on the node of the same key.
     const active = document.activeElement;
-    const key =
-      active instanceof HTMLElement && content.contains(active)
+    const kept =
+      active instanceof HTMLElement && page.contains(active)
         ? active.dataset.key
         : undefined;
+    const top = page.scrollTop;
+    const last = drawn;
+    const listTop = last === null ? 0 : last.list.scrollTop;
+    const runTop = last === null || last.run === null ? 0 : last.run.scrollTop;
     count.textContent =
       view === null || view.kind === "error"
         ? ""
         : String(view.kind === "runs" ? view.rows.length : 0);
     // The empty page offers "Compose run" in its middle instead.
     composeButton.hidden = view === null || view.kind !== "runs";
-    content.replaceChildren(...body());
-    if (key !== undefined)
-      content
-        .querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`)
-        ?.focus();
+    const list = el("div", "a-run-list", el("div", "a-sheet", head, ...body()));
+    const run = openRun();
+    page.className = `a-page a-runs-page${run === null ? "" : " a-run-open"}`;
+    page.replaceChildren(list, ...(run === null ? [] : [run]));
+    drawn = { list, run, runId: run === null ? null : selected };
+    // New nodes start at their top: the list stays where it was, a run only while it is the same.
+    list.scrollTop = listTop;
+    const sameRun = last !== null && last.runId === drawn.runId;
+    if (run !== null && sameRun) run.scrollTop = runTop;
+    page.scrollTop = run !== null && !sameRun ? 0 : top;
+    restoreFocus(kept);
   }
 
+  /** Focuses what an action asked for, else the new node of the key that had the focus. */
+  function restoreFocus(kept: string | undefined): void {
+    const key = focusNext ?? kept;
+    const keepsScroll = focusNext === null;
+    focusNext = null;
+    if (key === undefined) return;
+    const target = keyedNode(key);
+    // Where the run takes the list's place, a focused card is out of sight.
+    const hidden = target !== null && target.offsetParent === null;
+    (hidden ? keyedNode(RUN_TITLE_KEY) : target)?.focus({
+      preventScroll: keepsScroll,
+    });
+  }
+
+  const keyedNode = (key: string): HTMLElement | null =>
+    page.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`);
+
+  function openRun(): HTMLElement | null {
+    if (view?.kind !== "runs") return null;
+    const row = view.rows.find(({ runId }) => runId === selected);
+    return row === undefined
+      ? null
+      : runPane(row, act, note, points, hookActions);
+  }
+
+  /** The list column below its head, in each of the page's four states. */
   function body(): HTMLElement[] {
     const t = texts.runs;
     if (view === null)
       return [el("div", "a-card a-wait", loadingNote(t.loading))];
     switch (view.kind) {
-      case "empty": {
-        const open = button("a-btn", () => compose(), texts.compose.open);
-        open.dataset.key = "compose-empty";
+      case "empty":
         return [
           el(
             "div",
             "a-card a-empty",
             el("span", "a-empty-title", t.emptyTitle),
             el("span", "a-empty-hint", t.emptyHint),
-            open,
+            keyed(
+              button("a-btn", () => compose(), texts.compose.open),
+              "compose-empty",
+            ),
           ),
         ];
-      }
-      case "error": {
-        const box = el(
-          "div",
-          "a-error",
-          el("strong", "", t.errorTitle),
-          el("span", "", view.message),
-        );
-        box.setAttribute("role", "alert");
-        return [box];
-      }
-      case "runs": {
-        const row = view.rows.find((r) => r.runId === selected);
-        if (row === undefined)
-          throw new Error(
-            `runs page: the chosen run ${selected} is not listed; a bug in src/host/plugin-ui/runs/page.ts, report it`,
-          );
-        const list = el(
-          "nav",
-          "a-card a-runs",
-          ...view.rows.map((r) =>
-            runButton(r, r.runId === row.runId, () => pick(r.runId)),
-          ),
-        );
-        list.setAttribute("aria-label", t.title);
+      case "error":
+        return [failedList(view.message)];
+      case "runs":
         return [
           ...(view.notice === null ? [] : [el("div", "a-notice", view.notice)]),
-          el(
-            "div",
-            "a-body",
-            list,
-            runMain(row, act, note, points, hookActions),
-          ),
+          ...runList(view.rows, selected, pick),
         ];
-      }
     }
+  }
+
+  function failedList(cause: string): HTMLElement {
+    const t = texts.runs;
+    const reading = pending.has("read-again");
+    const again = keyed(
+      button(
+        "a-btn secondary",
+        readAgain,
+        ...(reading ? [el("span", "a-spin")] : []),
+        t.readAgain,
+      ),
+      "read-again",
+    );
+    if (reading) again.setAttribute("aria-busy", "true");
+    const message = el(
+      "div",
+      "a-error",
+      el("strong", "", t.errorTitle),
+      el("span", "", cause),
+      el("span", "", t.errorNext),
+    );
+    message.setAttribute("role", "alert");
+    return el("div", "a-failed-list", message, again);
   }
 
   draw();
@@ -531,27 +606,4 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
       started(runId);
     },
   };
-}
-
-/** One run of the list: sign, title, its state when it runs or failed, and its start. */
-function runButton(
-  row: RunRow,
-  chosen: boolean,
-  pick: () => void,
-): HTMLElement {
-  const node = button(
-    "a-run",
-    pick,
-    runSign(row),
-    el("span", "a-line-title", row.title),
-    el("span", "a-line-grow"),
-    ...(row.kind === "ready" && loud(row.tone)
-      ? [mark(row.tone, row.state)]
-      : []),
-    el("span", "a-side", row.start),
-  );
-  node.dataset.key = `run:${row.runId}`;
-  node.title = `${row.title} · ${row.state}\n${row.tooltip}`;
-  if (chosen) node.setAttribute("aria-current", "true");
-  return node;
 }

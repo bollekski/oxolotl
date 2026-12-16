@@ -12,6 +12,9 @@ class RunElement {
   readonly dataset: Record<string, string> = {};
   readonly attributes = new Map<string, string>();
   readonly children: (RunElement | string)[] = [];
+  className = "";
+  readonly events = new Map<string, (event: unknown) => void>();
+  scrollTop = 0;
 
   get offsetParent(): RunElement | null {
     return this.hidden ? null : this;
@@ -41,7 +44,29 @@ class RunElement {
     this.attributes.set(name, value);
   }
 
-  addEventListener(): void {}
+  addEventListener(name: string, handler: (event: unknown) => void): void {
+    this.events.set(name, handler);
+  }
+
+  contains(node: unknown): boolean {
+    return Array.from(this.descendants()).some((own) => own === node);
+  }
+
+  /** The page looks nodes up by their `data-key` only. */
+  querySelector(selector: string): RunElement | null {
+    const key = /^\[data-key="(.+)"\]$/.exec(selector)?.[1];
+    if (key === undefined) throw new Error(`Unexpected selector ${selector}`);
+    return byKey(this, key) ?? null;
+  }
+
+  focus(): void {
+    Object.assign(document, { activeElement: this });
+  }
+
+  press(): void {
+    this.focus();
+    this.events.get("click")?.({});
+  }
 
   *descendants(): Iterable<RunElement> {
     for (const child of this.children) {
@@ -50,6 +75,12 @@ class RunElement {
       yield* child.descendants();
     }
   }
+}
+
+function byKey(root: RunElement, key: string): RunElement | undefined {
+  return Array.from(root.descendants()).find(
+    (node) => node.dataset.key === key,
+  );
 }
 
 const request = vi.fn();
@@ -78,6 +109,7 @@ beforeEach(() => {
   });
   setLanguage("en");
   vi.stubGlobal("HTMLElement", RunElement);
+  vi.stubGlobal("CSS", { escape: (text: string) => text });
   vi.stubGlobal("requestAnimationFrame", (draw: FrameRequestCallback) => {
     queueMicrotask(() => draw(performance.now()));
   });
@@ -421,7 +453,9 @@ describe("loading the Runs page", () => {
       "run:third",
     ]);
     expect(
-      rows(root).every((row) => row.title.includes("Reading run status …")),
+      rows(root).every((row) =>
+        row.textContent.includes("Reading run status …"),
+      ),
     ).toBe(true);
     expect(root.textContent).toContain("Reading tasks …");
 
@@ -537,6 +571,153 @@ describe("loading the Runs page", () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(status).toHaveBeenCalledExactlyOnceWith("older");
     expect(list).toHaveBeenCalledTimes(2);
+    page.close();
+  });
+});
+
+const running = {
+  kind: "known",
+  coordinatorClosed: false,
+  tasks: [
+    { taskId: "1", title: "older build", state: "completed", worker: null },
+    { taskId: "2", title: "older verify", state: "open", worker: "term_v" },
+    { taskId: "3", title: "older fix-1", state: "open", worker: null },
+  ],
+} satisfies RunNowAnswer;
+
+/** The groups as the page shows them: each head with its count, then the runs of its cards. */
+function groups(root: RunElement): [string, string[]][] {
+  return Array.from(root.descendants())
+    .filter((node) => node.className === "a-run-group")
+    .map((group) => {
+      const [head] = group.children;
+      if (!(head instanceof RunElement)) throw new Error("a group has a head");
+      return [head.textContent, rows(group).map((r) => r.dataset.key ?? "")];
+    });
+}
+
+describe("the list and the run beside it", () => {
+  it.each([
+    ["en", "In progress", "Finished", "older · verify · 1 of 3 done"],
+    ["de", "In Arbeit", "Abgeschlossen", "older · verify · 1 von 3 fertig"],
+  ])(
+    "moves a run that ends to the lower group without reading the list again, in %s",
+    async (locale, upper, lower, progress) => {
+      setLanguage(locale);
+      list.mockResolvedValue(listed("newest", "older", "third"));
+      status.mockImplementation(async (id) =>
+        id === "older" ? running : stopped,
+      );
+      const { root, page, enter } = await hiddenRuns();
+      enter();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(groups(root)).toEqual([
+        [`${upper}1`, ["run:older"]],
+        [`${lower}2`, ["run:newest", "run:third"]],
+      ]);
+      expect(byKey(root, "run:older")?.textContent).toContain(progress);
+
+      status.mockResolvedValue(stopped);
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(groups(root)).toEqual([
+        [`${upper}0`, []],
+        [`${lower}3`, ["run:newest", "run:older", "run:third"]],
+      ]);
+      expect(list).toHaveBeenCalledTimes(1);
+      page.close();
+    },
+  );
+
+  it.each([
+    [
+      "the button beside the list",
+      (root: RunElement) => byKey(root, "run-close")?.press(),
+    ],
+    [
+      "the way back in its place",
+      (root: RunElement) => byKey(root, "run-back")?.press(),
+    ],
+    [
+      "Escape",
+      (root: RunElement) => {
+        const [page] = root.children;
+        if (!(page instanceof RunElement)) throw new Error("no page");
+        page.events.get("keydown")?.({ key: "Escape", preventDefault() {} });
+      },
+    ],
+  ])(
+    "opens a run with the focus on its title and returns to its card by %s",
+    async (_, leave) => {
+      list.mockResolvedValue(listed("newest", "older"));
+      const { root, choose, page, enter } = await hiddenRuns();
+      enter();
+      await vi.advanceTimersByTimeAsync(1);
+
+      byKey(root, "run:newest")?.press();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(currentRun(root)).toBe("run:newest");
+      expect(document.activeElement).toBe(byKey(root, "run-title"));
+
+      leave(root);
+      expect(choose).toHaveBeenLastCalledWith(null);
+      expect(currentRun(root)).toBeUndefined();
+      expect(byKey(root, "run-title")).toBeUndefined();
+      expect(document.activeElement).toBe(byKey(root, "run:newest"));
+      page.close();
+    },
+  );
+
+  it("shows the list alone when the run that was open is no longer listed", async () => {
+    list.mockResolvedValue(listed("newest"));
+    const { root, page, enter } = await hiddenRuns();
+    enter();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(rows(root)).toHaveLength(1);
+    expect(byKey(root, "run-title")).toBeUndefined();
+    page.close();
+  });
+
+  it("keeps the scroll positions and the focus when a poll brings news", async () => {
+    list.mockResolvedValue(listed("older"));
+    status.mockResolvedValueOnce(running).mockResolvedValue(stopped);
+    const { root, page, enter } = await hiddenRuns();
+    const pane = (name: string) =>
+      Array.from(root.descendants()).find((node) => node.className === name);
+    enter();
+    await vi.advanceTimersByTimeAsync(1);
+    Object.assign(pane("a-run-list") ?? {}, { scrollTop: 40 });
+    Object.assign(pane("a-run-pane") ?? {}, { scrollTop: 90 });
+    byKey(root, "run:older")?.focus();
+
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(rowState(root, "older")).toBe("stopped");
+    expect(pane("a-run-list")?.scrollTop).toBe(40);
+    expect(pane("a-run-pane")?.scrollTop).toBe(90);
+    expect(document.activeElement).toBe(byKey(root, "run:older"));
+    page.close();
+  });
+
+  it("offers to compose a run while none exists, and to read again after a failure", async () => {
+    list
+      .mockResolvedValueOnce(listed())
+      .mockResolvedValueOnce({ kind: "error", cause: "Index is damaged." })
+      .mockResolvedValueOnce(listed("older"));
+    const { root, page, enter } = await hiddenRuns();
+    expect(root.textContent).toContain("Reading runs …");
+    enter();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(root.textContent).toContain("No run in this project yet.");
+    expect(byKey(root, "compose-empty")?.textContent).toBe("Compose run");
+
+    page.reload();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(root.textContent).toContain(
+      "Index is damaged.Fix the cause, then read again.",
+    );
+    byKey(root, "read-again")?.press();
+    expect(byKey(root, "read-again")?.attributes.get("aria-busy")).toBe("true");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(rows(root)).toHaveLength(1);
     page.close();
   });
 });

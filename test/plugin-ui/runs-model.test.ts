@@ -4,6 +4,7 @@ import {
   mergeNote,
   once,
   pageView,
+  runGroups,
   runState,
   runTitle,
   selection,
@@ -98,6 +99,73 @@ describe("runTitle", () => {
 
   it("names items without a shared ancestor by the first and how many more", () => {
     expect(runTitle(["a/010", "todos/x"], titles, en)).toBe("Login + 1 more");
+  });
+});
+
+describe("the groups of the list", () => {
+  it("holds above only runs known to run, each group in the order of the list", () => {
+    const view = pageView(
+      {
+        kind: "runs",
+        runs: [
+          run(known(done, true), { runId: "finished" }),
+          run(known(open, false), { runId: "newer" }),
+          run({ kind: "unknown" }, { runId: "unknown" }),
+          run(known(open, true), { runId: "stopped" }),
+          run({ kind: "unreadable", cause: "down" }, { runId: "unreadable" }),
+          run(known(done, false), { runId: "merged", merged: true }),
+          run(known(done, false), { runId: "older" }),
+          run(known(open, false), { runId: "reading" }),
+        ],
+        titles,
+        titlesError: null,
+      },
+      en,
+      new Map<string, RunNow>([
+        ["finished", known(done, true)],
+        ["newer", known(open, false)],
+        ["unknown", { kind: "unknown" }],
+        ["stopped", known(open, true)],
+        ["unreadable", { kind: "unreadable", cause: "down" }],
+        ["merged", known(done, false)],
+        ["older", known(done, false)],
+      ]),
+    );
+    if (view.kind !== "runs") throw new Error(view.kind);
+    const { running, finished, reading } = runGroups(view.rows);
+    expect(running.map(({ runId }) => runId)).toEqual(["newer", "older"]);
+    expect(finished.map(({ runId, state }) => [runId, state])).toEqual([
+      ["finished", "finished"],
+      ["unknown", "unknown"],
+      ["stopped", "stopped"],
+      ["unreadable", "Orca unreadable"],
+      ["merged", "merged"],
+      ["reading", "Reading run status …"],
+    ]);
+    expect(reading).toBe(true);
+  });
+
+  it.each([
+    [
+      "the task a worker has",
+      [
+        task("a/010 build", "completed"),
+        task("a/010 verify", "open"),
+        task("a/010 fix-1", "open", "term_f"),
+      ],
+      "a/010 · fix-1",
+      1,
+    ],
+    [
+      "the next one while no worker has a task",
+      [task("a/010 build", "completed"), task("a/010 verify", "open")],
+      "a/010 · verify",
+      1,
+    ],
+    ["none once every task is done", done, null, 1],
+  ])("names as current task %s", (_, tasks, current, count) => {
+    const [row] = rowsOf(run(known(tasks, false)));
+    expect(row?.progress).toMatchObject({ current, done: count });
   });
 });
 

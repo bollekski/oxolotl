@@ -79,7 +79,7 @@ export type ComposeDraft = {
 
 /**
  * How the user left the editor. The map's level is part of the map settings. `run` is the id of
- * the run chosen on the Runs page, null for the newest.
+ * the run that was open on the Runs page, null when none was.
  */
 export type EditorState = {
   page: EditorPage;

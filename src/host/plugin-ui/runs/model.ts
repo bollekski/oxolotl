@@ -66,10 +66,17 @@ export type RunDetail = {
   merge: "offered" | "close-terminal" | null;
 };
 
+/** How far a running run is: its current task, null between two tasks, and the tones of all its tasks. */
+export type RunProgress = {
+  current: string | null;
+  done: number;
+  tasks: Tone[];
+};
+
 /**
- * One entry of the list on the left. `title` names the run short (`runTitle`), `tooltip` every id
+ * One entry of the list. `title` names the run short (`runTitle`), `tooltip` every id
  * and the run. It is `loading` until the runner answered for the run, then `ready` with its tone
- * and details.
+ * and details; only a running run has `progress`.
  */
 export type RunRow = {
   runId: string;
@@ -77,7 +84,15 @@ export type RunRow = {
   tooltip: string;
   start: string;
   state: string;
-} & ({ kind: "loading" } | { kind: "ready"; tone: Tone; detail: RunDetail });
+} & (
+  | { kind: "loading" }
+  | {
+      kind: "ready";
+      tone: Tone;
+      progress: RunProgress | null;
+      detail: RunDetail;
+    }
+);
 
 type RunWithStatus = IndexedRun & { now: RunNow };
 
@@ -220,6 +235,17 @@ function detailOf(
   };
 }
 
+function progressOf(tasks: TaskRow[]): RunProgress {
+  const current =
+    tasks.find((task) => task.tone === "accent") ??
+    tasks.find((task) => task.tone === "neutral");
+  return {
+    current: current?.label ?? null,
+    done: tasks.filter((task) => task.tone === "success").length,
+    tasks: tasks.map((task) => task.tone),
+  };
+}
+
 function row(
   run: IndexedRun,
   titles: Record<string, string>,
@@ -236,12 +262,32 @@ function row(
     return { ...entry, kind: "loading", state: texts.runs.loadingStatus };
   const { state, tone } = runState(now);
   const merged = run.merged || (now.kind === "known" && now.merged === true);
+  const detail = detailOf({ ...run, now, merged }, titles, texts);
   return {
     ...entry,
     kind: "ready",
     state: merged ? texts.runs.merged : texts.runs.state[state],
-    tone,
-    detail: detailOf({ ...run, now, merged }, titles, texts),
+    // A merged run has ended, even while its coordinator's terminal is still open.
+    tone: merged ? "success" : tone,
+    progress: state === "running" && !merged ? progressOf(detail.tasks) : null,
+    detail,
+  };
+}
+
+/**
+ * The two groups of the list, each in the order of `rows`. A run counts as running only once the
+ * runner said so; `reading` tells that a run of the lower group still waits for that answer.
+ */
+export function runGroups(rows: RunRow[]): {
+  running: RunRow[];
+  finished: RunRow[];
+  reading: boolean;
+} {
+  const runs = (row: RunRow) => row.kind === "ready" && row.progress !== null;
+  return {
+    running: rows.filter(runs),
+    finished: rows.filter((row) => !runs(row)),
+    reading: rows.some((row) => row.kind === "loading"),
   };
 }
 

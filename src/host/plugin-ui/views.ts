@@ -277,6 +277,9 @@ function mountProjectPages(
     if (!loadingFixture) companion.enter();
   };
   let runs: MountedRuns | null = null;
+  const enterRuns = () => {
+    if (!loadingFixture) runs?.enter();
+  };
   const settings = mountSettings(
     pages.settings,
     project,
@@ -306,7 +309,7 @@ function mountProjectPages(
   function turn(page: "map" | "list" | "runs" | "companion"): void {
     if (page === shown) return;
     reveal(page);
-    if (page === "runs") runs?.enter();
+    if (page === "runs") enterRuns();
     if (page === "companion") enterCompanion();
   }
   const starts: StartHost = {
@@ -447,8 +450,8 @@ function mountProjectPages(
     },
   });
   showShown();
-  if (shown === "runs") runs.enter();
-  else runs.refreshCount();
+  if (shown === "runs") enterRuns();
+  else if (!loadingFixture) runs.refreshCount();
   if (shown === "companion") enterCompanion();
   if (!pages.settings.hidden && !loadingFixture) void settings.reload();
   view.append(head.view, operator.feedback, failure, ...Object.values(pages));

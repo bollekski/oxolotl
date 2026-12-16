@@ -190,7 +190,16 @@ const textsWith = (h: HostPhrases) => ({
     emptyTitle: "No run in this project yet.",
     emptyHint: "Runs you start in this editor appear here, the newest ten.",
     errorTitle: "Runs unreadable",
+    errorNext: "Fix the cause, then read again.",
+    readAgain: "Read again",
     requestFailed: `${h.failed} ${h.checkHost}`,
+    runningTitle: "In progress",
+    noneRunning: "No run is running.",
+    finishedTitle: "Finished",
+    noneFinished: "No run has ended yet.",
+    allRuns: "All runs",
+    closeRun: "Close run",
+    tasksDone: (done: number, total: number) => `${done} of ${total} done`,
     started: (start: string) => `Started ${start}`,
     dateTime: (at: {
       year: string;
