@@ -1,4 +1,0 @@
----
-type: epic
----
-# Release one

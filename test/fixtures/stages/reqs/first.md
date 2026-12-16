@@ -1,4 +1,0 @@
----
-type: story
----
-# First implementation

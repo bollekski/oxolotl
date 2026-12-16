@@ -1,4 +1,0 @@
----
-type: todo
----
-# Open todo

@@ -1,1 +1,0 @@
-/oxolotl-fixture-without-workspace

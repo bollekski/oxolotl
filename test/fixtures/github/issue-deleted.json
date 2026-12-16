@@ -1,9 +1,0 @@
-{
-  "data": {
-    "deleteIssue": {
-      "repository": {
-        "nameWithOwner": "example/work"
-      }
-    }
-  }
-}
