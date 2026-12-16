@@ -4,6 +4,7 @@ blocked_by: [companion-view/010-start-beside-session]
 disposition: ready-for-agent
 review: required
 built: d210b12101b61e377f3dd86f681e330fe4fce425
+verified: ae25862f616529a31512835ca613b7a68fd1c942 review
 ---
 # Button and page "Companion" in Orca
 
