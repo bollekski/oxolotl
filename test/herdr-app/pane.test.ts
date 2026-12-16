@@ -36,10 +36,11 @@ const de = textsFor("de", herdr);
 // Story portable-views/090: the herdr app's pane. The mod's modules without gpui-kit and the
 // herdr module run here with fakes of hc and fetch; main.js is checked by `herdr-app check`.
 
-const launch = {
+const serverLaunch = {
   argv: ["/usr/bin/node", "/opt/oxo/main.js"],
   env: { ELECTRON_RUN_AS_NODE: "1", PATH: "/usr/bin" },
 };
+const launch = { ...serverLaunch, installation: "install-2" };
 const project = "/home/u/work/shop";
 
 describe("installMod", () => {
@@ -50,7 +51,10 @@ describe("installMod", () => {
   afterEach(() => rm(appHome, { recursive: true, force: true }));
 
   it("writes the mod with its palette entry, the bundled texts and view models, and the launch", async () => {
-    const folder = await installMod({ appHome, launch });
+    const folder = await installMod({
+      appHome,
+      launch: serverLaunch,
+    });
 
     expect(folder).toBe(join(appHome, "mods", "oxolotl"));
     const manifest = JSON.parse(
@@ -77,7 +81,15 @@ describe("installMod", () => {
     ]);
     const { initialPage } = await import(join(folder, "bridge", "list.js"));
     expect(typeof initialPage).toBe("function");
-    expect((await import(join(folder, "launch.js"))).launch).toEqual(launch);
+    const installed = (await import(join(folder, "launch.js"))).launch;
+    expect(installed).toEqual({
+      ...serverLaunch,
+      installation: expect.any(String),
+    });
+    await installMod({ appHome, launch: serverLaunch });
+    expect(await readFile(join(folder, "launch.js"), "utf8")).not.toContain(
+      installed.installation,
+    );
     await expect(readFile(join(folder, "main.js"), "utf8")).resolves.toContain(
       "export default class",
     );
@@ -195,6 +207,12 @@ function fakeHc(terminals: Record<string, Terminal>, announceAfter = 0) {
           labels: Object.fromEntries(labelsIn(args)),
         };
         return ok({ address: "t9", state: "live" });
+      case "kill": {
+        const terminal = terminals[args[1] ?? ""];
+        if (terminal === undefined) throw new Error(`no terminal ${args[1]}`);
+        terminal.state = "finished";
+        return ok({ address: args[1] });
+      }
       case "get": {
         const terminal = terminals[args[1] ?? ""];
         if (terminal === undefined) throw new Error(`no terminal ${args[1]}`);
@@ -214,6 +232,7 @@ function fakeHc(terminals: Record<string, Terminal>, announceAfter = 0) {
 /** The labels of a running server of the project in the pane's space. */
 const served = {
   "oxo.space": "sp-shop",
+  "oxo.installation": "install-2",
   [serverLabels.project]: project,
   [serverLabels.address]: "http://127.0.0.1:4100",
   [serverLabels.token]: "secret",
@@ -293,6 +312,8 @@ describe("connect", () => {
       "oxo.ui=/home/u/work/shop",
       "--label",
       "oxo.space=sp-shop",
+      "--label",
+      "oxo.installation=install-2",
       "--",
       "env",
       "ELECTRON_RUN_AS_NODE=1",
@@ -303,6 +324,31 @@ describe("connect", () => {
       "--json",
     ]);
     expect(calls.filter(([command]) => command === "get")).toHaveLength(4);
+    expect(calls.some(([command]) => command === "kill")).toBe(false);
+  });
+
+  // The app reloads the pane after `oxo init`, but the server keeps the code it started with and
+  // refuses the requests the new pane knows.
+  it.each([
+    ["an earlier installation", { "oxo.installation": "install-1" }],
+    ["a version without the label", {}],
+  ])("replaces the space's server of %s", async (_case, installation) => {
+    const { "oxo.installation": _current, ...unlabelled } = served;
+    const { hc, calls } = fakeHc({
+      t4: { state: "live", labels: { ...unlabelled, ...installation } },
+    });
+    const { connection, heard } = connectWith(hc, answering().fetch);
+
+    await expect(connection).resolves.toMatchObject({ terminal: "t9" });
+    expect(heard).toEqual(["starting"]);
+    expect(
+      calls
+        .filter(([command]) => command === "kill" || command === "run")
+        .map(([command, terminal]) => [command, terminal]),
+    ).toEqual([
+      ["kill", "t4"],
+      ["run", "--bg"],
+    ]);
   });
 
   it.each([

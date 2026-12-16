@@ -19,6 +19,13 @@ export const serverLabels = {
  */
 export const spaceLabel = "oxo.space";
 
+/**
+ * The label that names the installation a server was started from. The app reloads the pane after
+ * `oxo init` while the server runs on with the code it started with, so the pane replaces a server
+ * of another installation.
+ */
+export const installationLabel = "oxo.installation";
+
 /** How often and how long the pane waits for a started server's address: about 20 s. */
 const ADDRESS_ATTEMPTS = 80;
 const ADDRESS_PAUSE_MS = 250;
@@ -59,8 +66,9 @@ export async function projectOf(space, exec) {
 
 /**
  * The server of `project` in `space`, found or started: its terminal, address and token, after it
- * answered. `starting` hears that none ran and the pane starts one; `serving` hears the server's
- * terminal as soon as it is known, so a pane that goes before the answer can still end it.
+ * answered. `starting` hears that none of this installation ran and the pane starts one; `serving`
+ * hears the server's terminal as soon as it is known, so a pane that goes before the answer can
+ * still end it.
  */
 export async function connect({
   project,
@@ -72,13 +80,23 @@ export async function connect({
   starting,
   serving,
 }) {
-  const labels = [
+  if (launch === null) throw new PaneFault("notInstalled", null);
+  const anyInstallation = [
+    "--label",
     `${serverLabels.project}=${project}`,
+    "--label",
     `${spaceLabel}=${space}`,
-  ].flatMap((label) => ["--label", label]);
+  ];
+  const labels = [
+    ...anyInstallation,
+    "--label",
+    `${installationLabel}=${launch.installation}`,
+  ];
   let [terminal] = await servingTerminals(hc, labels);
   if (terminal === undefined) {
     starting();
+    for (const outdated of await servingTerminals(hc, anyInstallation))
+      await hcJson(hc, ["kill", outdated, "--json"]);
     terminal = await startServer(hc, project, labels, launch);
   }
   serving(terminal);
@@ -103,7 +121,6 @@ async function servingTerminals(hc, labels) {
 }
 
 async function startServer(hc, project, labels, launch) {
-  if (launch === null) throw new PaneFault("notInstalled", null);
   const environment = Object.entries(launch.env).map(
     ([name, value]) => `${name}=${value}`,
   );

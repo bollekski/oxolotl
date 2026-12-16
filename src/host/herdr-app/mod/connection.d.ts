@@ -17,6 +17,8 @@ export type FaultKind =
 
 export const spaceLabel: string;
 
+export const installationLabel: string;
+
 export class PaneFault extends Error {
   constructor(kind: FaultKind, detail: string | null);
   readonly kind: FaultKind;
@@ -40,7 +42,11 @@ export type Server = { terminal: string; address: string; token: string };
 export function connect(settings: {
   project: string;
   space: string;
-  launch: { argv: string[]; env: Record<string, string> } | null;
+  launch: {
+    argv: string[];
+    env: Record<string, string>;
+    installation: string;
+  } | null;
   hc: (args: string[]) => Promise<ExecResult>;
   fetch: (
     url: string,

@@ -3,6 +3,7 @@
 // terminal of herdr-core names its project, address and token in its terminal's labels, where
 // the pane of the space it serves finds it (mod/connection.js).
 import { execFile } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { cp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -92,7 +93,10 @@ export type ServerLaunch = {
   env: Record<string, string>;
 };
 
-/** Copies the mod into the app's `mods/` with its bridge and launch; answers its folder. */
+/**
+ * Copies the mod into the app's `mods/` with its bridge and launch; answers its folder. The launch
+ * carries an ID of this installation, by which the pane replaces a server started before it.
+ */
 export async function installMod(settings: {
   appHome: string;
   launch: ServerLaunch;
@@ -111,9 +115,10 @@ export async function installMod(settings: {
     filter: (source) => !source.endsWith(".d.ts"),
   });
   await cp(bridgeSource, join(folder, "bridge"), { recursive: true });
+  const launch = { ...settings.launch, installation: randomUUID() };
   await writeFile(
     join(folder, "launch.js"),
-    `// Written by ${name} init: how the pane starts ${name}'s server; do not edit.\nexport const launch = ${JSON.stringify(settings.launch, null, 2)};\n`,
+    `// Written by ${name} init: how the pane starts ${name}'s server; do not edit.\nexport const launch = ${JSON.stringify(launch, null, 2)};\n`,
   );
   return folder;
 }
