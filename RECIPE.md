@@ -33,9 +33,9 @@ Then open the tab in the project's space: "oxolotl" in the command palette, or
 - Work shows a searchable tree of epics, features, stories and bugs.
 - Runs shows what is in progress and what is finished, each run with its tasks, its open points and
   the Merge button. Compose run picks the stories, their order and the pipeline.
-- The header shows the project, Work and Runs tabs, Companion, Start and Settings buttons and a
-  connection indicator. Companion starts a second agent beside a session you pick. Settings
-  includes Pipelines.
+- The header shows the project, Work and Runs tabs, the Agents menu, Start and Settings buttons and
+  a connection indicator. Agents starts the operator, the coach or a companion, a second agent
+  beside a session you pick. Settings includes Pipelines.
 - The app's theme colors, with the accent for selection and the main action. English, and German
   when the locale says so.
 
