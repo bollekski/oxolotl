@@ -20,6 +20,7 @@ import {
 } from "../../data/project-settings.json/index.ts";
 import { RunCheckoutError } from "../../data/run-checkouts.contract/index.ts";
 import {
+  actionsOf,
   createGitRunCheckouts,
   isRunBranchMerged,
 } from "../../data/run-checkouts.git/index.ts";
@@ -106,6 +107,7 @@ export function uiProjectServices(host: UiServicesHost): ProjectServices {
     requirementsOf: requirementsProject,
     pipelinesOf,
     runsOf: (projectDir) => runsOf(host, projectDir),
+    actionsOf,
     sessionsOf: (projectDir) => sessionsOf(host, projectDir),
     runnerOf: (projectDir) => host.runnerOf(projectDir),
     isRunBranchMerged,

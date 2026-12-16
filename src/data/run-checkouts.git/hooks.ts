@@ -1,12 +1,23 @@
 import { spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
+import {
+  link,
+  mkdir,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { join } from "node:path";
+import { setTimeout as pause } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { name } from "../../cross-cutting/product.model/index.ts";
 import {
+  type CommandHook,
   commandHooks,
+  defaultHookTimeout,
   mergeGates,
   ProjectSettingsError,
 } from "../project-settings.contract/index.ts";
@@ -75,6 +86,17 @@ export function createRunHooks(
 ): RunHooks {
   return {
     settings,
+    async duringStart(run, start) {
+      const dir = await actionDir(project, run);
+      const barrier = join(dir, "starting");
+      await mkdir(dir, { recursive: true });
+      await writeFile(barrier, JSON.stringify(process.pid), { flag: "wx" });
+      try {
+        return await start();
+      } finally {
+        await rm(barrier);
+      }
+    },
     head: async (folder) => (await git(folder, ["rev-parse", "HEAD"])).trim(),
     warn: (message) => process.emitWarning(message),
     async start(folder, event, commands) {
@@ -82,10 +104,16 @@ export function createRunHooks(
         const dir = await actionDir(project, event.run);
         await mkdir(dir, { recursive: true });
         const key = transitionKey(event);
-        for (const [index, { command }] of commands.entries()) {
-          const path = join(dir, `${event.event}-${key}-${index}`);
-          await launchOnce(path, folder, event, command);
-        }
+        const waiting = commands.filter((hook) => hook.wait === true);
+        if (waiting.length) await startBatch(dir, key, folder, event, waiting);
+        for (const [index, hook] of commands.entries())
+          if (!hook.wait)
+            await launchOnce(
+              join(dir, `${event.event}-${key}-${index}`),
+              folder,
+              event,
+              hook.command,
+            );
       } catch (error) {
         // The transition has happened already: a hook only reacts and never changes its outcome.
         if (!(error instanceof RunCheckoutError) && !isSystemError(error))
@@ -101,12 +129,116 @@ export function createRunHooks(
 const isSystemError = (error: unknown): error is NodeJS.ErrnoException =>
   error instanceof Error && "code" in error;
 
-const worker = fileURLToPath(
-  new URL(
-    import.meta.url.endsWith(".ts") ? "./hook-worker.ts" : "./hook-worker.js",
-    import.meta.url,
-  ),
-);
+function workerFile(name: string) {
+  const extension = import.meta.url.endsWith(".ts") ? "ts" : "js";
+  return fileURLToPath(new URL(`./${name}.${extension}`, import.meta.url));
+}
+
+async function startDetached(name: string, path: string, folder: string) {
+  const child = spawn(process.execPath, [workerFile(name), path], {
+    cwd: folder,
+    detached: true,
+    stdio: "ignore",
+    env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
+  });
+  await once(child, "spawn");
+  child.unref();
+  if (child.pid === undefined)
+    throw new RunCheckoutError(
+      `No process ID for ${name} in ${path}. Check the saved hook action.`,
+    );
+  return child.pid;
+}
+
+/** One claim per transition and action, including concurrent retries. */
+async function claim(path: string) {
+  try {
+    await mkdir(path);
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") return false;
+    throw error;
+  }
+}
+
+async function startBatch(
+  dir: string,
+  key: string,
+  folder: string,
+  event: HookEvent,
+  waiting: CommandHook[],
+) {
+  const batch = join(dir, `batch-${event.event}-${key}.json`);
+  const entry = { event, key, waiting, pid: process.pid };
+  if (!(await claimBatch(batch, entry))) return;
+  let pid: number;
+  try {
+    pid = await startDetached("hook-batch", batch, folder);
+  } catch (error) {
+    if (!(error instanceof RunCheckoutError) && !isSystemError(error))
+      throw error;
+    for (const [index, { command }] of waiting.entries()) {
+      const path = waitingPath(dir, event, key, index);
+      await mkdir(path);
+      await publish(path, {
+        event,
+        action: { command },
+        status: "failed",
+        exitCode: null,
+        output: error.message,
+      });
+    }
+    await writeFile(`${batch}.done`, "");
+    return;
+  }
+  await publishFile(batch, { ...entry, pid });
+}
+
+/** Publishes the batch and its initial owner together, once per transition. */
+async function claimBatch(file: string, entry: object) {
+  const temp = `${file}.${randomUUID()}.tmp`;
+  await writeFile(temp, JSON.stringify(entry), { flag: "wx" });
+  try {
+    await link(temp, file);
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") return false;
+    throw error;
+  } finally {
+    await rm(temp);
+  }
+}
+
+function waitingPath(
+  dir: string,
+  event: HookEvent,
+  key: string,
+  index: number,
+) {
+  return join(dir, `${event.event}-${key}-wait-${index}`);
+}
+
+export async function runWaitingActions(
+  dir: string,
+  event: HookEvent,
+  key: string,
+  commands: CommandHook[],
+) {
+  for (const [index, hook] of commands.entries()) {
+    const path = waitingPath(dir, event, key, index);
+    const started = performance.now();
+    await launchOnce(path, process.cwd(), event, hook.command);
+    const timeout = hook.timeout ?? defaultHookTimeout;
+    while ((await actionAt(path))?.status === "running") {
+      const remaining = timeout * 1000 - (performance.now() - started);
+      if (remaining <= 0) {
+        await writeFile(join(path, "wait-exceeded"), "");
+        break;
+      }
+      await pause(Math.min(remaining, 100));
+    }
+  }
+}
 
 async function launchOnce(
   path: string,
@@ -114,29 +246,16 @@ async function launchOnce(
   event: HookEvent,
   command: string,
 ) {
-  // One claim per configured action and transition, including concurrent retries.
-  try {
-    await mkdir(path);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "EEXIST") return;
-    throw error;
-  }
+  if (!(await claim(path))) return;
   const entry = { event, action: { command } };
   // Until the worker runs, this process stands for the action: if it dies, the action shows aborted.
   await publish(path, { ...entry, pid: process.pid });
-  let pid: number | undefined;
+  let pid: number;
   try {
-    const child = spawn(process.execPath, [worker, path], {
-      cwd: folder,
-      detached: true,
-      stdio: "ignore",
-      env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
-    });
-    await once(child, "spawn");
-    child.unref();
-    pid = child.pid;
+    pid = await startDetached("hook-worker", path, folder);
   } catch (error) {
-    if (!isSystemError(error)) throw error;
+    if (!(error instanceof RunCheckoutError) && !isSystemError(error))
+      throw error;
     await publish(path, {
       ...entry,
       status: "failed",
@@ -148,10 +267,24 @@ async function launchOnce(
   await publish(path, { ...entry, pid });
 }
 
-async function publish(path: string, entry: object) {
-  const temp = join(path, "pending");
+function publish(path: string, entry: object) {
+  return publishFile(join(path, "action.json"), entry);
+}
+
+async function publishFile(file: string, entry: object) {
+  const temp = `${file}.tmp`;
   await writeFile(temp, JSON.stringify(entry));
-  await rename(temp, join(path, "action.json"));
+  await rename(temp, file);
+}
+
+async function exists(path: string) {
+  try {
+    await readFile(path);
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
+    throw error;
+  }
 }
 
 async function readOptional(path: string) {
@@ -178,30 +311,42 @@ function alive(pid: number) {
   }
 }
 
-async function actionAt(path: string): Promise<HookAction[]> {
+async function actionAt(path: string): Promise<HookAction | undefined> {
   const entry = await readOptional(join(path, "action.json"));
-  if (entry === undefined) return [];
+  if (entry === undefined) return;
   const { pid, ...action } = entry;
-  if (action.status === "failed") return [action];
+  if (action.status === "failed") return action;
+  if (await exists(join(path, "wait-exceeded")))
+    return { ...action, status: "wait_exceeded" };
   const file = join(path, "result.json");
   const result = await readOptional(file);
-  if (result !== undefined) return [{ ...action, ...result }];
+  if (result !== undefined) return { ...action, ...result };
   const running = alive(pid);
   // A worker may have published and exited between the read and the process check.
   if (!running) {
     const final = await readOptional(file);
-    if (final !== undefined) return [{ ...action, ...final }];
+    if (final !== undefined) return { ...action, ...final };
   }
-  return [
-    running
-      ? { ...action, status: "running" }
-      : {
-          ...action,
-          status: "aborted",
-          reason:
-            "Unknown result. The agent's sandbox may have stopped the process. Check its permissions.",
-        },
-  ];
+  return running
+    ? { ...action, status: "running" }
+    : {
+        ...action,
+        status: "aborted",
+        reason:
+          "Unknown result. The agent's sandbox may have stopped the process. Check its permissions.",
+      };
+}
+
+async function actionFiles(dir: string) {
+  try {
+    return await readdir(dir, { withFileTypes: true });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw new RunCheckoutError(
+      `Cannot list ${dir}. Check the saved hook actions.`,
+      { cause: error },
+    );
+  }
 }
 
 export async function actionsOf(
@@ -209,14 +354,55 @@ export async function actionsOf(
   run: string,
 ): Promise<HookAction[]> {
   const dir = await actionDir(project, run);
-  let names: string[];
-  try {
-    names = await readdir(dir);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
-    throw error;
+  const files = (await actionFiles(dir)).filter((file) => file.isDirectory());
+  const actions = await Promise.all(
+    files.map(({ name }) => actionAt(join(dir, name))),
+  );
+  return actions.filter((action) => action !== undefined);
+}
+
+async function hooksPending(dir: string) {
+  const starting = await readOptional(join(dir, "starting"));
+  if (starting !== undefined && alive(starting)) return true;
+  for (const file of await actionFiles(dir)) {
+    if (
+      !file.isFile() ||
+      !file.name.startsWith("batch-") ||
+      !file.name.endsWith(".json")
+    )
+      continue;
+    const batch = join(dir, file.name);
+    if (await exists(`${batch}.done`)) continue;
+    const owner = await readBatchOwner(batch);
+    if (alive(owner)) return true;
+    // The launcher may have handed over ownership and exited since the read.
+    const current = await readBatchOwner(batch);
+    if (current !== owner && alive(current)) return true;
   }
-  return (
-    await Promise.all(names.map((file) => actionAt(join(dir, file))))
-  ).flat();
+  return false;
+}
+
+async function readBatchOwner(file: string): Promise<number> {
+  const entry = await readOptional(file);
+  if (!Number.isSafeInteger(entry?.pid) || entry.pid <= 0)
+    throw new RunCheckoutError(
+      `Invalid owner in ${file}. Check the saved hook batch.`,
+    );
+  return entry.pid;
+}
+
+/** True when all waiting actions have settled; a call can use less time than a hook's own limit. */
+export async function waitForHooks(
+  project: string,
+  run: string,
+  milliseconds: number,
+) {
+  const dir = await actionDir(project, run);
+  const start = performance.now();
+  while (await hooksPending(dir)) {
+    const remaining = milliseconds - (performance.now() - start);
+    if (remaining <= 0) return false;
+    await pause(Math.min(remaining, 100));
+  }
+  return true;
 }

@@ -15,6 +15,7 @@ describe("run hooks", () => {
     const started: string[] = [];
     const warnings: string[] = [];
     const hooks: RunHooks = {
+      duringStart: (_run, start) => start(),
       settings: async () => [],
       head: async () => "c0ffee1",
       warn: (message) => warnings.push(message),

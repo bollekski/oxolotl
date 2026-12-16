@@ -262,6 +262,7 @@ function facadeOver(clis: HerdrClis, posted: string[] = []) {
     }),
     pipelinesOf: refuse("pipelines"),
     runsOf: refuse("runs"),
+    actionsOf: refuse("actionsOf"),
     sessionsOf: refuse("sessions"),
     runnerOf: refuse("runner"),
     isRunBranchMerged: refuse("isRunBranchMerged"),

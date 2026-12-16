@@ -340,38 +340,40 @@ async function launch(
     await requireReviewIn(dependencies, created.worktree.path, reviewed);
   }
   const made = withTaskIds(tasks, created.tasks);
-  const coordinator = await runner.startCoordinator({
-    runId: created.runId,
-    worktree: created.worktree.path,
-    ...pipeline.coordinator,
-    brief: coordinatorBriefOf({
-      pipeline,
+  const startCoordinator = () =>
+    runner.startCoordinator({
       runId: created.runId,
-      place: { ...created.worktree, isWorktree: worktree },
-      items: planned.map((item) => ({
-        id: item.content.id,
-        title: item.content.title,
-        reviewed: isReviewed(item),
-      })),
-      tasks: made,
-      cli: dependencies.cli,
-      reportQuestions: commands.some((hook) => hook.on === "user.needed"),
-      waitInstruction: runner.coordinatorWait(
-        `${dependencies.cli} run wait ${shellWord(created.runId)} --json`,
-      ),
-      language: context.language,
-      autoMerge: autoMergeOf(
-        { pipeline, worktree, reviewed: planned.every(isReviewed) },
-        context.skills,
-      ),
-      skills: coordinatorSkillsOf(
-        { pipeline, worktree, base: checkout.branch },
-        context.skills,
-        runner,
-        dependencies.agents,
-      ),
-    }),
-  });
+      worktree: created.worktree.path,
+      ...pipeline.coordinator,
+      brief: coordinatorBriefOf({
+        pipeline,
+        runId: created.runId,
+        place: { ...created.worktree, isWorktree: worktree },
+        items: planned.map((item) => ({
+          id: item.content.id,
+          title: item.content.title,
+          reviewed: isReviewed(item),
+        })),
+        tasks: made,
+        cli: dependencies.cli,
+        waitForHooks: commands.some((hook) => hook.wait === true),
+        reportQuestions: commands.some((hook) => hook.on === "user.needed"),
+        waitInstruction: runner.coordinatorWait(
+          `${dependencies.cli} run wait ${shellWord(created.runId)} --json`,
+        ),
+        language: context.language,
+        autoMerge: autoMergeOf(
+          { pipeline, worktree, reviewed: planned.every(isReviewed) },
+          context.skills,
+        ),
+        skills: coordinatorSkillsOf(
+          { pipeline, worktree, base: checkout.branch },
+          context.skills,
+          runner,
+          dependencies.agents,
+        ),
+      }),
+    });
   const place = {
     branch: created.worktree.branch,
     base: checkout.branch,
@@ -379,34 +381,42 @@ async function launch(
   };
   const folder = created.worktree.path;
   const plan = { ...place, folder, commands, lastItem: ids.at(-1) ?? ids[0] };
-  await asRefusal(
-    checkouts.record({
-      ...(commands.length === 0 ? {} : { hooks: plan }),
-      runId: created.runId,
-      checkout: checkout.path,
-      coordinator: coordinator.handle,
-      branches: worktree
-        ? { run: created.worktree.branch, base: checkout.branch }
-        : null,
-      buildTasks: made
-        .filter(({ step }) => step.kind === "build")
-        .map(({ taskId, item }) => ({ taskId, item, start: null })),
-      canaryTasks: made.flatMap(
-        ({ step, item, taskId }) =>
-          canaryTaskOf({ step: step.id, item, taskId }, canaries) ?? [],
-      ),
-      setups,
-    }),
-  );
-  const starts = commands.filter((h) => h.on === "run.started");
-  if (dependencies.hooks && starts.length > 0) {
-    const commit = await asRefusal(dependencies.hooks.head(folder));
-    await dependencies.hooks.start(
-      folder,
-      { ...place, event: "run.started", run: created.runId, commit },
-      starts,
+  const starts = commands.filter((hook) => hook.on === "run.started");
+  const start = async () => {
+    const coordinator = await startCoordinator();
+    await asRefusal(
+      checkouts.record({
+        ...(commands.length === 0 ? {} : { hooks: plan }),
+        runId: created.runId,
+        checkout: checkout.path,
+        coordinator: coordinator.handle,
+        branches: worktree
+          ? { run: created.worktree.branch, base: checkout.branch }
+          : null,
+        buildTasks: made
+          .filter(({ step }) => step.kind === "build")
+          .map(({ taskId, item }) => ({ taskId, item, start: null })),
+        canaryTasks: made.flatMap(
+          ({ step, item, taskId }) =>
+            canaryTaskOf({ step: step.id, item, taskId }, canaries) ?? [],
+        ),
+        setups,
+      }),
     );
-  }
+    if (dependencies.hooks && starts.length > 0) {
+      const commit = await asRefusal(dependencies.hooks.head(folder));
+      await dependencies.hooks.start(
+        folder,
+        { ...place, event: "run.started", run: created.runId, commit },
+        starts,
+      );
+    }
+    return coordinator;
+  };
+  const coordinator =
+    dependencies.hooks && starts.some((hook) => hook.wait)
+      ? await asRefusal(dependencies.hooks.duringStart(created.runId, start))
+      : await start();
   return {
     story: first.id,
     stories: ids,

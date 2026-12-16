@@ -1254,6 +1254,15 @@ before the runner names them. Both exit 1 as well when the caller's session hold
 | `taskId` | string | The task reported. |
 | `outcome` | string | `completed` or `failed`. |
 
+### run wait-hooks
+
+`oxo run wait-hooks <run> [--timeout <seconds>] --json` returns
+`{ "schemaVersion": 1, "run": "<run>", "pending": false }` when the run has no pending waits.
+It returns with `pending: true` if this call exhausts its time budget, which defaults to 540 seconds
+and is capped there. Repeat until `pending` is false. The action's configured deadline and the
+sequence of waiting hooks continue across calls. `run dispatch` refuses to start another task
+while the run has pending waits.
+
 ### run actions
 
 `oxo run actions <run> --json` returns `{ "schemaVersion": 1, "run": "<run>", "actions": [] }`
@@ -1266,6 +1275,7 @@ array. Each entry contains the input object `event`, `action` with its `command`
 | `succeeded` | None |
 | `failed` | `exitCode` (null when no exit code was available) and `output` (combined stdout and stderr or launch error) |
 | `aborted` | `reason` explains that the result is unknown and the agent's sandbox may have stopped the process |
+| `wait_exceeded` | None. The wait expired and the command can still finish. This status remains visible after the command exits. |
 
 Add the following key to the project file `.oxolotl/oxolotl.json` or your personal settings
 (`$XDG_CONFIG_HOME/oxolotl/settings.json` or `~/.config/oxolotl/settings.json` on Linux,
@@ -1281,8 +1291,12 @@ the commands before starting. Start validates both arrays and takes a snapshot o
 `oxo check` reports invalid project hooks as `invalid-setting`.
 
 Each matching command starts once per transition. It receives one JSON object on stdin.
-The run continues without waiting, even if the command fails. Commands work in the run's
-checkout, except for `run.merged`, which works in the checkout the run started from.
+The run continues immediately unless the hook sets `"wait": true`. The waiting hooks for one
+event execute serially, project hooks first, in their file order. Success, failure or abortion
+releases the wait. Only hooks with `"wait": true` may set `"timeout"`, in positive whole seconds.
+The default is 600 seconds. Expiry releases the wait and leaves the command running.
+Commands work in the run's checkout, except for `run.merged`, which works in the checkout
+the run started from.
 
 Every event carries `event` (the name below), `run` (run ID), `branch` and `base` (run and
 starting branches, equal without a worktree), `merge` (the original gate, `human` or `auto`)

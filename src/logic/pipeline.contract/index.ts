@@ -8,6 +8,7 @@ import {
 } from "../../data/project-settings.contract/index.ts";
 import type {
   BranchMerge,
+  HookAction,
   RunPoint,
 } from "../../data/run-checkouts.contract/index.ts";
 import type { SavedRunReport } from "../../data/run-reports.contract/index.ts";
@@ -15,7 +16,14 @@ import type { CoachStart } from "../evolution.contract/index.ts";
 
 // The pipeline a run follows (docs/components.md, "Project settings"; ADR-0012).
 
-export type { AgentSetup, CoordinatorPurpose, MergeGate, RunPurpose, StepKind };
+export type {
+  AgentSetup,
+  CoordinatorPurpose,
+  HookAction,
+  MergeGate,
+  RunPurpose,
+  StepKind,
+};
 export { coordinatorPurposes };
 
 /** The pipeline a run follows unless it names another; init writes its file. */

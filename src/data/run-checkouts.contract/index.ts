@@ -183,12 +183,14 @@ export type HookEvent = Pick<HookPlan, "branch" | "base" | "merge"> & {
   );
 
 export type HookAction = { event: HookEvent; action: { command: string } } & (
-  | { status: "running" | "succeeded" }
+  | { status: "running" | "succeeded" | "wait_exceeded" }
   | { status: "failed"; exitCode: number | null; output: string }
   | { status: "aborted"; reason: string }
 );
 
 export interface RunHooks {
+  /** Holds the first dispatch until run.started has registered its actions. */
+  duringStart<T>(run: string, start: () => Promise<T>): Promise<T>;
   settings(): Promise<CommandHook[]>;
   head(folder: string): Promise<string>;
   /** Tells the caller of a hook that could not be reported, without changing the run. */

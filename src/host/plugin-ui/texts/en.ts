@@ -210,6 +210,21 @@ const textsWith = (h: HostPhrases) => ({
       `${ancestor} · ${count} ${count === 1 ? "work item" : "work items"}`,
     runMixed: (first: string, more: number) => `${first} + ${more} more`,
     pointsTitle: "Worker points",
+    actionsTitle: "Hook actions",
+    loadingActions: "Loading hook actions…",
+    noActions: "No hooks have started an action for this run.",
+    actionsError: "Hook actions could not be read. Check the saved actions.",
+    actionStatus: {
+      running: "Running",
+      succeeded: "Succeeded",
+      failed: "Failed",
+      aborted: "Aborted",
+      wait_exceeded: "Wait exceeded",
+    },
+    actionExit: (code: number | null) =>
+      code === null ? "Exit code unavailable" : `Exit code ${code}`,
+    abortedAction:
+      "Unknown result. Check whether the sandbox stopped the process.",
     pointsHint: "You can turn a point into work by hand.",
     loadingPoints: "Loading worker points…",
     noPoints: "No worker has recorded a choice or action for this run.",

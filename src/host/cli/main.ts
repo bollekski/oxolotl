@@ -32,6 +32,7 @@ import {
 import {
   actionsOf,
   recordBuildStart,
+  waitForHooks,
 } from "../../data/run-checkouts.git/index.ts";
 import type { RunReports } from "../../data/run-reports.contract/index.ts";
 import { createGitRunReports } from "../../data/run-reports.git/index.ts";
@@ -48,6 +49,7 @@ import {
   defaultPipelineName,
   everyStep,
   type Pipeline,
+  PipelineError,
   type Pipelines,
   type RunRequest,
   type Runs,
@@ -1051,6 +1053,10 @@ const commands: Record<string, Command> = {
     run: async ({ texts, ids, options }) => {
       const [runId, taskId] = ids as [string, string];
       const dir = projectRootOf(process.cwd());
+      if (!(await waitForHooks(dir, runId, 0)))
+        throw new PipelineError(
+          `Run ${runId} has waiting hooks. Use run wait-hooks for this run, then dispatch again.`,
+        );
       await recordBuildStart(dir, runId, taskId);
       const runner = runnerFor(dir);
       await runner.startWorker({
@@ -1129,6 +1135,30 @@ const commands: Record<string, Command> = {
       const output = options.json
         ? renderPointsJson([point])
         : renderPointsLines([point]);
+      return { output, exitCode: 0 };
+    },
+  },
+  "run wait-hooks": {
+    summary: `Waits for the run's waiting hooks for at most --timeout seconds (up to ${defaultWaitSeconds}, the default). Repeat while pending is true; each hook keeps its own deadline.`,
+    synopsis: "<run> [--timeout <seconds>] [--json]",
+    options: ["timeout"],
+    positionals: 1,
+    run: async ({ ids, options }) => {
+      const run = onlyId(ids);
+      const seconds = Math.min(
+        waitSecondsOf(options.timeout),
+        defaultWaitSeconds,
+      );
+      const pending = !(await waitForHooks(
+        projectRootOf(process.cwd()),
+        run,
+        seconds * 1000,
+      ));
+      const output = options.json
+        ? `${JSON.stringify({ schemaVersion: 1, run, pending }, null, 2)}\n`
+        : pending
+          ? "Hooks still pending. Repeat run wait-hooks.\n"
+          : "No waiting hooks pending.\n";
       return { output, exitCode: 0 };
     },
   },

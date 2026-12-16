@@ -288,4 +288,4 @@ async function commitFiles(
   ]);
 }
 
-export { actionsOf, createRunHooks } from "./hooks.ts";
+export { actionsOf, createRunHooks, waitForHooks } from "./hooks.ts";

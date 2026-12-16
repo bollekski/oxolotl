@@ -358,9 +358,15 @@ transition, the report commit at item, feature and run end, or the merged commit
 
 A command receives the event as JSON on standard input in the run's checkout. For
 `run.merged` it works in the starting checkout with the merged result. The run continues
-without waiting. Each action has its own outcome, visible even after the run ends. It can be
-running, succeeded, failed or aborted with an unknown result. A failed action leaves the run's
-outcome unchanged.
+immediately by default. With `wait: true`, the coordinator waits for the action to settle
+before continuing. Waiting actions on one event start in sequence, project hooks first and
+personal hooks second, in the order of each file. A waiting hook can set `timeout` in positive
+whole seconds, with a default of 600 seconds. When that time elapses, the run continues and the
+command can finish in the background.
+
+Each action has its own outcome in Runs, even after the run ends. It can be running, succeeded,
+failed, aborted with an unknown result, or marked wait exceeded. A failure includes its exit
+code and output and leaves the run's outcome unchanged.
 
 ## Runners and UI hosts
 

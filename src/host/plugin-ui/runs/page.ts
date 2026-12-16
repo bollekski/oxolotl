@@ -3,6 +3,8 @@
 import {
   type IndexedRun,
   type ProjectRequest,
+  type RunActions,
+  type RunActionsAnswer,
   type RunMerge,
   type RunNow,
   type RunNowAnswer,
@@ -191,8 +193,10 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
         select(view, startedBeforeLoad);
         if (previous !== selected) {
           points = null;
+          hookActions = null;
           if (selected !== null && statuses.has(selected)) readPoints(selected);
         }
+        if (selected !== null && !root.hidden) readActions(selected);
       }
       draw();
     } finally {
@@ -239,6 +243,37 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
     void loadPoints(runId).then((answer) => {
       if (closed || selected !== runId || request !== pointsRequest) return;
       points = answer;
+      draw();
+    });
+  }
+
+  let hookActions: RunActions | null = null;
+  const readingActions = new Set<string>();
+
+  async function loadActions(runId: string): Promise<RunActions> {
+    try {
+      const answer = (await transport.request(runsRequests.runsActions, {
+        ...host.project,
+        runId,
+      })) as RunActionsAnswer;
+      if (answer.kind !== "no-workspace") return answer;
+      const { cause, next } = workspaceMessage(answer.problem);
+      return { kind: "error", cause: `${cause} ${next}` };
+    } catch (error) {
+      return {
+        kind: "error",
+        cause: error instanceof Error ? error.message : String(error),
+      };
+    }
+  }
+
+  function readActions(runId: string): void {
+    if (readingActions.has(runId)) return;
+    readingActions.add(runId);
+    void loadActions(runId).then((answer) => {
+      readingActions.delete(runId);
+      if (closed || selected !== runId) return;
+      hookActions = answer;
       draw();
     });
   }
@@ -374,9 +409,11 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
     if (runId !== selected) {
       note = null;
       points = null;
+      hookActions = null;
     }
     readPoints(runId);
     selected = runId;
+    readActions(runId);
     host.choose(runId);
     draw();
   }
@@ -384,7 +421,7 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
   // Redraw when the selected run or any of its visible data changes.
   const redraw = redrawOnChange(render);
   function draw(): void {
-    redraw([view, selected, points, note, [...pending]]);
+    redraw([view, selected, points, hookActions, note, [...pending]]);
   }
 
   function render(): void {
@@ -451,7 +488,12 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
         list.setAttribute("aria-label", t.title);
         return [
           ...(view.notice === null ? [] : [el("div", "a-notice", view.notice)]),
-          el("div", "a-body", list, runMain(row, act, note, points)),
+          el(
+            "div",
+            "a-body",
+            list,
+            runMain(row, act, note, points, hookActions),
+          ),
         ];
       }
     }
@@ -467,6 +509,7 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
   // The runner changes no file when a run moves on: while one may, the page asks while in sight.
   const poll = setInterval(() => {
     if (loading || root.hidden || root.offsetParent === null) return;
+    if (view?.kind === "runs" && selected !== null) readActions(selected);
     if (listPending() || (listed !== null && unsettled(listed).length > 0))
       refresh.ask();
   }, POLL_MS);

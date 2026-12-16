@@ -61,6 +61,7 @@ function worker(storage: Parameters<typeof fakeOrcaHost>[0] = {}) {
   const host = fakeOrcaHost(storage);
   const cache = createRunnerCache(() => kept.runner);
   handleRunRequests(host.views, {
+    actionsOf: async () => [],
     skills: { prepare: async () => ({ kind: "ready" }) },
     runsOf: async () => runsOf(project, kept),
     runnerOf: () => kept.runner,

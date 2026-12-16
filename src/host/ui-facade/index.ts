@@ -152,6 +152,7 @@ function handleAll(
   });
   handleSkillRequests(ui, services.skills);
   handleRunRequests(ui, {
+    actionsOf: services.actionsOf.bind(services),
     skills: services.skills,
     runsOf,
     runnerOf,

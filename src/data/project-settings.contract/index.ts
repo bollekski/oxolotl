@@ -265,10 +265,17 @@ export const hookEvents = [
   "run.merged",
   "user.needed",
 ] as const;
-export type CommandHook = { on: (typeof hookEvents)[number]; command: string };
+export type CommandHook = {
+  on: (typeof hookEvents)[number];
+  command: string;
+} & ({ wait?: false; timeout?: never } | { wait: true; timeout?: number });
+
+export const defaultHookTimeout = 600;
 export const hookFormat = [
   `on: ${hookEvents.join(" | ")}`,
   "command: non-blank shell command",
+  "optional wait: boolean",
+  "optional timeout: positive whole seconds, with wait: true",
 ];
 
 export function commandHooks(value: unknown, file: string): CommandHook[] {
@@ -282,9 +289,14 @@ export function commandHooks(value: unknown, file: string): CommandHook[] {
 
 function isCommandHook(value: unknown): value is CommandHook {
   if (typeof value !== "object" || value === null) return false;
-  const { on, command } = value as Partial<CommandHook>;
+  const { on, command, wait, timeout } = value as Partial<CommandHook>;
   return (
-    Object.keys(value).length === 2 &&
+    Object.keys(value).every((key) =>
+      ["on", "command", "wait", "timeout"].includes(key),
+    ) &&
+    (wait === undefined || typeof wait === "boolean") &&
+    (timeout === undefined ||
+      (wait === true && Number.isSafeInteger(timeout) && timeout > 0)) &&
     hookEvents.some((event) => event === on) &&
     typeof command === "string" &&
     command.trim() !== "" &&

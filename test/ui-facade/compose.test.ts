@@ -167,6 +167,7 @@ function fakeServices(runs: Runs): ProjectServices {
     throw new Error(`the scenario uses ${what}`);
   };
   return Object.assign(new RunService(runs), {
+    actionsOf: async () => [],
     workList: refuse("workList"),
     watches: () => refuse("a watch"),
     locationOf: refuse("locationOf"),

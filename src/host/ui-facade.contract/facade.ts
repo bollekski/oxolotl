@@ -11,6 +11,7 @@ import type {
   AgentFocusSources,
 } from "../../logic/agent-focus.contract/index.ts";
 import type {
+  HookAction,
   Pipelines,
   Runs,
   Sessions,
@@ -131,6 +132,7 @@ export type ProjectServices = {
   requirementsOf(projectDir: string): Promise<RequirementsProject>;
   pipelinesOf(projectDir: string): Pipelines;
   runsOf(projectDir: string): Promise<Runs>;
+  actionsOf(projectDir: string, runId: string): Promise<HookAction[]>;
   sessionsOf(projectDir: string): Promise<Sessions>;
   runnerOf(projectDir: string): Runner;
   isRunBranchMerged(projectDir: string, runId: string): Promise<boolean>;

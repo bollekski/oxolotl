@@ -730,6 +730,106 @@ describe("run command hooks", () => {
     },
     15000,
   );
+  const heldCommand = `node -e "const fs=require('fs');const timer=setInterval(()=>{if(fs.existsSync('release')){fs.appendFileSync('order','A');clearInterval(timer);process.exit(0)}},25);setTimeout(()=>process.exit(1),20000)"`;
+
+  function pending(seconds?: number) {
+    const timeout = seconds === undefined ? [] : ["--timeout", String(seconds)];
+    const answer = run(
+      ["wait-hooks", "run_1", ...timeout, "--json"],
+      undefined,
+      there(),
+    );
+    expect(answer.status, answer.stderr).toBe(0);
+    return JSON.parse(answer.stdout).pending;
+  }
+
+  it("keeps the dispatch closed across separate wait calls and orders project and personal hooks even after a failure", async () => {
+    await configure(project, [
+      { on: "run.started", command: heldCommand, wait: true, timeout: 900 },
+      {
+        on: "run.started",
+        command: "echo B >> order; echo refusal >&2; exit 19",
+        wait: true,
+      },
+    ]);
+    await personal([
+      { on: "run.started", command: "echo C >> order", wait: true },
+    ]);
+    checked(["start", story], project);
+    expect(readFileSync(join(project, ".orca-calls.jsonl"), "utf8")).toContain(
+      "run wait-hooks run_1",
+    );
+    try {
+      expect(pending(1)).toBe(true);
+      expect(pending(1)).toBe(true);
+      expect(actions()).toMatchObject([{ status: "running" }]);
+      const refused = run(["dispatch", "run_1", "task_1"], undefined, there());
+      expect(refused.status).not.toBe(0);
+      expect(refused.stderr).toContain("run wait-hooks");
+      expect(calls().flat()).not.toContain("worker-start");
+    } finally {
+      await writeFile(join(there(), "release"), "");
+    }
+    expect(pending(8)).toBe(false);
+    expect(await readFile(join(there(), "order"), "utf8")).toBe("AB\nC\n");
+    expect(actions()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          status: "failed",
+          exitCode: 19,
+          output: "refusal\n",
+        }),
+      ]),
+    );
+    checked(["dispatch", "run_1", "task_1"]);
+    expect(calls().flat()).toContain("worker-start");
+  }, 15000);
+
+  it("releases the run at the hook's timeout and keeps the outcome while the command completes", async () => {
+    await configure(project, [
+      { on: "run.started", command: heldCommand, wait: true, timeout: 1 },
+    ]);
+    checked(["start", story], project);
+    try {
+      expect(pending(8)).toBe(false);
+      expect(actions()).toMatchObject([{ status: "wait_exceeded" }]);
+      expect(existsSync(join(there(), "order"))).toBe(false);
+      checked(["dispatch", "run_1", "task_1"]);
+    } finally {
+      await writeFile(join(there(), "release"), "");
+    }
+    await vi.waitFor(
+      async () =>
+        expect(await readFile(join(there(), "order"), "utf8")).toBe("A"),
+      { timeout: 3000 },
+    );
+    expect(actions()).toMatchObject([{ status: "wait_exceeded" }]);
+  }, 15000);
+
+  it.each([
+    { timeout: 10 },
+    { wait: false, timeout: 10 },
+    { wait: "true" },
+    { wait: true, timeout: 0 },
+    { wait: true, timeout: -1 },
+    { wait: true, timeout: 1.5 },
+    { wait: true, timeout: "10" },
+  ])(
+    "rejects invalid wait settings %j before creating a run",
+    async (fields) => {
+      await configure(project, [
+        { on: "run.started", command: "echo hook", ...fields },
+      ]);
+      const result = run(["start", story]);
+      expect(result.status).not.toBe(0);
+      expect(result.stderr).toContain("invalid hooks");
+      expect(result.stderr).toContain(
+        "timeout: positive whole seconds, with wait: true",
+      );
+      expect(existsSync(there())).toBe(false);
+    },
+  );
+
   it("returns before a command that needs a later file and saves its result", async () => {
     const wait = `node -e "const fs=require('fs');setInterval(()=>{if(fs.existsSync('release'))process.exit(0)},25);setTimeout(()=>process.exit(1),10000)"`;
     await configure(project, [{ on: "run.started", command: wait }]);
@@ -738,6 +838,10 @@ describe("run command hooks", () => {
     expect(actions()).toMatchObject([
       { status: "running", action: { command: wait } },
     ]);
+    expect(
+      readFileSync(join(project, ".orca-calls.jsonl"), "utf8"),
+    ).not.toContain("run wait-hooks");
+    checked(["dispatch", "run_1", "task_1"]);
     await writeFile(join(there(), "release"), "");
     await vi.waitFor(
       () => expect(actions()).toMatchObject([{ status: "succeeded" }]),

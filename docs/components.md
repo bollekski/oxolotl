@@ -150,9 +150,11 @@ or on stop or deferral, `run.ended`.
 For each matching action, `run-checkouts.git` claims a directory under the common Git directory's
 `oxolotl/actions/` by run, transition and position in the matching list. Repeated calls leave
 existing claims alone. A detached process feeds the event to the command on stdin and publishes
-its result by rename. `run actions` reads these local records even after the run ends. A missing
-result means running while the process lives and aborted when it is gone. Failure output and
-exit codes stay local. The committed report contains no hook outcomes.
+its result by rename. A detached batch starts an event's waiting hooks in sequence and records
+a marker when a wait expires. `run wait-hooks` can observe the batch across coordinator calls.
+`run actions` and the Runs page read these local records even after the run ends. Without a result
+or a timeout marker, an action shows as running while the process lives and aborted when it is
+gone. Failure output and exit codes stay local. The committed report contains no hook outcomes.
 
 The worker points of a run (`docs/domain-model.md`, "Runs") lie beside its record, as one JSON
 `point` value each under `oxolotl-run-points.<runId>`. The section is separate, so reading the

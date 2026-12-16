@@ -1,7 +1,7 @@
 // The right side of the Runs page (page.ts): one run with its head, "Show terminal" and "Merge",
 // its facts and its tasks. What it shows comes from model.ts, this module only builds the DOM.
 
-import type { RunPoints } from "../../ui-facade.contract/index.ts";
+import type { RunActions, RunPoints } from "../../ui-facade.contract/index.ts";
 import { button, el, loadingNote } from "../element.ts";
 import { texts } from "../frame.ts";
 import {
@@ -197,6 +197,49 @@ function workerPoints(answer: RunPoints | null): HTMLElement {
   );
 }
 
+function runActions(answer: RunActions | null): HTMLElement {
+  const t = texts.runs;
+  const body =
+    answer === null
+      ? loadingNote(t.loadingActions)
+      : answer.kind === "error"
+        ? noteNode({
+            failed: true,
+            title: t.actionsError,
+            message: answer.cause,
+          })
+        : answer.actions.length === 0
+          ? el("div", "a-empty-row", t.noActions)
+          : el(
+              "div",
+              "a-card-body",
+              ...answer.actions.map((entry) =>
+                el(
+                  "div",
+                  "a-point",
+                  el("strong", "", t.actionStatus[entry.status]),
+                  el("div", "a-meta", entry.event.event),
+                  el("div", "", entry.action.command),
+                  ...(entry.status === "failed"
+                    ? [
+                        el("div", "", t.actionExit(entry.exitCode)),
+                        el("div", "", entry.output),
+                      ]
+                    : []),
+                  ...(entry.status === "aborted"
+                    ? [el("div", "", t.abortedAction)]
+                    : []),
+                ),
+              ),
+            );
+  return el(
+    "section",
+    "a-card",
+    el("div", "a-card-head", el("span", "a-eyebrow", t.actionsTitle)),
+    body,
+  );
+}
+
 function noteNode(note: MergeNote): HTMLElement {
   const node = el(
     "div",
@@ -214,6 +257,7 @@ export function runMain(
   act: Act,
   note: MergeNote | null,
   points: RunPoints | null,
+  hookActions: RunActions | null,
 ): HTMLElement {
   const controls = row.kind === "ready" ? actions(row.detail, act) : null;
   const head = el(
@@ -251,6 +295,7 @@ export function runMain(
       : []),
     ...(note === null ? [] : [noteNode(note)]),
     workerPoints(points),
+    runActions(hookActions),
     ...tasks(detail),
   );
 }

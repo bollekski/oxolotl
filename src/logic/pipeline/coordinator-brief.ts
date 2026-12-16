@@ -26,6 +26,7 @@ import {
   workerNews,
 } from "./brief-texts.ts";
 import type { PlannedStep } from "./plan.ts";
+import { shellWord } from "./shell-word.ts";
 
 type CoordinatorBriefInput = {
   pipeline: Pipeline;
@@ -39,6 +40,7 @@ type CoordinatorBriefInput = {
   /** The command that calls the CLI, as the host gives it. */
   cli: string;
   reportQuestions: boolean;
+  waitForHooks: boolean;
   waitInstruction: string;
   language: string | null;
   /**
@@ -93,6 +95,8 @@ function instructionsOf(input: CoordinatorBriefInput): string {
       nextItem,
       commands.onlyItem === null && itemPlaceholder,
     ),
+    input.waitForHooks &&
+      `Before the first dispatch, after receiving worker news or any transition command (dispatch, advance, finish, defer, needs-user or merge), and before ending the session, repeat \`${input.cli} run wait-hooks ${shellWord(input.runId)} --json\` until it returns \`pending: false\`, then continue regardless of action outcomes.`,
     workerNews(commands),
     !allReviewed && finishUnverified(commands),
     someReviewed && advanceAfterVerify(commands),

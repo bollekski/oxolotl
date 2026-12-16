@@ -1,11 +1,17 @@
 // The answers to the requests of the Runs page, the dialog "Compose run" and the editor's state.
 
 import { PipelineError } from "../../logic/pipeline.contract/index.ts";
-import type { RunPoints, SkillService } from "../ui-facade.contract/index.ts";
+import type {
+  ProjectServices,
+  RunActions,
+  RunPoints,
+  SkillService,
+} from "../ui-facade.contract/index.ts";
 import {
   editorStateRequests,
   isHostRefusal,
   parseProjectRequest,
+  parseRunActionsRequest,
   parseRunMergeRequest,
   parseRunNowRequest,
   parseRunPointsRequest,
@@ -29,7 +35,11 @@ import { handleInProject } from "./workspace.ts";
 
 /** What these answers need of the project; index.ts binds it from ProjectServices. */
 type RunStore = ComposeStore &
-  RunStatusSources & { runsOf: RunsOf; skills: Pick<SkillService, "prepare"> };
+  RunStatusSources &
+  Pick<ProjectServices, "actionsOf"> & {
+    runsOf: RunsOf;
+    skills: Pick<SkillService, "prepare">;
+  };
 
 /** Registers the answers to the requests of runs and of the editor's state. */
 export function handleRunRequests(ui: UiContext, store: RunStore): void {
@@ -47,6 +57,19 @@ export function handleRunRequests(ui: UiContext, store: RunStore): void {
         return { kind: "points", points: await runs.pointsOf(runId) };
       } catch (error) {
         if (error instanceof PipelineError || store.unreadable(error))
+          return { kind: "error", cause: error.message };
+        throw error;
+      }
+    },
+  );
+  handle(
+    runsRequests.runsActions,
+    parseRunActionsRequest,
+    async (dir, { runId }): Promise<RunActions> => {
+      try {
+        return { kind: "actions", actions: await store.actionsOf(dir, runId) };
+      } catch (error) {
+        if (store.unreadable(error))
           return { kind: "error", cause: error.message };
         throw error;
       }

@@ -54,6 +54,7 @@ class RunElement {
 
 const request = vi.fn();
 const points = vi.fn();
+const actions = vi.fn();
 const list = vi.fn<() => Promise<RunsList>>();
 const status = vi.fn<(runId: string) => Promise<RunNowAnswer>>();
 const stopped = {
@@ -64,11 +65,13 @@ const stopped = {
 
 beforeEach(() => {
   vi.useFakeTimers();
+  actions.mockReset().mockResolvedValue({ kind: "actions", actions: [] });
   points.mockReset().mockResolvedValue({ kind: "points", points: [] });
   list.mockReset();
   status.mockReset().mockResolvedValue(stopped);
   request.mockReset().mockImplementation((name, input) => {
     if (name === "runs.list") return list();
+    if (name === "runs.actions") return actions(input.runId);
     if (name === "runs.points") return points(input.runId);
     if (name === "runs.now") return status(input.runId);
     throw new Error(`Unexpected request ${name}`);
@@ -209,6 +212,75 @@ describe("loading the Runs page", () => {
       page.close();
     },
   );
+
+  it.each([
+    [
+      "en",
+      "Running",
+      "Succeeded",
+      "Failed",
+      "Exit code 13",
+      "Aborted",
+      "Wait exceeded",
+    ],
+    [
+      "de",
+      "Läuft",
+      "Erfolgreich",
+      "Fehlgeschlagen",
+      "Exit-Code 13",
+      "Abgebrochen",
+      "Wartezeit überschritten",
+    ],
+  ])(
+    "shows every action outcome for the selected ended run in %s",
+    async (locale, ...labels) => {
+      setLanguage(locale);
+      list.mockResolvedValue(listed("newest", "older"));
+      actions.mockResolvedValue({
+        kind: "actions",
+        actions: [
+          { status: "running" },
+          { status: "succeeded" },
+          { status: "failed", exitCode: 13, output: "production refused" },
+          { status: "aborted" },
+          { status: "wait_exceeded" },
+        ].map((entry) => ({
+          ...entry,
+          event: { event: "run.ended" },
+          action: { command: "./announce.sh" },
+        })),
+      });
+      const { root, page, enter } = await hiddenRuns();
+      enter();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(actions).toHaveBeenCalledExactlyOnceWith("older");
+      for (const label of [
+        ...labels,
+        "production refused",
+        "run.ended",
+        "./announce.sh",
+      ])
+        expect(root.textContent).toContain(label);
+      page.close();
+    },
+  );
+
+  it("refreshes the selected run's actions after it ended and shows a read error there", async () => {
+    list.mockResolvedValue(listed("older"));
+    const { root, page, enter } = await hiddenRuns();
+    enter();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(root.textContent).toContain("No hooks have started an action");
+    actions.mockResolvedValue({
+      kind: "error",
+      cause: "Cannot read action.json",
+    });
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(root.textContent).toContain("Cannot read action.json");
+    expect(root.textContent).not.toContain("No hooks have started an action");
+    page.close();
+  });
 
   it("shows a failed read in place of the empty state", async () => {
     list.mockResolvedValue(listed("older"));
