@@ -4,6 +4,7 @@ blocked_by: [evolution/130-start-coach-orca]
 disposition: ready-for-agent
 review: required
 built: 9730b59fe320e151b792eba1540467d51181f61a
+verified: ab7594c772ec7e9e893b01d397947462ff0bf829 review
 ---
 # Companion and coach start with the user's agent, model and effort
 
