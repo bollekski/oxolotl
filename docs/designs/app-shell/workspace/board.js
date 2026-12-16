@@ -48,18 +48,34 @@ const variants = {
 };
 const byId=id=>document.getElementById(id);
 const alternateBoard=Boolean(byId("layout"));
-if(alternateBoard)variants.layout=[["top","Ohne Seitenmenü"],["side","Mit Seitenmenü"]];
+const layoutFolders={list:"../workspace-list/",top:"../workspace-top/",side:"../workspace/"};
+if(alternateBoard)variants.layout=[["list","Eine Liste"],["top","Menü oben"],["side","Mit Seitenmenü"]];
+const layoutNotes={
+ top:{runs:"Öffne eine Frage direkt aus der Zeile oder einen Lauf über seinen Namen. Oben wechselst du zwischen Übersicht, Fragen und Antworten."},
+ list:{
+  questions:"Klicke auf eine Antwort. Die nächste Frage öffnet sich an derselben Stelle. Darunter stehen die Läufe.",
+  overview:"Alles unter Läufe steht in einer Liste. Was auf dich wartet, steht oben. Ein Klick auf einen Lauf öffnet ihn daneben, im schmalen Pane an ihrer Stelle.",
+  runs:"Eine Liste ohne Untermenü. Öffne „Rezepte teilen“: Der Lauf steht daneben, die Liste bleibt bedienbar.",
+  log:"Deine Antworten stehen beim Lauf, zu dem sie gehören. Antworten an den Coach stehen unter Evolution.",
+  caughtUp:"Es wartet niemand mehr. Der Abschnitt schrumpft auf eine Zeile, die Glocke verschwindet.",
+  start:"Links wählen, rechts sortieren. Schalte „Parallel“ ein und sieh unter „Das startet“, welche Läufe daraus werden. Schieb „Einheiten zusammenfassen“ nach oben für eine fehlende Voraussetzung.",
+  unchecked:"Keine Prüfung gewählt. Schalte sie je Arbeitspunkt wieder ein.",
+  operator:"Erst die Sitzung wählen, dann wer mitliest. Nach dem Start öffnet „Nebeneinander zeigen“ die geteilten Tabs.",
+  selectSession:"Die Sitzung wählst du auf derselben Seite. Eine eigene Auswahlseite entfällt.",
+  beside:"Zwei Tabs des Hosts nebeneinander: links die Sitzung, rechts oxolotl mit dem Befund. Bei wenig Platz liegen sie hintereinander."
+ }
+};
 const query=new URLSearchParams(location.search);
 const keys=Object.keys(variants);
 let comparing=query.get("mode")==="compare";
 const defaults={scene:"questions",host:"orca",theme:"mo-dark",lang:"de",width:"auto"};
-if(alternateBoard)defaults.layout="top";
+if(alternateBoard)defaults.layout="list";
 const read=()=>Object.fromEntries(keys.map(key=>[key,byId(key).value]));
 function fill(values){
  for(const key of keys){
   const select=byId(key);
   select.replaceChildren();
-  const allLabels={scene:"Alle Szenen",host:"Beide Hosts",theme:"Alle Themes",lang:"DE und EN",width:"Alle Breiten",layout:"Beide Varianten"};
+  const allLabels={scene:"Alle Szenen",host:"Beide Hosts",theme:"Alle Themes",lang:"DE und EN",width:"Alle Breiten",layout:"Alle Varianten"};
   if(comparing)select.add(new Option(allLabels[key],"all"));
   let group=select;
   for(const [id,title] of variants[key]){
@@ -76,9 +92,9 @@ function fill(values){
  }
 }
 function url({scene,host,theme,lang,layout}){
- const base=alternateBoard&&(layout==="side"||scene==="beside")?"../workspace/":"";
+ const base=alternateBoard?layoutFolders[scene==="beside"?"side":layout]:"";
  const options={scene,host,theme,lang};
- if(scene==="beside"&&layout==="top")options.layout="top";
+ if(scene==="beside"&&alternateBoard&&layout!=="side")options.layout=layout;
  return base+(scene==="beside"?"beside.html?":"demo.html?")+new URLSearchParams(options);
 }
 function frame(src,title,width){
@@ -118,7 +134,7 @@ function matrix(values){
       const height=width==="1280"?720:640;
       const available=stage.clientWidth-32;
       const previewWidth=alternateBoard&&values.layout==="all"&&available>=736
-       ? Math.floor((available-16)/2) : Math.min(488,available);
+       ? Math.floor((available-16*(variants.layout.length-1))/variants.layout.length) : Math.min(488,available);
       const scale=Math.min(1,previewWidth/Number(width));
       const src=url({scene,host,lang,theme,layout});
       const title=`${variant?variant+" · ":""}${hostName} · ${lang.toUpperCase()} · ${label} · ${width}`;
@@ -150,7 +166,7 @@ function draw(){
  if(comparing)matrix(values);
  else{
   const [,title,note]=scenes[index];
-  const hint=values.layout==="top"&&values.scene==="runs"?"Öffne eine Frage direkt aus der Zeile oder einen Lauf über seinen Namen. Oben wechselst du zwischen Übersicht, Fragen und Antworten.":note;
+  const hint=layoutNotes[values.layout]?.[values.scene]||note;
   byId("caption").innerHTML=`<strong>${title}</strong>${hint}`;
   byId("open").href=url(values);
   const iframe=frame(url(values),title,values.width==="auto"?"100%":values.width);
@@ -175,10 +191,10 @@ function showGuide(show){
 }
 byId("concept").onclick=()=>showGuide(true);
 byId("guide").onclick=event=>{
- const scene=event.target.dataset.scene;
+ const {scene,layout}=event.target.dataset;
  if(!scene)return;
  comparing=false;
- fill({...read(),scene});
+ fill({...read(),scene,...(layout?{layout}:{})});
  draw();
  byId("scene").focus();
 };

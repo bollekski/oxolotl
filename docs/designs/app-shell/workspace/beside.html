@@ -17,7 +17,14 @@
     .turn strong {margin-right:8px}
     .mine {padding:12px 16px;border-radius:8px;background:var(--orca-secondary);color:var(--orca-secondary-foreground)}
     textarea {min-height:96px}
+    .hostTabs:not([hidden]) {grid-column:1/-1;display:grid;grid-template-columns:subgrid;background:var(--orca-muted);border-bottom:1px solid var(--edge)}
+    .hostTabs>div {display:flex;gap:4px;padding:4px 8px 0}
+    .hostTabs>div+div {border-left:1px solid var(--edge)}
+    .hostTabs span {display:flex;align-items:center;gap:8px;padding:4px 12px;font-size:12px;color:var(--quiet)}
+    .hostTabs .front {background:var(--bg);color:var(--ink);border-radius:6px 6px 0 0}
+    body[data-layout=list] {grid-template-rows:auto minmax(0,1fr)}
     @media(max-width:759px) {
+      .hostTabs:not([hidden]) {display:none}
       body {display:flex;flex-direction:column}
       nav {display:flex;flex:none;gap:4px;padding:4px 8px;border-bottom:1px solid var(--edge)}
       main,iframe {flex:1;min-height:0}
@@ -28,6 +35,7 @@
   </style>
 </head>
 <body data-tab="companion">
+  <div class="hostTabs" hidden></div>
   <nav><button id="operator" class="ghost">Operator</button><button id="companion" class="ghost">oxolotl</button></nav>
   <main></main>
   <iframe title="oxolotl"></iframe>
@@ -39,7 +47,7 @@
     const example=new URLSearchParams(params);
     example.set("scene","finding");
     example.set("beside","1");
-    frame.src=(params.get("layout")==="top"?"../workspace-top/":"")+"demo.html?"+example;
+    frame.src=({top:"../workspace-top/",list:"../workspace-list/"}[params.get("layout")]||"")+"demo.html?"+example;
     const copy=besideCopy;
     function turn(person,time,message){
       return '<div class="turn '+(person===copy.human?'mine':'')+'"><strong>'+person+'</strong><time class="meta">'+time+'</time><p>'+message+'</p></div>';
@@ -49,6 +57,12 @@
      +'<div class="dialogue">'+turn(copy.human,"09:58",copy.first)+turn(t.operator,"09:59",copy.reply)
      +turn(copy.human,"10:15",copy.ask)+turn(t.operator,"10:17",copy.proposal)
      +'<label class="stack">'+copy.draft+'<textarea id="draft"></textarea><small>'+copy.none+'</small></label></div>';
+    if(params.get("layout")==="list"){
+      document.body.dataset.layout="list";
+      const tabs=document.querySelector(".hostTabs");
+      tabs.hidden=false;
+      tabs.innerHTML='<div><span class="front">'+t.operator+'</span><span>zsh</span></div><div><span class="front">oxolotl</span><span>Companion</span></div>';
+    }
     function show(tab){
       document.body.dataset.tab=tab;
       document.querySelectorAll("nav button").forEach(button=>button.setAttribute("aria-pressed",button.id===tab));
