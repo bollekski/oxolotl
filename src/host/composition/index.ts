@@ -3,6 +3,7 @@
 import type { Stats } from "node:fs";
 import { stat } from "node:fs/promises";
 import { homedir } from "node:os";
+import { fileURLToPath } from "node:url";
 import { contextFile } from "../../cross-cutting/product.model/index.ts";
 import { createMarkdownDocumentStore } from "../../data/document-store.markdown/index.ts";
 import type {
@@ -10,9 +11,10 @@ import type {
   ProjectEvolutionSettings,
   ProjectSettings,
 } from "../../data/project-settings.contract/index.ts";
-import { commandHooks } from "../../data/project-settings.contract/index.ts";
+import { runHooks } from "../../data/project-settings.contract/index.ts";
 import { createJsonProjectSettings } from "../../data/project-settings.json/index.ts";
 import {
+  type AgentHookWorker,
   createGitRunCheckouts,
   createRunHooks,
 } from "../../data/run-checkouts.git/index.ts";
@@ -112,6 +114,7 @@ type RunsWiring = {
   settings: ProjectSettings &
     ProjectEvolutionSettings & { hooks(): Promise<unknown> };
   runner: Runner;
+  agentHookWorker?: AgentHookWorker | undefined;
   /** What oxolotl knows of the agents the runner starts. */
   agents: AgentCatalog;
   /** How a run's briefs call the CLI. */
@@ -136,18 +139,36 @@ export function projectEvolution(wiring: {
   });
 }
 
-function projectHooks(projectDir: string, settings: RunsWiring["settings"]) {
-  return createRunHooks(projectDir, async () => {
-    const user = createFileUserSettings({
-      platform: process.platform,
-      home: homedir(),
-      env: process.env,
-    });
-    return [
-      ...commandHooks(await settings.hooks(), contextFile),
-      ...commandHooks(await user.get("hooks"), user.file),
-    ];
-  });
+export function agentHookWorker(...args: string[]): AgentHookWorker {
+  const extension = import.meta.url.endsWith(".ts") ? "ts" : "js";
+  return {
+    script: fileURLToPath(
+      new URL(`./hook-agent.${extension}`, import.meta.url),
+    ),
+    args,
+  };
+}
+
+function projectHooks(
+  projectDir: string,
+  settings: RunsWiring["settings"],
+  worker = agentHookWorker(),
+) {
+  return createRunHooks(
+    projectDir,
+    async () => {
+      const user = createFileUserSettings({
+        platform: process.platform,
+        home: homedir(),
+        env: process.env,
+      });
+      return [
+        ...runHooks(await settings.hooks(), contextFile),
+        ...runHooks(await user.get("hooks"), user.file),
+      ];
+    },
+    worker,
+  );
 }
 
 export function projectCoordinatorEvents(projectDir: string, runner: Runner) {
@@ -162,7 +183,7 @@ export function projectCoordinatorEvents(projectDir: string, runner: Runner) {
 export function createProjectRuns(wiring: RunsWiring): Runs {
   const { projectDir, settings } = wiring;
   return createRuns({
-    hooks: projectHooks(projectDir, settings),
+    hooks: projectHooks(projectDir, settings, wiring.agentHookWorker),
     work: wiring.work,
     pipelines: createPipelines(settings),
     settings,

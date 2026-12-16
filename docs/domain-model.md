@@ -147,7 +147,7 @@ consequences.
 
 `skills` records the user's choice of skills for daily work. Setup shows which pipeline steps
 or coordinators and agents start each of `story`, `bug`, `fix`, `verify`, `review`,
-`coordinate`, `deliver` and `merge`, and marks unused purposes. It includes stage and shaping
+`coordinate` and `merge`, and marks unused purposes. It includes stage and shaping
 choices on request. The stage purposes run oxolotl's bundled `oxo-stage` with their number and the
 shaping of a raw epic or feature its bundled `oxo-shape` while the mapping names none. The optional
 `software-design` names a skill for software design that stage 4 applies; setup proposes it only
@@ -156,9 +156,9 @@ for a review step; a build or fix step still starts the item's own skill first. 
 purpose keeps the choice by kind: a build step the item's skill or the mapping of its type
 (`story`, `bug`), a verify step `verify`, a fix step the item's own skill or `fix`. A code review is
 no step kind of its own: a verify step with the purpose `review` does it. A run's coordinator
-starts `coordinate` with its brief; after the last item of a run in its own worktree that the user
-merges, `deliver` with the run's branch, base and items, such as to open a pull request; and, with
-an automatic merge, `merge` in place of the merge oxolotl would do itself.
+starts `coordinate` with its brief and can use `merge` to carry out an automatic merge.
+To hand over a finished run, for example by opening a pull request, attach an agent hook to
+`run.ended`.
 
 One machine-readable file per project with judgements and mechanisms only: never a copy of what
 the repository already states, because such a copy is wrong the day after.
@@ -331,12 +331,12 @@ that one is refused while the item's file differs from the last commit. The prom
 plugin setting or from the brief of a pipeline step. The plugin worker keeps the single sessions
 it started in the host's plugin storage.
 
-### Command hooks
+### Run hooks
 
 A **hook** pairs an event with an action. A run takes the hooks from both the project settings
 and the user's personal settings at the start. Edits in either checkout or in personal settings
-apply to later runs. **A project hook runs commands on every computer that starts a run of the
-project.** Review those commands before starting a run.
+apply to later runs. **A project hook starts actions on every computer that starts a run of the
+project.** Review those actions before starting a run.
 
 Every event names the transition (`event`), run ID (`run`), run branch (`branch`), starting
 branch (`base`), merge gate (`merge`) and commit (`commit`). The commit is HEAD at the
@@ -356,17 +356,22 @@ transition, the report commit at item, feature and run end, or the merged commit
 - A successful manual or automatic merge through oxolotl produces `run.merged`. Conflicts,
   external merges and merges by a mapped skill produce none.
 
-A command receives the event as JSON on standard input in the run's checkout. For
-`run.merged` it works in the starting checkout with the merged result. The run continues
-immediately by default. With `wait: true`, the coordinator waits for the action to settle
-before continuing. Waiting actions on one event start in sequence, project hooks first and
-personal hooks second, in the order of each file. A waiting hook can set `timeout` in positive
-whole seconds, with a default of 600 seconds. When that time elapses, the run continues and the
-command can finish in the background.
+An action works in the run's checkout. For `run.merged` it works in the starting checkout with
+the merged result. A command receives the event as JSON on standard input. An agent action
+opens a separate session on the host with the specified agent, optional model and effort, and
+a prompt containing the event. A leading skill invocation uses the session agent's syntax.
+The prompt includes the `run hook-result` command for the session to report its outcome.
+
+The run continues immediately by default. With `wait: true`, the coordinator waits for the
+command to end or for the agent to report its result. An agent that changes files sets
+`wait: true` so its work precedes the next task. Waiting actions on one event start in sequence,
+project hooks first and personal hooks second, in the order of each file. A waiting hook can set
+`timeout` in positive whole seconds, with a default of 600 seconds. When that time elapses, the
+run continues and the action can finish in the background.
 
 Each action has its own outcome in Runs, even after the run ends. It can be running, succeeded,
-failed, aborted with an unknown result, or marked wait exceeded. A failure includes its exit
-code and output and leaves the run's outcome unchanged.
+failed, aborted with an unknown result, or marked wait exceeded. A failure includes its reason
+and any command exit code. The run keeps its own outcome.
 
 ## Runners and UI hosts
 

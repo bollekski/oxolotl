@@ -402,7 +402,7 @@ describe("check of the skills a run starts", () => {
     { agent: "claude", findings: [] },
     {
       agent: "codex",
-      findings: ["coordinate", "deliver", "merge"].map((purpose) => ({
+      findings: ["coordinate", "merge"].map((purpose) => ({
         severity: "warning",
         rule: "run-skill-missing",
         id: ".oxolotl/oxolotl.json",
@@ -421,7 +421,7 @@ describe("check of the skills a run starts", () => {
         await writeContextFile(
           dir,
           settingsJson({
-            skills: { coordinate: "lead", deliver: "lead", merge: "lead" },
+            skills: { coordinate: "lead", merge: "lead" },
           }),
         );
         const pipeline = join(dir, ".oxolotl/pipelines/default.json");
@@ -474,7 +474,6 @@ describe("check of the skills a run starts", () => {
             story: "locked-build",
             verify: "open-verify",
             "raw-epic": "locked-epic",
-            deliver: "locked-build",
           },
         }),
       );
@@ -495,13 +494,60 @@ describe("check of the skills a run starts", () => {
             'skills maps story to "locked-build"',
           ),
         },
+      ]);
+    } finally {
+      await removeProject(dir);
+    }
+  });
+  it("checks each agent hook's leading skill for its own agent and finds the retired mapping", async () => {
+    const dir = await gitProject("basic");
+    try {
+      await skill(dir, "only-claude", "disable-model-invocation: true\n");
+      await writeContextFile(
+        dir,
+        settingsJson({
+          skills: { deliver: "ship" },
+          hooks: [
+            {
+              on: "run.ended",
+              agent: "codex",
+              prompt: "/only-claude with arguments",
+            },
+            { on: "run.ended", agent: "claude", prompt: "$only-claude" },
+            { on: "run.ended", agent: "codex", prompt: "Discuss /only-claude" },
+          ],
+        }),
+      );
+      const result = spawnSync("node", [cli, "check", "--json"], {
+        cwd: dir,
+        encoding: "utf8",
+      });
+      expect(result.status, result.stderr).toBe(0);
+      expect(
+        JSON.parse(result.stdout).findings.filter(
+          ({ rule }: { rule: string }) =>
+            rule.startsWith("run-skill") || rule === "retired-deliver-skill",
+        ),
+      ).toMatchObject([
+        {
+          severity: "warning",
+          rule: "run-skill-missing",
+          message: expect.stringContaining(
+            'hooks[0] (run.ended) starts "only-claude", but the agent codex',
+          ),
+        },
         {
           severity: "warning",
           rule: "run-skill-not-invocable",
-          id: ".oxolotl/oxolotl.json",
-          location: ".oxolotl/oxolotl.json",
           message: expect.stringContaining(
-            'skills maps deliver to "locked-build"',
+            'hooks[1] (run.ended) starts "only-claude"',
+          ),
+        },
+        {
+          severity: "warning",
+          rule: "retired-deliver-skill",
+          message: expect.stringContaining(
+            'Set on to "run.ended", agent to the session agent and prompt',
           ),
         },
       ]);

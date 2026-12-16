@@ -806,6 +806,136 @@ describe("run command hooks", () => {
     expect(actions()).toMatchObject([{ status: "wait_exceeded" }]);
   }, 15000);
 
+  function agentPrompt(agent: string) {
+    return calls()
+      .filter(
+        (args) => args[0] === "agent" && optionOf(args, "agent") === agent,
+      )
+      .map((args) => optionOf(args, "prompt"))[0];
+  }
+
+  function reportArgs(prompt: string) {
+    const result = /`oxo run hook-result run_1 ([^ `]+)`/.exec(prompt);
+    expect(result).not.toBeNull();
+    return ["hook-result", "run_1", result?.[1] as string];
+  }
+
+  it("launches a waiting hook in the run checkout, with its setup, skill, event and result command", async () => {
+    await configure(project, [
+      {
+        on: "run.started",
+        agent: "codex",
+        model: "test-model",
+        effort: "high",
+        prompt: "/tools:publish release",
+        wait: true,
+      },
+      { on: "run.started", command: "echo next > order", wait: true },
+    ]);
+    checked(["start", story], project);
+    await vi.waitFor(() => expect(agentPrompt("codex")).toBeDefined(), {
+      timeout: 3000,
+    });
+    const launch = calls().find(
+      (args) => args[0] === "agent" && optionOf(args, "agent") === "codex",
+    );
+    expect(launch).toEqual(
+      expect.arrayContaining([
+        "--surface",
+        "terminal",
+        "--worktree",
+        `path:${there()}`,
+        "--model",
+        "test-model",
+        "--effort",
+        "high",
+      ]),
+    );
+    const prompt = agentPrompt("codex");
+    expect(prompt?.split("\n\n")[0]).toBe("$tools:publish release");
+    expect(
+      JSON.parse(
+        prompt?.split("\n\n")[1]?.slice("Run event:\n".length) as string,
+      ),
+    ).toEqual({
+      event: "run.started",
+      run: "run_1",
+      branch: `run/${story}`,
+      base: "main",
+      merge: "human",
+      commit: gitIn(there(), "rev-parse", "HEAD"),
+    });
+    expect(
+      run(["dispatch", "run_1", "task_1"], undefined, there()).stderr,
+    ).toContain("waiting hooks");
+    expect(existsSync(join(there(), "order"))).toBe(false);
+    checked(reportArgs(agentPrompt("codex") as string));
+    expect(pending(5)).toBe(false);
+    expect(await readFile(join(there(), "order"), "utf8")).toBe("next\n");
+    expect(actions()).toMatchObject([
+      {
+        action: { agent: "codex", prompt: "/tools:publish release" },
+        status: "succeeded",
+      },
+      { action: { command: "echo next > order" }, status: "succeeded" },
+    ]);
+    checked(["dispatch", "run_1", "task_1"]);
+  }, 10000);
+
+  it.each([
+    { wait: false, status: "running" },
+    { wait: true, timeout: 1, status: "wait_exceeded" },
+  ])(
+    "lets the run dispatch with an unfinished agent hook in state $status",
+    async ({ status, ...waiting }) => {
+      await configure(project, [
+        { on: "run.started", agent: "agy", prompt: "$publish", ...waiting },
+      ]);
+      checked(["start", story], project);
+      expect(pending(5)).toBe(false);
+      checked(["dispatch", "run_1", "task_1"]);
+      await vi.waitFor(() => expect(agentPrompt("antigravity")).toBeDefined(), {
+        timeout: 3000,
+      });
+      expect(agentPrompt("antigravity")).toMatch(/^\/publish\n/);
+      expect(actions()).toMatchObject([{ status }]);
+      checked([
+        ...reportArgs(agentPrompt("antigravity") as string),
+        "--result",
+        "could not publish",
+      ]);
+      expect(actions()).toMatchObject([
+        status === "running"
+          ? { status: "failed", exitCode: null, output: "could not publish" }
+          : { status: "wait_exceeded" },
+      ]);
+    },
+    10000,
+  );
+
+  it("records a host launch refusal alongside the completed run", async () => {
+    await configure(project, [
+      { on: "run.ended", agent: "codex", prompt: "Publish", wait: true },
+    ]);
+    checked(["start", story], project);
+    runListed(story, "completed");
+    const ended = run(
+      ["finish", story, "run_1", "tasks_completed"],
+      "agent launch=agent_not_found",
+      there(),
+    );
+    expect(ended.status, ended.stderr).toBe(0);
+    expect(pending(5)).toBe(false);
+    expect(actions()).toMatchObject([
+      {
+        event: { event: "run.ended", outcome: "completed" },
+        action: { agent: "codex", prompt: "Publish" },
+        status: "failed",
+        exitCode: null,
+        output: expect.stringContaining("agent launch"),
+      },
+    ]);
+  });
   it.each([
     { timeout: 10 },
     { wait: false, timeout: 10 },

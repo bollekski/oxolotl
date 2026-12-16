@@ -153,6 +153,16 @@ async function exists(path: string): Promise<boolean> {
   );
 }
 
+/** Exposes the retired mapping to check while context reads leave it unused. */
+export function hasDeliverMapping(document: Mapping): boolean {
+  const skills = document.values.skills;
+  return (
+    typeof skills === "object" &&
+    skills !== null &&
+    Object.hasOwn(skills, "deliver")
+  );
+}
+
 /** The skill per purpose; a purpose without a key has no skill, an unknown key fails. */
 export function skillsOf(document: Mapping): SkillMap {
   const skills = mappingOf(
@@ -161,7 +171,8 @@ export function skillsOf(document: Mapping): SkillMap {
     "skills",
   );
   const unknown = Object.keys(skills.values).filter(
-    (key) => !skillPurposes.some((purpose) => purpose === key),
+    (key) =>
+      key !== "deliver" && !skillPurposes.some((purpose) => purpose === key),
   );
   if (unknown.length > 0)
     throw invalid(

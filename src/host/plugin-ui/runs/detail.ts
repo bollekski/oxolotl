@@ -233,15 +233,31 @@ function runActions(answer: RunActions | null): HTMLElement {
                   "a-point",
                   el("strong", "", t.actionStatus[entry.status]),
                   el("div", "a-meta", eventLabel(entry.event)),
-                  el("div", "", entry.action.command),
+                  el(
+                    "div",
+                    "",
+                    "command" in entry.action
+                      ? entry.action.command
+                      : `${entry.action.agent} · ${entry.action.prompt}`,
+                  ),
                   ...(entry.status === "failed"
                     ? [
-                        el("div", "", t.actionExit(entry.exitCode)),
+                        ...("command" in entry.action
+                          ? [el("div", "", t.actionExit(entry.exitCode))]
+                          : []),
                         el("div", "", entry.output),
                       ]
                     : []),
                   ...(entry.status === "aborted"
-                    ? [el("div", "", t.abortedAction)]
+                    ? [
+                        el(
+                          "div",
+                          "",
+                          "command" in entry.action
+                            ? t.abortedAction
+                            : t.abortedAgentHook,
+                        ),
+                      ]
                     : []),
                 ),
               ),

@@ -16,11 +16,12 @@ import { setTimeout as pause } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { name } from "../../cross-cutting/product.model/index.ts";
 import {
-  type CommandHook,
-  commandHooks,
   defaultHookTimeout,
+  hookInstruction,
   mergeGates,
   ProjectSettingsError,
+  type RunHook,
+  runHooks,
 } from "../project-settings.contract/index.ts";
 import {
   type HookAction,
@@ -44,7 +45,7 @@ export function readPlan(value: string, run: string, fix: string): HookPlan {
       !Array.isArray(plan.commands)
     )
       throw new RunCheckoutError(message);
-    return { ...plan, commands: commandHooks(plan.commands, message) };
+    return { ...plan, commands: runHooks(plan.commands, message) };
   } catch (cause) {
     if (cause instanceof SyntaxError || cause instanceof ProjectSettingsError)
       throw new RunCheckoutError(message, { cause });
@@ -81,9 +82,13 @@ function transitionKey(event: HookEvent) {
   }
 }
 
+/** The host entry point for a detached agent action, with its runner arguments. */
+export type AgentHookWorker = { script: string; args: string[] };
+
 export function createRunHooks(
   project: string,
   settings: RunHooks["settings"],
+  agentWorker?: AgentHookWorker,
 ): RunHooks {
   return {
     settings,
@@ -100,20 +105,22 @@ export function createRunHooks(
     },
     head: async (folder) => (await git(folder, ["rev-parse", "HEAD"])).trim(),
     warn: (message) => process.emitWarning(message),
-    async start(folder, event, commands) {
+    async start(folder, event, hooks) {
       try {
         const dir = await actionDir(project, event.run);
         await mkdir(dir, { recursive: true });
         const key = transitionKey(event);
-        const waiting = commands.filter((hook) => hook.wait === true);
-        if (waiting.length) await startBatch(dir, key, folder, event, waiting);
-        for (const [index, hook] of commands.entries())
+        const waiting = hooks.filter((hook) => hook.wait === true);
+        if (waiting.length)
+          await startBatch(dir, key, folder, event, waiting, agentWorker);
+        for (const [index, hook] of hooks.entries())
           if (!hook.wait)
             await launchOnce(
               join(dir, `${event.event}-${key}-${index}`),
               folder,
               event,
-              hook.command,
+              hook,
+              agentWorker,
             );
       } catch (error) {
         // The transition has happened already: a hook only reacts and never changes its outcome.
@@ -135,8 +142,13 @@ function workerFile(name: string) {
   return fileURLToPath(new URL(`./${name}.${extension}`, import.meta.url));
 }
 
-async function startDetached(name: string, path: string, folder: string) {
-  const child = spawn(process.execPath, [workerFile(name), path], {
+async function startDetached(
+  script: string,
+  path: string,
+  folder: string,
+  args: string[] = [],
+) {
+  const child = spawn(process.execPath, [script, path, ...args], {
     cwd: folder,
     detached: true,
     stdio: "ignore",
@@ -146,7 +158,7 @@ async function startDetached(name: string, path: string, folder: string) {
   child.unref();
   if (child.pid === undefined)
     throw new RunCheckoutError(
-      `No process ID for ${name} in ${path}. Check the saved hook action.`,
+      `No process ID for ${script} in ${path}. Check the saved hook action.`,
     );
   return child.pid;
 }
@@ -167,23 +179,24 @@ async function startBatch(
   key: string,
   folder: string,
   event: HookEvent,
-  waiting: CommandHook[],
+  waiting: RunHook[],
+  agentWorker: AgentHookWorker | undefined,
 ) {
   const batch = join(dir, `batch-${event.event}-${key}.json`);
-  const entry = { event, key, waiting, pid: process.pid };
-  if (!(await claimBatch(batch, entry))) return;
+  const entry = { event, key, waiting, agentWorker, pid: process.pid };
+  if (!(await publishOnce(batch, entry))) return;
   let pid: number;
   try {
-    pid = await startDetached("hook-batch", batch, folder);
+    pid = await startDetached(workerFile("hook-batch"), batch, folder);
   } catch (error) {
     if (!(error instanceof RunCheckoutError) && !isSystemError(error))
       throw error;
-    for (const [index, { command }] of waiting.entries()) {
+    for (const [index, hook] of waiting.entries()) {
       const path = waitingPath(dir, event, key, index);
       await mkdir(path);
       await publish(path, {
         event,
-        action: { command },
+        action: hookInstruction(hook),
         status: "failed",
         exitCode: null,
         output: error.message,
@@ -195,8 +208,8 @@ async function startBatch(
   await publishFile(batch, { ...entry, pid });
 }
 
-/** Publishes the batch and its initial owner together, once per transition. */
-async function claimBatch(file: string, entry: object) {
+/** Publishes a complete record only if the destination does not exist. */
+async function publishOnce(file: string, entry: object) {
   const temp = `${file}.${randomUUID()}.tmp`;
   await writeFile(temp, JSON.stringify(entry), { flag: "wx" });
   try {
@@ -223,12 +236,13 @@ export async function runWaitingActions(
   dir: string,
   event: HookEvent,
   key: string,
-  commands: CommandHook[],
+  hooks: RunHook[],
+  agentWorker: AgentHookWorker | undefined,
 ) {
-  for (const [index, hook] of commands.entries()) {
+  for (const [index, hook] of hooks.entries()) {
     const path = waitingPath(dir, event, key, index);
     const started = performance.now();
-    await launchOnce(path, process.cwd(), event, hook.command);
+    await launchOnce(path, process.cwd(), event, hook, agentWorker);
     const timeout = hook.timeout ?? defaultHookTimeout;
     while ((await actionAt(path))?.status === "running") {
       const remaining = timeout * 1000 - (performance.now() - started);
@@ -245,15 +259,24 @@ async function launchOnce(
   path: string,
   folder: string,
   event: HookEvent,
-  command: string,
+  hook: RunHook,
+  agentWorker: AgentHookWorker | undefined,
 ) {
   if (!(await claim(path))) return;
-  const entry = { event, action: { command } };
+  const entry = { event, action: hookInstruction(hook) };
   // Until the worker runs, this process stands for the action: if it dies, the action shows aborted.
   await publish(path, { ...entry, pid: process.pid });
   let pid: number;
   try {
-    pid = await startDetached("hook-worker", path, folder);
+    const worker =
+      "command" in hook
+        ? { script: workerFile("hook-worker"), args: [] }
+        : agentWorker;
+    if (worker === undefined)
+      throw new RunCheckoutError(
+        "No agent runner is available. Start the run from a host with a runner.",
+      );
+    pid = await startDetached(worker.script, path, folder, worker.args);
   } catch (error) {
     if (!(error instanceof RunCheckoutError) && !isSystemError(error))
       throw error;
@@ -336,6 +359,56 @@ async function actionAt(path: string): Promise<HookAction | undefined> {
         reason:
           "Unknown result. The agent's sandbox may have stopped the process. Check its permissions.",
       };
+}
+
+type AgentResult =
+  | { status: "succeeded" }
+  | { status: "failed"; exitCode: null; output: string }
+  | { status: "aborted"; reason: string };
+
+export async function readAgentAction(path: string) {
+  const entry: { event: HookEvent; action: HookAction["action"] } | undefined =
+    await readOptional(join(path, "action.json"));
+  if (
+    !entry?.action ||
+    typeof entry.action !== "object" ||
+    !("agent" in entry.action)
+  )
+    throw new RunCheckoutError(
+      `No agent hook at ${path}. Use the result command in the hook's prompt.`,
+    );
+  return { event: entry.event, action: entry.action };
+}
+
+export function agentHookReported(path: string) {
+  return exists(join(path, "result.json"));
+}
+
+export async function saveAgentResult(path: string, result: AgentResult) {
+  // A repeated report or the session closing alongside a report leaves the first result in place.
+  await publishOnce(join(path, "result.json"), result);
+}
+
+export async function reportAgentHook(
+  project: string,
+  run: string,
+  id: string,
+  failure: string | undefined,
+) {
+  if (
+    !/^[a-z]+\.[a-z]+-(?:[a-f0-9]{64}|[a-f0-9-]{36})?-(?:wait-)?\d+$/.test(id)
+  )
+    throw new RunCheckoutError(
+      `Invalid hook action ${id}. Use the result command in the hook's prompt.`,
+    );
+  const path = join(await actionDir(project, run), id);
+  await readAgentAction(path);
+  await saveAgentResult(
+    path,
+    failure === undefined
+      ? { status: "succeeded" }
+      : { status: "failed", exitCode: null, output: failure },
+  );
 }
 
 async function actionFiles(dir: string) {

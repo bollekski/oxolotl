@@ -54,10 +54,16 @@ export const de: Texts = {
       newer
         ? `schemaVersion ist ${version}, doch diese Version unterstützt ${expected}. Aktualisiere ${productName} auf eine Version, die ${version} unterstützt.`
         : `${version === null ? "schemaVersion fehlt" : `schemaVersion ist ${version}`}. Setze "schemaVersion": ${expected} auf oberster Ebene, behalte die übrigen Einstellungen bei und führe ${cliName} check erneut aus.`,
-    "run-skill-missing": ({ purpose, skill, agent }) =>
-      `skills ordnet ${purpose} den Skill „${skill}“ zu, aber der Agent ${agent}, der ${purpose} in einem Lauf startet, findet dafür keine SKILL.md in seinen Projekt-, Nutzer- oder Plugin-Skills, daher kann ein Lauf ihn nicht starten. Installiere den Skill für ${agent} oder ordne ${purpose} einen Skill zu, den jeder Agent hat, der ihn startet.`,
-    "run-skill-not-invocable": ({ purpose, skill, skillFile }) =>
-      `skills ordnet ${purpose} den Skill „${skill}“ zu, aber ${skillFile} setzt disable-model-invocation: true, daher kann der Agent eines Laufs ihn aus seinem Brief nicht starten. Ordne ${purpose} einen Skill zu, den das Modell aufrufen darf, oder entferne diese Zeile aus dem Skill.`,
+    "retired-deliver-skill": () =>
+      'Ersetze skills.deliver durch einen Agent-Hook in hooks. Setze on auf "run.ended", agent auf den Agenten und prompt auf den bisherigen Skill-Aufruf. Entferne skills.deliver.',
+    "run-skill-missing": ({ purpose, skill, agent, hook }) =>
+      hook
+        ? `${purpose} startet „${skill}“, aber der Agent ${agent} findet dafür keine SKILL.md. Installiere den Skill für ${agent} oder ändere den Prompt des Hooks.`
+        : `skills ordnet ${purpose} den Skill „${skill}“ zu, aber der Agent ${agent}, der ${purpose} in einem Lauf startet, findet dafür keine SKILL.md in seinen Projekt-, Nutzer- oder Plugin-Skills, daher kann ein Lauf ihn nicht starten. Installiere den Skill für ${agent} oder ordne ${purpose} einen Skill zu, den jeder Agent hat, der ihn startet.`,
+    "run-skill-not-invocable": ({ purpose, skill, skillFile, hook }) =>
+      hook
+        ? `${purpose} startet „${skill}“, aber ${skillFile} setzt disable-model-invocation: true. Ändere den Prompt des Hooks oder erlaube den Modellaufruf im Skill.`
+        : `skills ordnet ${purpose} den Skill „${skill}“ zu, aber ${skillFile} setzt disable-model-invocation: true, daher kann der Agent eines Laufs ihn aus seinem Brief nicht starten. Ordne ${purpose} einen Skill zu, den das Modell aufrufen darf, oder entferne diese Zeile aus dem Skill.`,
     "invalid-setting": ({ key, value, allowed }) =>
       `${key} ist ${value}. Schreibe einen von ${allowed.join(", ")}.`,
     "outgrown-size": ({ growth }) =>

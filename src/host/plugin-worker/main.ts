@@ -14,6 +14,7 @@ import {
 } from "../../logic/runner.orca/index.ts";
 import type { SessionObservation } from "../../logic/session-observation.contract/index.ts";
 import { cliMainUrl, sourceInvocation } from "../cli-invocation/index.ts";
+import { agentHookWorker } from "../composition/index.ts";
 import { ensureEditorMarker } from "../editor-marker/index.ts";
 import { uiProjectServices } from "../ui-composition/index.ts";
 import { createUiFacade } from "../ui-facade/index.ts";
@@ -65,6 +66,7 @@ export default function activate(host: OrcaPluginApi): void {
       agents: agentCatalog,
       runnerOf,
       cli: pluginCli,
+      agentHookWorker: agentHookWorker(orcaCli()),
     }),
   );
   for (const name of facade.requests)

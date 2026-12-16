@@ -2,8 +2,9 @@
 // oxolotl makes there, what it remembers about each run it started, and the merge of a run's
 // branch. The records are local to the clone, never committed, and may be lost.
 import type {
-  CommandHook,
+  HookInstruction,
   MergeGate,
+  RunHook,
 } from "../project-settings.contract/index.ts";
 
 /** The checkout of the project: its folder and the branch it has checked out. */
@@ -152,7 +153,7 @@ export class RunCheckoutError extends Error {
 }
 
 export type HookPlan = {
-  commands: CommandHook[];
+  commands: RunHook[];
   folder: string;
   branch: string;
   base: string;
@@ -182,7 +183,7 @@ export type HookEvent = Pick<HookPlan, "branch" | "base" | "merge"> & {
       }
   );
 
-export type HookAction = { event: HookEvent; action: { command: string } } & (
+export type HookAction = { event: HookEvent; action: HookInstruction } & (
   | { status: "running" | "succeeded" | "wait_exceeded" }
   | { status: "failed"; exitCode: number | null; output: string }
   | { status: "aborted"; reason: string }
@@ -191,13 +192,9 @@ export type HookAction = { event: HookEvent; action: { command: string } } & (
 export interface RunHooks {
   /** Holds the first dispatch until run.started has registered its actions. */
   duringStart<T>(run: string, start: () => Promise<T>): Promise<T>;
-  settings(): Promise<CommandHook[]>;
+  settings(): Promise<RunHook[]>;
   head(folder: string): Promise<string>;
   /** Tells the caller of a hook that could not be reported, without changing the run. */
   warn(message: string): void;
-  start(
-    folder: string,
-    event: HookEvent,
-    commands: CommandHook[],
-  ): Promise<void>;
+  start(folder: string, event: HookEvent, hooks: RunHook[]): Promise<void>;
 }

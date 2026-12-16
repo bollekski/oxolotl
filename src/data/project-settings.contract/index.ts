@@ -14,7 +14,6 @@ export const skillPurposes = [
   "review",
   "fix",
   "coordinate",
-  "deliver",
   "merge",
   "stage-1",
   "stage-2",
@@ -42,11 +41,10 @@ export type RunPurpose = (typeof runPurposes)[number];
 
 /**
  * The purposes whose skill a run's coordinator starts without a user: `coordinate` from the start
- * of its brief, `deliver` after the last item, `merge` from the last successful advance.
+ * of its brief, `merge` from the last successful advance.
  */
 export const coordinatorPurposes = [
   "coordinate",
-  "deliver",
   "merge",
 ] as const satisfies readonly SkillPurpose[];
 export type CoordinatorPurpose = (typeof coordinatorPurposes)[number];
@@ -265,41 +263,72 @@ export const hookEvents = [
   "run.merged",
   "user.needed",
 ] as const;
-export type CommandHook = {
-  on: (typeof hookEvents)[number];
-  command: string;
-} & ({ wait?: false; timeout?: never } | { wait: true; timeout?: number });
+export type HookInstruction =
+  | { command: string }
+  | { agent: string; prompt: string; model?: string; effort?: string };
+
+export type RunHook = { on: (typeof hookEvents)[number] } & HookInstruction &
+  ({ wait?: false; timeout?: never } | { wait: true; timeout?: number });
+
+export function hookInstruction(hook: RunHook): HookInstruction {
+  const { on: _on, wait: _wait, timeout: _timeout, ...instruction } = hook;
+  return instruction;
+}
+
+/** A leading /skill or $skill, including its plugin namespace when qualified. */
+export function hookSkill(prompt: string): string | undefined {
+  return /^[/$]([\w-]+(?::[\w-]+)?)(?=\s|$)/.exec(prompt)?.[1];
+}
 
 export const defaultHookTimeout = 600;
 export const hookFormat = [
   `on: ${hookEvents.join(" | ")}`,
-  "command: non-blank shell command",
+  "command: non-blank shell command, or agent and prompt with optional model and effort",
   "optional wait: boolean",
   "optional timeout: positive whole seconds, with wait: true",
 ];
 
-export function commandHooks(value: unknown, file: string): CommandHook[] {
+export function runHooks(value: unknown, file: string): RunHook[] {
   if (value === undefined) return [];
-  if (!Array.isArray(value) || !value.every(isCommandHook))
+  if (!Array.isArray(value) || !value.every(isRunHook))
     throw new ProjectSettingsError(
       `${file}: invalid hooks. Write an array of objects with ${hookFormat.join(", ")}.`,
     );
   return value;
 }
 
-function isCommandHook(value: unknown): value is CommandHook {
+function isRunHook(value: unknown): value is RunHook {
   if (typeof value !== "object" || value === null) return false;
-  const { on, command, wait, timeout } = value as Partial<CommandHook>;
+  const hook = value as Record<string, unknown>;
+  const { on, wait, timeout } = hook;
   return (
-    Object.keys(value).every((key) =>
-      ["on", "command", "wait", "timeout"].includes(key),
-    ) &&
+    hookEvents.some((event) => event === on) &&
     (wait === undefined || typeof wait === "boolean") &&
     (timeout === undefined ||
-      (wait === true && Number.isSafeInteger(timeout) && timeout > 0)) &&
-    hookEvents.some((event) => event === on) &&
-    typeof command === "string" &&
-    command.trim() !== "" &&
-    !command.includes("\0")
+      (wait === true &&
+        typeof timeout === "number" &&
+        Number.isSafeInteger(timeout) &&
+        timeout > 0)) &&
+    hasInstruction(hook)
+  );
+}
+
+function hasInstruction(hook: Record<string, unknown>) {
+  const keys = Object.keys(hook).filter(
+    (key) => !["on", "wait", "timeout"].includes(key),
+  );
+  if ("command" in hook) return keys.length === 1 && hookText(hook.command);
+  return (
+    keys.every((key) => ["agent", "prompt", "model", "effort"].includes(key)) &&
+    hookText(hook.agent) &&
+    hookText(hook.prompt) &&
+    (hook.model === undefined || hookText(hook.model)) &&
+    (hook.effort === undefined || hookText(hook.effort))
+  );
+}
+
+function hookText(value: unknown) {
+  return (
+    typeof value === "string" && value.trim() !== "" && !value.includes("\0")
   );
 }

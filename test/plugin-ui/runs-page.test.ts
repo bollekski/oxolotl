@@ -240,16 +240,25 @@ describe("loading the Runs page", () => {
       actions.mockResolvedValue({
         kind: "actions",
         actions: [
-          { status: "running" },
-          { status: "succeeded" },
-          { status: "failed", exitCode: 13, output: "production refused" },
-          { status: "aborted" },
-          { status: "wait_exceeded" },
-        ].map((entry) => ({
-          ...entry,
-          event: { event: "step.ended", item: "010-login", step: "build" },
-          action: { command: "./announce.sh" },
-        })),
+          ...[
+            { status: "running" },
+            { status: "succeeded" },
+            { status: "failed", exitCode: 13, output: "production refused" },
+            { status: "aborted" },
+            { status: "wait_exceeded" },
+          ].map((entry) => ({
+            ...entry,
+            event: { event: "step.ended", item: "010-login", step: "build" },
+            action: { command: "./announce.sh" },
+          })),
+          {
+            event: { event: "run.ended" },
+            action: { agent: "codex", prompt: "/publish" },
+            status: "failed",
+            exitCode: null,
+            output: "publish refused",
+          },
+        ],
       });
       const { root, page, enter } = await hiddenRuns();
       enter();
@@ -260,6 +269,8 @@ describe("loading the Runs page", () => {
         "production refused",
         "step.ended · 010-login · build",
         "./announce.sh",
+        "codex · /publish",
+        "publish refused",
       ])
         expect(root.textContent).toContain(label);
       page.close();

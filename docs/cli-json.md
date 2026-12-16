@@ -313,8 +313,9 @@ runs as canary. `run start` and `run advance` refuse while `check` reports a can
 | `unknown-dep` | error | A step of a pipeline names a step id in `deps` that the pipeline does not have; once per entry. |
 | `duplicate-step` | error | More than one step of a pipeline carries the same id; once per id. |
 | `project-settings-schema-version` | error | `schemaVersion` in `.oxolotl/oxolotl.json` is missing or differs from the supported version. The message names the migration step for older settings or asks for a compatible release for newer settings. |
-| `run-skill-missing` | warning | `skills` of `.oxolotl/oxolotl.json` maps a purpose to a skill that an agent starting that purpose finds no `SKILL.md` of, searched as for `run-skill-not-invocable`; once per purpose and agent, purposes in the order of the purpose list. A step's agent starts the purpose its file names, else the one of its kind: `story` and `bug` for build, `verify` for verify, `fix` for fix; a pipeline's coordinator agent starts `coordinate`, `deliver` and `merge`. An agent that never starts the purpose is not checked. A warning, since a fresh checkout may lack skills that init or the user installs into ignored folders. Not reported while `project-settings-schema-version` is. |
-| `run-skill-not-invocable` | warning | `skills` of `.oxolotl/oxolotl.json` maps `cut`, `story`, `bug`, `verify`, `review`, `fix`, `coordinate`, `deliver` or `merge`, the purposes whose skill an agent starts without a user, to a skill whose `SKILL.md` sets `disable-model-invocation: true`; once per purpose, in that order. The `SKILL.md` is searched where a pipeline agent reads skills: a plain name in its project and user skill folders, `<plugin>:<skill>` in that plugin under its plugin roots. A skill found nowhere is no finding. Not reported while `project-settings-schema-version` is. |
+| `run-skill-missing` | warning | `skills` of `.oxolotl/oxolotl.json` maps a purpose to a skill that an agent starting that purpose finds no `SKILL.md` of, searched as for `run-skill-not-invocable`; once per purpose and agent, purposes in the order of the purpose list. A step's agent starts the purpose its file names, else the one of its kind: `story` and `bug` for build, `verify` for verify, `fix` for fix; a pipeline's coordinator agent starts `coordinate` and `merge`. An agent that never starts the purpose is not checked. Project agent hooks are checked against the agent named by each hook. A warning, since a fresh checkout may lack skills that init or the user installs into ignored folders. Not reported while `project-settings-schema-version` is. |
+| `run-skill-not-invocable` | warning | `skills` of `.oxolotl/oxolotl.json` maps `cut`, `story`, `bug`, `verify`, `review`, `fix`, `coordinate` or `merge`, the purposes whose skill an agent starts without a user, to a skill whose `SKILL.md` sets `disable-model-invocation: true`; once per purpose, in that order. The `SKILL.md` is searched where a pipeline agent reads skills: a plain name in its project and user skill folders, `<plugin>:<skill>` in that plugin under its plugin roots. For project agent hooks, the search uses that hook's agent. A skill found nowhere is no finding under this rule. Not reported while `project-settings-schema-version` is. |
+| `retired-deliver-skill` | warning | A retired skill mapping remains in project settings. The finding names the `run.ended` agent hook that replaces it. |
 | `invalid-setting` | error | `size` or `risk` of `.oxolotl/oxolotl.json` holds a value outside `skills/oxo-stage/size-scale.md`, or `decisionPreference` holds something other than `much` or `little`; once per key. |
 | `invalid-stages` | error | `stages` of `.oxolotl/oxolotl.json` is set and holds something other than an array of distinct stage numbers from 1 through 6. |
 | `outgrown-size` | warning | The work tree holds more epics or features than the guide values of `size`; once. The size stays as it is. |
@@ -942,10 +943,7 @@ of stories, bugs, todos and debts along a pipeline, `default` without `--pipelin
   coordinator works items in order, advances after each verify task and asks the user what to
   do with an item when work cannot continue. The question uses the item title, the open
   criteria and the available answers. With `skills.coordinate` mapped, the brief starts with
-  that skill's invocation in the coordinator agent's syntax. With `skills.deliver` mapped, a run
-  in its own worktree under `merge: human` tells the coordinator to start that skill after the
-  last item with the run's branch, the branch it started from and the run's item ids, and to name
-  in its last message whether the skill ran and its outcome as the skill reports it.
+  that skill's invocation in the coordinator agent's syntax.
 
 Run it where the runner's CLI is on PATH (`docs/components.md`).
 
@@ -1263,19 +1261,29 @@ and is capped there. Repeat until `pending` is false. The action's configured de
 sequence of waiting hooks continue across calls. `run dispatch` refuses to start another task
 while the run has pending waits.
 
+### run hook-result
+
+The agent hook's prompt includes `oxo run hook-result <run> <action>`. Run it from the
+session's checkout when the hook task succeeds. For failure, add `--result "<reason>"`.
+The first result stands, including when a second call repeats it. An unknown agent action
+fails. With `--json` the response is
+`{ "schemaVersion": 1, "run": "<run>", "action": "<action>", "reported": true }`.
+
 ### run actions
 
 `oxo run actions <run> --json` returns `{ "schemaVersion": 1, "run": "<run>", "actions": [] }`
 with one entry per started action in the order they started, also after the run ends. No matching
-actions gives an empty array. Each entry contains the input object `event`, `action` with its `command`, and `status`.
+actions gives an empty array. Each entry contains the input object `event`, `action` and
+`status`. The action contains either `command` or `agent` and `prompt` with any configured
+`model` and `effort`.
 
 | Status | Additional fields |
 | --- | --- |
 | `running` | None |
 | `succeeded` | None |
-| `failed` | `exitCode` (null when no exit code was available) and `output` (combined stdout and stderr or launch error) |
-| `aborted` | `reason` explains that the result is unknown and the agent's sandbox may have stopped the process |
-| `wait_exceeded` | None. The wait expired and the command can still finish. This status remains visible after the command exits. |
+| `failed` | `exitCode` (null when no exit code was available) and `output` (combined stdout and stderr or the agent failure reason) |
+| `aborted` | `reason` explains why the result is unknown, such as a session closing before reporting |
+| `wait_exceeded` | None. The wait expired and the action can still finish. This status remains visible after it finishes. |
 
 Add the following key to the project file `.oxolotl/oxolotl.json` or your personal settings
 (`$XDG_CONFIG_HOME/oxolotl/settings.json` or `~/.config/oxolotl/settings.json` on Linux,
@@ -1283,20 +1291,30 @@ Add the following key to the project file `.oxolotl/oxolotl.json` or your person
 on Windows).
 
 ```json
-{ "hooks": [{ "on": "run.ended", "command": "./notify.sh" }] }
+{
+  "hooks": [
+    { "on": "run.ended", "command": "./notify.sh" },
+    { "on": "run.ended", "agent": "codex", "prompt": "/open-pr", "wait": true }
+  ]
+}
 ```
 
-**A project hook runs commands on every computer that starts a run of the project.** Check
-the commands before starting. Start validates both arrays and takes a snapshot of both.
-`oxo check` reports invalid project hooks as `invalid-setting`.
+**A project hook starts actions on every computer that starts a run of the project.**
+Review the actions before starting. Start validates both arrays and takes a snapshot of both.
+`oxo check` reports invalid project hooks as `invalid-setting` and checks each leading skill
+in a project agent hook for availability and model invocation.
 
-Each matching command starts once per transition. It receives one JSON object on stdin.
-The run continues immediately unless the hook sets `"wait": true`. The waiting hooks for one
-event execute serially, project hooks first, in their file order. Success, failure or abortion
-releases the wait. Only hooks with `"wait": true` may set `"timeout"`, in positive whole seconds.
-The default is 600 seconds. Expiry releases the wait and leaves the command running.
-Commands work in the run's checkout, except for `run.merged`, which works in the checkout
-the run started from.
+Each matching action starts once per transition. A command receives one JSON object on stdin.
+An agent hook takes `agent` and `prompt`, with optional `model` and `effort`. It opens its own
+session with the prompt and the event. Write a leading skill as `/skill` or `$skill`, optionally
+qualified as `plugin:skill`. The session starts it in the agent's syntax.
+
+The run continues immediately unless the hook sets `"wait": true`. An agent that changes
+files sets `"wait": true`. Waiting hooks for one event execute serially, project hooks first,
+in their file order. Success, failure or abortion releases the wait. Only hooks with
+`"wait": true` may set `"timeout"`, in positive whole seconds. The default is 600 seconds.
+Expiry releases the wait and leaves the action running. Actions work in the run's checkout.
+For `run.merged` they work in the checkout the run started from.
 
 Every event carries `event` (the name below), `run` (run ID), `branch` and `base` (run and
 starting branches, equal without a worktree), `merge` (the original gate, `human` or `auto`)

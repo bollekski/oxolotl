@@ -1,3 +1,4 @@
+import { shellWord } from "../../cross-cutting/shell-word.model/index.ts";
 import type { AgentSetup, Pipeline } from "../pipeline.contract/index.ts";
 import {
   advanceAfterVerify,
@@ -6,7 +7,6 @@ import {
   type CoordinatorCommands,
   coordinatorHeader,
   deferItem,
-  deliverRun,
   findingsPlace,
   finishUnverified,
   inLanguage,
@@ -26,7 +26,6 @@ import {
   workerNews,
 } from "./brief-texts.ts";
 import type { PlannedStep } from "./plan.ts";
-import { shellWord } from "./shell-word.ts";
 
 type CoordinatorBriefInput = {
   pipeline: Pipeline;
@@ -55,8 +54,6 @@ type CoordinatorBriefInput = {
 export type CoordinatorSkills = {
   /** Starts the brief; null leaves the brief as it is. */
   coordinate: string | null;
-  /** Started after the last item with the run's branch, `base` and item ids; null starts none. */
-  deliver: { invocation: string; base: string } | null;
 };
 
 /**
@@ -71,13 +68,10 @@ export function coordinatorBriefOf(input: CoordinatorBriefInput): string {
 
 function runBriefOf(input: CoordinatorBriefInput): string {
   const { runId, place, items, tasks, language } = input;
-  const { deliver } = input.skills;
-  const ids = items.map(({ id }) => id);
   const brief = lines(
     coordinatorHeader(runId, place),
     ...items.map((item) => itemLine(item, tasks)),
     instructionsOf(input),
-    deliver !== null && deliverRun(deliver, place.branch, ids),
   );
   return inLanguage(brief, language);
 }

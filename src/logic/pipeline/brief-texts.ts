@@ -1,7 +1,7 @@
 import { runReportOf } from "../../cross-cutting/product.model/index.ts";
+import { shellWord } from "../../cross-cutting/shell-word.model/index.ts";
 import type { StepKind } from "../pipeline.contract/index.ts";
 import type { ItemContent } from "../work.contract/index.ts";
-import { shellWord } from "./shell-word.ts";
 
 // Every fixed text oxolotl writes into a brief. It holds the protocol alone: the commands that
 // read the item and record the result, which a run's decision rests on (docs/domain-model.md).
@@ -241,18 +241,6 @@ export function stopRun(commands: CoordinatorCommands): string {
 export function deferItem(commands: CoordinatorCommands): string {
   const { cli, runId } = commands;
   return `When the user chooses to defer, stop work on the item, run \`${cli} run defer ${itemWord(commands)} ${pipelineOption(commands)} --run ${shellWord(runId)}\`, then end the run.`;
-}
-
-/** After the last item, the deliver skill with the run's branch, base and items, and its report. */
-export function deliverRun(
-  { invocation, base }: { invocation: string; base: string },
-  branch: string,
-  items: string[],
-): string {
-  return lines(
-    `After the last item, before ending the run, start the deliver skill: \`${invocation} branch ${branch} base ${base} items ${items.join(" ")}\`.`,
-    "Your last message of the run names whether the deliver skill ran and its outcome as the skill reports it.",
-  );
 }
 
 function finishCommand(

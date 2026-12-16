@@ -1,16 +1,14 @@
 # Skill mapping
 
 1. Read the current `skills` in `.oxolotl/oxolotl.json`. Build a proposal with one row for each
-   daily-work purpose: `story`, `bug`, `fix`, `verify`, `review`, `coordinate`, `deliver` and
-   `merge`. For each row, show the pipelines, steps or coordinator role, and agents that can
+   daily-work purpose: `story`, `bug`, `fix`, `verify`, `review`, `coordinate` and `merge`. For each row, show the pipelines, steps or coordinator role, and agents that can
    start it. Mark the row **unused** when no pipeline starts it.
    - Follow each `.oxolotl/pipelines/*.json` entry in `steps` and `fix.step` to its
      `.oxolotl/steps/<step>.md`. A step starts its explicit `purpose`. Without one, a build
      starts `story` or `bug` according to item type, a verify starts `verify`, and a fix starts
      `fix`. An item's own skill takes precedence on build and fix steps.
-   - Each coordinator starts `coordinate` with its brief. For runs in their own worktree,
-     show `deliver` for pipelines with a human merge and `merge` for an automatic merge
-     after verification. Use the agent of the step or coordinator, or the runner's default
+   - Each coordinator starts `coordinate` with its brief. Show `merge` for an automatic merge
+     after verification in a run with its own worktree. Use the agent of the step or coordinator, or the runner's default
      when omitted. On first setup, include the starter pipeline that init will install:
      build, verify and fix with a human merge, all using the runner's default agent.
 2. Start with the existing mappings. For each used purpose, look for a skill available to
@@ -29,3 +27,11 @@
 5. Ask the user to confirm or revise the proposal. Wait for explicit approval before passing
    one `--map <purpose>=<skill>` per approved change to init. A declined proposal keeps the
    current mapping.
+
+## Run-end actions
+
+When the user wants a session to act at the end of a run, propose an entry in
+`hooks` with `on: "run.ended"`, `agent` and `prompt`. Include `model` and `effort` if
+the user chooses them. Start the prompt with `/skill` when it calls one.
+Set `wait: true` when the agent changes files. Ask the user to confirm the hook before
+writing it into `.oxolotl/oxolotl.json`, then run `oxo check`.

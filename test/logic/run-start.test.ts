@@ -1324,53 +1324,6 @@ describe("the skills the coordinator starts", () => {
     },
   );
 
-  const deliverLines = [
-    "After the last item, before ending the run, start the deliver skill: `codex>ship branch run/x base main items 010-ready 050-bug`.",
-    "Your last message of the run names whether the deliver skill ran and its outcome as the skill reports it.",
-  ];
-
-  it.each([
-    {
-      case: "mapped, worktree, merge: human",
-      skills: { deliver: "ship" },
-      worktree: true,
-      merge: "human" as const,
-      lines: deliverLines,
-    },
-    {
-      case: "unmapped",
-      skills: {},
-      worktree: true,
-      merge: "human" as const,
-      lines: [],
-    },
-    {
-      case: "without worktree",
-      skills: { deliver: "ship" },
-      worktree: false,
-      merge: "human" as const,
-      lines: [],
-    },
-    {
-      case: "merge: auto",
-      skills: { deliver: "ship" },
-      worktree: true,
-      merge: "auto" as const,
-      lines: [],
-    },
-  ])(
-    "tells the coordinator to deliver after the last item: $case",
-    async ({ skills, worktree, merge, lines }) => {
-      await configure(skills, merge);
-      const brief = await coordinatorBrief(["010-ready", "050-bug"], {
-        worktree,
-      });
-      expect(
-        brief.split("\n").filter((line) => line.includes("deliver skill")),
-      ).toEqual(lines);
-    },
-  );
-
   it.each([
     {
       skills: { merge: "land" },

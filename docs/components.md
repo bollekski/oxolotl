@@ -141,7 +141,7 @@ build dispatch, null before it, from which the end report compares the test file
 lost: `run merge` then refuses the run, and its branch is merged by hand.
 
 The pipeline validates `hooks` from the project and the user's settings before creating any run.
-All hosts share the personal `settings.json` of `user-settings.json`. **A project hook runs commands
+All hosts share the personal `settings.json` of `user-settings.json`. **A project hook starts actions
 on every computer that starts a run of the project.** The run record freezes both lists together
 under `hooks`, with the checkout, branches, merge gate and last item. The pipeline emits
 `run.started` once the coordinator starts, then `item.ended` and, on completion of the last item
@@ -150,7 +150,11 @@ or on stop or deferral, `run.ended`.
 For each matching action, `run-checkouts.git` claims a directory under the common Git directory's
 `oxolotl/actions/` by run, transition and position in the matching list. Repeated calls leave
 existing claims alone. A detached process feeds the event to the command on stdin and publishes
-its result by rename. A detached batch starts an event's waiting hooks in sequence and records
+its result by rename. For an agent hook, the host worker uses the runner's single-session launch
+to open the event's checkout with the hook's agent setup, prompt and event. The session reports
+through `run hook-result`. A launch refusal is a failed action with its reason. A session that
+closes without reporting is aborted. An agent that changes files sets `wait: true`.
+A detached batch starts an event's waiting hooks in sequence and records
 a marker when a wait expires. `run wait-hooks` can observe the batch across coordinator calls.
 `run actions` and the Runs page read these local records even after the run ends. Without a result
 or a timeout marker, an action shows as running while the process lives and aborted when it is
@@ -233,8 +237,7 @@ package, and the step files with their plain `key: value` frontmatter, so the pl
   answers `limit_reached` at the first `unmet`) and `merge` (`"auto"` merges the run's branch
   once every item is verified, or with `skills.merge` has the coordinator start that skill;
   `"human"` leaves it to the user; required). The coordinator starts `skills.coordinate` at the
-  start of its brief and, in a run with its own worktree under `"human"`, `skills.deliver` after
-  the last item. A run without
+  start of its brief. A run without
   `--pipeline` follows `default`; a project without any pipeline file fails with "Run init". A
   pipeline file with the former key `roles` fails
   with the steps to migrate it, one with the former key `gates` names `merge` in its place.

@@ -288,4 +288,13 @@ async function commitFiles(
   ]);
 }
 
-export { actionsOf, createRunHooks, waitForHooks } from "./hooks.ts";
+export {
+  type AgentHookWorker,
+  actionsOf,
+  agentHookReported,
+  createRunHooks,
+  readAgentAction,
+  reportAgentHook,
+  saveAgentResult,
+  waitForHooks,
+} from "./hooks.ts";

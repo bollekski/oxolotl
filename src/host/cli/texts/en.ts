@@ -47,6 +47,7 @@ type RunSkillFinding = {
   id: string;
   file: string;
   purpose: string;
+  hook?: true;
   skill: string;
   skillFile: string;
 };
@@ -57,6 +58,7 @@ type MissingRunSkillFinding = {
   id: string;
   file: string;
   purpose: string;
+  hook?: true;
   skill: string;
   agent: string;
 };
@@ -69,6 +71,12 @@ export type CheckFinding =
   | StageFinding
   | EvolutionFinding
   | ContextVersionFinding
+  | {
+      rule: "retired-deliver-skill";
+      severity: "warning";
+      id: string;
+      file: string;
+    }
   | MissingRunSkillFinding
   | RunSkillFinding;
 type CheckRule = CheckFinding["rule"];
@@ -229,10 +237,16 @@ export const en: Texts = {
       newer
         ? `schemaVersion is ${version}, but this release supports ${expected}. Upgrade ${productName} to a release that supports ${version}.`
         : `${version === null ? "schemaVersion is missing" : `schemaVersion is ${version}`}. Set "schemaVersion": ${expected} at the top level, keep the other settings, and run ${cliName} check again.`,
-    "run-skill-missing": ({ purpose, skill, agent }) =>
-      `skills maps ${purpose} to "${skill}", but the agent ${agent}, which starts ${purpose} in a run, finds no SKILL.md for it in its project, user or plugin skills, so a run cannot start it. Install the skill for ${agent}, or map ${purpose} to a skill every agent that starts it has.`,
-    "run-skill-not-invocable": ({ purpose, skill, skillFile }) =>
-      `skills maps ${purpose} to "${skill}", but ${skillFile} sets disable-model-invocation: true, so a run's agent cannot start it from its brief. Map ${purpose} to a skill the model may call, or remove that line from the skill.`,
+    "retired-deliver-skill": () =>
+      'Replace skills.deliver with an agent hook in hooks. Set on to "run.ended", agent to the session agent and prompt to the former skill invocation. Remove skills.deliver.',
+    "run-skill-missing": ({ purpose, skill, agent, hook }) =>
+      hook
+        ? `${purpose} starts "${skill}", but the agent ${agent} finds no SKILL.md for it. Install the skill for ${agent} or change the hook prompt.`
+        : `skills maps ${purpose} to "${skill}", but the agent ${agent}, which starts ${purpose} in a run, finds no SKILL.md for it in its project, user or plugin skills, so a run cannot start it. Install the skill for ${agent}, or map ${purpose} to a skill every agent that starts it has.`,
+    "run-skill-not-invocable": ({ purpose, skill, skillFile, hook }) =>
+      hook
+        ? `${purpose} starts "${skill}", but ${skillFile} sets disable-model-invocation: true. Change the hook prompt or allow model invocation in the skill.`
+        : `skills maps ${purpose} to "${skill}", but ${skillFile} sets disable-model-invocation: true, so a run's agent cannot start it from its brief. Map ${purpose} to a skill the model may call, or remove that line from the skill.`,
     "invalid-setting": ({ key, value, allowed }) =>
       `${key} is ${value}. Write one of ${allowed.join(", ")}.`,
     "outgrown-size": ({ growth }) =>

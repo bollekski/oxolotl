@@ -20,6 +20,7 @@ import {
 } from "../../data/project-settings.json/index.ts";
 import { RunCheckoutError } from "../../data/run-checkouts.contract/index.ts";
 import {
+  type AgentHookWorker,
   actionsOf,
   createGitRunCheckouts,
   isRunBranchMerged,
@@ -79,6 +80,7 @@ export type UiServicesHost = {
   agents: AgentCatalog;
   /** The runner that starts the project's runs and agents. */
   runnerOf(projectDir: string): Runner;
+  agentHookWorker?: AgentHookWorker;
   /** How a brief calls the CLI. */
   cli(): string;
 };
@@ -236,6 +238,7 @@ async function runsOf(host: UiServicesHost, projectDir: string): Promise<Runs> {
     work: await workIn(projectDir),
     settings: createJsonProjectSettings({ projectDir }),
     runner: host.runnerOf(projectDir),
+    agentHookWorker: host.agentHookWorker,
     agents: host.agents,
     cli: host.cli(),
     workAt: workIn,

@@ -1,5 +1,6 @@
+import { shellWord } from "../../cross-cutting/shell-word.model/index.ts";
 import type {
-  CommandHook,
+  RunHook,
   SkillMap,
 } from "../../data/project-settings.contract/index.ts";
 import type {
@@ -36,7 +37,6 @@ import {
 import { asRefusal } from "./refusal.ts";
 import type { RunsDependencies } from "./runs.ts";
 import { withSetups } from "./setups.ts";
-import { shellWord } from "./shell-word.ts";
 import { workingTasksOf } from "./working.ts";
 
 // Starting runs (docs/domain-model.md, "Runs"): everything that refuses them comes before the
@@ -244,7 +244,7 @@ function reasonOutside(
 }
 
 type Launch = {
-  commands: CommandHook[];
+  commands: RunHook[];
   pipeline: Pipeline;
   prepareWorktree?: (path: string) => Promise<void>;
   items: NonEmpty<{ content: ItemContent; steps: Step[] }>;
@@ -275,28 +275,22 @@ function autoMergeOf(
 }
 
 /**
- * The mapped coordinate skill, and the deliver skill for a run in its own worktree that the user
- * merges, in the syntax of the pipeline's coordinator agent.
+ * The mapped coordinate skill in the syntax of the pipeline's coordinator agent.
  */
 function coordinatorSkillsOf(
-  run: { pipeline: Pipeline; worktree: boolean; base: string },
+  pipeline: Pipeline,
   skills: SkillMap,
   runner: Pick<Runner, "defaultAgent">,
   agents: Pick<AgentCatalog, "skillInvocation">,
 ): CoordinatorSkills {
   const invoke = (skill: string) =>
     agents.skillInvocation(
-      run.pipeline.coordinator.agent ?? runner.defaultAgent,
+      pipeline.coordinator.agent ?? runner.defaultAgent,
       skill,
     );
-  const { coordinate, deliver } = skills;
-  const delivers = run.worktree && run.pipeline.merge === "human";
+  const { coordinate } = skills;
   return {
     coordinate: coordinate === undefined ? null : invoke(coordinate),
-    deliver:
-      delivers && deliver !== undefined
-        ? { invocation: invoke(deliver), base: run.base }
-        : null,
   };
 }
 
@@ -367,7 +361,7 @@ async function launch(
           context.skills,
         ),
         skills: coordinatorSkillsOf(
-          { pipeline, worktree, base: checkout.branch },
+          pipeline,
           context.skills,
           runner,
           dependencies.agents,

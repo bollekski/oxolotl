@@ -223,6 +223,8 @@ const textsWith = (h: HostPhrases) => ({
     },
     actionExit: (code: number | null) =>
       code === null ? "Exit code unavailable" : `Exit code ${code}`,
+    abortedAgentHook:
+      "The agent hook ended without a result. Check the session output.",
     abortedAction:
       "Unknown result. Check whether the sandbox stopped the process.",
     pointsHint: "You can turn a point into work by hand.",

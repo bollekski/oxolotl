@@ -11,6 +11,7 @@ import {
   contextOf,
   contextVersionIssue,
   docsOf,
+  hasDeliverMapping,
   readContextMapping,
   readContextMappingIfPresent,
   scaleOf,
@@ -50,6 +51,7 @@ type JsonProjectSettings = ProjectSettings &
   ProjectEvolutionSettings & {
     docsFolder(): Promise<string>;
     hooks(): Promise<unknown>;
+    hasDeliverMapping(): Promise<boolean>;
     decisionPreference(): Promise<unknown>;
     contextVersionIssue(): Promise<ReturnType<typeof contextVersionIssue>>;
   };
@@ -89,6 +91,7 @@ function settingsOver(
     context: async () => contextOf(await contextMapping()),
     docsFolder: async () => docsOf(await contextMapping()),
     hooks: async () => (await contextMapping()).values.hooks,
+    hasDeliverMapping: async () => hasDeliverMapping(await contextMapping()),
     decisionPreference: async () =>
       (await contextMapping()).values.decisionPreference,
     contextVersionIssue: async () =>

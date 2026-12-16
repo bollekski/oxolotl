@@ -1,10 +1,9 @@
 #!/usr/bin/env node
 // Composition root of the CLI.
-import { execFileSync } from "node:child_process";
 import { readFileSync, realpathSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { homedir } from "node:os";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import {
@@ -13,14 +12,15 @@ import {
   configDir,
   contextFile,
   formerContextFile,
-  name as productName,
 } from "../../cross-cutting/product.model/index.ts";
 import { projectStages } from "../../cross-cutting/stage.model/index.ts";
 import {
-  commandHooks,
   coordinatorPurposes,
   hookFormat,
+  hookSkill,
   ProjectSettingsError,
+  type RunHook,
+  runHooks,
   runPurposes,
   type SkillMap,
   skillPurposes,
@@ -32,16 +32,16 @@ import {
 import {
   actionsOf,
   recordBuildStart,
+  reportAgentHook,
   waitForHooks,
 } from "../../data/run-checkouts.git/index.ts";
 import type { RunReports } from "../../data/run-reports.contract/index.ts";
 import { createGitRunReports } from "../../data/run-reports.git/index.ts";
-import { createJsonRunStore } from "../../data/run-store.json/index.ts";
 import {
   checkGitHubConnection,
   githubDefaultBranch,
 } from "../../data/work-store.github/index.ts";
-import { createBuiltinAgentCatalog } from "../../logic/agent-catalog.builtin/index.ts";
+import { UnknownAgentError } from "../../logic/agent-catalog.contract/index.ts";
 import type { Evolution } from "../../logic/evolution.contract/index.ts";
 import { planRqmMigration } from "../../logic/migration.rqm/index.ts";
 import { createPipelines } from "../../logic/pipeline/index.ts";
@@ -54,23 +54,15 @@ import {
   type RunRequest,
   type Runs,
 } from "../../logic/pipeline.contract/index.ts";
-import {
-  type RunFacade,
-  type Runner,
-  RunnerError,
-  type TaskOutcome,
+import type {
+  RunFacade,
+  TaskOutcome,
 } from "../../logic/runner.contract/index.ts";
-import {
-  createHerdrRunner,
-  createHerdrSessionObservation,
-  createHerdrSessions,
-} from "../../logic/runner.herdr/index.ts";
-import { createOrcaRunner } from "../../logic/runner.orca/index.ts";
+import { createHerdrSessionObservation } from "../../logic/runner.herdr/index.ts";
 import { createScale } from "../../logic/scale/index.ts";
 import type { Scale } from "../../logic/scale.contract/index.ts";
 import { createStages } from "../../logic/stages/index.ts";
 import type { Stages } from "../../logic/stages.contract/index.ts";
-import { createTaskGraph } from "../../logic/task-graph/index.ts";
 import { deliveriesToClose } from "../../logic/work/index.ts";
 import type {
   VerdictLinePrefix,
@@ -115,8 +107,8 @@ import {
   SkillConflict,
   skillLedger,
 } from "../project-skills/index.ts";
+import { agentCatalog, runnerFor } from "../runner/index.ts";
 import type { LocalUi } from "../ui-composition/index.ts";
-import { userModelsFile } from "../user-settings.json/index.ts";
 import { parseAddRequest, renderAddJson, renderAddLine } from "./add.ts";
 import {
   HookSettingsError,
@@ -1162,9 +1154,32 @@ const commands: Record<string, Command> = {
       return { output, exitCode: 0 };
     },
   },
+  "run hook-result": {
+    summary:
+      "Reports the outcome of an agent hook. Include --result with the reason for a failure. Use the run and action from the hook's prompt.",
+    synopsis: "<run> <action> [--result <failure>] [--json]",
+    options: ["result"],
+    positionals: 2,
+    run: async ({ ids: [run, action], options }) => {
+      if (!run || !action || options.result?.trim() === "")
+        throw new UsageError(
+          "run hook-result requires a run, an action and a non-blank reason if it failed",
+        );
+      await reportAgentHook(
+        projectRootOf(process.cwd()),
+        run,
+        action,
+        options.result,
+      );
+      const output = options.json
+        ? `${JSON.stringify({ schemaVersion: 1, run, action, reported: true }, null, 2)}\n`
+        : "Hook result recorded.\n";
+      return { output, exitCode: 0 };
+    },
+  },
   "run actions": {
     summary:
-      "Lists command hooks started by a run and their outcomes, including after the run ended.",
+      "Lists hooks started by a run and their outcomes, including after the run ended.",
     synopsis: "<run> [--json]",
     options: [],
     positionals: 1,
@@ -1176,7 +1191,7 @@ const commands: Record<string, Command> = {
         : actions
             .map(
               ({ event, action, status }) =>
-                `${event.event} ${action.command}: ${status}\n`,
+                `${event.event} ${"command" in action ? action.command : `${action.agent} ${action.prompt}`}: ${status}\n`,
             )
             .join("");
       return { output, exitCode: 0 };
@@ -1750,90 +1765,6 @@ async function workIn(projectDir: string): Promise<Work> {
   return workOf(projectDir, workStoreOf(projectDir, selection), settings);
 }
 
-/** What oxolotl knows of the agents it starts. */
-const agentCatalog = createBuiltinAgentCatalog(userModelsFile);
-
-/**
- * The runner of the terminal the CLI runs in: herdr-core and Orca each name their terminal to every
- * process in it (docs/herdr-facts.md, "Address and environment"; docs/orca-facts.md). A herdr
- * terminal opened inside an Orca terminal inherits Orca's variables, so herdr's goes first.
- */
-function runnerFor(dir: string): Runner {
-  if (isSet(process.env.HC_TERMINAL_ID)) return herdrRunner(dir);
-  // Orca terminals put the CLI on PATH (docs/orca-facts.md, "Plugin worker").
-  if (isSet(process.env.ORCA_TERMINAL_HANDLE))
-    return createOrcaRunner({
-      cli: "orca",
-      repoDir: dir,
-      agents: agentCatalog,
-    });
-  return absentRunner;
-}
-
-// herdr keeps no task graph, so the shared one carries the runs over herdr's sessions.
-function herdrRunner(dir: string): Runner {
-  const sessions = createHerdrSessions({
-    cli: "hc",
-    repoDir: dir,
-    worktreesDir: join(homedir(), ".herdr", "worktrees", basename(dir)),
-    agents: agentCatalog,
-  });
-  const graph = createTaskGraph({
-    sessions,
-    store: createJsonRunStore({ dir: runStoreDir(dir) }),
-  });
-  return createHerdrRunner({ sessions, graph, agents: agentCatalog });
-}
-
-function isSet(value: string | undefined): value is string {
-  return value !== undefined && value !== "";
-}
-
-/** Shared by the project and every worktree of its runs (docs/components.md, "run-store"). */
-function runStoreDir(dir: string): string {
-  const common = execFileSync(
-    "git",
-    ["rev-parse", "--path-format=absolute", "--git-common-dir"],
-    { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
-  ).trim();
-  return join(common, productName, "runs");
-}
-
-const noRunner = () =>
-  new RunnerError(
-    "no_runner",
-    `This terminal belongs to no runner: neither HC_TERMINAL_ID (a terminal of the herdr app) nor ORCA_TERMINAL_HANDLE (an Orca terminal) is set. Run ${cliName} in a terminal of the herdr app or of Orca.`,
-  );
-
-/** Outside any runner's terminal every runner call refuses, naming the runners there are. */
-const absentRunner: Runner = {
-  create: () => Promise.reject(noRunner()),
-  runOf: () => Promise.reject(noRunner()),
-  coordinatorClosed: () => Promise.reject(noRunner()),
-  runsOf: () => Promise.reject(noRunner()),
-  tasksOf: () => Promise.reject(noRunner()),
-  taskExecutions: () => Promise.reject(noRunner()),
-  userMessages: () => Promise.reject(noRunner()),
-  ownSession: () => {
-    throw noRunner();
-  },
-  addTasks: () => Promise.reject(noRunner()),
-  readyTasks: () => Promise.reject(noRunner()),
-  startWorker: () => Promise.reject(noRunner()),
-  waitForWorkers: () => Promise.reject(noRunner()),
-  finishTask: () => Promise.reject(noRunner()),
-  askCoordinator: () => Promise.reject(noRunner()),
-  answerQuestion: () => Promise.reject(noRunner()),
-  launchAgent: () => Promise.reject(noRunner()),
-  launchAgentInWorktree: () => Promise.reject(noRunner()),
-  installedAgents: () => Promise.reject(noRunner()),
-  coordinatorWait: () => {
-    throw noRunner();
-  },
-  startCoordinator: () => Promise.reject(noRunner()),
-  defaultAgent: "claude",
-};
-
 /** The runner of the project around the working directory, for the task commands of a run. */
 function ownRunner() {
   return runnerFor(projectRootOf(process.cwd()));
@@ -1892,8 +1823,9 @@ async function openProject(
               },
             ];
       const hooks = await settings.hooks();
+      let configuredHooks: RunHook[] = [];
       try {
-        commandHooks(hooks, contextFile);
+        configuredHooks = runHooks(hooks, contextFile);
       } catch (error) {
         if (!(error instanceof ProjectSettingsError)) throw error;
         settingsFindings.push({
@@ -1925,9 +1857,10 @@ async function openProject(
           ? []
           : [{ purpose, skill, agents: startedBy }];
       });
-      const [missing, locked] = await Promise.all([
+      const [missing, locked, hookFindings] = await Promise.all([
         missingSkills(dir, homedir(), started),
         lockedSkills(dir, homedir(), mapped, agents),
+        checkHookSkills(dir, configuredHooks),
       ]);
       const where = { id: contextFile, file: contextFile };
       return [
@@ -1943,6 +1876,16 @@ async function openProject(
           ...where,
           ...found,
         })),
+        ...hookFindings,
+        ...((await settings.hasDeliverMapping())
+          ? [
+              {
+                rule: "retired-deliver-skill" as const,
+                severity: "warning" as const,
+                ...where,
+              },
+            ]
+          : []),
         ...settingsFindings,
       ];
     },
@@ -1968,6 +1911,54 @@ async function openProject(
       workAt: workIn,
     }),
   };
+}
+
+async function checkHookSkills(
+  dir: string,
+  hooks: RunHook[],
+): Promise<CheckFinding[]> {
+  const home = homedir();
+  const findings = await Promise.all(
+    hooks.map(async (hook, index): Promise<CheckFinding[]> => {
+      if (!("agent" in hook)) return [];
+      const skill = hookSkill(hook.prompt);
+      if (skill === undefined) return [];
+      const purpose = `hooks[${index}] (${hook.on})`;
+      const where = {
+        id: contextFile,
+        file: contextFile,
+        severity: "warning" as const,
+        hook: true as const,
+      };
+      const missing = (agent: string): CheckFinding => ({
+        ...where,
+        rule: "run-skill-missing",
+        purpose,
+        skill,
+        agent,
+      });
+      try {
+        const agent = agentCatalog.agentSkills(hook.agent);
+        const mapping = { purpose, skill };
+        const [absent, locked] = await Promise.all([
+          missingSkills(dir, home, [{ ...mapping, agents: [agent] }]),
+          lockedSkills(dir, home, [mapping], [agent]),
+        ]);
+        return [
+          ...absent.map(({ agent }) => missing(agent)),
+          ...locked.map((found) => ({
+            ...where,
+            ...found,
+            rule: "run-skill-not-invocable" as const,
+          })),
+        ];
+      } catch (error) {
+        if (error instanceof UnknownAgentError) return [missing(hook.agent)];
+        throw error;
+      }
+    }),
+  );
+  return findings.flat();
 }
 
 function issueReading(command: string, options: Options) {
