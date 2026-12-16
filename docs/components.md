@@ -115,7 +115,7 @@ verification commit is on the current branch and outside the default branch's hi
 - `configDir`: the folder for pipelines and run reports, `.oxolotl/`
 - `pipelinesDir`: the folder of the pipeline files, `.oxolotl/pipelines/`
 - `stepsDir` and `stepExtension`: the folder and extension of the step files, `.oxolotl/steps/`, `.md`
-- `evolutionDir`, `coachBriefFile`, `candidateStepsDir`, `proposalsDir`, `proposalExtension`, `evolutionHistoryFile` and `evolutionRoundsFile`: the folder of evolution `.oxolotl/evolution/`, the coach's brief `coach.md`, its candidate steps `steps/`, the proposals `proposals/<name>.md`, `history.md` and the rounds of a level-3 series `rounds.md`
+- `evolutionDir`, `coachBriefFile`, `candidateStepsDir`, `proposalsDir`, `proposalExtension`, `evolutionHistoryFile` and `evolutionRoundsFile`: the folder of evolution `.oxolotl/evolution/`, the project's own coach brief `coach.md`, which replaces the bundled one, its candidate steps `steps/`, the proposals `proposals/<name>.md`, `history.md` and the rounds of a level-3 series `rounds.md`
 - `runReportOf(item)`: the report of an item's run, `.oxolotl/runs/<id>.md`
 - `runConfigSection`: the section of the local git config for run records, `oxolotl-run`
 - `pluginId`: the id in Orca's plugin manifest

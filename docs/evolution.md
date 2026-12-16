@@ -292,7 +292,7 @@ user reads.
 ## First session
 
 The first coach session ran on 2026-12-06 over 68 verified items and promoted one sentence of the
-verify step (`.oxolotl/evolution/history.md`). What it showed is now in this repository’s brief
+verify step (`.oxolotl/evolution/history.md`). What it showed is now in this repository's brief
 `.oxolotl/evolution/coach.md`:
 
 - "Finished" means delivery `verified`, and the Git history may start after the first item.

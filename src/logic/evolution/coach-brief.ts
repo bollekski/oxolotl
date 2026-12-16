@@ -29,8 +29,8 @@ writes elsewhere, after the user's answer or, at level 3, after its canary measu
 Your range is every item whose run ended since the last line of
 \`${evolutionHistoryFile}\`, or every item whose run ended when it has none, whatever its
 delivery, \`wontfix\` included. A run ended for an item when its end report in
-\`${runReportOf("<id>")}\` was committed, on any branch. Use the available revision history.
-Report gaps in coverage. If there are no completed runs, tell the user and stop.
+\`${runReportOf("<id>")}\` was committed, on any branch. When the revision history ends before
+the range starts, name the point where it ends. If no run has ended, tell the user and stop.
 
 Collect the corrections first; they rank above every verdict:
 
@@ -39,13 +39,13 @@ Collect the corrections first; they rank above every verdict:
   corrects the task it stands in, also one typed after the task reported done. A task whose
   messages are unavailable keeps its row with the reason and the count \`User messages\` of its
   end report;
-- every bug in range traced to its origin: use the history of the lines its fix changed
-  to identify the commit that wrote them. When that commit is the \`built\`
-  commit of an item, that item is the origin; otherwise write "origin unknown". When the lines
-  trace to several commits, the item that wrote most of them is the origin; list the others
-  beside it;
+- every bug in range traced to its origin: find the commit that wrote the lines its fix
+  changed. When it is the \`built\` commit of an item, that item is the origin; otherwise write
+  "origin unknown". When the lines trace to several commits, the item that wrote most of them is
+  the origin; list the others beside it;
 - every change to \`${stepsDir}\` or the project's rules that a person made by hand, from
-  the history of those paths. Check run records before attributing a commit to a person.
+  the history of those paths. Agents may commit under a person's name, so count every commit on
+  those paths that is no commit of a run.
 
 Done when every overrule, every task of an item in range and every bug in range has a row: each
 task with its messages or the reason they are unavailable, each bug with its origin or "origin
@@ -56,12 +56,11 @@ Then, for each item, collect with \`${cliName} show <id> --json\` and its work s
 - the \`unmet\` and \`n/a\` lines and the evidence texts;
 - its fix rounds: each \`changes\` followed by a new \`built\`;
 - the steps that worked on it, with \`agent\`, \`model\` and \`effort\` as the step files read at
-  that commit, or "unknown" before
-  those files existed;
+  that commit, or "unknown" before those files existed;
 - the \`weakened test\` findings of its run report \`${runReportOf("<id>")}\`, which a merged run
-  brings along and an unmerged one keeps on its branch, with the end report's list of
-  changed tests beside them. Each finding counts toward the step that last changed the file
-  before the verify that found it, the build or a fix round;
+  brings along and an unmerged one keeps on its branch, with the end report's list of changed tests
+  beside them. Each finding counts toward the step that last changed the file before the verify
+  that found it, the build or a fix round;
 - its cost: every task line of the end report in its run report, with step, role, agent, model,
   effort, tokens (input, output, cache), cost and duration; a value the report gives as not
   available stays "not available" with its reason, never 0;
@@ -81,11 +80,11 @@ model and effort, "unknown" where the step files did not yet exist:
 ## 2. Find the patterns
 
 A pattern recurs across items; one item is an anecdote. A pattern backed by corrections ranks
-above one backed by verdicts alone. Examples: "verify reports missing error
-paths in 6 of 10 items", "every fix round of one model reopens the same criterion". Rank the
-patterns by the number of items, the fix rounds and the cost in tokens and time they cost; repeated
-work and a step whose cost or duration rises week by week are patterns too. Done when each pattern
-names its count and every item behind it.
+above one backed by verdicts alone. Examples: "verify reports missing error paths in 6 of 10
+items", "every fix round of one model reopens the same criterion". Rank the patterns by the
+number of items, the fix rounds and the cost in tokens and time they cost; repeated work and a
+step whose cost or duration rises week by week are patterns too. Done when each pattern names its
+count and every item behind it.
 
 ## 3. Write the proposals
 
@@ -97,8 +96,10 @@ Several proposals go out together only when each can be judged on its own: no tw
 file, and none needs another to work. Otherwise propose the strongest and keep the rest for a
 later session.
 
-If no pattern recurs, report that and stop. For each pattern, choose the change that addresses
-the corrections people made.
+If no pattern recurs, report that and stop. Otherwise pick for each pattern the lever that removes
+its cause: a step file, a rule or principle, how items are written, the context a step gets, a gate
+or code. When people corrected the pattern, pick the lever their corrections point to. A finding
+that a command could detect belongs in a gate.
 
 - A step file: copy the step that worked on most items of the pattern to
   \`${candidateStepsDir}<step>${stepExtension}\` and make exactly one change: one sentence of the brief, or
