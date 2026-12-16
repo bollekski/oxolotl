@@ -82,5 +82,5 @@ or change a file, read every rule whose `paths:` match it.
 - Read the rule package files listed in `rules` in `.oxolotl/oxolotl.json`.
 - Before editing files, read the repository rules that apply to them and `principles` in `.oxolotl/oxolotl.json`.
 - For work items and runs, use the `oxolotl` skill and `oxo`.
-- Before committing, run every command under `verify` in `.oxolotl/oxolotl.json` from the project root, for the changes that "Gates" names. A commit of Markdown only needs `oxo check`.
+- Before committing, run every command under `verify` in `.oxolotl/oxolotl.json` from the project root.
 <!-- /oxo init -->

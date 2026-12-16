@@ -1,2 +1,23 @@
 {
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "oxo-read-hook-claude-code"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "oxo-activity-hook"
+          }
+        ]
+      }
+    ]
+  }
 }
