@@ -1,29 +1,42 @@
 ---
 type: feature
 ---
-# Choose a session and start a companion beside it from the views
+# Start a companion beside a running session from the oxolotl window
 
 ## Goal
-From oxolotl's views the user picks the agent session to be watched, starts a companion for it and sees the session and oxolotl with the findings next to each other, as two tabs of the host.
+Outside setup and the stages, users forget that the companion exists. A button in the head of the oxolotl window, visible on every page, lets them pick a running agent session and start a companion in a terminal beside it.
 
-## Context
-Design: `docs/designs/app-shell/workspace-list/`, `demo.html`, `list.js`, `list.css`; it loads `demo.js`, `texts.js` and `ui.css` from `docs/designs/app-shell/workspace/`. The user approved it on 2026-12-16 as good for now. Board: `docs/designs/app-shell/workspace-top/board.html`, layout "Eine Liste"; the layouts "Menü oben" and "Mit Seitenmenü" are earlier drafts kept for comparison. Scenes: `operator`, `selectSession`, `companion`, `finding`, `companionError`, `cross`, and `beside` (`workspace/beside.html?layout=list`).
+## Playback, confirmed by the user on 2026-12-16
+- **Today:** the operator offers the companion at setup and at each stage. In any session with the oxolotl skills the user can ask for it, and the agent runs `oxo companion`. That command watches only the calling session and opens a separate terminal. The companion reports each finding with a suggested answer in its own terminal, answers questions there and writes `.companion/findings.md`.
+- **Change:** the button "Companion" opens a page that says what the companion does, what it reads and what it costs. There the user picks a running session of the workspace and starts the companion. Its terminal appears beside the session's terminal.
+- **Assumption:** users forget the companion outside setup. The user confirmed this from their own use.
+- **Unchecked:** whether an agent starts properly in a split Orca terminal. The story `companion-view/010-start-beside-session` checks this first. If it fails, the companion opens in a tab of its own and the button keeps its value.
+- **Consequences accepted:** the head carries one more permanent control. The window does not detect a session that already has a companion, so a second start costs twice. An agent that oxolotl starts itself in an Orca split probably does not get the user's Orca settings for new agents, such as its rights.
 
-Decided with the user on 2026-12-16:
+## Decisions (user, 2026-12-16)
+- The companion's terminal stands beside the watched session, not the oxolotl window. Reason: findings, suggested answers and replies are already there, and Orca offers a plugin no way to place its editor beside a terminal (`docs/orca-facts.md`, "Workspaces").
+- The start from the window stays, although a sentence in the session does the same: users forget that sentence.
+- The entry is a button of its own in the head, not an action on the agents of the map, because it has to stay visible.
+- The page offers the companion only. The session's own agent calls the cross-reader, and starting it from the window would mean typing into a running session. This replaces the earlier decision of the same day that both share one page.
+- `oxo companion` from within a session opens beside that session too.
+- The companion runs on the same agent as the watched session.
+- Where the host cannot split, the companion opens in a tab of its own and the window says so.
+- The browser served by `oxo ui` knows no sessions, so the button is absent there.
 - This feature comes before `runs-list`.
-- The host does the split with its own tabs; oxolotl draws no split of its own.
-- Choosing the session and choosing who reads along (companion or cross-reader) share one page.
 
-Known on 2026-12-16:
-- `oxo companion` starts a companion for the calling session only; it takes no other session. Origin: `operator/030-operator-offers-companion`.
-- The companion writes its findings to `.companion/findings.md` of the watched project (`skills/oxo-companion/SKILL.md`).
-- herdr opens the mod as a pane beside a terminal with `pane.split` (`docs/herdr-facts.md`).
-- `docs/orca-facts.md` says nothing about a plugin opening a split.
+## Out of scope
+- Findings inside the oxolotl window, and the window beside a session.
+- The cross-reader in the window.
+- Detecting or stopping a running companion from the window.
 
-## Next step
-1. Measure in Orca whether a plugin can open two tabs side by side, or place its editor beside a terminal, and record the result in `docs/orca-facts.md`.
-2. Shape this feature with the user from the result, then cut it into stories for both hosts.
+## Design
+`docs/designs/app-shell/workspace-list/`: `demo.html`, `list.js`, `list.css`, which load `demo.js`, `texts.js` and `ui.css` from `docs/designs/app-shell/workspace/`. The user approved it on 2026-12-16 as good for now. Scenes that hold: `operator`, `companionError` and `noSession`.
 
-Open:
-- What happens on a host that cannot split. The draft shows two tabs one behind the other when space is short.
-- Where a view reads the findings from, and which sessions it can list on each host.
+This spec wins where the draft differs:
+- The draft reaches the page through the head's "Operator" button. Build a button "Companion" beside it; the operator button keeps today's behavior.
+- Leave out the cross-reader, "Show side by side", "Recommended for medium risk" and the scenes `companion`, `finding`, `stopped`, `cross` and `beside`.
+
+## Cut
+1. `010-start-beside-session`: the start beside any session, on both hosts, through `oxo companion`.
+2. `020-companion-page-orca`: button and page in Orca.
+3. `030-companion-page-herdr`: the same in the herdr app.

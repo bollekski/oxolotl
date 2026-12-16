@@ -205,6 +205,12 @@ Measured on Linux in a claude worker's terminal of a run, in the run's worktree;
 
 ## Workspaces
 
+- A plugin cannot place its editor beside a terminal: `editor.open` takes only `workspaceId` and
+  `path`, `terminal.create` and `agent.launch` take no position, and `commands.run` has no action
+  that splits. The CLI splits a terminal (`orca terminal split --terminal <h> --direction
+  horizontal|vertical --command <text>`) and opens a browser tab in a split (`orca tab create --url
+  <url> --split right`); `agent launch` and `file open` have no option for it.
+  (installed `orca-host.d.ts` and `--help` of each command, read, not measured, 1.4.311, 2026-12-16)
 - `workspace.readContext` names `branch`, `displayName` and `terminals`, no ID and no path.
   `workspace.list` (worker only) names `id`, `kind`, `name`, `project`, `path`, `branch`,
   `hostId`. `displayName` is the branch name and not unique. (1.4.256, 2026-11-11)
