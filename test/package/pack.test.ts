@@ -18,6 +18,8 @@ describe("the npm package", () => {
   it.each([
     ["the CLI entry", "dist/host/cli/main.js"],
     ["the read hook", "dist/host/read-hooks/claude-code.js"],
+    ["the CLI coach brief", "dist/logic/evolution/coach-brief.js"],
+    ["the plugin coach brief", "src/logic/evolution/coach-brief.ts"],
     ["the plugin manifest", "orca-plugin.json"],
     ["the plugin worker", "src/host/plugin-worker/main.ts"],
     ["the plugin editor", "build/editor.ts"],

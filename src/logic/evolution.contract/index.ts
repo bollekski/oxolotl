@@ -42,7 +42,7 @@ export type CoachStart =
       file: string;
     }
   | {
-      /** The setting, the coach's brief or the runner stopped the start; the merge stands. */
+      /** The setting or the runner stopped the start; the merge stands. */
       outcome: "refused";
       reason: string;
     };
@@ -185,18 +185,17 @@ export interface Evolution {
    */
   canaries(): Promise<Canary[]>;
   /**
-   * Starts a coach session for the user in the project's folder; its prompt is the coach's brief and
-   * a last line with the autonomy level. Throws EvolutionError with the setting `off`, an invalid
-   * `evolution` or `autonomy`, while a candidate or proposal waits for the user's answer,
-   * and without the coach's brief; a RunnerError of the start passes on. A proposal whose canary
-   * runs waits for its measures, not for an answer.
+   * Starts a coach session for the user in the project's folder; both starts use the project's brief
+   * if present, otherwise the bundled brief, followed by the autonomy level. Throws EvolutionError
+   * with the setting `off`, an invalid `evolution` or `autonomy`, or while a candidate or proposal
+   * waits for the user's answer. A running canary waits for measures. RunnerError passes on.
    */
   startCoach(): Promise<{ terminal: string }>;
   /**
    * After the merge of a run: starts a coach session in the project's folder when the setting
    * asks for one, or while a canary runs and the setting is not `off`, so the coach compares its
    * items; never while a candidate or proposal waits for the user's answer. Never throws for
-   * an invalid setting, a missing brief or a refusing runner: the merge stands, the outcome says why.
+   * an invalid setting or a refusing runner: the merge stands, the outcome says why.
    */
   afterMerge(): Promise<CoachStart>;
 }

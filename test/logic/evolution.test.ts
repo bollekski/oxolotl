@@ -584,11 +584,6 @@ describe("a coach session the user starts", () => {
       },
       /\.oxolotl\/evolution\/proposals\/rules\.md waits for your answer/,
     ],
-    [
-      "the brief is missing",
-      { setting: "on-demand", evolution: { coachBrief: null } },
-      /\.oxolotl\/evolution\/coach\.md is missing/,
-    ],
   ])("is refused when %s", async (_, project, reason) => {
     const { evolution, launches } = evolutionOf(project);
     const started = evolution.startCoach();
@@ -599,14 +594,24 @@ describe("a coach session the user starts", () => {
 });
 
 describe("a coach session after a merge", () => {
-  it("starts one session with after-run", async () => {
-    const { evolution, launches } = evolutionOf({ setting: "after-run" });
-    expect(await evolution.afterMerge()).toEqual({
-      outcome: "started",
-      terminal: "term_coach",
-    });
-    expect(launches).toHaveLength(1);
-  });
+  it.each([
+    [null, "# Coach\n\nYou improve"],
+    [brief, brief],
+  ] as const)(
+    "starts one session with after-run and project brief %j",
+    async (coachBrief, expected) => {
+      const { evolution, launches } = evolutionOf({
+        setting: "after-run",
+        evolution: { coachBrief },
+      });
+      expect(await evolution.afterMerge()).toEqual({
+        outcome: "started",
+        terminal: "term_coach",
+      });
+      expect(launches).toHaveLength(1);
+      expect(launches[0]?.prompt).toContain(expected);
+    },
+  );
 
   it.each<[unknown, string]>([
     [undefined, "off"],

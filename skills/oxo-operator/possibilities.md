@@ -17,7 +17,7 @@ Find your wish, then the means. `oxo <command> --help` has the details of a comm
 | See which runs will start | In Orca and the herdr app, open **Runs**, choose **Compose run** and drag the grips or use the arrow keys. **This starts** shows the runs, their branches and any work without review. |
 | Work on independent items at the same time | `oxo run start` with `--parallel` |
 | Keep the work in GitHub Issues | [Setup](../oxo-setup/SKILL.md), tracker `github` |
-| Have the steps improve from past runs | Coaching, in [automated runs](../oxo-setup/factory.md#coaching) |
+| Have the steps improve from past runs | Enable [coaching](../oxo-setup/factory.md#coaching). Run `oxo evolve` with the bundled brief or replace it with `.oxolotl/evolution/coach.md` for both manual and post-merge starts. |
 
 ## Hooks
 

@@ -1,5 +1,4 @@
 import {
-  coachBriefFile,
   evolutionHistoryFile,
   proposalExtension,
   proposalsDir,
@@ -31,6 +30,7 @@ import {
 import { type Runner, RunnerError } from "../runner.contract/index.ts";
 import { type Work, WorkError } from "../work.contract/index.ts";
 import { canaryFindings, canaryOf, hasCanary } from "./canary.ts";
+import { bundledCoachBrief } from "./coach-brief.ts";
 
 // docs/evolution.md, "Candidate and history": at most one candidate per step, a copy of an
 // existing step with exactly one change, a sentence of the brief or one field of the frontmatter,
@@ -178,16 +178,13 @@ async function launchCoach(
   brief: string | null,
   level: AutonomyLevel,
 ): Promise<{ terminal: string }> {
-  if (brief === null)
-    throw new EvolutionError(
-      `${coachBriefFile} is missing, so the coach has no brief. Write the brief of the coach session there.`,
-    );
+  const coachBrief = brief ?? bundledCoachBrief;
   const { handle } = await runner.launchAgent({
     workspace,
     agent: null,
     model: null,
     effort: null,
-    prompt: `${brief.trimEnd()}\n\nThe autonomy level of this project is ${level}.\n`,
+    prompt: `${coachBrief.trimEnd()}\n\nThe autonomy level of this project is ${level}.\n`,
   });
   return { terminal: handle };
 }

@@ -224,6 +224,10 @@ The operator fixes at setup whether a project evolves and when: the setting `evo
 `off`, `on-demand` (the user starts the coach), `after-run` (a merged run starts it) or
 `threshold` (a pattern in N items starts it).
 
+Both `oxo evolve` and a start after a merge use the coach brief bundled with oxolotl.
+To replace it, put your own brief in `.oxolotl/evolution/coach.md`. The start reads the file
+if present and writes no brief into the project. Remove the file to use the bundled brief again.
+
 Apart from the trigger, autonomy has three levels:
 
 1. **The human notices, the agent writes**: after a run the user says "change the brief so this
@@ -288,7 +292,7 @@ user reads.
 ## First session
 
 The first coach session ran on 2026-12-06 over 68 verified items and promoted one sentence of the
-verify step (`.oxolotl/evolution/history.md`). What it showed is now in the brief
+verify step (`.oxolotl/evolution/history.md`). What it showed is now in this repository’s brief
 `.oxolotl/evolution/coach.md`:
 
 - "Finished" means delivery `verified`, and the Git history may start after the first item.

@@ -347,9 +347,10 @@ or `No findings.`, with severity and message in the user's language; that text i
 
 ## evolve
 
-`oxo evolve --json` starts a coach session in the project's folder: the runner's default agent
-with the brief `.oxolotl/evolution/coach.md` as its first prompt, followed by a line with the
-autonomy level (see `check`).
+`oxo evolve --json` starts a coach session in the project's folder with the runner's default agent.
+The first prompt contains the bundled brief followed by the autonomy level (see `check`).
+To replace the brief, write your own in `.oxolotl/evolution/coach.md`. Both this command and
+the start after a merge read that file if present and never create it.
 
 ```json
 {
@@ -365,8 +366,8 @@ autonomy level (see `check`).
 
 It exits 1 and names the reason and the next step on stderr, starting nothing, when the setting
 `evolution` is `off` or missing or invalid (see `check`), while a candidate or proposal waits for
-the user's answer (a proposal whose canary runs does not wait), when `.oxolotl/evolution/coach.md` is missing, and when the runner refuses the
-start. Without `--json` it prints `coach session started: <terminal>`; that text is no contract.
+the user's answer (a proposal whose canary runs does not wait), or when the runner refuses the start.
+Without `--json` it prints `coach session started: <terminal>`; that text is no contract.
 
 ## companion
 
@@ -1054,7 +1055,7 @@ started from, in the checkout that has that branch checked out. `<run>` is the r
 | `commit` | string | `merged` only: the tip of `base` after the merge. |
 | `files` | array of strings | `conflict` only: the files both branches changed in ways git cannot join. |
 | `coach` | object | `merged` only: what the merge did about the coach, by the setting `evolution` of the checkout the run started from (see `check`). A started session works in that checkout. |
-| `coach.outcome` | string | `started`: a coach session started. `not-due`: the setting `evolution` starts none on this merge. `answer-pending`: a candidate or proposal waits for the user's answer. `refused`: an invalid setting, a missing `.oxolotl/evolution/coach.md` or the runner stopped the start; the merge stands. |
+| `coach.outcome` | string | `started`: a coach session started. `not-due`: the setting `evolution` starts none on this merge. `answer-pending`: a candidate or proposal waits for the user's answer. `refused`: an invalid setting or the runner stopped the start; the merge stands. |
 | `coach.terminal` | string | `started` only: the runner's handle of the session's terminal. |
 | `coach.trigger` | string | `not-due` only: `off`, `on-demand`, `after-run` or `threshold`. |
 | `coach.file` | string | `answer-pending` only: the waiting candidate or proposal, relative to the project root. |
@@ -1140,7 +1141,7 @@ merge skill in `mergeSkill`, which the coordinator starts with the run's branch 
 | `openTasks` | array of strings | `tasks_open` only: the titles of the item's tasks that have not completed, in the order of the run. |
 | `openCriteria` | array of strings | `no_progress` and `limit_reached`: the criteria not ticked, in the order of the item; empty when only findings are left. |
 | `coach` | object or null | `done` only: what the automatic merge did about the coach, as in `run merge`; null when this advance merged nothing. |
-| `coach.outcome` | string | `started`: a coach session started. `not-due`: the setting `evolution` starts none on this merge. `answer-pending`: a candidate or proposal waits for the user's answer. `refused`: an invalid setting, a missing `.oxolotl/evolution/coach.md` or the runner stopped the start; the merge stands. |
+| `coach.outcome` | string | `started`: a coach session started. `not-due`: the setting `evolution` starts none on this merge. `answer-pending`: a candidate or proposal waits for the user's answer. `refused`: an invalid setting or the runner stopped the start; the merge stands. |
 | `coach.terminal` | string | `started` only: the runner's handle of the session's terminal. |
 | `coach.trigger` | string | `not-due` only: `off`, `on-demand`, `after-run` or `threshold`. |
 | `coach.file` | string | `answer-pending` only: the waiting candidate or proposal, relative to the project root. |
