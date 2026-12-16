@@ -4,6 +4,7 @@ blocked_by: [runs-list/020-list-herdr, runs-list/030-compose-orca]
 disposition: ready-for-agent
 review: required
 built: cc1ed967d4b6f35e7d081f0da21e189ab0f53504
+verified: a62dcd441a3599cec28502529b72810b8856f8d1 review
 ---
 # Composing a run shows which runs will start and reorders by dragging, in the herdr app
 
