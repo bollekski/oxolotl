@@ -6,7 +6,7 @@
 // the agent's turn alone: it exits 0, prints nothing on stdout and names the reason on stderr.
 // A composition root of its own, so it loads no more than the agent activity.
 import { homedir } from "node:os";
-import { createJsonlAgentActivity } from "../../logic/agent-activity.jsonl/index.ts";
+import { createSocketAgentActivity } from "../../logic/agent-activity.socket/index.ts";
 import { activityFolder } from "../ui-state.json/index.ts";
 
 /**
@@ -47,7 +47,7 @@ async function readStdin(): Promise<string> {
 
 async function main(): Promise<void> {
   const input = toolInputOf(await readStdin());
-  const activity = createJsonlAgentActivity({
+  const activity = createSocketAgentActivity({
     folder: activityFolder({
       platform: process.platform,
       home: homedir(),

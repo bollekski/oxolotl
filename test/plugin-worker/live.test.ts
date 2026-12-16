@@ -18,7 +18,7 @@ import { createSessionTracker } from "../../src/host/ui-facade/sessions.ts";
 import type { LiveWork } from "../../src/host/ui-facade.contract/index.ts";
 import { activityFolder } from "../../src/host/ui-state.json/index.ts";
 import type { Workspace } from "../../src/host/workspaces.contract/index.ts";
-import { createJsonlAgentActivity } from "../../src/logic/agent-activity.jsonl/index.ts";
+import { createSocketAgentActivity } from "../../src/logic/agent-activity.socket/index.ts";
 import { createBuiltinAgentCatalog } from "../../src/logic/agent-catalog.builtin/index.ts";
 import { createAgentFocus } from "../../src/logic/agent-focus/index.ts";
 import { createPipelines, createRuns } from "../../src/logic/pipeline/index.ts";
@@ -116,7 +116,7 @@ function workerWith(options: FakeOrcaHostOptions) {
   });
   const agentsChanged = vi.fn();
   const observation = createOrcaSessionObservation(host.orca);
-  const activity = createJsonlAgentActivity({ folder: activityFolderOf(dir) });
+  const activity = createSocketAgentActivity({ folder: activityFolderOf(dir) });
   let following: Promise<unknown> = Promise.resolve();
   handleMap(host.views, {
     focusOf: createAgentFocus,

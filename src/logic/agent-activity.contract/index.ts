@@ -12,7 +12,10 @@ export type ActivityFollower = {
 };
 
 export interface AgentActivity {
-  /** Records a finished tool call for every follower; throws AgentActivityError when it cannot. */
+  /**
+   * Hands a finished tool call to everyone who follows now and keeps nothing of it, as its input
+   * may hold secrets; throws AgentActivityError when it cannot.
+   */
   report(call: ToolCall): Promise<void>;
   /**
    * Hears every call reported from now on, until the returned function ends the follow; calls
@@ -21,7 +24,7 @@ export interface AgentActivity {
   follow(follower: ActivityFollower): Promise<() => void>;
 }
 
-/** Base error of the agent activity: a call could not be recorded or read; `message` says why. */
+/** Base error of the agent activity: a call could not be reported or read; `message` says why. */
 export class AgentActivityError extends Error {
   constructor(message: string, options?: { cause?: unknown }) {
     super(message, options);

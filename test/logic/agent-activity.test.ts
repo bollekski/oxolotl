@@ -1,4 +1,5 @@
-import { appendFile, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { connect, createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,10 +7,10 @@ import {
   AgentActivityError,
   type ToolCall,
 } from "../../src/logic/agent-activity.contract/index.ts";
-import { createJsonlAgentActivity } from "../../src/logic/agent-activity.jsonl/index.ts";
+import { createSocketAgentActivity } from "../../src/logic/agent-activity.socket/index.ts";
 
-// The agent activity in files of one folder: hooks report from their own processes, a host
-// follows the folder.
+// The agent activity over sockets in one folder: hooks report from their own processes, every
+// host that follows listens there.
 
 let folder: string;
 const stops: (() => void)[] = [];
@@ -26,19 +27,18 @@ afterEach(async () => {
 async function following() {
   const heard: ToolCall[] = [];
   const failures: AgentActivityError[] = [];
-  const activity = createJsonlAgentActivity({ folder });
-  stops.push(
-    await activity.follow({
-      heard: (call) => heard.push(call),
-      failed: (error) => failures.push(error),
-    }),
-  );
-  return { activity, heard, failures };
+  const activity = createSocketAgentActivity({ folder });
+  const stop = await activity.follow({
+    heard: (call) => heard.push(call),
+    failed: (error) => failures.push(error),
+  });
+  stops.push(stop);
+  return { activity, heard, failures, stop };
 }
 
-describe("agent activity in files", () => {
+describe("agent activity over sockets", () => {
   it("hears each call reported after the follow began, in order, and none from before", async () => {
-    const before = createJsonlAgentActivity({ folder });
+    const before = createSocketAgentActivity({ folder });
     await before.report({ terminal: "t/1", input: "earlier" });
     const { activity, heard } = await following();
 
@@ -55,51 +55,96 @@ describe("agent activity in files", () => {
     );
   });
 
-  it("hears the next call even when both reports exceed the old rotation size", async () => {
-    const { activity, heard } = await following();
-    await activity.report({ terminal: "t1", input: "x".repeat(70_000) });
-    await vi.waitFor(() => expect(heard).toHaveLength(1));
+  it("hands a call larger than a socket's buffer to every follower", async () => {
+    const first = await following();
+    const second = await following();
+    const call = { terminal: "t1", input: "ü".repeat(1_000_000) };
 
-    const after = "y".repeat(70_000);
-    await activity.report({ terminal: "t1", input: after });
+    await first.activity.report(call);
 
-    await vi.waitFor(() =>
-      expect(heard.at(-1)).toEqual({ terminal: "t1", input: after }),
-    );
-    expect(heard).toHaveLength(2);
+    await vi.waitFor(() => {
+      expect(first.heard).toEqual([call]);
+      expect(second.heard).toEqual([call]);
+    });
   });
 
-  it("reports a line it cannot read and goes on with the next", async () => {
-    const { activity, heard, failures } = await following();
-    await writeFile(join(folder, "t1.jsonl"), "");
-    await appendFile(join(folder, "t1.jsonl"), "not json\n");
+  it("leaves nothing of a call in the folder, and deletes the recordings of earlier versions", async () => {
+    await mkdir(folder);
+    await writeFile(join(folder, "t1.jsonl"), "a recorded call\n");
+    const { activity, heard, stop } = await following();
+    await activity.report({ terminal: "t1", input: "secret" });
+    await vi.waitFor(() => expect(heard).toHaveLength(1));
+
+    expect(await readdir(folder)).toEqual([
+      expect.stringMatching(/^[0-9a-f]{8}\.sock$/),
+    ]);
+    stop();
+    expect(await readdir(folder)).toEqual([]);
+  });
+
+  it("removes a follower that ended without removing its socket, and reaches the others", async () => {
+    const { activity, heard } = await following();
+    await writeFile(join(folder, "ended.sock"), "");
 
     await activity.report({ terminal: "t1", input: "next" });
 
-    await vi.waitFor(() =>
-      expect(heard).toEqual([{ terminal: "t1", input: "next" }]),
-    );
-    expect(failures).toEqual([
-      expect.objectContaining({
-        message: expect.stringContaining(
-          "t1.jsonl holds a line that is no JSON",
-        ),
-      }),
-    ]);
+    await vi.waitFor(() => expect(heard).toHaveLength(1));
+    expect(await readdir(folder)).not.toContain("ended.sock");
   });
 
-  it("refuses to report into a folder it cannot create, naming the folder", async () => {
+  it.skipIf(process.platform === "win32")(
+    "reports a message it cannot read and goes on with the next",
+    async () => {
+      const { activity, heard, failures } = await following();
+      const [socket] = await readdir(folder);
+      connect(join(folder, String(socket))).end("not json");
+      await vi.waitFor(() =>
+        expect(failures).toEqual([
+          expect.objectContaining({
+            message: expect.stringContaining("is no JSON"),
+          }),
+        ]),
+      );
+
+      await activity.report({ terminal: "t1", input: "next" });
+
+      await vi.waitFor(() =>
+        expect(heard).toEqual([{ terminal: "t1", input: "next" }]),
+      );
+    },
+  );
+
+  it.skipIf(process.platform === "win32")(
+    "gives up on a follower that takes nothing, so the agent's turn goes on",
+    async () => {
+      await mkdir(folder);
+      // Accepts the connection and never reads from it.
+      const stuck = createServer({ pauseOnConnect: true });
+      await new Promise<void>((resolve) =>
+        stuck.listen(join(folder, "stuck.sock"), resolve),
+      );
+      stops.push(() => stuck.close());
+
+      await expect(
+        createSocketAgentActivity({ folder }).report({
+          terminal: "t1",
+          input: "x".repeat(5_000_000),
+        }),
+      ).rejects.toThrow(/took nothing for 1000 ms/);
+    },
+  );
+
+  it("refuses to follow in a folder it cannot create, naming the folder", async () => {
     const file = join(folder, "..", "a-file");
     await writeFile(file, "");
-    const activity = createJsonlAgentActivity({
+    const activity = createSocketAgentActivity({
       folder: join(file, "activity"),
     });
+    const follow = activity.follow({ heard: () => {}, failed: () => {} });
 
-    await expect(
-      activity.report({ terminal: "t1", input: "x" }),
-    ).rejects.toThrow(AgentActivityError);
-    await expect(
-      activity.report({ terminal: "t1", input: "x" }),
-    ).rejects.toThrow(/Cannot record a tool call in .*a-file/);
+    await expect(follow).rejects.toThrow(AgentActivityError);
+    await expect(follow).rejects.toThrow(
+      /Cannot follow the agent activity in .*a-file/,
+    );
   });
 });

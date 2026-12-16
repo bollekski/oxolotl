@@ -26,7 +26,7 @@ import {
   isRunBranchMerged,
 } from "../../data/run-checkouts.git/index.ts";
 import { WorkStoreError } from "../../data/work-store.contract/index.ts";
-import { createJsonlAgentActivity } from "../../logic/agent-activity.jsonl/index.ts";
+import { createSocketAgentActivity } from "../../logic/agent-activity.socket/index.ts";
 import type { AgentCatalog } from "../../logic/agent-catalog.contract/index.ts";
 import { createAgentFocus } from "../../logic/agent-focus/index.ts";
 import { createPipelines, createSessions } from "../../logic/pipeline/index.ts";
@@ -136,7 +136,7 @@ export function uiProjectServices(host: UiServicesHost): ProjectServices {
     agents,
     focusOf: createAgentFocus,
     observation,
-    activity: createJsonlAgentActivity({
+    activity: createSocketAgentActivity({
       folder: activityFolder({
         platform: process.platform,
         home: homedir(),

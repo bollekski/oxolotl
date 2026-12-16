@@ -1,9 +1,11 @@
 import { spawnSync } from "node:child_process";
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { activityFolder } from "../../src/host/ui-state.json/index.ts";
+import type { ToolCall } from "../../src/logic/agent-activity.contract/index.ts";
+import { createSocketAgentActivity } from "../../src/logic/agent-activity.socket/index.ts";
 import { homeEnv } from "../user-home.ts";
 
 // Runs the built activity hook (test/build-cli.ts) as claude and codex do after a tool call: the
@@ -55,13 +57,25 @@ describe("activity hook", () => {
   ])(
     "reports the tool input for the terminal %s names",
     async (_variable, terminal, env) => {
+      const heard: ToolCall[] = [];
+      const stop = await createSocketAgentActivity({
+        folder: folder(),
+      }).follow({
+        heard: (call) => heard.push(call),
+        failed: (error) => {
+          throw error;
+        },
+      });
+
       const result = runHook(toolCall, env as Record<string, string>);
 
       expect(result).toEqual({ exitCode: 0, stdout: "", stderr: "" });
-      expect(await readdir(folder())).toEqual([`${terminal}.jsonl`]);
-      expect(
-        JSON.parse(await readFile(join(folder(), `${terminal}.jsonl`), "utf8")),
-      ).toEqual({ terminal, input: { command: "oxo show 010-ready" } });
+      await vi.waitFor(() =>
+        expect(heard).toEqual([
+          { terminal, input: { command: "oxo show 010-ready" } },
+        ]),
+      );
+      stop();
     },
   );
 
@@ -98,7 +112,7 @@ describe("activity hook", () => {
   );
 
   it.runIf(process.platform === "linux")(
-    "leaves the agent's turn alone when it cannot write the report: exit 0, the folder on stderr",
+    "leaves the agent's turn alone when it cannot look for followers: exit 0, the folder on stderr",
     async () => {
       await writeFile(
         join(home, ".local"),
@@ -109,7 +123,7 @@ describe("activity hook", () => {
 
       expect(result).toMatchObject({ exitCode: 0, stdout: "" });
       expect(result.stderr).toMatch(
-        /^activity hook: the tool call is not reported, the agent's turn goes on: Cannot record a tool call in .*\.local/,
+        /^activity hook: the tool call is not reported, the agent's turn goes on: Cannot report a tool call in .*\.local/,
       );
     },
   );
