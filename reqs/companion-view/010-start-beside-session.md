@@ -1,6 +1,7 @@
 ---
 type: story
 disposition: ready-for-agent
+review: required
 ---
 # A companion starts in a terminal beside the session it watches
 

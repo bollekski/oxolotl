@@ -2,6 +2,7 @@
 type: story
 blocked_by: [companion-view/010-start-beside-session]
 disposition: ready-for-agent
+review: required
 ---
 # Button and page "Companion" in Orca
 
