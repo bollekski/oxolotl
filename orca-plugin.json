@@ -4,7 +4,7 @@
   "id": "oxolotl",
   "name": "oxolotl",
   "version": "0.2.1",
-  "description": "A software factory that takes you from idea to solution. Shape your stories and follow every agent on a live map as they build, test and review your software.",
+  "description": "A software factory that takes you from idea to solution. Plan architecture and backlog in a guided conversation, follow automatic agent pipelines on a live map as they build, test and review each story, and turn on evolution to improve them from past runs.",
   "engines": {
     "orca": ">=1.4.259"
   },
@@ -164,13 +164,19 @@
     {
       "path": "assets/map.png",
       "alt": "The Online shop map branches into Product catalog, Customer accounts and Shopping cart.",
-      "caption": "See how far each part of the shop has progressed.",
+      "caption": "Open an epic on the map and see how far each feature is.",
+      "theme": "dark"
+    },
+    {
+      "path": "assets/runs.png",
+      "alt": "The Runs page shows one run in progress with ten build and review tasks, and finished runs below it.",
+      "caption": "Follow automatic pipelines as agents build and review each story.",
       "theme": "dark"
     },
     {
       "path": "assets/list.png",
       "alt": "The work list shows two shopping cart stories, a blocked launch announcement and two bugs.",
-      "caption": "Find the next story or see what blocks it.",
+      "caption": "Work from an ordered backlog: find the next story or what blocks it.",
       "theme": "dark"
     },
     {

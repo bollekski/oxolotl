@@ -8,18 +8,37 @@ This is an early release with possible breaking changes, and feedback is welcome
 
 ≽(• ‿ •)≼
 
-oxolotl is a software factory that takes you from idea to solution. It carries a software project
-from raw material (conversations, notes, documents) to reviewed, shipped code: it clarifies the
-problem, sizes the project, records the decisions on architecture, stack and rules, breaks the
-work into epics, features and stories, and lets AI agents build, test and review them. The human
-decides what only a human can decide.
-
-The project is visible at a glance: a map of branches and leaves, with work at the leaves and
-agents shown where they work. Quality is proven, not trusted: every delivery is checked against
-its acceptance criteria by someone other than its builder.
+**A software factory that takes you from idea to solution.** Guided planning, an ordered backlog,
+automatic agent pipelines, independent review, and a factory that improves from its own runs.
 
 <p align="center">
-  <img src="docs/media/map.png" alt="The map of a project: epics as branches, bugs as leaves, the next work highlighted" width="800">
+  <img src="assets/map.png" alt="The map of an online shop: an epic branches into product catalog, customer accounts and shopping cart, each with its progress" width="800">
+</p>
+
+## What you get
+
+- **Guided setup.** No forms to fill in: the operator, an agent session, asks what you want to
+  achieve and sets up a new or an existing project with you.
+- **Planning and architecture.** Turn conversations, notes and documents into a goal, a project
+  size, and recorded decisions on architecture, stack and principles.
+- **A backlog agents can build from.** Epics, features, stories and bugs with acceptance criteria
+  and dependencies, as files in your repository or as GitHub Issues.
+- **Automatic pipelines.** Pick the work and start a run. Agents such as Claude Code and Codex
+  build, test, review and fix it on a branch of its own, one item after another or in parallel.
+- **Proof instead of trust.** In the default pipeline, someone other than the builder checks every
+  delivery against its acceptance criteria. You choose more review, or less.
+- **A companion for critical sessions.** A second agent follows a planning or decision session,
+  checks every turn and speaks up only when something does not fit.
+- **Self-improving, with evolution.** Turn on coaching, and a coach reads what past runs left
+  behind and proposes better pipeline steps, one change at a time. By default you decide on each.
+- **Hooks for the rest.** Get a message when a feature is done, open a pull request when a run
+  ends, deploy after a merge.
+
+You see it all at a glance: a map of branches and leaves, with work at the leaves and agents shown
+where they work. You decide what only a human can decide.
+
+<p align="center">
+  <img src="assets/runs.png" alt="The runs of oxolotl's own project: one run in progress with ten build and review tasks, finished runs below it" width="800">
 </p>
 
 ## Supported hosts
@@ -86,7 +105,7 @@ skills, use **Settings → Skills → Remove skills** or run `oxo skills remove`
 files remain in the project.
 
 <p align="center">
-  <img src="docs/media/list.png" alt="The list of a project: epics, features, stories and bugs with what each waits for" width="800">
+  <img src="assets/list.png" alt="The list of a project: epics, features, stories and bugs with what each waits for" width="800">
 </p>
 
 With GitHub as the issue tracker, sign in before setup:
@@ -103,8 +122,8 @@ unset, by calling `gh auth token`.
 A pipeline says which agents work on an item and in which order: who builds it, who checks
 it, how often a finding goes back for a fix, and who merges the result. It lives in
 `.oxolotl/pipelines/<name>.json` and composes steps from `.oxolotl/steps/<id>.md`. Setup
-writes the pipeline `default` (build, verify, two fix rounds). The editor's **Pipelines** tab
-shows them, and the operator writes a new one with you: run `/oxo-operator` in an agent session.
+writes the pipeline `default` (build, verify, two fix rounds). **Settings → Pipelines** shows
+them, and the operator writes a new one with you: run `/oxo-operator` in an agent session.
 
 A step is a brief with a frontmatter. `kind` is `build`, `verify` or `fix`; `agent`,
 `model` and `effort` are optional and fall back to the runner's defaults. The brief can use
@@ -228,7 +247,7 @@ oxo check
 ```
 
 <p align="center">
-  <img src="docs/media/runs.png" alt="The runs of a project: each run's pipeline, worktree and tasks" width="800">
+  <img src="assets/compose-run-herdr.png" alt="Compose run in the herdr app: three stories in order, two with a verify step, and the pipeline default in a new worktree" width="800">
 </p>
 
 ## What else you can do
@@ -244,7 +263,7 @@ change it only when you want to adjust what setup chose. Commit it with your pro
 
 ### Model suggestions
 
-Open **Pipelines**, **Start** or **Compose run** to load the installed agents’ local model
+Open **Settings → Pipelines**, **Start** or **Compose run** to load the installed agents’ local model
 catalogs. Pick a model to see its effort levels. You can also type a model or effort. The
 agent and runner decide which combinations they accept. Changing suggestions leaves saved
 pipelines untouched.

@@ -1,7 +1,9 @@
 # oxolotl
 
-A software factory that takes you from idea to solution. Shape your stories, start agents and
-track their runs in one herdr tab, with pipelines and project settings beside them.
+A software factory that takes you from idea to solution. Plan architecture and backlog in a guided
+conversation, then let automatic pipelines of Claude Code and Codex build, test and review each
+story, and follow every run in a herdr tab. A companion double-checks critical sessions, and
+evolution, once turned on, improves your pipelines from past runs.
 
 ![oxolotl](preview.png)
 
@@ -29,8 +31,11 @@ Then open the tab in the project's space: "oxolotl" in the command palette, or
 
 - A tab named "oxolotl" whose only pane is the mod, over the window's whole width.
 - Work shows a searchable tree of epics, features, stories and bugs.
-- The header shows the project, Work and Runs tabs, Start and Settings buttons and a connection
-  indicator. Settings includes Pipelines.
+- Runs shows what is in progress and what is finished, each run with its tasks, its open points and
+  the Merge button. Compose run picks the stories, their order and the pipeline.
+- The header shows the project, Work and Runs tabs, Companion, Start and Settings buttons and a
+  connection indicator. Companion starts a second agent beside a session you pick. Settings
+  includes Pipelines.
 - The app's theme colors, with the accent for selection and the main action. English, and German
   when the locale says so.
 
