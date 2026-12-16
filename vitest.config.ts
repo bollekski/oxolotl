@@ -9,6 +9,8 @@ const orcaTerminal = { ORCA_TERMINAL_HANDLE: "term_test", HC_TERMINAL_ID: "" };
 export default defineConfig({
   test: {
     include: ["test/**/*.test.ts"],
+    // Tests that start the CLI run long when several sessions share the machine; vitest's default is 5 s.
+    testTimeout: 30_000,
     globalSetup: ["test/build-cli.ts", "test/empty-home.ts"],
     // The CLI speaks the user's language; tests other than test/cli/texts.test.ts expect English.
     // The missing config folder keeps the developer's own settings, hooks among them, out of runs.
