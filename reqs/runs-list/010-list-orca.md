@@ -2,6 +2,7 @@
 type: story
 blocked_by: [companion-view]
 disposition: ready-for-agent
+review: required
 ---
 # Runs as cards in one list, with the run beside it, in Orca
 
