@@ -228,6 +228,11 @@ space of a scratch project, on 2026-12-08.
 - `hc label <t> k=v …` sets labels on a terminal and `k=` removes one (`hc label --help`). `hc ls
   --label oxo.ui=<folder> --json` with a folder as value listed only the live terminal carrying it;
   its entries hold no labels, `hc get <t> --json` does. (hc 0.1.23, app 0.1.20, 2026-12-08)
+- A reload of the mod after `oxo init` left its `oxo ui` running: a server started at 20:11 still
+  served the pane installed at 22:33 and refused a request added in between. So the pane labels its
+  server with `oxo.installation`, an ID `oxo init` writes into `launch.js`, and ends a server of
+  another installation. `hc kill <t> --json` answers the terminal's record with `"state":
+  "finished"`, also for one already ended. (2026-12-16)
 - `hc read <t> --json` answers `{"complete", "how": "screen", "text"}`, the screen only; `--lines
   <n>` adds history above it. (hc 0.1.23, app 0.1.20, 2026-12-08)
 - `fetch(<address>/requests/host.capabilities, {method: "POST", headers: {Authorization: "Bearer

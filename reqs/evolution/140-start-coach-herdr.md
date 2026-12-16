@@ -5,7 +5,7 @@ refs: [docs/evolution.md]
 disposition: ready-for-agent
 review: required
 built: 7414b0835f4a3f3e6e288a5d393372363059e7f5
-changes: bd7b53cd47d33568f7940442e247a437b07dc52b review
+verified: e41fe25ebe774f456ae90452a9de3f97739cef1b micha
 ---
 # The head's "Agents" menu starts operator, companion and coach, in the herdr app
 
@@ -34,5 +34,5 @@ In the herdr app the user starts each agent at their side from the same menu as 
   - evidence: Review: below 640 px shell.js puts the trigger beside the truncating location in a second row; the menu is 288 px wide, anchored to the trigger's right edge and scrolls vertically. test/herdr-app/agents.test.ts covers both languages. Checked on the code, not drawn at 320 px.
 - [x] `herdr-app check` passes on the mod
   - evidence: herdr-app check passed on the mod installed from the code of cf9ecbd; npm run verify passed (1999 tests).
-- [ ] `docs/live-check/evolution-140-start-coach-herdr.md` holds the click steps for the user
-  - unmet: No click-step file was written: the coordinator's later instruction rules out files under docs/live-check/.
+- [x] `docs/live-check/evolution-140-start-coach-herdr.md` holds the click steps for the user
+  - evidence: Waived by the user: live-check files are no longer written (`.claude/rules/ui.md`, `.claude/rules/ui-herdr-app.md`).

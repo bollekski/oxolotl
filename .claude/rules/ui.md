@@ -26,7 +26,7 @@ stop (`.claude/rules/ui-drafts.md`).
 ## States
 
 - Every view visibly distinguishes four states: loading, empty, error, content. Make each state
-  reachable for the live check: a panel gives it a scenario in its `<entry>.check.ts`; a custom
+  reachable by hand and by test: a panel gives it a scenario in its `<entry>.check.ts`; a custom
   editor has no scenarios (`docs/orca-facts.md`), so it gets a marker file per state on a fixture
   project. Put the marker in the fixture's root folder: Orca opens the folder that holds the file
   as the workspace.
@@ -58,19 +58,10 @@ stop (`.claude/rules/ui-drafts.md`).
   overlay. Every click target is at least 24 x 24 CSS pixels or has 24 px spacing to its
   neighbor.
 
-## Live check
+## Done
 
 Orca runs the development plugin from `deploy/` of the main checkout, with the editor bundled
-into `build/editor.ts`. Run `npm run deploy` there before you report done, so the user's live
-check shows your change. The user accepts the UI by hand; an agent checks it mechanically.
-
-Before you report done, run `npm run verify` and write the click steps for the user to
-`docs/live-check/<slug>.md`: the story id with `-` for `/` as slug, the branch name for work
-without a story. Each step names the marker file to open (`orca plugin open <plugin-key> --editor
-<file>`), the state it shows and what to look at in each language and theme. Report done without
-waiting for the user and name the file in your final message.
-
-The user checks every file under `docs/live-check/` in one go, typically when a coordinator's
-run has ended. A coordinator lists them all in its final report. A file the user accepts is
-deleted; what he finds becomes a fix of the deviation from the draft or from this rule.
-Screenshots (`orca plugin shot`) stay out of the check.
+into `build/editor.ts`. Run `npm run deploy` there and `npm run verify` before you report done,
+so the user's check by hand shows your change. The user accepts the UI by hand; an agent checks
+it mechanically. Write no click-step files and take no screenshots (`orca plugin shot`); name the
+tests and mechanical checks that show a criterion as its evidence.

@@ -52,7 +52,7 @@ view sends the same requests and handles the same events as its HTML view.
 
 Follow the sections "Texts" and "States" of `.claude/rules/ui.md` with two differences: the mod
 takes the language the herdr host binding reports instead of `env.locale`, and it makes each of
-the four states reachable through a fixture project that `docs/live-check/` names, in place of
+the four states reachable through a fixture project, in place of
 Orca's marker files.
 
 ## Operation
@@ -66,9 +66,5 @@ Orca's marker files.
 ## Done
 
 The user accepts the UI by hand; an agent checks it mechanically. `herdr-app check` on the mod
-passes and `npm run verify` passes. Then write the click steps for the user to
-`docs/live-check/<story-id with - for />.md`: which pane to open, the state it shows, every
-element to click, the draft or Orca shot to compare against and what to look at in German and
-English, in a light and a dark theme, at 320 px and at full width, with the review checklist of
-`docs/herdr-ui-guide.md`. Tick a story's criteria on shots and clicks with the live-check file
-as evidence.
+passes and `npm run verify` passes. Write no click-step files and take no screenshots;
+name the tests and mechanical checks that show a criterion as its evidence.

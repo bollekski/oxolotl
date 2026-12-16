@@ -1,5 +1,6 @@
 ---
 type: feature
+first_delivered: true
 ---
 # Choose agent, model and effort of operator, companion and coach in the settings
 
