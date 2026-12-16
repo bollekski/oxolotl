@@ -10,6 +10,7 @@ export class AgentsMenu {
     this.focus = focus;
     this.cursor = new KeyCursor();
     this.open = false;
+    this.pointerOnTrigger = false;
     this.operator = new OperatorLaunches(pane.facade);
     this.coach = new CoachEntryState(pane.facade, pane.text);
   }
@@ -61,15 +62,11 @@ export class AgentsMenu {
 
   render(t) {
     const x = this.pane.text;
-    const wasOpen = this.open;
     const trigger = control(t, {
       id: "page-agents",
       label: x.shell.agents,
       hint: `${x.shell.agents} (Alt+A)`,
-      run: (cx) => {
-        if (!wasOpen) this.toggle(cx);
-        else this.open = false;
-      },
+      run: (cx) => this.toggle(cx),
       variant: "ghost",
       compact: true,
       selected: this.open,
@@ -117,8 +114,15 @@ export class AgentsMenu {
             ),
           ]
         : null,
-      () => {
-        this.open = false;
+      {
+        hoverTrigger: (hovered) => {
+          this.pointerOnTrigger = hovered;
+        },
+        // The press on the trigger closes the menu with its own click. Closing here too would let
+        // that click open it again.
+        pressOutside: () => {
+          if (!this.pointerOnTrigger) this.open = false;
+        },
       },
     );
   }

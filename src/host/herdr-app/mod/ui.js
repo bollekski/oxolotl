@@ -922,15 +922,25 @@ export function choiceField(t, id, choice, options, pick) {
 }
 
 /** Pin the right edge to the head button so even the narrow pane fits the list. */
-export function agentPopup(t, trigger, entries, close) {
-  return Popup.new("agents-menu", trigger)
+export function agentPopup(
+  t,
+  trigger,
+  entries,
+  { hoverTrigger, pressOutside },
+) {
+  const hoverable = div()
+    .id("agents-trigger")
+    .flex_none()
+    .on_hover((hovered, _cx) => hoverTrigger(hovered))
+    .child(trigger);
+  return Popup.new("agents-menu", hoverable)
     .anchor("top_right")
     .when(entries !== null, (popup) =>
       popup.content(
         v_flex()
           .id("agent-entries")
           .on_mouse_down_out((_event, cx) => {
-            close();
+            pressOutside();
             cx.notify();
           })
           .w(frame.agentMenu)

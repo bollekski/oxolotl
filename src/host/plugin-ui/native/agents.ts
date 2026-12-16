@@ -1,25 +1,17 @@
-import { editorMarker } from "../../../cross-cutting/product.model/index.ts";
 import {
   type CoachLaunch,
   type EvolutionAnswer,
   projectSettingsRequests,
 } from "../../ui-facade.contract/index.ts";
 import type { Texts } from "../texts/index.ts";
+import { workspaceCause } from "./list.ts";
 
 type Facade = { request(name: string, input: object): Promise<unknown> };
 type Failure = Exclude<EvolutionAnswer, { kind: "evolution" }>;
 
 function problem(answer: Failure, x: Texts): string {
   if (answer.kind === "error") return `${answer.cause} ${x.evolution.next}`;
-  const p = answer.problem;
-  switch (p.problem) {
-    case "none-focused":
-      return `${x.noFocusedWorkspace} ${x.noFocusedWorkspaceNext}`;
-    case "not-listed":
-      return `${x.unlistedWorkspace(p.path)} ${x.unlistedWorkspaceNext}`;
-    case "ambiguous":
-      return `${x.ambiguousWorkspace(p.count, p.name, p.branch)} ${x.ambiguousWorkspaceNext(editorMarker)}`;
-  }
+  return workspaceCause(answer.problem, x);
 }
 
 function failure(error: unknown): Failure {

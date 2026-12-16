@@ -147,10 +147,12 @@ it.each([
       });
       vi.doMock(join(folder, "ui.js"), () => ({
         control: (_theme: unknown, options: object) => options,
-        agentPopup: (_theme: unknown, trigger: object, entries: object[]) => ({
-          trigger,
-          entries,
-        }),
+        agentPopup: (
+          _theme: unknown,
+          trigger: object,
+          entries: object[] | null,
+          pointer: object,
+        ) => ({ trigger, entries, pointer }),
       }));
       vi.doMock(join(folder, "views/settings.js"), () => ({
         operatorFeedback: vi.fn(),
@@ -204,6 +206,17 @@ it.each([
         project: null,
       });
       await Promise.all(tasks);
+
+      key("alt-a");
+      const { pointer } = menu.render({});
+      pointer.hoverTrigger(true);
+      pointer.pressOutside();
+      menu.render({}).trigger.run(cx);
+      expect(menu.render({}).entries).toBeNull();
+      key("alt-a");
+      pointer.hoverTrigger(false);
+      pointer.pressOutside();
+      expect(menu.render({}).entries).toBeNull();
     } finally {
       await rm(appHome, { recursive: true, force: true });
     }
