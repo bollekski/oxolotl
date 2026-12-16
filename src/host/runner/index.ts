@@ -14,6 +14,7 @@ import {
 } from "../../logic/runner.herdr/index.ts";
 import { createOrcaRunner } from "../../logic/runner.orca/index.ts";
 import { createTaskGraph } from "../../logic/task-graph/index.ts";
+import { splitBeside } from "../herdr-app/index.ts";
 import { userModelsFile } from "../user-settings.json/index.ts";
 
 /** What oxolotl knows of the agents it starts. */
@@ -47,7 +48,12 @@ function herdrRunner(dir: string): Runner {
     sessions,
     store: createJsonRunStore({ dir: runStoreDir(dir) }),
   });
-  return createHerdrRunner({ sessions, graph, agents: agentCatalog });
+  return createHerdrRunner({
+    sessions,
+    graph,
+    split: splitBeside,
+    agents: agentCatalog,
+  });
 }
 
 function isSet(value: string | undefined): value is string {
@@ -89,6 +95,7 @@ const absentRunner: Runner = {
   finishTask: () => Promise.reject(noRunner()),
   askCoordinator: () => Promise.reject(noRunner()),
   answerQuestion: () => Promise.reject(noRunner()),
+  launchCompanion: () => Promise.reject(noRunner()),
   launchAgent: () => Promise.reject(noRunner()),
   launchAgentInWorktree: () => Promise.reject(noRunner()),
   installedAgents: () => Promise.reject(noRunner()),

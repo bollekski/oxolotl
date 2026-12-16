@@ -33,6 +33,7 @@ export function slashSkills(): AgentCatalog {
 
 /** The coordinator's wait instruction and task commands these test runners never execute. */
 export const noTaskCommands = {
+  launchCompanion: refuse("launch a companion"),
   coordinatorWait: (waitCommand: string) => `Wait with \`${waitCommand}\`.`,
   readyTasks: refuse("list ready tasks"),
   startWorker: refuse("start a worker"),

@@ -3,6 +3,7 @@ import type { AgentCatalog } from "../agent-catalog.contract/index.ts";
 import {
   type AgentLaunch,
   type AskedQuestion,
+  type CompanionLaunch,
   type CoordinatorStart,
   type CreatedRun,
   type CreatedTask,
@@ -25,6 +26,7 @@ import {
   type TaskFinish,
   UnknownRunError,
   type UserMessage,
+  unavailableSession,
   type WorkerEvent,
   type WorkerStart,
   type WorktreeAgentLaunch,
@@ -57,6 +59,7 @@ export function createOrcaRunner(settings: OrcaRunnerSettings): Runner {
   const { agents } = settings;
   return {
     create: (plan) => createRun(orca, settings.repoDir, plan),
+    launchCompanion: (launch) => launchCompanion(orca, agents, launch),
     launchAgent: (launch) => launchAgent(orca, agents, launch),
     launchAgentInWorktree: (launch) =>
       launchAgentInWorktree(orca, agents, settings.repoDir, launch),
@@ -66,7 +69,8 @@ export function createOrcaRunner(settings: OrcaRunnerSettings): Runner {
     startCoordinator: (start) => startCoordinator(orca, agents, start),
     runOf: (item) => runOf(orca, item),
     runsOf: (item) => runsOf(orca, item),
-    coordinatorClosed: (handle) => coordinatorClosed(orca, handle),
+    coordinatorClosed: async (handle) =>
+      (await connectedTerminal(orca, handle)) === null,
     tasksOf: (runId) => tasksOf(orca, runId),
     taskExecutions: (runId, taskIds) =>
       taskExecutions(orca, agents, settings.repoDir, runId, taskIds),
@@ -90,6 +94,56 @@ const defaultAgent = "claude";
 
 /** The catalog's agents Orca starts, by their names in a pipeline. */
 const startedAgents = ["claude", "codex", "agy"];
+
+async function launchCompanion(
+  orca: Orca,
+  agents: AgentCatalog,
+  launch: CompanionLaunch,
+) {
+  const terminal = await connectedTerminal(orca, launch.session);
+  const identity = valueAt(terminal, ["agentIdentity"]);
+  if (typeof identity !== "string" || !identity)
+    throw unavailableSession(launch.session);
+  const agent = agents.agentSkills(launch.agent ?? identity).name;
+  const command = agent === "antigravity" ? "agy -i" : agent;
+  const prompt = agents.inSkillSyntax(agent, launch.prompt);
+  try {
+    const result = await orca([
+      "terminal",
+      "split",
+      "--terminal",
+      launch.session,
+      "--direction",
+      "horizontal",
+      "--command",
+      `${command} ${shellWord(prompt)}`,
+    ]);
+    return {
+      handle: stringAt(result, ["split", "handle"], "terminal split"),
+      beside: true,
+    };
+  } catch (error) {
+    // A timeout can still start a pane. Retry only an explicit lack of split support.
+    if (
+      !(
+        error instanceof RunnerError &&
+        ["unknown_command", "unsupported"].includes(error.code)
+      )
+    )
+      throw error;
+  }
+  const started = await launchAgent(orca, agents, {
+    ...launch,
+    agent,
+    model: null,
+    effort: null,
+  });
+  return { ...started, beside: false };
+}
+
+function shellWord(value: string): string {
+  return `'${value.replaceAll("'", "'\\''")}'`;
+}
 
 // The prompt goes as an argument and arrives literally (docs/orca-facts.md, "Launching agents").
 async function launchAgent(
@@ -367,7 +421,7 @@ async function storyRun(
 }
 
 /** A closed tab leaves the terminal unconnected (docs/orca-facts.md, "Agent states"). */
-async function coordinatorClosed(orca: Orca, handle: string): Promise<boolean> {
+async function connectedTerminal(orca: Orca, handle: string): Promise<unknown> {
   const command = "terminal show";
   let result: unknown;
   try {
@@ -378,11 +432,13 @@ async function coordinatorClosed(orca: Orca, handle: string): Promise<boolean> {
       error instanceof RunnerError &&
       error.code === "terminal_handle_stale"
     ) {
-      return true;
+      return null;
     }
     throw error;
   }
-  return !booleanAt(result, ["terminal", "connected"], command);
+  return booleanAt(result, ["terminal", "connected"], command)
+    ? valueAt(result, ["terminal"])
+    : null;
 }
 
 /**

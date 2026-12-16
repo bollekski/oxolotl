@@ -500,3 +500,14 @@ Pipelines, settings and start dialog, in an isolated instance on 2026-12-08.
   the person's window. Ending every terminal removed the space. (hc 0.1.23, app 0.1.21)
 - `"appearance": "light"` in the instance's `settings.json` switched the open window to the
   light half of the theme. (app 0.1.21)
+
+## Companion split
+
+herdr-app 0.1.21 and hc 0.1.23 on Linux, 2026-12-16. For a throwaway terminal in
+`/tmp`, `herdr-app ls` paired its address with a `pane` in `spaces[].tabs[].terminals[]`.
+`herdr-app do pane.split --direction right --pane <pane> --argv '["claude","--model","haiku","No tools. Reply exactly: alpha 42 omega."]'`
+returned a new `pane` and `terminal`. Both terminals appeared in the same tab.
+`hc get` showed the whole prompt as one argument in `foreground.argv`, no permission
+override, and `status.app: "claude-code"` with state `blocked`, kind `permission` and
+message `trust this folder`. We closed both panes without granting trust. The agent
+started, but a reply and rights after trust were not tested.

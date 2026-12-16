@@ -95,6 +95,7 @@ const createWorktree = () => {
 const results = {
   "repo add": () => ({ repo: { id: "repo_1" } }),
   "worktree create": createWorktree,
+  "terminal split": () => ({ split: { handle: "term_split" } }),
   "terminal create": () => ({ terminal: { handle: "term_1" } }),
   "terminal close": () => ({
     close: { handle: option("terminal"), tabId: "tab_1", ptyKilled: true },
@@ -163,6 +164,7 @@ const closed = (process.env.FAKE_ORCA_CLOSED ?? "").split(",");
 results["terminal show"] = () => ({
   terminal: {
     handle: option("terminal"),
+    agentIdentity: process.env.FAKE_ORCA_IDENTITY ?? "codex",
     connected: !closed.includes(option("terminal")),
   },
 });

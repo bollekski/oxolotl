@@ -625,3 +625,19 @@ below hold for both dates unless a line names one. Not measured with a running h
   status-bar item with `command` in the running app (`docs/live-check/main-status-bar-open.md`).
 - The plugin CLI on macOS and Windows: the path of Orca's binary, `ELECTRON_RUN_AS_NODE` and
   the plugin folder there.
+
+## Companion split
+
+Orca 1.4.311 on Linux, 2026-12-16. In a throwaway terminal,
+`orca terminal split --terminal <handle> --direction horizontal --command <text> --json`
+returned a new `result.split.handle` and leaf in the same tab. The command changed to
+`/tmp` and ran `claude --model haiku 'No tools. Reply exactly: alpha 42 omega.'`.
+The terminal showed the complete command with an added plugin directory. `terminal show`
+reported `agentIdentity: "claude"` in the split and `"codex"` in the worker terminal.
+An unknown handle returned `terminal_handle_stale`.
+
+No permission override appeared on the command line. The agent asked for folder trust
+before handling the prompt. We left trust unset and closed both test panes. The split
+starts the interactive agent, but this test establishes neither a model reply nor the
+rights after trust. A split timeout can still run the command (CLI help), so launching
+again in a tab on timeout risks two companions.

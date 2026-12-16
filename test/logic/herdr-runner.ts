@@ -23,5 +23,10 @@ export function herdrRunnerOver(dir: string, repoDir = "/repo") {
     sessions,
     store: createJsonRunStore({ dir: join(dir, "runs") }),
   });
-  return createHerdrRunner({ sessions, graph, agents });
+  return createHerdrRunner({
+    sessions,
+    graph,
+    agents,
+    split: async () => null,
+  });
 }

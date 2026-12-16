@@ -4,14 +4,16 @@ import { delimiter, join } from "node:path";
 import type { AgentCatalog } from "../agent-catalog.contract/index.ts";
 import type {
   AgentLaunch,
+  CompanionLaunch,
   Measured,
   RunFacade,
   Runner,
   StartedAgent,
   UserMessage,
 } from "../runner.contract/index.ts";
+import { RunnerError, unavailableSession } from "../runner.contract/index.ts";
 import type { SessionObservation } from "../session-observation.contract/index.ts";
-import { startedAgents } from "./agent-command.ts";
+import { agentArgv, isStartedAgent, startedAgents } from "./agent-command.ts";
 import { hcCli, hcLines } from "./hc.ts";
 import {
   createHerdrSessionObservation as createObservation,
@@ -24,6 +26,7 @@ import {
   ownSession,
   stateOf,
 } from "./sessions.ts";
+import { terminalStatusOf } from "./status.ts";
 import {
   executionOf,
   messagesOf,
@@ -79,6 +82,7 @@ export type RunGraph = RunFacade & {
 };
 
 type HerdrRunnerSettings = {
+  split(session: string, argv: string[]): Promise<string | null>;
   sessions: HerdrSessions;
   graph: RunGraph;
   agents: AgentCatalog;
@@ -87,6 +91,7 @@ type HerdrRunnerSettings = {
 export function createHerdrRunner({
   sessions,
   graph,
+  split,
   agents,
 }: HerdrRunnerSettings): Runner {
   const launch = (request: AgentLaunch) => launchAgent(sessions, request);
@@ -113,6 +118,8 @@ export function createHerdrRunner({
       ),
     userMessages: (runId, taskIds) =>
       userMessages(graph, sessions, agents, runId, taskIds),
+    launchCompanion: (request) =>
+      launchCompanion(sessions, agents, split, request),
     launchAgent: launch,
     launchAgentInWorktree: async ({
       item,
@@ -133,6 +140,38 @@ export function createHerdrRunner({
       launch({ workspace: worktree, prompt: brief, agent, model, effort }),
     defaultAgent,
   };
+}
+
+async function launchCompanion(
+  sessions: HerdrSessions,
+  agents: AgentCatalog,
+  split: HerdrRunnerSettings["split"],
+  request: CompanionLaunch,
+) {
+  const { session, prompt } = request;
+  const terminal = await sessions.terminal(session);
+  if (!terminal) throw unavailableSession(session);
+  const state = terminalStatusOf(terminal, "get");
+  if (state.kind === "finished" || !state.agent)
+    throw unavailableSession(session);
+  const app = state.agent.reported.app;
+  if (typeof app !== "string") throw unavailableSession(session);
+  const agent = agents.agentSkills(
+    request.agent ?? (app === "claude-code" ? "claude" : app),
+  ).name;
+  if (!isStartedAgent(agent))
+    throw new RunnerError(
+      "agent_not_started",
+      `The herdr runner cannot start ${agent}. Choose ${startedAgents.join(" or ")}.`,
+    );
+  const launch = { ...request, agent, model: null, effort: null };
+  const argv = agentArgv(
+    { ...launch, prompt: agents.inSkillSyntax(agent, prompt) },
+    process.env.PATH,
+  );
+  const handle = await split(session, argv);
+  if (handle !== null) return { handle, beside: true };
+  return { ...(await launchAgent(sessions, launch)), beside: false };
 }
 
 async function launchAgent(

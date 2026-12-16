@@ -253,6 +253,7 @@ const optionSpecs = {
   pipeline: { type: "string" },
   run: { type: "string" },
   agent: { type: "string" },
+  session: { type: "string" },
   timeout: { type: "string" },
   summary: { type: "string" },
   result: { type: "string" },
@@ -581,31 +582,30 @@ const commands: Record<string, Command> = {
   },
   companion: {
     summary:
-      "Starts a companion in a separate terminal to watch the calling agent session. Run it from that session after the user agrees to share its transcript and project records.",
-    synopsis: "[--agent <agent>] [--json]",
-    options: ["agent"],
+      "Starts a companion beside the named or calling session, using its agent unless overridden. Get consent to share the transcript and project records first.",
+    synopsis: "[--session <terminal>] [--agent <agent>] [--json]",
+    options: ["session", "agent"],
     positionals: 0,
     run: async ({ options }) => {
       const workspace = projectRootOf(process.cwd());
       const runner = runnerFor(workspace);
-      const session = runner.ownSession();
+      const session = options.session ?? runner.ownSession();
       if (!(await hasBundledSkill("oxo-companion"))) {
         throw new Error(
           `${companionSkillFile}: companion skill is missing. Reinstall ${cliName} and try again.`,
         );
       }
       const prompt = `Read ${JSON.stringify(companionSkillFile)} and apply it with --session ${JSON.stringify(session)} --findings ".companion/findings.md". The user agreed that you may read the watched session and its project records for this watch.`;
-      const { handle } = await runner.launchAgent({
+      const { handle, beside } = await runner.launchCompanion({
+        session,
         workspace,
         agent: options.agent ?? null,
-        model: null,
-        effort: null,
         prompt,
       });
       return {
         output: options.json
-          ? `${JSON.stringify({ schemaVersion: 1, terminal: handle })}\n`
-          : `Companion started in ${handle}.\n`,
+          ? `${JSON.stringify({ schemaVersion: 1, terminal: handle, beside })}\n`
+          : `Companion started in ${handle}${beside ? " beside" : " in a separate tab, not beside"} session ${session}.\n`,
         exitCode: 0,
       };
     },

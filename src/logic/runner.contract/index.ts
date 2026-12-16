@@ -164,6 +164,19 @@ export type AgentLaunch = {
   prompt: string;
 };
 
+/** A null agent selects the one running in the watched session. */
+export type CompanionLaunch = Pick<
+  AgentLaunch,
+  "workspace" | "agent" | "prompt"
+> & { session: string };
+
+export function unavailableSession(session: string): RunnerError {
+  return new RunnerError(
+    "session_unavailable",
+    `Session ${session} has no running agent. Choose a running agent session and try again.`,
+  );
+}
+
 /** An agent session as the runner started it. */
 export type StartedAgent = {
   /** The runner's id of the session. */
@@ -282,6 +295,10 @@ export interface Runner {
    * session.
    */
   answerQuestion(answer: QuestionAnswer): Promise<void>;
+  /** Opens beside the running session, or in a separate tab when splitting is unavailable. */
+  launchCompanion(
+    launch: CompanionLaunch,
+  ): Promise<StartedAgent & { beside: boolean }>;
   /** Starts an agent session. Throws RunnerError when the runner refuses it. */
   launchAgent(launch: AgentLaunch): Promise<StartedAgent>;
   /**

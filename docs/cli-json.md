@@ -368,6 +368,22 @@ It exits 1 and names the reason and the next step on stderr, starting nothing, w
 the user's answer (a proposal whose canary runs does not wait), when `.oxolotl/evolution/coach.md` is missing, and when the runner refuses the
 start. Without `--json` it prints `coach session started: <terminal>`; that text is no contract.
 
+## companion
+
+`oxo companion [--session <terminal>] [--agent <agent>] --json` starts a second agent
+to watch the named terminal or, by default, the calling terminal. Get the user's consent
+to share the transcript and project records first. The companion uses the watched agent
+unless overridden. It may ask for workspace trust in its terminal.
+
+```json
+{ "schemaVersion": 1, "terminal": "term_2", "beside": true }
+```
+
+`terminal` identifies the new companion. `beside` is true for a split beside the watched
+terminal and false for a separate tab. Text output also identifies a separate tab.
+A missing or ended session exits with code 1, names the session and suggests choosing
+a running one. No companion starts in that case.
+
 ## messages
 
 `oxo messages <id> --json` prints the messages the user typed into the session of every task of

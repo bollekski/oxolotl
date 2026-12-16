@@ -11,7 +11,7 @@ import { name } from "../../cross-cutting/product.model/index.ts";
 import type { SessionObservation } from "../../logic/session-observation.contract/index.ts";
 import type { Navigation } from "../ui-facade.contract/index.ts";
 import type { Workspaces } from "../workspaces.contract/index.ts";
-import { type CliJson, cliJson } from "./cli.ts";
+import { type CliJson, changedAnswer, cliJson, isRecord } from "./cli.ts";
 import { createHerdrNavigation } from "./navigation.ts";
 import { createHerdrWorkspaces } from "./workspaces.ts";
 
@@ -173,4 +173,42 @@ export async function announceServer(
       `${serverLabels.address}=`,
       `${serverLabels.token}=`,
     ]);
+}
+
+/** Only pane.split can target a terminal other than the focused one. */
+export async function splitBeside(
+  session: string,
+  argv: string[],
+): Promise<string | null> {
+  const app = cliJson("herdr-app");
+  const listing = await app(["ls"]);
+  for (const space of entries(listing, "spaces")) {
+    for (const tab of entries(space, "tabs")) {
+      for (const terminal of entries(tab, "terminals")) {
+        if (terminal.terminal !== session) continue;
+        if (typeof terminal.pane !== "string") return null;
+        const answer = await app([
+          "do",
+          "pane.split",
+          "--direction",
+          "right",
+          "--pane",
+          terminal.pane,
+          "--argv",
+          JSON.stringify(argv),
+        ]);
+        if (!isRecord(answer) || typeof answer.terminal !== "string")
+          throw changedAnswer("herdr-app do pane.split", "terminal");
+        return answer.terminal;
+      }
+    }
+  }
+  return null;
+}
+
+function entries(record: unknown, key: string): Record<string, unknown>[] {
+  const value = isRecord(record) ? record[key] : undefined;
+  if (!Array.isArray(value) || !value.every(isRecord))
+    throw changedAnswer("herdr-app ls", key);
+  return value;
 }

@@ -18,10 +18,17 @@ The user sees the watched session and its companion next to each other, whicheve
 - Size: one operation of the runner contract, two adapters, one command and their tests, which fits a session.
 
 ## Acceptance criteria
-- [ ] `docs/orca-facts.md` and `docs/herdr-facts.md` state, with version and date, whether an agent with a prompt starts in a split beside a given terminal, and with which rights
-- [ ] `oxo companion` called in a session opens the companion in a terminal beside that session on each host whose measured split works
-- [ ] `oxo companion` given another running session watches that session and opens beside it
-- [ ] Without `--agent`, the companion runs on the same agent as the watched session
-- [ ] Where the host cannot split, the companion starts in a tab of its own, and both the text output and the `--json` output say that it does not stand beside the session
-- [ ] A session that does not exist or has ended ends the command with exit code 1 and a message naming the session and the next step; no agent starts
-- [ ] `skills/oxo-operator/possibilities.md` names the wish to have a second agent watch a session, with the means, and `docs/cli-json.md` describes the changed output
+- [x] `docs/orca-facts.md` and `docs/herdr-facts.md` state, with version and date, whether an agent with a prompt starts in a split beside a given terminal, and with which rights
+  - evidence: docs/orca-facts.md and docs/herdr-facts.md, Companion split (2026-12-16). Both agents started and requested folder trust before a reply.
+- [x] `oxo companion` called in a session opens the companion in a terminal beside that session on each host whose measured split works
+  - evidence: test/cli/companion.test.ts covers the calling terminal. Both measured split commands target the session resolved by src/host/cli/main.ts.
+- [x] `oxo companion` given another running session watches that session and opens beside it
+  - evidence: test/cli/companion.test.ts checks term_other and t2, the split target and the session in the prompt.
+- [x] Without `--agent`, the companion runs on the same agent as the watched session
+  - evidence: test/cli/companion.test.ts checks inherited codex and claude-code and an explicit override.
+- [x] Where the host cannot split, the companion starts in a tab of its own, and both the text output and the `--json` output say that it does not stand beside the session
+  - evidence: test/cli/companion.test.ts checks a separate tab in text for a missing pane and beside=false in JSON for an unsupported split.
+- [x] A session that does not exist or has ended ends the command with exit code 1 and a message naming the session and the next step; no agent starts
+  - evidence: test/cli/companion.test.ts checks stale, disconnected, shell, finished and unknown targets with exit 1 and no launch.
+- [x] `skills/oxo-operator/possibilities.md` names the wish to have a second agent watch a session, with the means, and `docs/cli-json.md` describes the changed output
+  - evidence: skills/oxo-operator/possibilities.md and docs/cli-json.md section companion describe the wish, command and placement.
