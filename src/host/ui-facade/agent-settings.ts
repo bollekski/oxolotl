@@ -48,7 +48,14 @@ const textPlaceholder = "{text}";
 /** Where the prompt of a single session takes the id of the item. */
 const idPlaceholder = "{id}";
 
-type Faulty = { kind: "setting"; fault: SettingFault };
+type AgentFault = Extract<
+  SettingFault,
+  { fault: "unknown-agent" | "not-text" | "effort-without-model" }
+>;
+type Faulty<F extends SettingFault = AgentFault> = {
+  kind: "setting";
+  fault: F;
+};
 
 /** Who works a session: null leaves model and effort to the agent. */
 export type AgentPick = {
@@ -57,10 +64,30 @@ export type AgentPick = {
   effort: string | null;
 };
 
-const faulty = (fault: SettingFault): Faulty => ({ kind: "setting", fault });
+const faulty = <F extends SettingFault>(fault: F): Faulty<F> => ({
+  kind: "setting",
+  fault,
+});
 
 /** The value of a setting an agent does not have. */
 const noText = { kind: "text" as const, text: "" };
+
+const companionKeys = {
+  agent: "companionAgent",
+  model: "companionModel",
+  effort: "companionEffort",
+};
+const coachKeys = {
+  agent: "coachAgent",
+  model: "coachModel",
+  effort: "coachEffort",
+};
+
+// Older settings also accept JSON null as unset. The host adapter maps absent values to undefined.
+const textOnly = new Set([
+  ...Object.values(companionKeys),
+  ...Object.values(coachKeys),
+]);
 
 /** A setting of the plugin as text; empty while the user never set it. */
 async function textSetting(
@@ -68,9 +95,69 @@ async function textSetting(
   setting: string,
 ): Promise<{ kind: "text"; text: string } | Faulty> {
   const value = await settings.get(setting);
-  if (value === undefined || value === null) return { kind: "text", text: "" };
+  if (value === undefined || (value === null && !textOnly.has(setting)))
+    return noText;
   if (typeof value !== "string") return faulty({ fault: "not-text", setting });
   return { kind: "text", text: value.trim() };
+}
+
+type LaunchError = { kind: "error"; cause: string };
+
+function launchError(fault: AgentFault, agentSetting: string): LaunchError {
+  switch (fault.fault) {
+    case "unknown-agent":
+      return {
+        kind: "error",
+        cause: `Unknown agent "${fault.value}" in ${agentSetting}. Choose ${fault.known.join(" or ")}.`,
+      };
+    case "not-text":
+      return {
+        kind: "error",
+        cause: `The setting ${fault.setting} must be text. Enter text or clear the setting.`,
+      };
+    case "effort-without-model":
+      return {
+        kind: "error",
+        cause: `The setting ${fault.effort} needs a model. Set ${fault.model} or clear ${fault.effort}.`,
+      };
+  }
+}
+
+export async function companionPick(source: SettingsSource) {
+  const named = await textSetting(source.userSettings, companionKeys.agent);
+  if (named.kind === "setting")
+    return launchError(named.fault, companionKeys.agent);
+  if (named.text === "") {
+    for (const key of [companionKeys.model, companionKeys.effort]) {
+      const field = await textSetting(source.userSettings, key);
+      if (field.kind === "setting")
+        return launchError(field.fault, companionKeys.agent);
+    }
+    return {
+      kind: "pick" as const,
+      pick: { agent: null, model: null, effort: null },
+    };
+  }
+  const chosen = await agentPick(source, named.text, {
+    ...companionKeys,
+    agent: named.text,
+  });
+  return chosen.kind === "setting"
+    ? launchError(chosen.fault, companionKeys.agent)
+    : chosen;
+}
+
+export async function coachPick(source: SettingsSource, fallback: string) {
+  const named = await textSetting(source.userSettings, coachKeys.agent);
+  if (named.kind === "setting")
+    return launchError(named.fault, coachKeys.agent);
+  const chosen = await agentPick(source, fallback, {
+    ...coachKeys,
+    agent: named.text,
+  });
+  return chosen.kind === "setting"
+    ? launchError(chosen.fault, named.text === "" ? "agent" : coachKeys.agent)
+    : chosen;
 }
 
 /** The operator's overrides, with the selected agent's single-session defaults for empty fields. */
@@ -214,7 +301,7 @@ export async function capturePrompt(
   settings: UserSettings,
   capture: CaptureKind,
   text: string,
-): Promise<{ kind: "prompt"; prompt: string } | Faulty> {
+): Promise<{ kind: "prompt"; prompt: string } | Faulty<SettingFault>> {
   const setting = promptSettings[capture];
   const template = await textSetting(settings, setting);
   if (template.kind === "setting") return template;

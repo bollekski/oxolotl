@@ -520,3 +520,43 @@ describe("herdr runner", () => {
     },
   );
 });
+
+it.each(["t9", null])(
+  "keeps the companion selection for split result %s",
+  async (handle) => {
+    await writeFile(
+      join(dir, "hc.json"),
+      JSON.stringify({
+        next: 9,
+        terminals: {
+          t_coordinator: { labels: { "herdr.space": "space" } },
+          t1: { state: "live", status: { app: "claude-code", state: "done" } },
+        },
+      }),
+    );
+    let splitWords: string[] = [];
+    const runner = herdrRunnerOver(dir, workdir, async (_session, argv) => {
+      splitWords = argv;
+      return handle;
+    });
+    const launched = await runner.launchCompanion({
+      session: "t1",
+      agent: "codex",
+      model: "custom",
+      effort: "high",
+      workspace: workdir,
+      prompt: "Watch",
+    });
+    const words = launched.beside ? splitWords : (await runCalls())[0];
+    expect(launched.beside).toBe(handle !== null);
+    expect(words?.slice(-7)).toEqual([
+      "codex",
+      "--no-daemon",
+      "-m",
+      "custom",
+      "-c",
+      'model_reasoning_effort="high"',
+      "Watch",
+    ]);
+  },
+);

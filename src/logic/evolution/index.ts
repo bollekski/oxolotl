@@ -19,6 +19,7 @@ import {
 import {
   type AutonomyLevel,
   type Canary,
+  type CoachPick,
   type CoachStart,
   type Evolution,
   EvolutionError,
@@ -82,16 +83,15 @@ export function createEvolution(
           : pendingAnswerOf(await settings.evolution());
       return { trigger, autonomy, waiting };
     },
-    startCoach: () => startCoach(dependencies),
+    startCoach: (pick) => startCoach(dependencies, pick),
     afterMerge: () => afterMerge(dependencies),
   };
 }
 
-async function startCoach({
-  settings,
-  runner,
-  workspace,
-}: EvolutionDependencies): Promise<{ terminal: string }> {
+async function startCoach(
+  { settings, runner, workspace }: EvolutionDependencies,
+  pick?: CoachPick,
+): Promise<{ terminal: string }> {
   const trigger = await triggerOf(settings);
   if (trigger.kind === "off")
     throw new EvolutionError(
@@ -104,7 +104,7 @@ async function startCoach({
     throw new EvolutionError(
       `${waiting} waits for your answer, so no coach session starts. Answer the coach first: promote, reject, or say what to do instead.`,
     );
-  return launchCoach(runner, workspace, evolution.coachBrief, level);
+  return launchCoach(runner, workspace, evolution.coachBrief, level, pick);
 }
 
 async function afterMerge(
@@ -186,13 +186,12 @@ async function launchCoach(
   workspace: string,
   brief: string | null,
   level: AutonomyLevel,
+  pick?: CoachPick,
 ): Promise<{ terminal: string }> {
   const coachBrief = brief ?? bundledCoachBrief;
   const { handle } = await runner.launchAgent({
     workspace,
-    agent: null,
-    model: null,
-    effort: null,
+    ...(pick ?? { agent: null, model: null, effort: null }),
     prompt: `${coachBrief.trimEnd()}\n\nThe autonomy level of this project is ${level}.\n`,
   });
   return { terminal: handle };

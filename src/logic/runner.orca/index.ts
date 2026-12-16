@@ -106,7 +106,7 @@ async function launchCompanion(
   if (typeof identity !== "string" || !identity)
     throw unavailableSession(launch.session);
   const agent = agents.agentSkills(launch.agent ?? identity).name;
-  const command = agent === "antigravity" ? "agy -i" : agent;
+  const command = companionCommand(agent, launch);
   const prompt = agents.inSkillSyntax(agent, launch.prompt);
   try {
     const result = await orca([
@@ -131,8 +131,6 @@ async function launchCompanion(
   const started = await launchAgent(orca, agents, {
     ...launch,
     agent,
-    model: null,
-    effort: null,
   });
   return { ...started, beside: false };
 }
@@ -144,6 +142,26 @@ function lacksCommand(error: unknown): boolean {
     error.code === "invalid_argument" &&
     error.message.includes("Unknown command")
   );
+}
+
+function companionCommand(
+  agent: string,
+  { model, effort }: CompanionLaunch,
+): string {
+  const codex = agent === "codex";
+  const interactive = agent === "antigravity";
+  const words = [interactive ? "agy" : agent];
+  if (model !== null) words.push(codex ? "-m" : "--model", shellWord(model));
+  if (effort !== null) {
+    if (codex)
+      words.push(
+        "-c",
+        shellWord(`model_reasoning_effort=${JSON.stringify(effort)}`),
+      );
+    else words.push("--effort", shellWord(effort));
+  }
+  if (interactive) words.push("-i");
+  return words.join(" ");
 }
 
 function shellWord(value: string): string {

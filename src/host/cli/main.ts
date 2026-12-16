@@ -594,6 +594,8 @@ const commands: Record<string, Command> = {
         session,
         workspace,
         agent: options.agent ?? null,
+        model: null,
+        effort: null,
         prompt,
       });
       return {

@@ -12,24 +12,73 @@ const project = "/project";
 
 function worker(
   launchCompanion: () => Promise<{ handle: string; beside: boolean }>,
+  settings: Record<string, unknown> = {},
 ) {
-  const host = fakeOrcaHost();
+  const host = fakeOrcaHost({ settings });
   const runner = {
     ...recording(project).runner,
     launchCompanion: vi.fn(launchCompanion),
   };
-  handleCompanionRequests(host.views, {
-    runnerOf: () => runner,
-    companionPrompt: async (session) => `Watch ${session}`,
-  });
+  handleCompanionRequests(
+    { ...host.views, userSettings: { get: async (key) => settings[key] } },
+    {
+      runnerOf: () => runner,
+      companionPrompt: async (session) => `Watch ${session}`,
+    },
+  );
   return { host, runner };
 }
 
 describe("companion.launch", () => {
+  it("uses the companion overrides in place of session defaults", async () => {
+    const { host, runner } = worker(
+      async () => ({ handle: "t9", beside: true }),
+      {
+        agent: "claude",
+        companionAgent: "codex",
+        companionModel: " custom ",
+        companionEffort: "high",
+      },
+    );
+    await host.request("companion.launch", { project, session: "t1" });
+    expect(runner.launchCompanion).toHaveBeenCalledWith({
+      workspace: project,
+      session: "t1",
+      agent: "codex",
+      model: "custom",
+      effort: "high",
+      prompt: "Watch t1",
+    });
+  });
+
+  it.each([
+    [{ companionAgent: "other" }, /companionAgent.*Choose/],
+    [{ companionAgent: null }, /companionAgent.*Enter text/],
+    [{ companionModel: 12 }, /companionModel.*Enter text/],
+    [
+      { companionAgent: "codex", companionEffort: false },
+      /companionEffort.*Enter text/,
+    ],
+  ] as const)("refuses %j before launch", async (settings, cause) => {
+    const { host, runner } = worker(
+      async () => ({ handle: "t9", beside: true }),
+      settings,
+    );
+    expect(
+      await host.request("companion.launch", { project, session: "t1" }),
+    ).toEqual({ kind: "error", cause: expect.stringMatching(cause) });
+    expect(runner.launchCompanion).not.toHaveBeenCalled();
+  });
+
   it.each([true, false])(
     "starts the companion on the session's agent and answers beside: %s",
     async (beside) => {
-      const { host, runner } = worker(async () => ({ handle: "t9", beside }));
+      const { host, runner } = worker(async () => ({ handle: "t9", beside }), {
+        agent: "claude",
+        companionAgent: " ",
+        companionModel: "ignored",
+        companionEffort: "high",
+      });
 
       expect(
         await host.request("companion.launch", { project, session: "t1" }),
@@ -38,6 +87,8 @@ describe("companion.launch", () => {
         session: "t1",
         workspace: project,
         agent: null,
+        model: null,
+        effort: null,
         prompt: "Watch t1",
       });
     },

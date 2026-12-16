@@ -1262,3 +1262,40 @@ describe("task commands of a run", () => {
     },
   );
 });
+
+it.each([
+  ["claude", "claude --model 'custom' --effort 'high'"],
+  ["codex", "codex -m 'custom' -c 'model_reasoning_effort=\"high\"'"],
+  ["agy", "agy --model 'custom' --effort 'high' -i"],
+])("starts %s with its companion flags", async (agent, command) => {
+  await runner().launchCompanion({
+    session: "term_watch",
+    workspace: "/repo",
+    agent,
+    model: "custom",
+    effort: "high",
+    prompt: "Watch",
+  });
+  expect((await calls())[1]?.args[7]).toBe(`cd '/repo' && ${command} 'Watch'`);
+});
+
+it("keeps the companion selection when a split is unavailable", async () => {
+  process.env.FAKE_ORCA_FAIL = "terminal split=invalid_argument";
+  process.env.FAKE_ORCA_FAIL_MESSAGE = "Unknown command: terminal split";
+  await runner().launchCompanion({
+    session: "term_watch",
+    workspace: "/repo",
+    agent: "claude",
+    model: "custom",
+    effort: "low",
+    prompt: "Watch",
+  });
+  expect((await calls())[2]?.args.slice(6, 12)).toEqual([
+    "--agent",
+    "claude",
+    "--model",
+    "custom",
+    "--effort",
+    "low",
+  ]);
+});

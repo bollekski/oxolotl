@@ -1,4 +1,4 @@
-// Starts a companion beside a running session, on that session's agent.
+// Starts a companion beside a running session.
 import { UnknownAgentError } from "../../logic/agent-catalog.contract/index.ts";
 import {
   RunnerError,
@@ -11,6 +11,7 @@ import {
   type ProjectServices,
   parseCompanionRequest,
 } from "../ui-facade.contract/index.ts";
+import { companionPick } from "./agent-settings.ts";
 import type { UiContext } from "./context.ts";
 import { handleInProject } from "./workspace.ts";
 
@@ -23,21 +24,25 @@ export function handleCompanionRequests(
   handleInProject(ui)(
     companionRequests.launch,
     parseCompanionRequest,
-    (projectDir, request) => launchCompanion(services, projectDir, request),
+    (projectDir, request) => launchCompanion(ui, services, projectDir, request),
   );
 }
 
 async function launchCompanion(
+  ui: UiContext,
   services: CompanionServices,
   projectDir: string,
   { session }: CompanionRequest,
 ): Promise<CompanionLaunched> {
+  const runner = services.runnerOf(projectDir);
+  const chosen = await companionPick(ui);
+  if (chosen.kind === "error") return chosen;
   const prompt = await services.companionPrompt(session);
   try {
-    const { beside } = await services.runnerOf(projectDir).launchCompanion({
+    const { beside } = await runner.launchCompanion({
       session,
       workspace: projectDir,
-      agent: null,
+      ...chosen.pick,
       prompt,
     });
     return { kind: "launched", beside };

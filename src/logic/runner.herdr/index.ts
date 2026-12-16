@@ -166,7 +166,7 @@ async function launchCompanion(
       "agent_not_started",
       `The herdr runner cannot start ${agent}. Choose ${startedAgents.join(" or ")}.`,
     );
-  const launch = { ...request, agent, model: null, effort: null };
+  const launch = { ...request, agent };
   const argv = agentArgv(
     { ...launch, prompt: agents.inSkillSyntax(agent, prompt) },
     process.env.PATH,

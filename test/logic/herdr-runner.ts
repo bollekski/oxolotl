@@ -11,7 +11,14 @@ import { createTaskGraph } from "../../src/logic/task-graph/index.ts";
 export const fakeHc = join(import.meta.dirname, "../fake-hc/hc");
 
 /** The herdr runner over the fake hc, wired as the CLI wires it, its runs under `dir`. */
-export function herdrRunnerOver(dir: string, repoDir = "/repo") {
+export function herdrRunnerOver(
+  dir: string,
+  repoDir = "/repo",
+  split: (
+    session: string,
+    argv: string[],
+  ) => Promise<string | null> = async () => null,
+) {
   const agents = createBuiltinAgentCatalog();
   const sessions = createHerdrSessions({
     cli: fakeHc,
@@ -27,6 +34,6 @@ export function herdrRunnerOver(dir: string, repoDir = "/repo") {
     sessions,
     graph,
     agents,
-    split: async () => null,
+    split,
   });
 }

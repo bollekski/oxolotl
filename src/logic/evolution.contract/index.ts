@@ -1,3 +1,9 @@
+export type CoachPick = {
+  agent: string;
+  model: string | null;
+  effort: string | null;
+};
+
 // Evolution (docs/evolution.md): the setting that decides whether and when a coach session starts,
 // and the candidate gate ("Rights"): the coach writes into its own folder, and the gate holds each
 // candidate to one change of one existing step with a proposal beside it.
@@ -198,7 +204,7 @@ export interface Evolution {
    * with the setting `off`, an invalid `evolution` or `autonomy`, or while a candidate or proposal
    * waits for the user's answer. A running canary waits for measures. RunnerError passes on.
    */
-  startCoach(): Promise<{ terminal: string }>;
+  startCoach(pick?: CoachPick): Promise<{ terminal: string }>;
   /**
    * After the merge of a run: starts a coach session in the project's folder when the setting
    * asks for one, or while a canary runs and the setting is not `off`, so the coach compares its

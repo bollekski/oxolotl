@@ -3,12 +3,14 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { contextFile } from "../../src/cross-cutting/product.model/index.ts";
 import activate from "../../src/host/plugin-worker/main.ts";
+import { handleEvolution } from "../../src/host/ui-facade/evolution.ts";
 import {
   projectSettingsRequests,
   requests,
 } from "../../src/host/ui-facade.contract/index.ts";
 import { gitProject, removeProject } from "../cli/project.ts";
 import { fakeOrcaHost } from "../fake-orca-host/index.ts";
+import { recording } from "../logic/run-project.ts";
 import { settingsJson, writeContextFile } from "../settings-file.ts";
 
 let project: string;
@@ -166,3 +168,60 @@ it("rechecks pending answers at launch even after a ready status", async () => {
     waiting: ".oxolotl/evolution/proposals/rule.md",
   });
 });
+
+describe("coach.launch settings", () => {
+  it.each([
+    [
+      { coachAgent: "codex", coachModel: "custom", coachEffort: "high" },
+      { agent: "codex", model: "custom", effort: "high" },
+    ],
+    [
+      {
+        agent: "claude",
+        claudeModel: "default",
+        claudeEffort: "low",
+        coachModel: " ",
+      },
+      { agent: "claude", model: "default", effort: "low" },
+    ],
+  ] as const)("selects the coach with %j", async (settings, expected) => {
+    const { host, startCoach } = coachWorker(settings);
+    await host.request("coach.launch", { project });
+    expect(startCoach).toHaveBeenCalledWith(expected);
+  });
+  it.each([
+    [{ coachAgent: "other" }, /coachAgent.*Choose/],
+    [{ agent: "other" }, /in agent.*Choose/],
+    [{ coachEffort: 1 }, /coachEffort.*Enter text/],
+    [{ coachEffort: "high" }, /coachEffort.*Set coachModel/],
+  ] as const)(
+    "refuses %j before starting the coach",
+    async (settings, cause) => {
+      const { host, startCoach } = coachWorker(settings);
+      expect(await host.request("coach.launch", { project })).toEqual({
+        kind: "error",
+        cause: expect.stringMatching(cause),
+      });
+      expect(startCoach).not.toHaveBeenCalled();
+    },
+  );
+});
+
+function coachWorker(settings: Record<string, unknown>) {
+  const host = fakeOrcaHost({
+    settings,
+    workspaces: [{ id: "ws", path: project, name: "project", branch: "main" }],
+  });
+  const startCoach = vi.fn(async () => ({ terminal: "coach" }));
+  handleEvolution(host.views, {
+    runnerOf: () => ({ ...recording(project).runner, defaultAgent: "claude" }),
+    evolutionOf: async () => ({
+      startCoach,
+      coachStatus: async () => {
+        throw new Error("Unexpected coach status request");
+      },
+    }),
+    unreadable: (error): error is Error => error instanceof Error,
+  });
+  return { host, startCoach };
+}

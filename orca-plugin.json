@@ -83,6 +83,42 @@
         "default": ""
       },
       {
+        "key": "companionAgent",
+        "title": "Companion agent (empty: watched session’s agent, ignoring companion model and effort)",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "companionModel",
+        "title": "Companion model (empty: single-session default for this agent)",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "companionEffort",
+        "title": "Companion effort (needs a model; empty: single-session default for this agent)",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "coachAgent",
+        "title": "Coach agent (empty: default agent of a single session)",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "coachModel",
+        "title": "Coach model (empty: single-session default for this agent)",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "coachEffort",
+        "title": "Coach effort (needs a model; empty: single-session default for this agent)",
+        "type": "string",
+        "default": ""
+      },
+      {
         "key": "promptIdea",
         "title": "Prompt for capturing an idea ({text}: the line typed in)",
         "type": "string",

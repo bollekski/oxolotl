@@ -4,7 +4,7 @@ Find your wish, then the means. `oxo <command> --help` has the details of a comm
 
 | Wish | Means |
 | --- | --- |
-| Have a second agent watch a session | After consent to share the transcript and project records, run `oxo companion` in that session or `oxo companion --session <terminal>` for another running session. In Orca and the herdr app choose **Agents** then **Companion** in the header. Pick the session to watch. The companion uses the same agent unless you pass `--agent`. |
+| Have a second agent watch a session | After consent to share the transcript and project records, run `oxo companion` in that session or `oxo companion --session <terminal>` for another running session. In Orca and the herdr app choose **Agents** then **Companion** in the header. Pick the session to watch. The window uses `companionAgent`, `companionModel` and `companionEffort` from the host’s user settings. Leave the agent empty to use the watched agent without model or effort overrides. The CLI uses the watched agent unless you pass `--agent`. |
 | Get a message when a feature, an item or a run is done | [Command hook](#hooks) on `feature.completed`, `item.ended` or `run.ended` |
 | Get a message when a run waits for my decision | Command hook on `user.needed` |
 | Deploy what was merged | Command hook on `run.merged`, which works in the checkout with the merged result |
@@ -17,7 +17,7 @@ Find your wish, then the means. `oxo <command> --help` has the details of a comm
 | See which runs will start | In Orca and the herdr app, open **Runs**, choose **Compose run** and drag the grips or use the arrow keys. **This starts** shows the runs, their branches and any work without review. |
 | Work on independent items at the same time | `oxo run start` with `--parallel` |
 | Keep the work in GitHub Issues | [Setup](../oxo-setup/SKILL.md), tracker `github` |
-| Have the steps improve from past runs | Enable [coaching](../oxo-setup/factory.md#coaching), then choose **Agents** and **Coach** in the header of Orca or the herdr app, run `oxo evolve` or let a merge start the coach. Answer proposals in the coach’s terminal. Your own brief in `.oxolotl/evolution/coach.md` replaces the bundled one. |
+| Have the steps improve from past runs | Enable [coaching](../oxo-setup/factory.md#coaching), then choose **Agents** and **Coach** in the header of Orca or the herdr app, run `oxo evolve` or let a merge start the coach. Only the window uses `coachAgent`, `coachModel` and `coachEffort` from the host’s user settings. Empty fields use single-session defaults. Answer proposals in the coach’s terminal. Your own brief in `.oxolotl/evolution/coach.md` replaces the bundled one. |
 
 ## Hooks
 

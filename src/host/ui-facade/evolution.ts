@@ -8,12 +8,13 @@ import {
   projectSettingsRequests,
 } from "../ui-facade.contract/index.ts";
 import { WorkspaceNotFoundError } from "../workspaces.contract/index.ts";
+import { coachPick } from "./agent-settings.ts";
 import type { UiContext } from "./context.ts";
 import { projectDirOf, workspaceOf } from "./workspace.ts";
 
 export function handleEvolution(
   ui: UiContext,
-  services: ProjectServices,
+  services: Pick<ProjectServices, "runnerOf" | "evolutionOf" | "unreadable">,
 ): void {
   ui.handle(
     projectSettingsRequests.evolution,
@@ -36,7 +37,15 @@ export function handleEvolution(
           parseProjectRequest(input),
         );
         const evolution = await services.evolutionOf(path);
-        return { kind: "launched", ...(await evolution.startCoach()) };
+        const chosen = await coachPick(
+          ui,
+          services.runnerOf(path).defaultAgent,
+        );
+        if (chosen.kind === "error") return chosen;
+        return {
+          kind: "launched",
+          ...(await evolution.startCoach(chosen.pick)),
+        };
       } catch (error) {
         return failure(error);
       }

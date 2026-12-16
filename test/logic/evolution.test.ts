@@ -524,6 +524,18 @@ describe("the rounds of a level-3 series", () => {
 });
 
 describe("a coach session the user starts", () => {
+  it("passes the window selection to the coach session", async () => {
+    const { evolution, launches } = evolutionOf({ setting: "on-demand" });
+    await evolution.startCoach({
+      agent: "codex",
+      model: "custom",
+      effort: "high",
+    });
+    expect(launches).toMatchObject([
+      { agent: "codex", model: "custom", effort: "high" },
+    ]);
+  });
+
   it.each(["on-demand", "after-run", { threshold: 3 }])(
     "starts with %j in the project's folder with the coach's brief",
     async (setting) => {
