@@ -936,6 +936,26 @@ describe("run command hooks", () => {
       },
     ]);
   });
+
+  it("keeps waiting for the report while the host cannot say whether the session is open", async () => {
+    await configure(project, [
+      { on: "run.started", agent: "codex", prompt: "Publish", wait: true },
+    ]);
+    const started = run(["start", story], "terminal show=runtime_unavailable");
+    expect(started.status, started.stderr).toBe(0);
+    await vi.waitFor(
+      () =>
+        expect(
+          calls().filter((args) => args[1] === "show").length,
+        ).toBeGreaterThan(1),
+      { timeout: 8000 },
+    );
+    expect(actions()).toMatchObject([{ status: "running" }]);
+    checked(reportArgs(agentPrompt("codex") as string));
+    expect(pending(5)).toBe(false);
+    expect(actions()).toMatchObject([{ status: "succeeded" }]);
+  }, 15000);
+
   it.each([
     { timeout: 10 },
     { wait: false, timeout: 10 },

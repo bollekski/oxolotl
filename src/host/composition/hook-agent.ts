@@ -8,6 +8,7 @@ import {
   readAgentAction,
   saveAgentResult,
 } from "../../data/run-checkouts.git/index.ts";
+import { RunnerError } from "../../logic/runner.contract/index.ts";
 import { ownInvocation } from "../cli-invocation/index.ts";
 import { agentCatalog, orcaRunner, runnerFor } from "../runner/index.ts";
 
@@ -60,6 +61,26 @@ async function start() {
   }
 }
 
+/** Failed looks at the session in a row, about a minute, after which its result counts as unknown. */
+const failedLooksLimit = 30;
+
+/** The first result stands, so a passing failure of the host must not end the wait for the report. */
+function toleratingFailures(closed: () => Promise<boolean>) {
+  let failedLooks = 0;
+  return async () => {
+    try {
+      const answer = await closed();
+      failedLooks = 0;
+      return answer;
+    } catch (error) {
+      failedLooks += 1;
+      if (!(error instanceof RunnerError) || failedLooks >= failedLooksLimit)
+        throw error;
+      return false;
+    }
+  };
+}
+
 async function waitForReport(closed: () => Promise<boolean>) {
   while (!(await agentHookReported(path))) {
     await pause(2_000);
@@ -78,7 +99,7 @@ async function waitForReport(closed: () => Promise<boolean>) {
 const session = await start();
 if (session !== undefined) {
   try {
-    await waitForReport(session);
+    await waitForReport(toleratingFailures(session));
   } catch (error) {
     await saveAgentResult(path, {
       status: "aborted",

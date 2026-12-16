@@ -474,6 +474,7 @@ describe("check of the skills a run starts", () => {
             story: "locked-build",
             verify: "open-verify",
             "raw-epic": "locked-epic",
+            merge: "locked-build",
           },
         }),
       );
@@ -494,11 +495,21 @@ describe("check of the skills a run starts", () => {
             'skills maps story to "locked-build"',
           ),
         },
+        {
+          severity: "warning",
+          rule: "run-skill-not-invocable",
+          id: ".oxolotl/oxolotl.json",
+          location: ".oxolotl/oxolotl.json",
+          message: expect.stringContaining(
+            'skills maps merge to "locked-build"',
+          ),
+        },
       ]);
     } finally {
       await removeProject(dir);
     }
   });
+
   it("checks each agent hook's leading skill for its own agent and finds the retired mapping", async () => {
     const dir = await gitProject("basic");
     try {

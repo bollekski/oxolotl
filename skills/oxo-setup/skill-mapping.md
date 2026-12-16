@@ -1,16 +1,18 @@
 # Skill mapping
 
 1. Read the current `skills` in `.oxolotl/oxolotl.json`. Build a proposal with one row for each
-   daily-work purpose: `story`, `bug`, `fix`, `verify`, `review`, `coordinate` and `merge`. For each row, show the pipelines, steps or coordinator role, and agents that can
-   start it. Mark the row **unused** when no pipeline starts it.
+   daily-work purpose: `story`, `bug`, `fix`, `verify`, `review`, `coordinate` and `merge`.
+   For each row, show the pipelines, steps or coordinator role, and agents that can start it.
+   Mark the row **unused** when no pipeline starts it.
    - Follow each `.oxolotl/pipelines/*.json` entry in `steps` and `fix.step` to its
      `.oxolotl/steps/<step>.md`. A step starts its explicit `purpose`. Without one, a build
      starts `story` or `bug` according to item type, a verify starts `verify`, and a fix starts
      `fix`. An item's own skill takes precedence on build and fix steps.
    - Each coordinator starts `coordinate` with its brief. Show `merge` for an automatic merge
-     after verification in a run with its own worktree. Use the agent of the step or coordinator, or the runner's default
-     when omitted. On first setup, include the starter pipeline that init will install:
-     build, verify and fix with a human merge, all using the runner's default agent.
+     after verification in a run with its own worktree. Use the agent of the step or
+     coordinator, or the runner's default when omitted. On first setup, include the starter
+     pipeline that init will install: build, verify and fix with a human merge, all using the
+     runner's default agent.
 2. Start with the existing mappings. For each used purpose, look for a skill available to
    every agent that starts it, in their skill lists, project and user folders, and enabled
    plugins. Include the bundled skills init installs. Read each candidate's `SKILL.md` to

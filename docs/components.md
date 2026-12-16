@@ -5,7 +5,7 @@ builds it. Every component has a contract and at least one implementation, under
 `src/<layer>/<name>.contract/` and `src/<layer>/<name>[.<technique>]/`. References point
 downwards, to CrossCutting, or sideways within a layer without forming a cycle (ADR-0008).
 
-    Host    cli · cli-invocation · composition · ui-composition · editor-marker · plugin-worker · ui-server ──→ ui-facade · plugin-ui · read hooks
+    Host    cli · cli-invocation · runner · composition · ui-composition · editor-marker · plugin-worker · ui-server ──→ ui-facade · plugin-ui · read hooks
      ↓
     Logic   pipeline ──→ work, runner        (side references, ADR-0008)
             runner.orca, runner.herdr ──→ agent-catalog.contract, agent-sessions.contract
@@ -14,7 +14,7 @@ downwards, to CrossCutting, or sideways within a layer without forming a cycle (
     Data    work-store.markdown · work-store.github · document-store.markdown · project-settings.json
             run-reports.git · run-checkouts.git
 
-    CrossCutting   product.model (name and derived paths) · stage.model (stage numbers)
+    CrossCutting   product.model (name and derived paths) · stage.model (stage numbers) · shell-word.model (shell quoting)
 
 | Component | Layer | Purpose | Release 1 |
 | --- | --- | --- | --- |
@@ -28,6 +28,7 @@ downwards, to CrossCutting, or sideways within a layer without forming a cycle (
 | `ui-server` | Host | The transport of `oxo ui`: the browser bundle and facade over HTTP on `127.0.0.1` by default or one private IP via `--bind`, every data request with the token `oxo ui` printed as `Authorization: Bearer <token>`, else 401. `GET /` and `GET /browser.js` deliver public assets. `GET /appearance` reads the project path and browser preferences. `PUT /appearance` saves those preferences. `POST /requests/<name>` with the input as JSON answers the facade's answer as JSON (404 for a request the facade does not answer, 500 with `{"error"}` when the facade rejects); `GET /events` is a `text/event-stream` that carries each posted event as `event: <name>` and `data: <payload>` | yes |
 | `work-watch` | Host | Watches the work stores the views show and the project's settings files, for `work.watch` and `work.changed` of `ui-facade` in every host | yes |
 | `cli-invocation` | Host | How a run's briefs call the CLI (see "CLI in a run") | yes |
+| `runner` | Host | The agent catalog and the runner of the terminal a process runs in, for the CLI and the worker of an agent hook (see "Runner of a CLI call") | yes |
 | `editor-marker` | Host | Creates the empty marker file `editorMarker` for `oxo init` and the status-bar item's click, leaving an existing one as it is | yes |
 | read hooks | Host | One thin script per agent that asks the CLI for the debts of a file read | Claude Code only |
 | `activity-hook` | Host | `oxo-activity-hook`, one script for every agent with hooks: runs after each tool call, reads `tool_input` from the call on stdin and reports it through `agent-activity.contract` for the terminal the runner names in `ORCA_TERMINAL_HANDLE` or `HC_TERMINAL_ID`; any failure leaves the agent's turn alone: exit 0, nothing on stdout, the reason on stderr. Own composition root, which loads only `agent-activity.jsonl` | yes |
@@ -293,7 +294,7 @@ Every brief of a run or a single agent session tells its agent to call the CLI (
 
 ## Runner of a CLI call
 
-The CLI's composition root picks the runner from the terminal it runs in: `HC_TERMINAL_ID` set
+`src/host/runner/` picks the runner of a CLI call and of an agent hook from the terminal it runs in: `HC_TERMINAL_ID` set
 means a terminal of the herdr app (`runner.herdr` over `task-graph` and `run-store.json`),
 `ORCA_TERMINAL_HANDLE` set an Orca terminal (`runner.orca`); herdr goes first, as a herdr
 terminal opened inside Orca inherits Orca's variables. Elsewhere every runner call refuses with
@@ -311,7 +312,7 @@ test of another runner sets the variables itself.
    Read usage and user messages through `agent-catalog.contract`, never by an agent's name.
 3. Give the adapter a fake of the runner's CLI under `test/` and register it in
    `test/logic/runner-contract.test.ts`; the coverage test there fails until it is.
-4. Teach `runnerFor` in `src/host/cli/main.ts` the variable that names the runner's terminal,
+4. Teach `runnerFor` in `src/host/runner/index.ts` the variable that names the runner's terminal,
    and extend the refusal `no_runner` so it names the new runner too.
 5. Keep product names out of `oxo --help` (`test/cli/help.test.ts`) and import the adapter only
    from a composition root (`test/architecture/layers.test.ts`).
