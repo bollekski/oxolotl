@@ -22,6 +22,7 @@ import type {
   RunsCheck,
   RunsList,
   RunsOffer,
+  RunsPreview,
   RunsRead,
   RunsStarted,
 } from "../../src/host/ui-facade.contract/index.ts";
@@ -45,7 +46,7 @@ import { untouched } from "../logic/run-stubs.ts";
 
 const en = textsFor("en", orca);
 
-// The Runs page and the dialog "Compose run" against the real Logic over a copy of
+// The Runs page and the page "Compose run" against the real Logic over a copy of
 // test/fixtures/run, with a fake runner and fake run checkouts.
 let project: string;
 let kept: Recording;
@@ -595,6 +596,66 @@ describe("runs.offer", () => {
 });
 
 const agentSetup = { agent: "agent-a", model: null, effort: null };
+
+describe("runs.preview", () => {
+  const selection = {
+    items: ["010-ready", "todos/later", "050-bug", "debt/shortcut"],
+    worktree: true,
+    parallel: true,
+    max: 3,
+  };
+
+  it.each([
+    [
+      "items that wait for each other in one run beside the others, up to the limit",
+      {},
+      [
+        {
+          items: ["010-ready", "050-bug"],
+          place: { kind: "worktree", branch: "run/010-ready" },
+        },
+        {
+          items: ["todos/later"],
+          place: { kind: "worktree", branch: "run/todos/later" },
+        },
+      ],
+    ],
+    [
+      "one run in the order of the selection without parallel",
+      { parallel: false, max: null },
+      [
+        {
+          items: ["010-ready", "todos/later", "050-bug", "debt/shortcut"],
+          place: { kind: "worktree", branch: "run/010-ready" },
+        },
+      ],
+    ],
+    [
+      "one run in this checkout without a worktree",
+      { worktree: false, parallel: false },
+      [
+        {
+          items: ["010-ready", "todos/later", "050-bug"],
+          place: { kind: "checkout", branch: "main" },
+        },
+      ],
+    ],
+  ])("names the runs that start: %s", async (_, over, runs) => {
+    const { ask } = worker();
+    const asked = { ...selection, ...over };
+
+    expect(await ask<RunsPreview>("runs.preview", asked)).toEqual({
+      kind: "preview",
+      runs,
+    });
+    expect(kept.calls).toEqual([]);
+
+    await started(ask, asked);
+    expect(
+      kept.runner.plans.map(({ items, place }) => [items, place.kind]),
+    ).toEqual(runs.map(({ items, place }) => [items, place.kind]));
+  });
+});
 
 describe("runs.check", () => {
   const check = async (items: string[], pipeline = "default") => {

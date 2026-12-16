@@ -141,7 +141,7 @@ export type RunsStarted =
 
 type OfferedType = "feature" | "story" | "bug" | "todo" | "debt";
 
-/** An entry the dialog offers; a feature only heads the stories and bugs below it. */
+/** An entry "Compose run" offers; a feature only heads the stories and bugs below it. */
 export type OfferedItem = {
   id: string;
   type: OfferedType;
@@ -225,7 +225,7 @@ export type RunsPreview =
   | { kind: "error"; cause: string }
   | { kind: "no-workspace"; problem: WorkspaceProblem };
 
-/** `runs.read`: the story, bug, todo or debt whose text the dialog shows. */
+/** `runs.read`: the story, bug, todo or debt whose text the page shows. */
 type RunsReadRequest = ProjectRequest & { id: string };
 
 /** `runs.read`: the text below the entry's title. */
@@ -333,7 +333,7 @@ export function parseRunsStartRequest(input: unknown): RunsStartRequest {
     (coordinator !== null && !isSetup(coordinator))
   )
     throw new Error(
-      `runs.start needs {"project", "items": [<id>], "pipeline": <name>, "worktree": <boolean>, "parallel": <boolean>, "max": <number> | null, "only": {<step>: [<id>]}, "setups": {<step>: {"agent", "model", "effort"}}, "coordinator": {"agent", "model", "effort"} | null, each setup value a text or null}, got ${JSON.stringify(input)}. Send the selection of the dialog.`,
+      `runs.start needs {"project", "items": [<id>], "pipeline": <name>, "worktree": <boolean>, "parallel": <boolean>, "max": <number> | null, "only": {<step>: [<id>]}, "setups": {<step>: {"agent", "model", "effort"}}, "coordinator": {"agent", "model", "effort"} | null, each setup value a text or null}, got ${JSON.stringify(input)}. Send the selection of the page.`,
     );
   const kept = Object.fromEntries(
     Object.entries(setups).map(([step, setup]) => [step, setupOf(setup)]),
@@ -357,7 +357,7 @@ export function parseRunsCheckRequest(input: unknown): RunsCheckRequest {
   const { project, items, pipeline } = fieldsOf(input);
   if (!isIds(items) || !isId(pipeline))
     throw new Error(
-      `runs.check needs {"project", "items": [<id>], "pipeline": <name>}, got ${JSON.stringify(input)}. Send the selection of the dialog.`,
+      `runs.check needs {"project", "items": [<id>], "pipeline": <name>}, got ${JSON.stringify(input)}. Send the selection of the page.`,
     );
   return { project, items, pipeline };
 }

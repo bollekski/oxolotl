@@ -488,6 +488,7 @@ describe("Orca runner", () => {
         { key: "verify", taskId: "task_2" },
       ],
     });
+    expect(runner().runBranch("release-1/010-a")).toBe("run/release-1/010-a");
     const made = await calls();
     expect(made.map((call) => call.args.slice(0, 2).join(" "))).toEqual([
       "repo add",

@@ -2,12 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { orca } from "../../src/host/plugin-ui/binding/identity.ts";
 import { connect } from "../../src/host/plugin-ui/frame.ts";
 import type {
+  ComposeDraft,
   RunNowAnswer,
   RunsList,
+  RunsStarted,
 } from "../../src/host/ui-facade.contract/index.ts";
 
 class RunElement {
   hidden = false;
+  disabled = false;
   title = "";
   readonly dataset: Record<string, string> = {};
   readonly attributes = new Map<string, string>();
@@ -15,6 +18,8 @@ class RunElement {
   className = "";
   readonly events = new Map<string, (event: unknown) => void>();
   scrollTop = 0;
+  offsetHeight = 0;
+  readonly style: Record<string, string> = {};
 
   get offsetParent(): RunElement | null {
     return this.hidden ? null : this;
@@ -35,7 +40,7 @@ class RunElement {
     this.children.push(...children);
   }
 
-  replaceChildren(...children: RunElement[]): void {
+  replaceChildren(...children: (RunElement | string)[]): void {
     this.children.length = 0;
     this.append(...children);
   }
@@ -52,11 +57,23 @@ class RunElement {
     return Array.from(this.descendants()).some((own) => own === node);
   }
 
-  /** The page looks nodes up by their `data-key` only. */
+  /** The pages look nodes up by their `data-key` or by one class. */
   querySelector(selector: string): RunElement | null {
     const key = /^\[data-key="(.+)"\]$/.exec(selector)?.[1];
-    if (key === undefined) throw new Error(`Unexpected selector ${selector}`);
-    return byKey(this, key) ?? null;
+    if (key !== undefined) return byKey(this, key) ?? null;
+    return this.querySelectorAll(selector)[0] ?? null;
+  }
+
+  querySelectorAll(selector: string): RunElement[] {
+    const classes = selector.split(",").map((part) => {
+      const name = /^\.([\w-]+)$/.exec(part)?.[1];
+      if (name === undefined)
+        throw new Error(`Unexpected selector ${selector}`);
+      return name;
+    });
+    return Array.from(this.descendants()).filter((node) =>
+      classes.some((name) => node.className.split(" ").includes(name)),
+    );
   }
 
   focus(): void {
@@ -64,6 +81,7 @@ class RunElement {
   }
 
   press(): void {
+    if (this.disabled) return;
     this.focus();
     this.events.get("click")?.({});
   }
@@ -109,6 +127,9 @@ beforeEach(() => {
   });
   setLanguage("en");
   vi.stubGlobal("HTMLElement", RunElement);
+  vi.stubGlobal("HTMLInputElement", class {});
+  vi.stubGlobal("HTMLSelectElement", class {});
+  vi.stubGlobal("Option", RunElement);
   vi.stubGlobal("CSS", { escape: (text: string) => text });
   vi.stubGlobal("requestAnimationFrame", (draw: FrameRequestCallback) => {
     queueMicrotask(() => draw(performance.now()));
@@ -116,6 +137,8 @@ beforeEach(() => {
   vi.stubGlobal("document", {
     activeElement: null,
     createElement: () => new RunElement(),
+    createElementNS: () => new RunElement(),
+    addEventListener: vi.fn(),
   });
 });
 
@@ -136,12 +159,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function hiddenRuns() {
+async function hiddenRuns(kept: ComposeDraft | null = null) {
   const { mountRuns } = await import("../../src/host/plugin-ui/runs/page.ts");
   const root = new RunElement();
   root.hidden = true;
   const choose = vi.fn();
   const showCount = vi.fn();
+  let draft = kept;
   const page = mountRuns(root as unknown as HTMLElement, {
     project: { project: "/project" },
     run: "older",
@@ -150,15 +174,17 @@ async function hiddenRuns() {
     compose: {
       last: () => null,
       keep: vi.fn(),
-      draft: () => null,
-      keepDraft: vi.fn(),
+      draft: () => draft,
+      keepDraft: (next) => {
+        draft = next;
+      },
     },
   });
   const enter = () => {
     root.hidden = false;
     page.enter();
   };
-  return { root, choose, showCount, page, enter };
+  return { root, choose, showCount, page, enter, draft: () => draft };
 }
 
 function listed(...ids: string[]): RunsList {
@@ -752,4 +778,138 @@ it("shows the terminal button until the coordinator closes", async () => {
   await vi.advanceTimersByTimeAsync(5_000);
   expect(terminalButton()).toBeUndefined();
   page.close();
+});
+
+describe("composing a run in place of the list", () => {
+  const unfinished: ComposeDraft = {
+    run: {
+      ids: ["010", "020"],
+      off: {},
+      max: "",
+      pipeline: "default",
+      worktree: true,
+      parallel: true,
+      setups: {},
+    },
+    query: "",
+    shown: true,
+  };
+  const start = vi.fn<(input: unknown) => Promise<RunsStarted>>();
+
+  beforeEach(() => {
+    list.mockResolvedValue(listed("older"));
+    start.mockReset();
+    const runsPage = request.getMockImplementation();
+    const own = { agent: "claude", model: null, effort: null };
+    const item = (id: string, title: string) => ({
+      id,
+      title,
+      type: "story",
+      parent: null,
+      blocked: false,
+      due: null,
+    });
+    request.mockImplementation(async (name, input) => {
+      switch (name) {
+        case "runs.offer":
+          return {
+            kind: "offer",
+            items: [item("010", "Cart"), item("020", "Pay")],
+            pipelines: ["default"],
+            agents: { kind: "agents", agents: [] },
+          };
+        case "runs.check":
+          return {
+            kind: "checks",
+            pipeline: {
+              kind: "ok",
+              steps: [{ id: "build", kind: "build", first: true, ...own }],
+              fix: { id: "fix", ...own },
+            },
+            items: input.items.map((id: string) => ({ id, obstacle: null })),
+          };
+        case "runs.preview":
+          return {
+            kind: "preview",
+            runs: input.items.map((id: string) => ({
+              items: [id],
+              place: { kind: "worktree", branch: `run/${id}` },
+            })),
+          };
+        case "runs.start":
+          return start(input);
+        default:
+          return runsPage?.(name, input);
+      }
+    });
+  });
+
+  /** The Runs page on the unfinished run, with its start conditions checked. */
+  async function composing() {
+    const runs = await hiddenRuns(unfinished);
+    runs.enter();
+    await vi.advanceTimersByTimeAsync(300);
+    const [listPage, composePage] = runs.root.children;
+    if (!(listPage instanceof RunElement && composePage instanceof RunElement))
+      throw new Error("the Runs page holds the list and the composition");
+    const press = (key: string) => byKey(runs.root, key)?.press();
+    return { ...runs, listPage, composePage, press };
+  }
+
+  it("opens the unfinished run again with the runs it starts", async () => {
+    const { page, listPage, composePage } = await composing();
+    expect([listPage.hidden, composePage.hidden]).toEqual([true, false]);
+    expect(composePage.querySelector(".a-starts")?.textContent).toContain(
+      "2 runs side by side",
+    );
+    expect(composePage.querySelector(".a-starts")?.textContent).toContain(
+      "run/020",
+    );
+    page.close();
+  });
+
+  it.each([
+    ["the way back keeps", "back", { ...unfinished, shown: false }],
+    ["Cancel discards", "cancel", null],
+  ])("returns to the list: %s the selection", async (_, key, kept) => {
+    const { page, listPage, composePage, press, draft } = await composing();
+    press(key);
+    expect([listPage.hidden, composePage.hidden]).toEqual([false, true]);
+    expect(draft()).toEqual(kept);
+    page.close();
+  });
+
+  it("keeps the selection after a failed start and names the cause", async () => {
+    start.mockResolvedValue({ kind: "refused", cause: "Not committed: 010" });
+    const { page, composePage, press, draft } = await composing();
+    press("start");
+    await vi.advanceTimersByTimeAsync(300);
+    expect(composePage.hidden).toBe(false);
+    expect(composePage.textContent).toContain("Start failedNot committed: 010");
+    expect(draft()).toEqual(unfinished);
+    page.close();
+  });
+
+  it("holds the page while the start is out, then shows the run that started", async () => {
+    const answer = Promise.withResolvers<RunsStarted>();
+    start.mockReturnValue(answer.promise);
+    const { root, page, listPage, composePage, press, draft } =
+      await composing();
+    press("start");
+    press("start");
+    press("back");
+    expect(composePage.hidden).toBe(false);
+    expect(byKey(root, "start")?.textContent).toBe("Starting …");
+    expect(start).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ items: ["010", "020"], parallel: true }),
+    );
+
+    list.mockResolvedValue(listed("started", "older"));
+    answer.resolve({ kind: "started", runId: "started" });
+    await vi.advanceTimersByTimeAsync(1);
+    expect([listPage.hidden, composePage.hidden]).toEqual([false, true]);
+    expect(currentRun(root)).toBe("run:started");
+    expect(draft()).toBeNull();
+    page.close();
+  });
 });

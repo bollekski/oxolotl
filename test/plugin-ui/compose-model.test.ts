@@ -4,6 +4,7 @@ import {
   type Compose,
   type ComposeInput,
   composeView,
+  joinChosen,
   move,
   type PipelineStep,
   prefill,
@@ -176,6 +177,38 @@ describe("resume", () => {
     ]);
 
     expect(compose).toMatchObject({ pipeline: "default", off: {}, setups: {} });
+  });
+});
+
+describe("joinChosen", () => {
+  const last = {
+    items: ["debt/x"],
+    pipeline: "default",
+    only: {},
+    max: null,
+  };
+  const join = (kept: Compose) =>
+    joinChosen(["f/010", "f/020"], kept, last, offered, ["default"]);
+
+  it("adds the items to the end of an unfinished selection and keeps its settings", () => {
+    const kept = chosen(["todos/soon", "gone", "f/020"], {
+      max: "4",
+      off: { verify: ["todos/soon"] },
+    });
+    expect(join(kept)).toEqual({
+      compose: chosen(["todos/soon", "f/020", "f/010"], {
+        max: "4",
+        off: { verify: ["todos/soon"] },
+      }),
+      dropped: ["gone"],
+    });
+  });
+
+  it("replaces a selection the user left as it opened", () => {
+    expect(join(chosen(["debt/x"]))).toEqual({
+      compose: chosen(["f/010", "f/020"]),
+      dropped: [],
+    });
   });
 });
 

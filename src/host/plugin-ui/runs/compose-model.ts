@@ -1,6 +1,6 @@
 // The page "Compose run" without DOM: what the user chose, and what compose-page.ts draws from
-// it; the runs it would start come from compose-preview-model.ts. test/plugin-ui/compose-model.test.ts checks it with input and output. Every function
-// that words something takes the texts.
+// it; the runs it would start come from compose-preview-model.ts. Every function that words
+// something takes the texts. test/plugin-ui/compose-model.test.ts checks it with input and output.
 import type {
   PipelineFinding,
   RunRequest,
@@ -147,7 +147,7 @@ export function joinChosen(
 ): { compose: Compose; dropped: string[] } {
   const { compose, dropped } = resume(kept, offered, pipelines);
   const opening = prefill(last, offered, pipelines).compose;
-  if (JSON.stringify(compose) === JSON.stringify(opening))
+  if (sameRun(compose, opening))
     return {
       compose: prefillChosen(ids, last, offered, pipelines),
       dropped: [],
@@ -155,6 +155,13 @@ export function joinChosen(
   const open = offeredIds(offered);
   const missing = ids.filter((id) => open.has(id) && !compose.ids.includes(id));
   return { compose: missing.reduce(toggle, compose), dropped };
+}
+
+/** Compares field by field: a run read back from the memory may hold its fields in another order. */
+function sameRun(a: Compose, b: Compose): boolean {
+  return (Object.keys(a) as (keyof Compose)[]).every(
+    (field) => JSON.stringify(a[field]) === JSON.stringify(b[field]),
+  );
 }
 
 /** A click on an offer: it goes to the end of the selection with every step, or leaves it when it was chosen. */
