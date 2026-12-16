@@ -99,8 +99,7 @@ import {
 import {
   applyProjectSkills,
   bundledSkillVersions,
-  companionSkillFile,
-  hasBundledSkill,
+  companionPrompt,
   lockedSkills,
   missingSkills,
   planProjectSkills,
@@ -590,12 +589,7 @@ const commands: Record<string, Command> = {
       const workspace = projectRootOf(process.cwd());
       const runner = runnerFor(workspace);
       const session = options.session ?? runner.ownSession();
-      if (!(await hasBundledSkill("oxo-companion"))) {
-        throw new Error(
-          `${companionSkillFile}: companion skill is missing. Reinstall ${cliName} and try again.`,
-        );
-      }
-      const prompt = `Read ${JSON.stringify(companionSkillFile)} and apply it with --session ${JSON.stringify(session)} --findings ".companion/findings.md". The user agreed that you may read the watched session and its project records for this watch.`;
+      const prompt = await companionPrompt(session);
       const { handle, beside } = await runner.launchCompanion({
         session,
         workspace,

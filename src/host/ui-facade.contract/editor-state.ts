@@ -19,6 +19,7 @@ export const editorPages = [
   "runs",
   "pipelines",
   "settings",
+  "companion",
 ] as const;
 /** A page of the editor's navigation. */
 export type EditorPage = (typeof editorPages)[number];

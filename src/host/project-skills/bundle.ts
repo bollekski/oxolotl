@@ -16,7 +16,7 @@ import { digest, inspect, SkillConflict } from "./files.ts";
 import legacy from "./legacy.json" with { type: "json" };
 import { retiredSkills } from "./retired.ts";
 
-const bundledSkills = fileURLToPath(
+export const bundledSkillsFolder = fileURLToPath(
   new URL("../../../skills/", import.meta.url),
 );
 export const skillLedger = `${configDir}installed-skills.json`;
@@ -27,12 +27,6 @@ export const bundledSkillVersions = {
   "oxo-companion": reviewSkillsRevision,
   "oxo-cross-reader": reviewSkillsRevision,
 } as const;
-
-export const companionSkillFile = join(
-  bundledSkills,
-  "oxo-companion",
-  "SKILL.md",
-);
 
 /** The digest of each installed file by its path, relative to the project with `/` as separator. */
 type Ledger = Record<string, string>;
@@ -329,7 +323,7 @@ async function bundledContents(): Promise<Map<string, Buffer>> {
     await Promise.all(
       (await bundledSkillFiles()).map(
         async (file) =>
-          [file, await readFile(join(bundledSkills, file))] as const,
+          [file, await readFile(join(bundledSkillsFolder, file))] as const,
       ),
     ),
   );
@@ -338,10 +332,10 @@ async function bundledContents(): Promise<Map<string, Buffer>> {
 /** The bundled files relative to the bundle, with `/` as separator. */
 async function bundledSkillFiles(): Promise<string[]> {
   try {
-    return (await filesBelow(bundledSkills)).sort();
+    return (await filesBelow(bundledSkillsFolder)).sort();
   } catch (error) {
     throw new Error(
-      `${bundledSkills}: cannot read bundled skills. Reinstall the package and rerun setup.`,
+      `${bundledSkillsFolder}: cannot read bundled skills. Reinstall the package and rerun setup.`,
       { cause: error },
     );
   }

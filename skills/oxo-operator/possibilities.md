@@ -4,7 +4,7 @@ Find your wish, then the means. `oxo <command> --help` has the details of a comm
 
 | Wish | Means |
 | --- | --- |
-| Have a second agent watch a session | After consent to share the transcript and project records, run `oxo companion` in that session or `oxo companion --session <terminal>` for another running session. The companion uses the same agent unless you pass `--agent`. |
+| Have a second agent watch a session | After consent to share the transcript and project records, run `oxo companion` in that session or `oxo companion --session <terminal>` for another running session. In Orca the button **Companion** in the head of the oxolotl window starts it beside a session you pick. The companion uses the same agent unless you pass `--agent`. |
 | Get a message when a feature, an item or a run is done | [Command hook](#hooks) on `feature.completed`, `item.ended` or `run.ended` |
 | Get a message when a run waits for my decision | Command hook on `user.needed` |
 | Deploy what was merged | Command hook on `run.merged`, which works in the checkout with the merged result |

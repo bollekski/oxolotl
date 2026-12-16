@@ -12,6 +12,7 @@ import {
 } from "./project.ts";
 
 export * from "./appearance.ts";
+export * from "./companion.ts";
 export * from "./editor-state.ts";
 export * from "./facade.ts";
 export type {

@@ -85,9 +85,14 @@ describe("installMod", () => {
 });
 
 describe("the pane's views", () => {
-  it("hold every page of the HTML editor but the map, and its start dialog, with Pipelines under Settings", () => {
+  it("hold every page of the HTML editor but the map and the companion, and its start dialog, with Pipelines under Settings", () => {
+    // The pane's companion page is story companion-view/030-companion-page-herdr.
+    const missing = ["map", "companion"];
     expect([...views].sort()).toEqual(
-      [...editorPages.filter((page) => page !== "map"), "start"].sort(),
+      [
+        ...editorPages.filter((page) => !missing.includes(page)),
+        "start",
+      ].sort(),
     );
     expect(pages.map(({ page }) => page)).toEqual([
       "work",

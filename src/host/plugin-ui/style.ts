@@ -71,7 +71,7 @@ button { font: inherit; color: inherit; }
 .t-breadcrumbs { grid-area: path; display: flex; align-items: center; gap: 4px; min-width: 0; }
 .t-path { display: flex; align-items: center; gap: 2px; min-width: 0; }
 .t-path-sep { flex: none; color: var(--oxo-muted-foreground); }
-.t-crumb, .t-head-icon, .t-view, .t-tab { border: 0; background: none; color: var(--oxo-muted-foreground); }
+.t-crumb, .t-head-icon, .t-companion, .t-view, .t-tab { border: 0; background: none; color: var(--oxo-muted-foreground); }
 .t-crumb { border-radius: 6px; min-width: 0; line-height: 24px; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .t-crumb[aria-current="page"] { color: var(--oxo-foreground); font-weight: 600; }
 button.t-crumb { cursor: pointer; min-width: 24px; }
@@ -79,9 +79,13 @@ button.t-crumb { cursor: pointer; min-width: 24px; }
   flex: none; width: 28px; height: 28px; display: grid; place-items: center;
   padding: 0; border-radius: 6px; cursor: pointer;
 }
+.t-companion {
+  flex: none; display: flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 28px; height: 28px; padding: 0 8px; border-radius: 6px; cursor: pointer;
+}
 .t-head-actions { grid-area: gear; display: flex; align-items: center; gap: 8px; }
-.t-head-icon:hover, button.t-crumb:hover, .t-head-icon[aria-pressed="true"] { background: var(--oxo-accent); color: var(--oxo-foreground); }
-.t-head-icon[aria-pressed="true"] { box-shadow: inset 0 -2px 0 var(--oxo-primary); }
+.t-head-icon:hover, .t-companion:hover, button.t-crumb:hover, .t-head-actions [aria-pressed="true"] { background: var(--oxo-accent); color: var(--oxo-foreground); }
+.t-head-actions [aria-pressed="true"] { box-shadow: inset 0 -2px 0 var(--oxo-primary); }
 .t-head-icon:disabled { visibility: hidden; }
 .t-operator:disabled { visibility: visible; opacity: .5; cursor: progress; }
 .t-operator-logo { width: 22px; height: 22px; object-fit: contain; }
@@ -118,6 +122,10 @@ button.t-crumb { cursor: pointer; min-width: 24px; }
 .t-waiting[hidden] { display: none; }
 .t-head:has(.t-views[hidden]) { column-gap: 0; }
 .t-head:has(.t-views[hidden]) > .t-head-actions { margin-left: 8px; }
+@media (width < 900px) {
+  .t-companion-label { display: none; }
+  .t-companion { padding: 0; }
+}
 @media (width < 640px) {
   .t-head {
     grid-template: "tabs tabs gear" auto "path path views" minmax(34px, auto) / minmax(0, 1fr) auto auto;

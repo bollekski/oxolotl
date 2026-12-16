@@ -1,87 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { browser, orca } from "../../src/host/plugin-ui/binding/identity.ts";
 import { editorStyle } from "../../src/host/plugin-ui/style.ts";
 import {
   FIRST_EDITOR_STATE,
   type ProjectSettingsView,
   parseEditorState,
 } from "../../src/host/ui-facade.contract/index.ts";
-
-class Element {
-  className = "";
-  title = "";
-  textContent = "";
-  disabled = false;
-  hidden = false;
-  src = "";
-  value = "";
-  readonly style: Record<string, string> = {};
-  readonly dataset: Record<string, string> = {};
-  readonly children: (Element | string)[] = [];
-  readonly attributes = new Map<string, string>();
-  readonly events = new Map<string, () => void>();
-  readonly focus = vi.fn();
-  readonly tag: string;
-
-  constructor(tag: string) {
-    this.tag = tag;
-  }
-
-  append(...children: (Element | string)[]): void {
-    this.children.push(...children);
-  }
-
-  replaceChildren(...children: Element[]): void {
-    this.children.length = 0;
-    this.append(...children);
-  }
-
-  addEventListener(event: string, handler: () => void): void {
-    this.events.set(event, handler);
-  }
-
-  setAttribute(name: string, value: string): void {
-    this.attributes.set(name, value);
-  }
-
-  child(index: number): Element {
-    const node = this.children[index];
-    if (!(node instanceof Element)) throw new Error(`Missing child ${index}`);
-    return node;
-  }
-
-  find(predicate: (element: Element) => boolean): Element {
-    const match = this.descendants().find(predicate);
-    if (match === undefined) throw new Error("Missing matching element");
-    return match;
-  }
-
-  descendants(): Element[] {
-    return this.children.flatMap((child) =>
-      child instanceof Element ? [child, ...child.descendants()] : [],
-    );
-  }
-
-  press(): void {
-    this.events.get("click")?.();
-  }
-
-  querySelectorAll(selector: string): Element[] {
-    if (selector !== "[data-operator]")
-      throw new Error(`Unexpected selector ${selector}`);
-    return this.descendants().filter((node) =>
-      Object.hasOwn(node.dataset, "operator"),
-    );
-  }
-
-  get text(): string {
-    return (
-      this.textContent +
-      this.children
-        .map((child) => (typeof child === "string" ? child : child.text))
-        .join("")
-    );
-  }
-}
+import { Element } from "./fake-element.ts";
 
 async function openFrame(frame: {
   locale: string;
@@ -160,7 +85,7 @@ describe("editor navigation", () => {
     expect(header.child(0).className).toBe("t-breadcrumbs");
     const views = header.child(1);
     const tabs = header.child(3);
-    const gear = header.child(4).child(2);
+    const gear = header.child(4).child(3);
     expect(tabs.child(0).text).toBe("Work");
     expect(tabs.child(0).attributes.get("aria-selected")).toBe("true");
     head.updateRunCount(3);
@@ -188,7 +113,7 @@ describe("editor navigation", () => {
     const header = head.view as unknown as Element;
     const views = header.child(1);
     const tabs = header.child(3);
-    const gear = header.child(4).child(2);
+    const gear = header.child(4).child(3);
 
     head.showWorkViews(false);
     expect(views.hidden).toBe(true);
@@ -261,6 +186,7 @@ describe("editor navigation", () => {
     ["list", 320, { page: "work", view: "list" }],
     ["settings", 320, { page: "settings", section: null }],
     ["pipelines", 320, { page: "settings", section: "pipelines" }],
+    ["companion", 320, { page: "companion" }],
   ] as const)(
     "opens a stored %s at %i px at its destination",
     async (page, width, destination) => {
@@ -268,11 +194,61 @@ describe("editor navigation", () => {
         "../../src/host/plugin-ui/editor-navigation.ts"
       );
       const state = parseEditorState({ ...FIRST_EDITOR_STATE, page });
-      expect(editorLocation(initialEditorPage(state.page, width))).toEqual(
-        destination,
-      );
+      expect(
+        editorLocation(initialEditorPage(state.page, width, orca)),
+      ).toEqual(destination);
     },
   );
+
+  it.each([
+    ["en", "Start a companion: a second agent that watches a running session"],
+    [
+      "de",
+      "Companion starten: ein zweiter Agent begleitet eine laufende Session",
+    ],
+  ])(
+    "opens the companion's page from the button beside the operator in %s",
+    async (locale, hint) => {
+      await openFrame({ locale });
+      const { createEditorHead } = await import(
+        "../../src/host/plugin-ui/editor-head.ts"
+      );
+      const pick = vi.fn();
+      const operator = operatorButton();
+      const head = createEditorHead("Project", "list", pick, operator);
+      const header = head.view as unknown as Element;
+      const actions = header.child(4);
+      const companion = actions.child(2);
+      expect(actions.child(1)).toBe(operator);
+      expect(companion.text).toBe("Companion");
+      expect(companion.title).toBe(hint);
+      expect(companion.attributes.get("aria-label")).toBe("Companion");
+
+      companion.press();
+      expect(pick).toHaveBeenLastCalledWith("companion");
+      head.turn("companion");
+      expect(companion.attributes.get("aria-pressed")).toBe("true");
+      expect(companion.focus).toHaveBeenCalledOnce();
+      expect(header.child(0).child(1).text).toBe("Project›Companion");
+      head.turn("list");
+      expect(companion.attributes.get("aria-pressed")).toBe("false");
+    },
+  );
+
+  it("offers no companion in a browser, whose stored companion page opens on the map", async () => {
+    const [{ createEditorHead }, { initialEditorPage }, frame] =
+      await Promise.all([
+        import("../../src/host/plugin-ui/editor-head.ts"),
+        import("../../src/host/plugin-ui/editor-navigation.ts"),
+        import("../../src/host/plugin-ui/frame.ts"),
+      ]);
+    frame.connect({ ...frame.transport, identity: browser });
+
+    const head = createEditorHead("Project", "map", vi.fn(), operatorButton());
+
+    expect((head.view as unknown as Element).text).not.toContain("Companion");
+    expect(initialEditorPage("companion", 1280, browser)).toBe("map");
+  });
 
   it("keeps the first and last two levels visible with the full map path on hover", async () => {
     const { createEditorHead } = await import(

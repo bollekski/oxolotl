@@ -13,6 +13,7 @@ import {
   type ViewHost,
   type WorkChanged,
 } from "../ui-facade.contract/index.ts";
+import { handleCompanionRequests } from "./companion.ts";
 import type { UiContext } from "./context.ts";
 import { handleRequests } from "./handlers.ts";
 import { handleMap } from "./map-handlers.ts";
@@ -172,6 +173,10 @@ function handleAll(
     sessionsOf: services.sessionsOf.bind(services),
     unreadable,
     sessions,
+  });
+  handleCompanionRequests(ui, {
+    runnerOf,
+    companionPrompt: services.companionPrompt.bind(services),
   });
   handlePipelineRequests(ui, { pipelinesOf, runnerOf, agents, unreadable });
   handleProjectSettings(ui, {

@@ -1,7 +1,7 @@
 import type { EditorPage } from "../ui-facade.contract/index.ts";
-import { editorLocation } from "./editor-navigation.ts";
+import { editorLocation, offersCompanion } from "./editor-navigation.ts";
 import { button, el, element } from "./element.ts";
-import { texts } from "./frame.ts";
+import { texts, transport } from "./frame.ts";
 import { icon } from "./map/svg.ts";
 
 type Crumb = { label: string; open?: () => void };
@@ -59,7 +59,15 @@ export function createEditorHead(
   waiting.title = texts.shell.waitingHint;
   waiting.hidden = true;
   const gear = iconButton("gear", texts.settings.tab, () => pick("settings"));
-  const actions = el("div", "t-head-actions", waiting, operator, gear);
+  const companion = companionButton(() => pick("companion"));
+  const actions = el(
+    "div",
+    "t-head-actions",
+    waiting,
+    operator,
+    ...(offersCompanion(transport.identity) ? [companion] : []),
+    gear,
+  );
   const view = element("header", "t-head");
   const narrow = matchMedia("(width < 640px)");
 
@@ -83,9 +91,11 @@ export function createEditorHead(
         ? [{ label: project }, { label: texts.runs.tab }]
         : current.page === "settings"
           ? [{ label: project }, { label: texts.settings.tab }]
-          : current.view === "map"
-            ? mapPath
-            : [{ label: project }];
+          : current.page === "companion"
+            ? [{ label: project }, { label: texts.companion.title }]
+            : current.view === "map"
+              ? mapPath
+              : [{ label: project }];
     back.disabled =
       current.page !== "work" ||
       current.view !== "map" ||
@@ -119,6 +129,10 @@ export function createEditorHead(
     work.setAttribute("aria-selected", String(onWork));
     runs.setAttribute("aria-selected", String(current.page === "runs"));
     gear.setAttribute("aria-pressed", String(current.page === "settings"));
+    companion.setAttribute(
+      "aria-pressed",
+      String(current.page === "companion"),
+    );
     map.setAttribute("aria-selected", String(onWork && current.view === "map"));
     list.setAttribute(
       "aria-selected",
@@ -136,7 +150,9 @@ export function createEditorHead(
       if (current.page === "work") workView = current.view;
       show();
       if (current.page !== previous) {
-        const selected = { work, runs, settings: gear }[current.page];
+        const selected = { work, runs, settings: gear, companion }[
+          current.page
+        ];
         selected.focus();
       }
     },
@@ -202,6 +218,19 @@ function tab(
 ): HTMLButtonElement {
   const control = button(className, pick, ...children);
   control.setAttribute("role", "tab");
+  return control;
+}
+
+function companionButton(pick: () => void): HTMLButtonElement {
+  const { title, hint } = texts.companion;
+  const control = button(
+    "t-companion",
+    pick,
+    icon("eye"),
+    el("span", "t-companion-label", title),
+  );
+  control.title = hint;
+  control.setAttribute("aria-label", title);
   return control;
 }
 

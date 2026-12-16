@@ -13,6 +13,8 @@ import {
   requests,
   type WorkList,
 } from "../ui-facade.contract/index.ts";
+import { COMPANION_CSS } from "./companion/css.ts";
+import { mountCompanion } from "./companion/page.ts";
 import { createEditorHead } from "./editor-head.ts";
 import { createEditorMemory, type EditorMemory } from "./editor-memory.ts";
 import { editorLocation, initialEditorPage } from "./editor-navigation.ts";
@@ -69,6 +71,7 @@ document.head.append(
       START_CSS +
       PIPELINES_CSS +
       SETTINGS_CSS +
+      COMPANION_CSS +
       SKILL_CONSENT_CSS +
       COMBO_CSS,
   ),
@@ -232,8 +235,13 @@ function mountProjectPages(
     list: element("div", "t-page"),
     runs: element("div", "t-page"),
     settings: element("div", "t-page"),
+    companion: element("div", "t-page"),
   };
-  let shown = initialEditorPage(stored.savedPage, window.innerWidth);
+  let shown = initialEditorPage(
+    stored.savedPage,
+    window.innerWidth,
+    transport.identity,
+  );
   const initial = editorLocation(shown);
   let work: WorkView | null = null;
   const projectName =
@@ -263,6 +271,11 @@ function mountProjectPages(
       ];
     for (const page of Object.values(pages)) page.hidden = page !== visible;
   };
+  const companion = mountCompanion(pages.companion, project);
+  // The loading fixture keeps every page in its loading state.
+  const enterCompanion = () => {
+    if (!loadingFixture) companion.enter();
+  };
   let runs: MountedRuns | null = null;
   const settings = mountSettings(
     pages.settings,
@@ -290,10 +303,11 @@ function mountProjectPages(
     // Only typing needs to rest before a save; a turn is saved at once.
     void kept.flush();
   }
-  function turn(page: "map" | "list" | "runs"): void {
+  function turn(page: "map" | "list" | "runs" | "companion"): void {
     if (page === shown) return;
     reveal(page);
     if (page === "runs") runs?.enter();
+    if (page === "companion") enterCompanion();
   }
   const starts: StartHost = {
     project,
@@ -435,6 +449,7 @@ function mountProjectPages(
   showShown();
   if (shown === "runs") runs.enter();
   else runs.refreshCount();
+  if (shown === "companion") enterCompanion();
   if (!pages.settings.hidden && !loadingFixture) void settings.reload();
   view.append(head.view, operator.feedback, failure, ...Object.values(pages));
   const mounted = runs;
@@ -452,6 +467,7 @@ function mountProjectPages(
       closeWork();
       mounted.close();
       settings.close();
+      companion.close();
     },
   };
 }

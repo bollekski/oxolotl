@@ -139,6 +139,8 @@ export type ProjectServices = {
   settingsOf(projectDir: string): Promise<ProjectSettingsView>;
   /** Installs the skill the operator starts with into the project, when the product brings it. */
   skills: SkillService;
+  /** The first prompt of a companion that watches the session in this terminal. */
+  companionPrompt(session: string): Promise<string>;
   /** How a brief calls the CLI. */
   cli(): string;
   /** The user's local time as `YYYY-MM-DD HH:MM`. */

@@ -170,9 +170,12 @@ export type CompanionLaunch = Pick<
   "workspace" | "agent" | "prompt"
 > & { session: string };
 
+/** The code of the RunnerError for a session without a running agent. */
+export const sessionUnavailable = "session_unavailable";
+
 export function unavailableSession(session: string): RunnerError {
   return new RunnerError(
-    "session_unavailable",
+    sessionUnavailable,
     `Session ${session} has no running agent. Choose a running agent session and try again.`,
   );
 }

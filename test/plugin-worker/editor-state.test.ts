@@ -96,7 +96,7 @@ describe("editor.state", () => {
     expect(await ask(host)).toEqual({
       kind: "error",
       cause: expect.stringMatching(
-        /under "map\.settings:.*page must be one of map, list, runs, pipelines, settings, got "loops"/,
+        /under "map\.settings:.*page must be one of map, list, runs, pipelines, settings, companion, got "loops"/,
       ),
     });
 

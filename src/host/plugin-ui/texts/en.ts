@@ -905,6 +905,35 @@ const textsWith = (h: HostPhrases) => ({
     operator:
       "Start the operator: ask how runs and stages work or where the project stands, or have it make a change",
   },
+  companion: {
+    title: "Companion",
+    hint: "Start a companion: a second agent that watches a running session",
+    intro:
+      "A second agent reads the session's transcript and the project records after each turn and tells only you what does not fit. It costs about as much as the operator.",
+    consent: "When you start it, you allow it to read both.",
+    question: "Which session should the companion watch?",
+    onlyHere: "Only sessions in this project are shown.",
+    loading: "Reading the running sessions …",
+    readFailed: "Running sessions not readable",
+    readNext: "Read the sessions again.",
+    readAgain: "Read again",
+    emptyTitle: "No session running",
+    emptyText:
+      "No agent session is open in a terminal of this project. Start the operator to discuss your project. Its session then appears here, and you can add a companion.",
+    startOperator: "Start operator",
+    start: "Start companion",
+    starting: "Starting companion …",
+    startedBeside: (session: string) =>
+      `Companion started in a terminal beside “${session}”.`,
+    startedInTab: (session: string) =>
+      `Companion started in a tab of its own, because ${h.name} could not open it beside “${session}”. It watches the session from there.`,
+    launchFailed: "The companion could not start.",
+    sessionEnded: "The session has ended, or no agent runs in it any more.",
+    sessionEndedNext: "Choose a running session and try again.",
+    requestFailed: h.failed,
+    // A start that timed out may still have opened the terminal.
+    launchNext: `Check ${h.inRunner} whether a companion opened beside the session. If none did, try again.`,
+  },
   views: {
     label: "View",
     map: "Map",

@@ -49,7 +49,10 @@ import {
   workOf,
   workStoreOf,
 } from "../composition/index.ts";
-import { projectSkillService } from "../project-skills/index.ts";
+import {
+  companionPrompt,
+  projectSkillService,
+} from "../project-skills/index.ts";
 import { BrokenMapSettingsError, readMapSettings } from "../ui-facade/index.ts";
 import {
   DEFAULT_MAP_SETTINGS,
@@ -119,6 +122,7 @@ export function uiProjectServices(host: UiServicesHost): ProjectServices {
       pipelinesOf,
       defaultAgent: (projectDir) => host.runnerOf(projectDir).defaultAgent,
     }),
+    companionPrompt,
     cli: () => host.cli(),
     now: localMinute,
     agents,

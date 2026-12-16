@@ -845,6 +845,34 @@ const textsWith = (h: HostPhrases): Texts => ({
     operator:
       "Operator starten: frag, wie Läufe und Stufen arbeiten oder wo das Projekt steht, oder lass ihn etwas ändern",
   },
+  companion: {
+    title: "Companion",
+    hint: "Companion starten: ein zweiter Agent begleitet eine laufende Session",
+    intro:
+      "Ein zweiter Agent liest nach jedem Beitrag das Transkript der Session und die Projektunterlagen und sagt nur dir, was nicht passt. Er kostet etwa so viel wie der Operator.",
+    consent: "Mit dem Start erlaubst du ihm, beides zu lesen.",
+    question: "Welche Session soll der Companion begleiten?",
+    onlyHere: "Nur Sessions dieses Projekts werden angezeigt.",
+    loading: "Laufende Sessions werden gelesen …",
+    readFailed: "Laufende Sessions nicht lesbar",
+    readNext: "Lies die Sessions erneut.",
+    readAgain: "Erneut lesen",
+    emptyTitle: "Keine Session läuft",
+    emptyText:
+      "In keinem Terminal dieses Projekts ist eine Agent-Session offen. Starte den Operator, um über dein Projekt zu sprechen. Seine Session erscheint dann hier, und du kannst einen Companion hinzunehmen.",
+    startOperator: "Operator starten",
+    start: "Companion starten",
+    starting: "Companion wird gestartet …",
+    startedBeside: (session) =>
+      `Companion in einem Terminal neben „${session}“ gestartet.`,
+    startedInTab: (session) =>
+      `Companion in einem eigenen Tab gestartet, weil ${h.name} ihn nicht neben „${session}“ öffnen konnte. Er begleitet die Session von dort.`,
+    launchFailed: "Der Companion ließ sich nicht starten.",
+    sessionEnded: "Die Session ist beendet, oder in ihr läuft kein Agent mehr.",
+    sessionEndedNext: "Wähle eine laufende Session und versuche es erneut.",
+    requestFailed: h.failed,
+    launchNext: `Prüfe ${h.inRunner}, ob sich neben der Session ein Companion geöffnet hat. Falls nicht, versuche es erneut.`,
+  },
   views: {
     label: "Ansicht",
     map: "Karte",

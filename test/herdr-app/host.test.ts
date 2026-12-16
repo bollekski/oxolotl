@@ -272,6 +272,7 @@ function facadeOver(clis: HerdrClis, posted: string[] = []) {
       list: refuse("skills.list"),
       remove: refuse("skills.remove"),
     },
+    companionPrompt: refuse("companionPrompt"),
     cli: () => "oxo-under-test",
     now: () => "2026-12-08 10:00",
     agents: { agentSkills: refuse("agents") },

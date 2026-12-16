@@ -1,11 +1,21 @@
 import type { EditorPage } from "../ui-facade.contract/index.ts";
 import { startPage } from "./map/model.ts";
+import type { HostIdentity } from "./texts/index.ts";
+
+/** A browser on `oxo ui` is no host of agent sessions, so nothing there could stand beside one. */
+export function offersCompanion(host: HostIdentity): boolean {
+  return host.kind === "plugin";
+}
 
 export function initialEditorPage(
   saved: EditorPage | null,
   width: number,
+  host: HostIdentity,
 ): EditorPage {
-  const page = saved ?? "map";
+  const page =
+    saved === null || (saved === "companion" && !offersCompanion(host))
+      ? "map"
+      : saved;
   // Below the map's minimum width the editor opens on the list, a stored map included.
   return page === "map" ? startPage(page, width) : page;
 }
@@ -22,5 +32,7 @@ export function editorLocation(page: EditorPage) {
       return { page: "settings", section: "pipelines" } as const;
     case "settings":
       return { page: "settings", section: null } as const;
+    case "companion":
+      return { page: "companion" } as const;
   }
 }

@@ -183,6 +183,7 @@ function fakeServices(runs: Runs): ProjectServices {
       list: refuse("skills.list"),
       remove: refuse("skills.remove"),
     },
+    companionPrompt: async (session) => `Watch ${session}`,
     cli: () => "oxo-under-test",
     now: () => "2026-12-08 10:00",
     agents: untouched("agents"),
