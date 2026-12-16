@@ -1,13 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
 import { revealAfter } from "../../src/host/herdr-app/mod/views/scroll-keys.js";
 import {
+  compositionView,
   needsStatus,
   OpenRun,
+  prefill,
   retainedStatuses,
 } from "../../src/host/plugin-ui/native/runs.ts";
 import { texts } from "../../src/host/plugin-ui/native/texts.ts";
 import type {
   IndexedRun,
+  OfferedItem,
   RunNow,
   RunsList,
 } from "../../src/host/ui-facade.contract/index.ts";
@@ -114,5 +117,68 @@ describe("scrolling the open run by keyboard", () => {
     ["x", middle, null],
   ])("%s from %j reveals %s", (key, area, place) => {
     expect(revealAfter(key, area)).toBe(place);
+  });
+});
+
+describe("native Compose run", () => {
+  const items: OfferedItem[] = [
+    {
+      id: "cart",
+      type: "story",
+      title: "Cart",
+      parent: null,
+      blocked: false,
+      due: null,
+    },
+  ];
+  const { compose } = prefill(null, items, ["default"]);
+  const steps = [
+    {
+      id: "build",
+      kind: "build",
+      first: true,
+      agent: "codex",
+      model: null,
+      effort: null,
+    },
+  ] as const;
+  const input = {
+    items,
+    compose: { ...compose, ids: ["cart"] },
+    dropped: [],
+    steps: [...steps],
+    fix: null,
+    offers: [],
+    query: "",
+    checks: {
+      kind: "checks" as const,
+      pipeline: { kind: "ok" as const, steps: [...steps], fix: null },
+      items: [{ id: "cart", obstacle: null }],
+    },
+  };
+  const preview = {
+    kind: "preview" as const,
+    runs: [
+      {
+        items: ["cart"],
+        place: { kind: "worktree" as const, branch: "run/cart" },
+      },
+    ],
+  };
+
+  it.each([
+    [null, false],
+    [{ kind: "error" as const, cause: "No branch" }, false],
+    [preview, true],
+  ] as const)(
+    "after a passed check, preview %j permits a start: %s",
+    (answer, allowed) => {
+      expect(compositionView(input, answer, texts.en).canStart).toBe(allowed);
+    },
+  );
+
+  it("keeps a visible preview locked while the checks are pending", () => {
+    const view = compositionView({ ...input, checks: null }, preview, texts.en);
+    expect([view.starts.kind, view.canStart]).toEqual(["runs", false]);
   });
 });

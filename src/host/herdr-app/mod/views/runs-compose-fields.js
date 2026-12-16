@@ -42,23 +42,26 @@ export function compositionFields(t, x, view, draft, composition, wide) {
     choosePipeline: (name, cx) => composition.selectPipeline(draft, name, cx),
     read: (entry, cx) => composition.read(draft, entry, cx),
     toggleParams: () => composition.toggleParams(draft),
+    check: (cx) => composition.check(draft, cx),
   };
   const left = offers(ui, view);
-  const right = v_flex()
+  const right = picks(ui, view);
+  const selection = wide
+    ? h_flex()
+        .items_start()
+        .gap(space.md)
+        .child(left.flex_1())
+        .child(right.flex_1())
+    : v_flex().gap(space.md).child(left).child(right);
+  return v_flex()
     .gap(space.md)
     .min_w(frame.flexible)
-    .children([
-      picks(ui, view),
-      pipeline(ui, view),
-      parameters(ui, view),
-      preconditions(ui, view.pre),
-    ]);
-  if (!wide) return v_flex().gap(space.md).child(left).child(right);
-  return h_flex()
-    .items_start()
-    .gap(space.md)
-    .child(left.flex_1())
-    .child(right.flex_1());
+    .child(selection)
+    .child(pipeline(ui, view))
+    .child(parameters(ui, view))
+    .when(view.starts.kind !== "none" || view.pre.kind !== "none", (el) =>
+      el.child(preview(ui, view)),
+    );
 }
 
 /** A small button with only a glyph, named in its tooltip; disabled while a start waits. */
@@ -159,6 +162,55 @@ function toggled(x, label, selected) {
   return selected ? x.nativeRuns.on(label) : x.nativeRuns.off(label);
 }
 
+function grip(ui, pick, index, changeOrder) {
+  const { t, x, draft } = ui;
+  const label = x.compose.grip(pick.title);
+  const focus = draft.grips.get(pick.id);
+  return div()
+    .id(`runs-grip:${pick.id}`)
+    .size(frame.compact)
+    .flex_none()
+    .flex()
+    .items_center()
+    .justify_center()
+    .text_color(t.muted)
+    .child(String(pick.pos))
+    .tooltip(label)
+    .accessibility_label(label)
+    .when(!draft.busy, (el) =>
+      el
+        .track_focus(focus)
+        .tab_stop(true)
+        .cursor_grab()
+        .hover((style) => style.bg(t.hover))
+        .focus((style) => style.border_1().border_color(t.accent))
+        .on_key_down((event, cx) => {
+          if (event.key !== "up" && event.key !== "down") return;
+          cx.stop_propagation();
+          changeOrder(index + (event.key === "up" ? -1 : 1), cx);
+          cx.notify();
+        })
+        .on_mouse_down("left", (_, cx) => {
+          focus.focus();
+          draft.drag = pick.id;
+          cx.notify();
+        }),
+    );
+}
+
+// A redraw can move the grip out from under the pointer. Hit-test the current rows in the window.
+function dragOver(ui, index, event, cx) {
+  const { draft, update } = ui;
+  const { x, y } = event.local_position;
+  if (x < 0 || y < 0 || x >= event.bounds.width || y >= event.bounds.height)
+    return;
+  const { ids } = draft.compose;
+  const from = ids.indexOf(draft.drag);
+  if (from < 0 || from === index) return;
+  update({ ...draft.compose, ids: move(ids, from, index) }, cx);
+  cx.notify();
+}
+
 function picked(ui, pick, index, length) {
   const { t, x, draft, update } = ui;
   const c = x.compose;
@@ -201,14 +253,8 @@ function picked(ui, pick, index, length) {
     .child(
       line(t, `runs-picked:${pick.id}`, {
         depth: 0,
-        selected: false,
-        lead: [
-          div()
-            .w(frame.compact)
-            .flex_none()
-            .text_color(t.muted)
-            .child(String(pick.pos)),
-        ],
+        selected: draft.drag === pick.id,
+        lead: [grip(ui, pick, index, changeOrder)],
         title: lineTitle(t, pick.title, { strong: false, quiet: false }),
         after: [mark(t, pick.id)],
         trailing: [
@@ -219,6 +265,9 @@ function picked(ui, pick, index, length) {
         select: null,
       }),
     )
+    .when(draft.drag !== null, (el) =>
+      el.on_window_mouse_move((event, cx) => dragOver(ui, index, event, cx)),
+    )
     .when(pick.why !== null, (el) =>
       el.child(inset(div().text_color(t.blocked).child(pick.why))),
     );
@@ -228,7 +277,12 @@ function picks(ui, view) {
   const { t, x, draft, update } = ui;
   const c = x.compose;
   const box = region(t).child(
-    regionHead(t, c.picksTitle, view.picks.length, null),
+    regionHead(
+      t,
+      c.picksTitle,
+      view.picks.length,
+      view.picks.length > 1 ? c.reorderHint : null,
+    ),
   );
   if (view.dropped !== null) {
     box.child(
@@ -271,6 +325,11 @@ function picks(ui, view) {
           ),
       ),
     );
+  box.on_window_mouse_up("left", (_, cx) => {
+    if (draft.drag === null) return;
+    draft.drag = null;
+    cx.notify();
+  });
   return box.children(
     view.picks.map((entry, index) =>
       picked(ui, entry, index, view.picks.length),
@@ -474,22 +533,66 @@ function parameters(ui, view) {
   return box.child(fields);
 }
 
-function preconditions(ui, pre) {
+function preview(ui, { starts, pre }) {
+  const { t, x, check } = ui;
+  const c = x.compose;
+  const runs = starts.kind === "runs" ? starts : null;
+  const box = region(t).child(
+    regionHead(t, c.previewTitle, null, runs?.count ?? null),
+  );
+  if (runs !== null) {
+    for (const run of runs.runs) {
+      box.child(
+        inset(
+          div().font_semibold().child(run.title),
+          hint(t, run.place),
+          v_flex()
+            .gap(space.xxs)
+            .children(
+              run.items.map((item, i) => div().child(`${i + 1}. ${item}`)),
+            ),
+        ),
+      );
+    }
+  }
+  if (starts.kind === "checking" || pre.kind === "checking")
+    return box.child(inset(loadingNote(t, c.checking)));
+  const causes = new Set(
+    [starts, pre].flatMap((answer) =>
+      answer.kind === "bad" ? [answer.text] : [],
+    ),
+  );
+  if (causes.size > 0)
+    box.child(
+      inset(
+        ...[...causes].map((text) => div().text_color(t.blocked).child(text)),
+        h_flex().child(
+          quietAction(t, {
+            id: "runs-check-again",
+            label: c.checkAgain,
+            run: check,
+          }),
+        ),
+      ),
+    );
+  if (pre.kind === "list") conditions(ui, pre, box);
+  if (runs !== null && runs.unreviewed !== null)
+    box.child(inset(hint(t, runs.unreviewed)));
+  return box;
+}
+
+function conditions(ui, pre, box) {
   const { t, x, draft } = ui;
   const c = x.compose;
-  if (pre.kind === "none") return div();
-  const box = region(t).child(regionHead(t, c.preTitle, null, null));
-  if (pre.kind === "checking")
-    return box.child(inset(loadingNote(t, c.checking)));
-  if (pre.kind === "bad")
-    return box.child(inset(div().text_color(t.blocked).child(pre.text)));
+  box.children(conditionRows(ui, pre.missing));
   if (pre.metText !== null)
     box.child(
       inset(
+        hint(t, `${c.preTitle}: ${pre.metText}`),
         h_flex().child(
           quietAction(t, {
             id: "runs-met",
-            label: `${draft.showMet ? c.preHide : c.preShow} · ${pre.metText}`,
+            label: draft.showMet ? c.preHide : c.preShow,
             glyph: draft.showMet ? "chevron-down" : "chevron-right",
             run: () => {
               draft.showMet = !draft.showMet;
@@ -498,29 +601,26 @@ function preconditions(ui, pre) {
         ),
       ),
     );
-  const rows = draft.showMet ? [...pre.missing, ...pre.met] : pre.missing;
-  return box.children(
-    rows.map(({ label, ok, reason }, index) =>
-      v_flex()
+  if (draft.showMet) box.children(conditionRows(ui, pre.met));
+}
+
+function conditionRows({ t, x }, rows) {
+  const c = x.compose;
+  return rows.map(({ label, ok, reason }, index) =>
+    inset(
+      h_flex()
+        .gap(space.sm)
+        .items_start()
         .child(
-          line(t, `runs-pre:${index}`, {
-            depth: 0,
-            selected: false,
-            lead: [
-              stateSign(
-                t,
-                `runs-pre-sign:${index}`,
-                ok ? "success" : "danger",
-                ok ? c.preOk : c.preMissing,
-              ),
-            ],
-            title: lineTitle(t, label, { strong: false, quiet: false }),
-            after: [],
-            trailing: [mark(t, ok ? c.preOk : c.preMissing)],
-            select: null,
-          }),
+          stateSign(
+            t,
+            `runs-pre-sign:${ok}:${index}`,
+            ok ? "success" : "danger",
+            ok ? c.preOk : c.preMissing,
+          ),
         )
-        .when(reason !== null, (el) => el.child(inset(hint(t, reason)))),
+        .child(div().flex_1().min_w(frame.flexible).child(label)),
+      reason === null ? null : hint(t, reason),
     ),
   );
 }

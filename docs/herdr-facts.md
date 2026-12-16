@@ -522,6 +522,15 @@ Measured in an isolated instance under Xvfb with app 0.1.21 on 2026-12-16, at zo
 - A `Button` sets its text tighter than a `div`; `line_height("150%")` gives wrapped titles room.
 - `text_ellipsis_middle()` cut the id of `<id> · <step>` and kept the step in a 320 px pane.
 
+## Dragging a selection
+
+Measured with herdr-app 0.1.21 under Xvfb on 2026-12-16. In a three-row mod I pressed the
+left button on A, moved over B and then C and released. The release handler recorded B, C, A.
+Keep the dragged id from `on_mouse_down("left", …)`. Each row receives
+`on_window_mouse_move` with its own `local_position` even after a redraw. Move the id to the
+row containing the pointer, call `cx.notify()` and clear the id on the list's
+`on_window_mouse_up("left", …)`. No file drop is involved.
+
 ## Companion split
 
 herdr-app 0.1.21 and hc 0.1.23 on Linux, 2026-12-16. For a throwaway terminal in

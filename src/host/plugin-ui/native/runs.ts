@@ -11,12 +11,15 @@ import {
   runsRequests,
   type WorkspaceProblem,
 } from "../../ui-facade.contract/index.ts";
-import type { ComposeInput } from "../runs/compose-model.ts";
+import { type ComposeInput, composeView } from "../runs/compose-model.ts";
+import {
+  type PreviewAnswer,
+  startPreview,
+} from "../runs/compose-preview-model.ts";
 import type { Texts } from "../texts/en.ts";
 
 export { requests, runsRequests } from "../../ui-facade.contract/index.ts";
 export {
-  composeView,
   move,
   prefill,
   takenIds,
@@ -26,6 +29,7 @@ export {
   toggleStepsAll,
   typeSetup,
 } from "../runs/compose-model.ts";
+export { previewRequest } from "../runs/compose-preview-model.ts";
 export {
   deviates,
   hookActionRow,
@@ -59,6 +63,18 @@ export function retainedStatuses(
 /** A closed coordinator has a final status. Revisit the rest, including missing runners. */
 export function needsStatus(status: RunNow | undefined): boolean {
   return status?.kind !== "known" || !status.coordinatorClosed;
+}
+
+/** The start needs both answers for the current selection. */
+export function compositionView(
+  input: ComposeInput,
+  answer: PreviewAnswer | null,
+  texts: Texts,
+) {
+  const view = composeView(input, texts);
+  const { items, compose, steps } = input;
+  const starts = startPreview({ items, compose, steps, answer }, texts);
+  return { ...view, starts, canStart: view.canStart && starts.kind === "runs" };
 }
 
 export function checkedPipeline(

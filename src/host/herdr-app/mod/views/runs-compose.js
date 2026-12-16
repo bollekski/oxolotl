@@ -4,8 +4,9 @@ import { InputState, TextView, v_flex } from "gpui-base";
 import { div } from "gpui-kit";
 import {
   checkedPipeline,
-  composeView,
+  compositionView,
   prefill,
+  previewRequest,
   requests,
   runsRequests,
   takenIds,
@@ -32,6 +33,10 @@ import { compositionFields } from "./runs-compose-fields.js";
 const project = { project: null };
 const CHECK_DELAY_MS = 150;
 
+function checkKey(compose) {
+  return JSON.stringify([takenIds(compose), previewRequest(compose)]);
+}
+
 export class RunComposition {
   constructor(facade, started, focusPane) {
     this.facade = facade;
@@ -52,6 +57,10 @@ export class RunComposition {
       compose: null,
       dropped: [],
       checks: null,
+      pipeline: checkedPipeline(null),
+      preview: null,
+      drag: null,
+      grips: new Map(),
       checkRevision: 0,
       fields: new Map(),
       reading: null,
@@ -79,6 +88,8 @@ export class RunComposition {
       draft.offer = offer;
       if (offer.kind === "offer") {
         Object.assign(draft, prefill(this.last, offer.items, offer.pipelines));
+        for (const { id } of offer.items)
+          draft.grips.set(id, cx.focus_handle());
         draft.search = this.input(
           draft,
           "search",
@@ -120,6 +131,7 @@ export class RunComposition {
   selectPipeline(draft, pipeline, cx) {
     draft.compose = { ...draft.compose, pipeline, off: {}, setups: {} };
     draft.showPipelines = false;
+    draft.pipeline = checkedPipeline(null);
     this.clearSetupFields(draft);
     this.check(draft, cx);
   }
@@ -134,14 +146,14 @@ export class RunComposition {
 
   change(draft, compose, cx) {
     if (draft.busy) return;
-    const previouslyTaken = JSON.stringify(takenIds(draft.compose));
+    const previous = checkKey(draft.compose);
     draft.compose = compose;
-    if (previouslyTaken !== JSON.stringify(takenIds(compose)))
-      this.check(draft, cx);
+    if (previous !== checkKey(compose)) this.check(draft, cx);
   }
 
   check(draft, cx) {
     draft.checks = null;
+    draft.preview = null;
     const revision = ++draft.checkRevision;
     const input = {
       ...project,
@@ -151,13 +163,21 @@ export class RunComposition {
     cx.timer.after(CHECK_DELAY_MS, (cx) => {
       if (!this.isCurrent(draft, revision)) return;
       cx.spawn(async (cx) => {
-        const answer = await this.request(
-          runsRequests.runsCheck,
-          input,
-          draft.x,
-        );
+        const runs = previewRequest(draft.compose);
+        const [checks, preview] = await Promise.all([
+          this.request(runsRequests.runsCheck, input, draft.x),
+          runs === null
+            ? null
+            : this.request(
+                runsRequests.runsPreview,
+                { ...project, ...runs },
+                draft.x,
+              ),
+        ]);
         if (!this.isCurrent(draft, revision)) return;
-        draft.checks = answer;
+        draft.checks = checks;
+        draft.pipeline = checkedPipeline(checks);
+        draft.preview = preview;
         if (draft.showParams) this.prepareFields(draft);
         cx.notify();
       });
@@ -170,16 +190,17 @@ export class RunComposition {
 
   view(draft) {
     const { items, agents } = draft.offer;
-    return composeView(
+    return compositionView(
       {
         items,
         offers: agents.kind === "agents" ? agents.agents : [],
         dropped: draft.dropped,
         compose: draft.compose,
-        ...checkedPipeline(draft.checks),
+        ...draft.pipeline,
         checks: draft.checks,
         query: draft.query,
       },
+      draft.preview,
       draft.x,
     );
   }
@@ -266,7 +287,7 @@ export class RunComposition {
 
   start(draft, cx) {
     const view = this.view(draft);
-    if (draft.busy || !view.canStart) return;
+    if (draft.busy || draft.drag !== null || !view.canStart) return;
     const request = view.request;
     draft.busy = true;
     draft.result = null;
@@ -371,9 +392,16 @@ export class RunComposition {
         action(
           t,
           "runs-start",
-          draft.busy ? c.starting : c.start,
+          draft.busy
+            ? c.starting
+            : view.starts.kind === "runs" && view.starts.runs.length > 1
+              ? c.startMany
+              : c.start,
           (cx) => this.start(draft, cx),
-          { primary: true, disabled: draft.busy || !view.canStart },
+          {
+            primary: true,
+            disabled: draft.busy || draft.drag !== null || !view.canStart,
+          },
         ),
       ),
     );
