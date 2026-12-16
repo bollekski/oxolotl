@@ -639,6 +639,8 @@ An unknown handle returned `terminal_handle_stale`.
 In `/tmp` the agent asked for folder trust before handling the prompt. In a trusted project,
 claude 2.1.348 took the whole prompt, quotes included, and replied.
 
+- **Direction:** `horizontal` puts the new pane below the split terminal (seen by the user,
+  2026-12-16). `vertical`, the CLI's only other value, is expected to put it beside (not measured).
 - **Rights:** the command carried no permission flag, so the agent ran with the rights of its own
   user settings (here claude's auto mode). Orca's per-agent permission setting ("Launching
   agents") does not reach a split.

@@ -115,7 +115,7 @@ async function launchCompanion(
       "--terminal",
       launch.session,
       "--direction",
-      "horizontal",
+      "vertical",
       "--command",
       // A split opens in the watched terminal's worktree (docs/orca-facts.md, "Companion split").
       `cd ${shellWord(launch.workspace)} && ${command} ${shellWord(prompt)}`,

@@ -75,7 +75,7 @@ it.each([
         "--terminal",
         session,
         "--direction",
-        "horizontal",
+        "vertical",
         "--command",
         expect.stringContaining(`cd '${result.project}' && ${command} 'Read `),
         "--json",
