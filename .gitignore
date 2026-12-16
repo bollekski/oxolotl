@@ -18,6 +18,8 @@ deploy/
 .claude/skills/
 .archify/
 archify/
+# Receipts of the diagram tool hold absolute paths of this computer.
+docs/architecture/*.delivery.json
 
 # Launchers the tests put beside their fake CLIs on Windows.
 test/fake-*/*.exe

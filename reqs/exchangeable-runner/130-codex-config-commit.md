@@ -47,7 +47,7 @@ main checkout, the local .codex/config.toml contains
 
 ```toml
 [sandbox_workspace_write]
-writable_roots = ["/home/micha/projects/oxolotl/.git"]
+writable_roots = ["<absolute path of the checkout>/.git"]
 ```
 
 The shared .git/info/exclude contains `/.codex/config.toml` to keep these absolute paths

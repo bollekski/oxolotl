@@ -46,8 +46,9 @@ After publication, write new work items under `reqs/` in English and keep existi
 
 Agents in this repo read copies of `skills/` in `.claude/skills/` and `.agents/skills/`. After
 changing a file under `skills/`, refresh the copies from the Git root with
-`ELECTRON_RUN_AS_NODE=1 /opt/Orca/orca-ide src/host/cli/main.ts init`; without flags it keeps
-every setting.
+`npm run build && node dist/host/cli/main.js init`; without flags it keeps every setting. The built
+CLI writes hook commands by name; run from `src/`, it writes this computer's paths into the
+tracked hook files.
 
 ## Possibilities
 
