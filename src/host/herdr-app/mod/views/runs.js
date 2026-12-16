@@ -217,7 +217,9 @@ export class RunsView {
       this.note = null;
       this.placeToReveal = 0;
     }
-    this.runFocus.focus();
+    // A started run opens by itself, maybe after the user went on to another view or composition.
+    if (this.pane.showing("runs") && !this.compose.opened)
+      this.runFocus.focus();
     this.readDetail(cx, (open) => open.readPoints());
     this.readDetail(cx, (open) => open.readActions());
   }
@@ -558,7 +560,8 @@ export class RunsView {
       this.refresh(cx);
       return true;
     }
-    if (this.open !== null) {
+    // After a failed read the open run is not drawn, and neither is the card Esc would focus.
+    if (this.drawnHandles.has(this.runFocus)) {
       if (event.key === "escape") {
         this.closeRun();
         return true;
