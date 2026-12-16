@@ -3,6 +3,7 @@ type: story
 blocked_by: [companion-view/020-companion-page-orca]
 disposition: ready-for-agent
 review: required
+built: 8b1bd91b6139889bf91980d9030029319c7fe865
 ---
 # Button and page "Companion" in the herdr app
 
