@@ -42,7 +42,7 @@ export function compositionFields(t, x, view, draft, composition, wide) {
     choosePipeline: (name, cx) => composition.selectPipeline(draft, name, cx),
     read: (entry, cx) => composition.read(draft, entry, cx),
     toggleParams: () => composition.toggleParams(draft),
-    check: (cx) => composition.check(draft, cx),
+    checkAgain: (cx) => composition.checkAgain(draft, cx),
   };
   const left = offers(ui, view);
   const right = picks(ui, view);
@@ -173,8 +173,7 @@ function grip(ui, pick, index, changeOrder) {
     .flex()
     .items_center()
     .justify_center()
-    .text_color(t.muted)
-    .child(String(pick.pos))
+    .child(icon("grip-vertical", t.muted))
     .tooltip(label)
     .accessibility_label(label)
     .when(!draft.busy, (el) =>
@@ -211,11 +210,27 @@ function dragOver(ui, index, event, cx) {
   cx.notify();
 }
 
+// A control that is no longer drawn takes the keyboard with it, so its focus moves on first.
+function moveByButton({ draft }, pick, to, length, changeOrder, cx) {
+  if (to === 0 || to === length - 1) draft.grips.get(pick.id).focus();
+  changeOrder(to, cx);
+}
+
+function remove({ draft, update }, pick, index, cx) {
+  const { ids } = draft.compose;
+  const neighbor = ids[index + 1] ?? ids[index - 1];
+  if (neighbor === undefined) draft.search.focus();
+  else draft.grips.get(neighbor).focus();
+  update(toggle(draft.compose, pick.id), cx);
+}
+
 function picked(ui, pick, index, length) {
   const { t, x, draft, update } = ui;
   const c = x.compose;
   const changeOrder = (to, cx) =>
     update({ ...draft.compose, ids: move(draft.compose.ids, index, to) }, cx);
+  const moveTo = (to) => (cx) =>
+    moveByButton(ui, pick, to, length, changeOrder, cx);
   const chips = pick.chips.map(({ step, on }) =>
     chip(t, {
       id: `runs-pick:${pick.id}:${step}`,
@@ -233,7 +248,7 @@ function picked(ui, pick, index, length) {
           `runs-earlier:${pick.id}`,
           "arrow-up",
           x.nativeRuns.earlier(pick.title),
-          (cx) => changeOrder(index - 1, cx),
+          moveTo(index - 1),
         )
       : null,
     index < length - 1
@@ -242,11 +257,11 @@ function picked(ui, pick, index, length) {
           `runs-later:${pick.id}`,
           "arrow-down",
           x.nativeRuns.later(pick.title),
-          (cx) => changeOrder(index + 1, cx),
+          moveTo(index + 1),
         )
       : null,
     glyphButton(ui, `runs-remove:${pick.id}`, "x", c.remove(pick.title), (cx) =>
-      update(toggle(draft.compose, pick.id), cx),
+      remove(ui, pick, index, cx),
     ),
   ].filter((part) => part !== null);
   return v_flex()
@@ -254,7 +269,7 @@ function picked(ui, pick, index, length) {
       line(t, `runs-picked:${pick.id}`, {
         depth: 0,
         selected: draft.drag === pick.id,
-        lead: [grip(ui, pick, index, changeOrder)],
+        lead: [grip(ui, pick, index, changeOrder), mark(t, String(pick.pos))],
         title: lineTitle(t, pick.title, { strong: false, quiet: false }),
         after: [mark(t, pick.id)],
         trailing: [
@@ -447,6 +462,7 @@ function setupField(ui, row, field, label, options) {
                 run: (cx) => {
                   draft.setupOptions = null;
                   input.set_value(value);
+                  input.focus();
                   update(
                     typeSetup(draft.compose, row.id, {
                       model: row.model,
@@ -534,7 +550,7 @@ function parameters(ui, view) {
 }
 
 function preview(ui, { starts, pre }) {
-  const { t, x, check } = ui;
+  const { t, x, checkAgain } = ui;
   const c = x.compose;
   const runs = starts.kind === "runs" ? starts : null;
   const box = region(t).child(
@@ -570,7 +586,7 @@ function preview(ui, { starts, pre }) {
           quietAction(t, {
             id: "runs-check-again",
             label: c.checkAgain,
-            run: check,
+            run: checkAgain,
           }),
         ),
       ),

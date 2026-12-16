@@ -131,6 +131,7 @@ export class RunComposition {
   selectPipeline(draft, pipeline, cx) {
     draft.compose = { ...draft.compose, pipeline, off: {}, setups: {} };
     draft.showPipelines = false;
+    this.focusPane();
     draft.pipeline = checkedPipeline(null);
     this.clearSetupFields(draft);
     this.check(draft, cx);
@@ -149,6 +150,12 @@ export class RunComposition {
     const previous = checkKey(draft.compose);
     draft.compose = compose;
     if (previous !== checkKey(compose)) this.check(draft, cx);
+  }
+
+  /** The button that asks goes while the check is out, so the pane takes the keyboard. */
+  checkAgain(draft, cx) {
+    this.focusPane();
+    this.check(draft, cx);
   }
 
   check(draft, cx) {

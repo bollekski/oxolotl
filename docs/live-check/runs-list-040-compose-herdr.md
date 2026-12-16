@@ -7,7 +7,7 @@ Use a disposable copy of `test/fixtures/run` in a new Git repository. Copy
 (`npm run build`). Commit the fixture. Open **oxolotl** from the palette, then **Runs**.
 
 Compare with [scene start](../designs/app-shell/workspace-list/demo.html) and
-[Compose run in Orca](runs-list-030-compose-orca.md). The numbered grips also have
+[Compose run in Orca](runs-list-030-compose-orca.md). Each grip also has
 move buttons in herdr. Use `LC_ALL=en_US.UTF-8` and `LC_ALL=de_DE.UTF-8` when launching
 the app. Repeat the checks at full width and 320 px at 100% zoom, in **Settings › Look**
 with Graphite and Paper. A successful start uses tokens. Do step 8 once.
@@ -18,9 +18,9 @@ with Graphite and Paper. A successful start uses tokens. Do step 8 once.
 2. Select **Ready story**, **Independent story**, **Blocked story**. Open the document
    icon on a story and return with Esc. **This starts** / **Das startet** shows these
    three titles in order on branch `run/010-ready`.
-3. Drag the number of **Blocked story** above **Ready story** and release. The preview
-   explains the missing prerequisite and the start is disabled. Tab to the same number
-   and press Down. Try both arrow buttons with Enter. Restore the original order.
+3. Drag the grip of **Blocked story** above **Ready story** and release. The preview
+   explains the missing prerequisite and the start is disabled. Tab to the same grip
+   and press Down. Try both arrow buttons with Enter; at the end of the list the focus goes to the grip. Restore the original order.
    Expand the met conditions with **Show** / **Zeigen**, then collapse them.
 4. Select **Parallel**. Check two branches, one for **Ready story** with **Blocked story**
    and one for **Independent story**. The button says **Start runs** / **Läufe starten**.
