@@ -1,7 +1,15 @@
 // The user's settings in one JSON file of the user's config folder, for a host without settings of
 // its own (feature portable-views, "Decisions"). The file is read on every call, so an edit
 // counts at once.
-import { mkdir, open, readFile, rename, rm } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import {
+  mkdir,
+  readFile,
+  realpath,
+  rename,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
 import { name } from "../../cross-cutting/product.model/index.ts";
@@ -24,29 +32,39 @@ export function createFileUserSettings(
   return {
     file,
     async update(changes) {
+      const settings = await readSettings(file);
       await mkdir(dirname(file), { recursive: true });
-      const temporary = `${file}.tmp`;
-      const handle = await open(temporary, "wx", 0o600);
-      try {
-        try {
-          const settings = await readSettings(file);
-          await handle.writeFile(
-            `${JSON.stringify({ ...settings, ...changes }, null, 2)}\n`,
-          );
-        } finally {
-          await handle.close();
-        }
-        await rename(temporary, file);
-      } catch (error) {
-        await rm(temporary, { force: true });
-        throw error;
-      }
+      await replaceFile(
+        await linkTarget(file),
+        `${JSON.stringify({ ...settings, ...changes }, null, 2)}\n`,
+      );
     },
     async get(key) {
       const settings = await readSettings(file);
       return Object.hasOwn(settings, key) ? settings[key] : undefined;
     },
   };
+}
+
+/** Where `file` leads, so a linked settings file stays a link; `file` itself while it is missing. */
+async function linkTarget(file: string): Promise<string> {
+  try {
+    return await realpath(file);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return file;
+    throw error;
+  }
+}
+
+/** Writes beside `file` under a name of its own, so a leftover of a crash blocks no later save. */
+async function replaceFile(file: string, text: string): Promise<void> {
+  const temporary = `${file}.${randomUUID()}.tmp`;
+  try {
+    await writeFile(temporary, text, { mode: 0o600 });
+    await rename(temporary, file);
+  } finally {
+    await rm(temporary, { force: true });
+  }
 }
 
 /**

@@ -37,6 +37,8 @@ export class AgentPreferences {
       cx.notify();
     });
   }
+
+  /** Brings the text fields to the form's values, which a reload or a pick may have changed. */
   syncFields() {
     for (const row of this.form.rows()) {
       for (const field of ["model", "effort"]) {
@@ -66,7 +68,11 @@ export class AgentPreferences {
         body.child(div().font_semibold().child(row.label));
         if (form.saving) {
           body.child(
-            closedText(f.t, s.agent, row.agent || row.options[0].label),
+            closedText(
+              f.t,
+              s.agent,
+              row.options.find(({ value }) => value === row.agent).label,
+            ),
           );
           for (const field of ["model", "effort"])
             body.child(

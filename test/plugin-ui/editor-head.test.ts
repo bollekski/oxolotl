@@ -756,8 +756,11 @@ it.each([
   const model = companion.find((node) => node.tag === "input");
   model.value = "fast";
   model.events.get("input")?.();
-  panel.find((node) => node.tag === "button").press();
+  const save = panel.find((node) => node.tag === "button");
+  vi.stubGlobal("document", { ...document, activeElement: save });
+  save.press();
   await vi.waitFor(() => expect(panel.text).toContain("permission denied"));
+  await vi.waitFor(() => expect(save.focus).toHaveBeenCalledOnce());
   expect(request).toHaveBeenLastCalledWith("agents.save", {
     project: "/project",
     changes: { companionAgent: "codex", companionModel: "fast" },
@@ -766,4 +769,54 @@ it.each([
     panel.find((node) => node.tag === "input" && node.value === "fast")
       .disabled,
   ).toBe(false);
+  const typed = panel.find(
+    (node) => node.tag === "input" && node.value === "fast",
+  );
+  await agents.reload();
+  expect(panel.contains(typed)).toBe(true);
+  expect(typed.value).toBe("fast");
+});
+
+it("reads the open section Agents again when the page is read again", async () => {
+  let coachModel = "before";
+  const request = vi.fn(async (method: string) => {
+    if (method === "project.settings")
+      return { kind: "settings", settings: configuredSettings };
+    if (method === "agents.settings")
+      return {
+        agents: ["codex"],
+        settingsFile: null,
+        values: {
+          operatorAgent: "",
+          operatorModel: "",
+          operatorEffort: "",
+          companionAgent: "",
+          companionModel: "",
+          companionEffort: "",
+          coachAgent: "",
+          coachModel,
+          coachEffort: "",
+        },
+      };
+    throw new Error(`Unexpected request ${method}`);
+  });
+  await openFrame({ locale: "en", plugin: { request } });
+  const { mountSettings } = await import(
+    "../../src/host/plugin-ui/settings/page.ts"
+  );
+  const root = new Element("div");
+  const settings = mountSettings(
+    root as unknown as HTMLElement,
+    projectRequest,
+    "agents",
+    vi.fn(),
+  );
+  const shows = (value: string) =>
+    root
+      .descendants()
+      .some((node) => node.tag === "input" && node.value === value);
+  await vi.waitFor(() => expect(shows("before")).toBe(true));
+  coachModel = "after";
+  await settings.reload();
+  await vi.waitFor(() => expect(shows("after")).toBe(true));
 });

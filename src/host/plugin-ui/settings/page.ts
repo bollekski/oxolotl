@@ -231,6 +231,7 @@ export function mountSettings(
       );
       current = settings;
     }
+    if (shown === "agents") void agents.reload();
     if (shown === "skills") void skills.reload();
     reloadPipelines();
   }

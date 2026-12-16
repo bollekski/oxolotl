@@ -4,7 +4,9 @@
 export interface UserSettings {
   /** The value the user set under `key`, as they wrote it; undefined while they set none. */
   get(key: string): Promise<unknown>;
+  /** The file the settings lie in; absent on a host that shows them in its own settings. */
   readonly file?: string;
+  /** Saves `changes` by key and keeps every other setting. */
   update(changes: Readonly<Record<string, string>>): Promise<void>;
 }
 

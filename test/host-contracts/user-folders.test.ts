@@ -1,9 +1,11 @@
 import {
+  lstat,
   mkdir,
   mkdtemp,
   readdir,
   readFile,
   rm,
+  symlink,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -119,6 +121,21 @@ describe("user settings in a file", () => {
     await settings.update({ coachModel: "new" });
     expect(JSON.parse(await readFile(settings.file, "utf8"))).toEqual({
       other: { keep: true },
+      coachModel: "new",
+    });
+  });
+
+  it("saves past the leftover of a crashed save and keeps a linked file a link", async () => {
+    const settings = createFileUserSettings(linux());
+    const target = join(home, "dotfiles.json");
+    await mkdir(settingsFolder(), { recursive: true });
+    await writeFile(target, '{"agent":"claude"}');
+    await symlink(target, settings.file);
+    await writeFile(`${settings.file}.tmp`, "");
+    await settings.update({ coachModel: "new" });
+    expect((await lstat(settings.file)).isSymbolicLink()).toBe(true);
+    expect(JSON.parse(await readFile(target, "utf8"))).toEqual({
+      agent: "claude",
       coachModel: "new",
     });
   });
