@@ -8,6 +8,7 @@ import {
   type RunSetups,
 } from "../run-checkouts.contract/index.ts";
 import { git, gitOr } from "./git.ts";
+import { readPlan } from "./hooks.ts";
 
 // A record per run in the local git config, as `<section>.<run id>.<key>`: every worktree of the
 // clone shares it, and no branch carries it. `canary` holds one value per canary task,
@@ -22,6 +23,7 @@ export async function writeRecord(
     coordinator,
     branches,
     canaryTasks,
+    hooks,
     buildTasks,
     setups,
   }: RunRecord,
@@ -30,6 +32,7 @@ export async function writeRecord(
     checkout,
     coordinator,
     setups: JSON.stringify(setups),
+    ...(hooks === undefined ? {} : { hooks: JSON.stringify(hooks) }),
     ...(buildTasks === undefined ? {} : { builds: JSON.stringify(buildTasks) }),
     ...(branches === null ? {} : { branch: branches.run, base: branches.base }),
   };
@@ -122,6 +125,9 @@ function recordOf(
   return {
     runId,
     checkout: required("checkout"),
+    ...(values.has("hooks")
+      ? { hooks: readPlan(required("hooks"), runId, fix) }
+      : {}),
     ...(builds === undefined
       ? {}
       : {

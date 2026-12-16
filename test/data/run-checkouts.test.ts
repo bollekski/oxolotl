@@ -1,10 +1,21 @@
-import { execFileSync } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { execFileSync, spawnSync } from "node:child_process";
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { RunCheckoutError } from "../../src/data/run-checkouts.contract/index.ts";
-import { createGitRunCheckouts } from "../../src/data/run-checkouts.git/index.ts";
+import {
+  actionsOf,
+  createGitRunCheckouts,
+  createRunHooks,
+} from "../../src/data/run-checkouts.git/index.ts";
 import { gitProject, removeProject } from "../cli/project.ts";
 
 // Works on a fresh git repository on the branch main, with one committed file.
@@ -343,5 +354,66 @@ describe("the history of a file", () => {
     await expect(
       checkouts().isAncestor("0000000000000000000000000000000000000000", later),
     ).rejects.toThrow(RunCheckoutError);
+  });
+});
+
+describe("command action records", () => {
+  it("reports an unknown outcome when the worker disappeared without a result", async () => {
+    const hooks = createRunHooks(dir, async () => []);
+    const event = {
+      event: "run.started",
+      run: "lost",
+      branch: "main",
+      base: "main",
+      merge: "human",
+      commit: git("rev-parse", "HEAD"),
+    } as const;
+    await hooks.start(join(dir, "gone"), event, [
+      { on: "run.started", command: "echo hello" },
+    ]);
+    const root = join(dir, ".git", "oxolotl", "actions");
+    const record = (await readdir(root, { recursive: true })).find((file) =>
+      file.endsWith("action.json"),
+    );
+    if (!record) throw new Error("Missing action record");
+    const exited = spawnSync(process.execPath, ["-e", "process.exit(0)"]);
+    expect(exited.status).toBe(0);
+    await writeFile(
+      join(root, record),
+      JSON.stringify({
+        event,
+        action: { command: "echo hello" },
+        pid: exited.pid,
+      }),
+    );
+    expect(await actionsOf(dir, "lost")).toMatchObject([
+      {
+        status: "aborted",
+        reason: expect.stringMatching(/Unknown result.*agent's sandbox/),
+      },
+    ]);
+  });
+
+  it("keeps a failed launch when the run checkout has vanished", async () => {
+    const hooks = createRunHooks(dir, async () => []);
+    await hooks.start(
+      join(dir, "gone"),
+      {
+        event: "run.started",
+        run: "lost",
+        branch: "main",
+        base: "main",
+        merge: "human",
+        commit: git("rev-parse", "HEAD"),
+      },
+      [{ on: "run.started", command: "echo hello" }],
+    );
+    expect(await actionsOf(dir, "lost")).toMatchObject([
+      {
+        status: "failed",
+        exitCode: null,
+        output: expect.stringContaining("ENOENT"),
+      },
+    ]);
   });
 });

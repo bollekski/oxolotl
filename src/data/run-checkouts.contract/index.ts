@@ -1,3 +1,7 @@
+import type {
+  CommandHook,
+  MergeGate,
+} from "../project-settings.contract/index.ts";
 // Where runs work (docs/domain-model.md, "Runs"): the checkout of the project, the commits
 // oxolotl makes there, what it remembers about each run it started, and the merge of a run's
 // branch. The records are local to the clone, never committed, and may be lost.
@@ -8,6 +12,7 @@ export type Checkout = { path: string; branch: string };
 /** What oxolotl remembers about a run it started. */
 export type RunRecord = {
   runId: string;
+  hooks?: HookPlan;
   /** The folder of the checkout the run was started from; without branches, it works there. */
   checkout: string;
   /** The runner's handle of the coordinator's terminal. */
@@ -144,4 +149,42 @@ export class RunCheckoutError extends Error {
     super(message, options);
     this.name = "RunCheckoutError";
   }
+}
+
+export type HookPlan = {
+  commands: CommandHook[];
+  folder: string;
+  branch: string;
+  base: string;
+  merge: MergeGate;
+  lastItem: string;
+};
+
+export type HookEvent = Pick<HookPlan, "branch" | "base" | "merge"> & {
+  run: string;
+  commit: string;
+} & (
+    | { event: "run.started" }
+    | {
+        event: "item.ended" | "run.ended";
+        item: string;
+        outcome: "completed" | "stopped" | "deferred";
+        report: string;
+      }
+  );
+
+export type HookAction = { event: HookEvent; action: { command: string } } & (
+  | { status: "running" | "succeeded" }
+  | { status: "failed"; exitCode: number | null; output: string }
+  | { status: "aborted"; reason: string }
+);
+
+export interface RunHooks {
+  settings(): Promise<CommandHook[]>;
+  head(folder: string): Promise<string>;
+  start(
+    folder: string,
+    event: HookEvent,
+    commands: CommandHook[],
+  ): Promise<void>;
 }

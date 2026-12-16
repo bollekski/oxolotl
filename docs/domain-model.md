@@ -331,6 +331,22 @@ that one is refused while the item's file differs from the last commit. The prom
 plugin setting or from the brief of a pipeline step. The plugin worker keeps the single sessions
 it started in the host's plugin storage.
 
+### Command hooks
+
+A **hook** pairs an event with an action. A run takes the hooks from both the project settings
+and the user's personal settings at the start. Edits in either checkout or in personal settings
+apply to later runs. **A project hook runs commands on every computer that starts a run of the
+project.** Review those commands before starting a run.
+
+The coordinator's launch produces `run.started`. Each finished item produces `item.ended`.
+The last completed item ends the run with `completed`. Stopping or deferring any item ends it
+immediately with `stopped` or `deferred`. Each run produces at most one `run.ended`.
+
+A command receives the event as JSON on standard input in the run's checkout. The run continues
+without waiting. Each action has its own outcome, visible even after the run ends. It can be
+running, succeeded, failed or aborted with an unknown result. A failed action leaves the run's
+outcome unchanged.
+
 ## Runners and UI hosts
 
 How a run reaches the agents that work it, and how the views reach the program that shows them

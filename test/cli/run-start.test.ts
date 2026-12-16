@@ -1,9 +1,9 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { existsSync, readFileSync } from "node:fs";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { contextFile } from "../../src/cross-cutting/product.model/index.ts";
 import {
   cli,
@@ -58,6 +58,9 @@ function run(args: string[], fail?: string, cwd = project) {
     encoding: "utf8",
     env: {
       ...process.env,
+      HOME: workspaces,
+      APPDATA: workspaces,
+      XDG_CONFIG_HOME: workspaces,
       PATH: pathWith(fakeOrcaDir),
       ORCA_TERMINAL_HANDLE: "term_worker",
       FAKE_ORCA_LOG: join(project, ".orca-calls.jsonl"),
@@ -101,6 +104,7 @@ describe("run start", () => {
     const result = run(["start", "010-ready", "--json"]);
     expect(result.stderr).toBe("");
     expect(result.status).toBe(0);
+    expect(existsSync(join(project, ".git", "oxolotl", "actions"))).toBe(false);
     await expect(result.stdout).toMatchFileSnapshot(
       "__snapshots__/run-start.json",
     );
@@ -440,4 +444,169 @@ describe("run merge", () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("no record of the run run_9");
   });
+});
+
+describe("run command hooks", () => {
+  async function configure(folder: string, hooks: unknown) {
+    const file = join(folder, contextFile);
+    await writeFile(
+      file,
+      JSON.stringify({
+        ...JSON.parse(await readFile(file, "utf8")),
+        schemaVersion: 1,
+        hooks,
+      }),
+    );
+  }
+  async function personal(hooks: unknown) {
+    const dir = join(
+      workspaces,
+      process.platform === "darwin" ? "Library/Application Support" : "",
+      "oxolotl",
+    );
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, "settings.json"), JSON.stringify({ hooks }));
+  }
+  function actions() {
+    const result = run(["actions", "run_1", "--json"]);
+    expect(result.status, result.stderr).toBe(0);
+    return JSON.parse(result.stdout).actions;
+  }
+  const story = "010-ready";
+  const there = () => worktree(story);
+  const command = 'node -e "process.stdin.pipe(process.stdout)"';
+  it.each(["stopped", "deferred", "completed"])(
+    "ends once with %s and keeps the original commands of both files",
+    async (outcome) => {
+      await configure(project, [
+        { on: "run.started", command: `${command} > start.json` },
+        { on: "item.ended", command: `${command} >> items.jsonl` },
+      ]);
+      await personal([
+        {
+          on: "run.ended",
+          command: "node -e \"console.error('failure');process.exit(19)\"",
+        },
+      ]);
+      const started = run(["start", story, "020-blocked"]);
+      expect(started.status, started.stderr).toBe(0);
+      const startCommit = gitIn(there(), "rev-parse", "HEAD");
+      await configure(project, []);
+      await personal([
+        { on: "run.ended", command: "echo changed" },
+        { on: "item.ended", command: "echo added" },
+      ]);
+      await configure(there(), [{ on: "unknown" }]);
+      function finish(id: string, args: string[]) {
+        runListed(id, "completed");
+        const result = run(args, undefined, there());
+        expect(result.status, result.stderr).toBe(0);
+      }
+      const last = outcome === "completed" ? "020-blocked" : story;
+      if (outcome === "completed") {
+        finish(story, ["finish", story, "run_1", "tasks_completed"]);
+        expect(actions()).toHaveLength(2);
+      }
+      const args =
+        outcome === "deferred"
+          ? ["defer", last, "--run", "run_1"]
+          : [
+              "finish",
+              last,
+              "run_1",
+              outcome === "completed" ? "tasks_completed" : "stopped",
+            ];
+      finish(last, args);
+      finish(last, args);
+      const place = {
+        run: "run_1",
+        branch: gitIn(there(), "branch", "--show-current"),
+        base: "main",
+        merge: "human",
+      };
+      const end = {
+        ...place,
+        item: last,
+        commit: gitIn(there(), "rev-parse", "HEAD"),
+        report: `.oxolotl/runs/${last}.md`,
+        outcome,
+      };
+      await vi.waitFor(
+        () => {
+          const saved = actions();
+          expect(saved).toHaveLength(outcome === "completed" ? 4 : 3);
+          expect(saved).toContainEqual(
+            expect.objectContaining({
+              event: { ...end, event: "run.ended" },
+              status: "failed",
+              exitCode: 19,
+              output: expect.stringContaining("failure"),
+            }),
+          );
+          expect(
+            saved.every(
+              (action: { status: string }) => action.status !== "running",
+            ),
+          ).toBe(true);
+        },
+        { timeout: 3000 },
+      );
+      expect(
+        JSON.parse(await readFile(join(there(), "start.json"), "utf8")),
+      ).toEqual({ ...place, event: "run.started", commit: startCommit });
+      const lines = (await readFile(join(there(), "items.jsonl"), "utf8"))
+        .trim()
+        .split("\n");
+      expect(lines).toHaveLength(outcome === "completed" ? 2 : 1);
+      expect(lines.map((line) => JSON.parse(line))).toContainEqual({
+        ...end,
+        event: "item.ended",
+      });
+    },
+    15000,
+  );
+  it("returns before a command that needs a later file and saves its result", async () => {
+    const wait = `node -e "const fs=require('fs');setInterval(()=>{if(fs.existsSync('release'))process.exit(0)},25);setTimeout(()=>process.exit(1),10000)"`;
+    await configure(project, [{ on: "run.started", command: wait }]);
+    const started = run(["start", story]);
+    expect(started.status, started.stderr).toBe(0);
+    expect(actions()).toMatchObject([
+      { status: "running", action: { command: wait } },
+    ]);
+    await writeFile(join(there(), "release"), "");
+    await vi.waitFor(
+      () => expect(actions()).toMatchObject([{ status: "succeeded" }]),
+      { timeout: 3000 },
+    );
+  });
+  it.each(["project", "user"])(
+    "refuses invalid %s hooks before creating a run",
+    async (source) => {
+      if (source === "project")
+        await configure(project, [{ on: "unknown", command: "echo" }]);
+      else await personal([{ on: "run.started" }]);
+      const result = run(["start", story]);
+      expect(result.status).not.toBe(0);
+      expect(result.stderr).toContain(
+        source === "project" ? "oxolotl.json" : "settings.json",
+      );
+      expect(result.stderr).toContain("run.started | item.ended | run.ended");
+      expect(result.stderr).toContain("command");
+      expect(existsSync(there())).toBe(false);
+      if (source === "project") {
+        const check = spawnSync("node", [cli, "check", "--json"], {
+          cwd: project,
+          encoding: "utf8",
+        });
+        expect(check.status).toBe(1);
+        expect(JSON.parse(check.stdout).findings).toContainEqual(
+          expect.objectContaining({
+            rule: "invalid-setting",
+            message: expect.stringMatching(/hooks.*run.started.*command/),
+            location: contextFile,
+          }),
+        );
+      }
+    },
+  );
 });

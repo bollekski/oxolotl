@@ -1,5 +1,8 @@
 import type { ProjectSettings } from "../../data/project-settings.contract/index.ts";
-import type { RunCheckouts } from "../../data/run-checkouts.contract/index.ts";
+import type {
+  RunCheckouts,
+  RunHooks,
+} from "../../data/run-checkouts.contract/index.ts";
 import type { RunReports } from "../../data/run-reports.contract/index.ts";
 import type { AgentCatalog } from "../agent-catalog.contract/index.ts";
 import type { Evolution } from "../evolution.contract/index.ts";
@@ -33,6 +36,7 @@ export type RunsDependencies = {
   /** Evolution of the project in a checkout, such as the one a merged run started from. */
   evolutionAt: (folder: string) => Promise<Pick<Evolution, "afterMerge">>;
   reports: RunReports;
+  hooks?: RunHooks;
   checkouts: RunCheckouts;
   /** The command a brief writes to call the CLI, such as its name on PATH; the host decides. */
   cli: string;

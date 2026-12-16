@@ -17,7 +17,10 @@ import {
 } from "../../cross-cutting/product.model/index.ts";
 import { projectStages } from "../../cross-cutting/stage.model/index.ts";
 import {
+  commandHooks,
   coordinatorPurposes,
+  hookFormat,
+  ProjectSettingsError,
   runPurposes,
   type SkillMap,
   skillPurposes,
@@ -26,7 +29,10 @@ import {
   createJsonProjectSettings,
   createJsonProjectSettingsReadOnce,
 } from "../../data/project-settings.json/index.ts";
-import { recordBuildStart } from "../../data/run-checkouts.git/index.ts";
+import {
+  actionsOf,
+  recordBuildStart,
+} from "../../data/run-checkouts.git/index.ts";
 import type { RunReports } from "../../data/run-reports.contract/index.ts";
 import { createGitRunReports } from "../../data/run-reports.git/index.ts";
 import { createJsonRunStore } from "../../data/run-store.json/index.ts";
@@ -1116,6 +1122,26 @@ const commands: Record<string, Command> = {
       return { output, exitCode: 0 };
     },
   },
+  "run actions": {
+    summary:
+      "Lists command hooks started by a run and their outcomes, including after the run ended.",
+    synopsis: "<run> [--json]",
+    options: [],
+    positionals: 1,
+    run: async ({ ids, options }) => {
+      const run = onlyId(ids);
+      const actions = await actionsOf(projectRootOf(process.cwd()), run);
+      const output = options.json
+        ? `${JSON.stringify({ schemaVersion: 1, run, actions }, null, 2)}\n`
+        : actions
+            .map(
+              ({ event, action, status }) =>
+                `${event.event} ${action.command}: ${status}\n`,
+            )
+            .join("");
+      return { output, exitCode: 0 };
+    },
+  },
   "run points": {
     summary: "Lists the worker points of a run, including after it ended.",
     synopsis: "<run> [--json]",
@@ -1785,7 +1811,7 @@ async function openProject(
           },
         ];
       const decisionPreference = await settings.decisionPreference();
-      const preferenceFinding: CheckFinding[] =
+      const settingsFindings: CheckFinding[] =
         decisionPreference === undefined ||
         decisionPreference === "much" ||
         decisionPreference === "little"
@@ -1801,6 +1827,21 @@ async function openProject(
                 allowed: ["much", "little"],
               },
             ];
+      const hooks = await settings.hooks();
+      try {
+        commandHooks(hooks, contextFile);
+      } catch (error) {
+        if (!(error instanceof ProjectSettingsError)) throw error;
+        settingsFindings.push({
+          rule: "invalid-setting",
+          severity: "error",
+          id: contextFile,
+          file: contextFile,
+          key: "hooks",
+          value: JSON.stringify(hooks),
+          allowed: hookFormat,
+        });
+      }
       // Reading the tags fails loud on decisions that share a number.
       await documents.tags();
       const { skills } = await settings.context();
@@ -1838,7 +1879,7 @@ async function openProject(
           ...where,
           ...found,
         })),
-        ...preferenceFinding,
+        ...settingsFindings,
       ];
     },
     scale: createScale({

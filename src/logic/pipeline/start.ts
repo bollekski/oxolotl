@@ -1,4 +1,7 @@
-import type { SkillMap } from "../../data/project-settings.contract/index.ts";
+import type {
+  CommandHook,
+  SkillMap,
+} from "../../data/project-settings.contract/index.ts";
 import type {
   Checkout,
   RunSetups,
@@ -44,6 +47,8 @@ export async function startRuns(
   request: RunRequest,
   prepareWorktree?: (path: string) => Promise<void>,
 ): Promise<StartedRun[]> {
+  const hooks = dependencies.hooks;
+  const commands = hooks === undefined ? [] : await hooks.settings();
   const setups = { coordinator: request.coordinator, steps: request.setups };
   const pipeline = withSetups(
     await dependencies.pipelines.pipeline(request.pipeline),
@@ -85,6 +90,7 @@ export async function startRuns(
     started.push(
       await launch(dependencies, {
         pipeline,
+        commands,
         items: group,
         worktree,
         checkout,
@@ -238,6 +244,7 @@ function reasonOutside(
 }
 
 type Launch = {
+  commands: CommandHook[];
   pipeline: Pipeline;
   prepareWorktree?: (path: string) => Promise<void>;
   items: NonEmpty<{ content: ItemContent; steps: Step[] }>;
@@ -297,6 +304,7 @@ async function launch(
   dependencies: RunsDependencies,
   {
     pipeline,
+    commands,
     items: planned,
     worktree,
     checkout,
@@ -363,8 +371,16 @@ async function launch(
       ),
     }),
   });
+  const place = {
+    branch: created.worktree.branch,
+    base: checkout.branch,
+    merge: pipeline.merge,
+  };
+  const folder = created.worktree.path;
+  const plan = { ...place, folder, commands, lastItem: ids.at(-1) ?? ids[0] };
   await asRefusal(
     checkouts.record({
+      ...(commands.length === 0 ? {} : { hooks: plan }),
       runId: created.runId,
       checkout: checkout.path,
       coordinator: coordinator.handle,
@@ -381,6 +397,15 @@ async function launch(
       setups,
     }),
   );
+  const starts = commands.filter((h) => h.on === "run.started");
+  if (dependencies.hooks && starts.length > 0) {
+    const commit = await asRefusal(dependencies.hooks.head(folder));
+    await dependencies.hooks.start(
+      folder,
+      { ...place, event: "run.started", run: created.runId, commit },
+      starts,
+    );
+  }
   return {
     story: first.id,
     stories: ids,

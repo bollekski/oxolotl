@@ -49,6 +49,7 @@ type JsonProjectSettings = ProjectSettings &
   ProjectStageSettings &
   ProjectEvolutionSettings & {
     docsFolder(): Promise<string>;
+    hooks(): Promise<unknown>;
     decisionPreference(): Promise<unknown>;
     contextVersionIssue(): Promise<ReturnType<typeof contextVersionIssue>>;
   };
@@ -87,6 +88,7 @@ function settingsOver(
   return {
     context: async () => contextOf(await contextMapping()),
     docsFolder: async () => docsOf(await contextMapping()),
+    hooks: async () => (await contextMapping()).values.hooks,
     decisionPreference: async () =>
       (await contextMapping()).values.decisionPreference,
     contextVersionIssue: async () =>

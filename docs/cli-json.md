@@ -1254,6 +1254,45 @@ before the runner names them. Both exit 1 as well when the caller's session hold
 | `taskId` | string | The task reported. |
 | `outcome` | string | `completed` or `failed`. |
 
+### run actions
+
+`oxo run actions <run> --json` returns `{ "schemaVersion": 1, "run": "<run>", "actions": [] }`
+with one entry per started action, also after the run ends. No matching actions gives an empty
+array. Each entry contains the input object `event`, `action` with its `command`, and `status`.
+
+| Status | Additional fields |
+| --- | --- |
+| `running` | None |
+| `succeeded` | None |
+| `failed` | `exitCode` (null when no exit code was available) and `output` (combined stdout and stderr or launch error) |
+| `aborted` | `reason` explains that the result is unknown and the agent's sandbox may have stopped the process |
+
+Add the following key to the project file `.oxolotl/oxolotl.json` or your personal settings
+(`$XDG_CONFIG_HOME/oxolotl/settings.json` or `~/.config/oxolotl/settings.json` on Linux,
+`~/Library/Application Support/oxolotl/settings.json` on macOS, `%APPDATA%/oxolotl/settings.json`
+on Windows).
+
+```json
+{ "hooks": [{ "on": "run.ended", "command": "./notify.sh" }] }
+```
+
+**A project hook runs commands on every computer that starts a run of the project.** Check
+the commands before starting. Start validates both arrays and takes a snapshot of both.
+`oxo check` reports invalid project hooks as `invalid-setting`.
+
+Each shell command starts once per matching transition in the run's checkout. It receives
+one JSON object on stdin. The run continues without waiting, even if the command fails.
+
+| Field | Meaning |
+| --- | --- |
+| `event` | `run.started` after coordinator launch, `item.ended` after each item, or `run.ended` after the last item or an early stop or deferral |
+| `run` | Run ID |
+| `branch`, `base` | Run branch and starting branch, equal without a worktree |
+| `merge` | Pipeline merge gate at start, `human` or `auto` |
+| `commit` | Checkout HEAD at start, or the commit holding the end report |
+| `item`, `report` | Only on end events, the ending item's ID and report path relative to the checkout |
+| `outcome` | Only on end events, `completed`, `stopped` or `deferred` |
+
 ### run point and run points
 
 Before finishing a task, its worker calls

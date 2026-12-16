@@ -254,3 +254,31 @@ export class ProjectSettingsError extends Error {
     this.name = "ProjectSettingsError";
   }
 }
+
+export const hookEvents = ["run.started", "item.ended", "run.ended"] as const;
+export type CommandHook = { on: (typeof hookEvents)[number]; command: string };
+export const hookFormat = [
+  `on: ${hookEvents.join(" | ")}`,
+  "command: non-blank shell command",
+];
+
+export function commandHooks(value: unknown, file: string): CommandHook[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || !value.every(isCommandHook))
+    throw new ProjectSettingsError(
+      `${file}: invalid hooks. Write an array of objects with ${hookFormat.join(", ")}.`,
+    );
+  return value;
+}
+
+function isCommandHook(value: unknown): value is CommandHook {
+  if (typeof value !== "object" || value === null) return false;
+  const { on, command } = value as Partial<CommandHook>;
+  return (
+    Object.keys(value).length === 2 &&
+    hookEvents.some((event) => event === on) &&
+    typeof command === "string" &&
+    command.trim() !== "" &&
+    !command.includes("\0")
+  );
+}

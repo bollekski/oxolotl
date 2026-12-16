@@ -33,6 +33,9 @@ function oxo(
     env: {
       ...process.env,
       ...session,
+      HOME: workspaces,
+      APPDATA: workspaces,
+      XDG_CONFIG_HOME: workspaces,
       PATH: pathWith(fakeOrcaDir),
       FAKE_ORCA_LOG: join(project, ".orca-calls.jsonl"),
       FAKE_ORCA_WORKSPACES: workspaces,
@@ -111,7 +114,13 @@ beforeEach(async () => {
   git(project, "config", "user.name", "Test");
   git(project, "config", "user.email", "test@example.com");
   await writeFile(join(project, ".gitignore"), ".orca-calls.jsonl\n");
-  await writeContextFile(project, settingsJson({ risk: "low" }));
+  await writeContextFile(
+    project,
+    settingsJson({
+      risk: "low",
+      hooks: [{ on: "run.ended", command: "missing-command-for-hook-test" }],
+    }),
+  );
   await mkdir(join(project, ".oxolotl", "pipelines"), { recursive: true });
   await writeFile(
     join(project, ".oxolotl", "pipelines", "default.json"),
@@ -234,6 +243,19 @@ describe("a run through oxo in the local work store", () => {
       coach: { outcome: "not-due", trigger: "off" },
       mergeSkill: null,
     });
+    const { actions } = JSON.parse(
+      oxo(project, ["run", "actions", run.runId, "--json"]),
+    );
+    expect(actions).toMatchObject([
+      {
+        event: {
+          event: "run.ended",
+          outcome: "completed",
+          merge: "auto",
+          item: story,
+        },
+      },
+    ]);
     const status = JSON.parse(oxo(worktree, ["status", "--json"])) as {
       items: { id: string; delivery: string }[];
     };

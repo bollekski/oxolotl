@@ -1,3 +1,4 @@
+import type { HookPlan } from "../../data/run-checkouts.contract/index.ts";
 import { criterionLinePrefixes } from "../../data/work-store.contract/index.ts";
 import {
   type DeferredRun,
@@ -37,7 +38,15 @@ export async function deferRun(
   const pipeline = await dependencies.pipelines.pipeline(pipelineName);
   const item = await dependencies.work.content(story);
   const run = await requireRun(dependencies.runner, story, runId);
-  return saveEndReport(dependencies, item, pipeline, run, "deferred");
+  const end = await saveEndReport(
+    dependencies,
+    item,
+    pipeline,
+    run,
+    "deferred",
+  );
+  await end.notify();
+  return end.result;
 }
 
 export async function finishRun(
@@ -53,7 +62,9 @@ export async function finishRun(
   if (reason === "tasks_completed") {
     requireCompletedWithoutVerify(pipeline, runId, story, run.tasks);
   }
-  return saveEndReport(dependencies, item, pipeline, run, reason);
+  const end = await saveEndReport(dependencies, item, pipeline, run, reason);
+  await end.notify();
+  return end.result;
 }
 
 function requireCompletedWithoutVerify(
@@ -80,12 +91,12 @@ function requireCompletedWithoutVerify(
 }
 
 export async function saveEndReport(
-  { runner, reports, settings, checkouts, evolution }: RunsDependencies,
+  { runner, reports, settings, checkouts, evolution, hooks }: RunsDependencies,
   item: ItemContent,
   pipeline: Pipeline,
   run: StoryRun,
   reason: EndReason,
-): Promise<DeferredRun> {
+): Promise<{ result: DeferredRun; notify: () => Promise<void> }> {
   const rounds = latestRoundOf(run, item.id);
   const taskIds = run.tasks.map(({ taskId }) => taskId);
   const executions = await runner.taskExecutions(run.runId, taskIds);
@@ -143,7 +154,40 @@ export async function saveEndReport(
       item.id,
     ),
   );
-  return { story: item.id, runId: run.runId, rounds, report };
+  const result = { story: item.id, runId: run.runId, rounds, report };
+  return {
+    result,
+    notify: () => notifyEnd(hooks, record?.hooks, result, reason),
+  };
+}
+
+async function notifyEnd(
+  hooks: RunsDependencies["hooks"],
+  plan: HookPlan | undefined,
+  { story, runId, report }: DeferredRun,
+  reason: EndReason,
+) {
+  if (!hooks || !plan) return;
+  const { folder, branch, base, merge, lastItem, commands } = plan;
+  const outcome =
+    reason === "done" || reason === "tasks_completed" ? "completed" : reason;
+  const common = {
+    run: runId,
+    item: story,
+    branch,
+    base,
+    merge,
+    commit: report.commit,
+    outcome,
+    report: report.file,
+  } as const;
+  async function emit(event: "item.ended" | "run.ended") {
+    const matching = commands.filter((hook) => hook.on === event);
+    if (matching.length > 0)
+      await hooks?.start(folder, { event, ...common }, matching);
+  }
+  await emit("item.ended");
+  if (outcome !== "completed" || story === lastItem) await emit("run.ended");
 }
 
 const endReportStart = "<!-- end-report:start -->";

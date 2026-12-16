@@ -17,9 +17,12 @@ export type UserFolders = {
   env: Readonly<Record<string, string | undefined>>;
 };
 
-export function createFileUserSettings(folders: UserFolders): UserSettings {
+export function createFileUserSettings(
+  folders: UserFolders,
+): UserSettings & { file: string } {
   const file = join(configDir(folders), "settings.json");
   return {
+    file,
     async get(key) {
       const settings = await readSettings(file);
       return Object.hasOwn(settings, key) ? settings[key] : undefined;

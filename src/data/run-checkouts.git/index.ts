@@ -287,3 +287,5 @@ async function commitFiles(
     ...files,
   ]);
 }
+
+export { actionsOf, createRunHooks } from "./hooks.ts";

@@ -137,21 +137,23 @@ export async function advanceRun(
   const openTasks = openTaskTitles(currentRun);
   if (openTasks.length > 0) return { story, outcome: "tasks_open", openTasks };
   if (state.delivery === "verified") {
-    if (currentRun !== null) {
-      await saveEndReport(
-        dependencies,
-        state.item,
-        state.pipeline,
-        currentRun,
-        "done",
-      );
-    }
+    const end =
+      currentRun === null
+        ? null
+        : await saveEndReport(
+            dependencies,
+            state.item,
+            state.pipeline,
+            currentRun,
+            "done",
+          );
     const merge = await mergeAfterVerification(
       dependencies,
       story,
       state.pipeline,
       coordinator,
     );
+    await end?.notify();
     return { story, outcome: "done", ...merge };
   }
   const { pipeline, verify, item, run, latestRound } = state;

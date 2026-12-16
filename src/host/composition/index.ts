@@ -2,14 +2,20 @@
 // store a project selects, its work and its runs.
 import type { Stats } from "node:fs";
 import { stat } from "node:fs/promises";
+import { homedir } from "node:os";
+import { contextFile } from "../../cross-cutting/product.model/index.ts";
 import { createMarkdownDocumentStore } from "../../data/document-store.markdown/index.ts";
 import type {
   ProjectContext,
   ProjectEvolutionSettings,
   ProjectSettings,
 } from "../../data/project-settings.contract/index.ts";
+import { commandHooks } from "../../data/project-settings.contract/index.ts";
 import { createJsonProjectSettings } from "../../data/project-settings.json/index.ts";
-import { createGitRunCheckouts } from "../../data/run-checkouts.git/index.ts";
+import {
+  createGitRunCheckouts,
+  createRunHooks,
+} from "../../data/run-checkouts.git/index.ts";
 import { createGitRunReports } from "../../data/run-reports.git/index.ts";
 import type { WorkStore } from "../../data/work-store.contract/index.ts";
 import { createGitHubWorkStore } from "../../data/work-store.github/index.ts";
@@ -25,6 +31,7 @@ import type { Runs } from "../../logic/pipeline.contract/index.ts";
 import type { Runner } from "../../logic/runner.contract/index.ts";
 import { createWork } from "../../logic/work/index.ts";
 import type { Work } from "../../logic/work.contract/index.ts";
+import { createFileUserSettings } from "../user-settings.json/index.ts";
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
@@ -98,7 +105,8 @@ export function workOf(
 type RunsWiring = {
   projectDir: string;
   work: Work;
-  settings: ProjectSettings & ProjectEvolutionSettings;
+  settings: ProjectSettings &
+    ProjectEvolutionSettings & { hooks(): Promise<unknown> };
   runner: Runner;
   /** What oxolotl knows of the agents the runner starts. */
   agents: AgentCatalog;
@@ -128,6 +136,17 @@ export function projectEvolution(wiring: {
 export function createProjectRuns(wiring: RunsWiring): Runs {
   const { projectDir, settings } = wiring;
   return createRuns({
+    hooks: createRunHooks(projectDir, async () => {
+      const user = createFileUserSettings({
+        platform: process.platform,
+        home: homedir(),
+        env: process.env,
+      });
+      return [
+        ...commandHooks(await settings.hooks(), contextFile),
+        ...commandHooks(await user.get("hooks"), user.file),
+      ];
+    }),
     work: wiring.work,
     pipelines: createPipelines(settings),
     settings,

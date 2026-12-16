@@ -140,6 +140,20 @@ build dispatch, null before it, from which the end report compares the test file
 <since> candidate|live`, which the end report names. Every worktree of the clone shares the records, no commit carries them, and they may be
 lost: `run merge` then refuses the run, and its branch is merged by hand.
 
+The pipeline validates `hooks` from the project and the user's settings before creating any run.
+All hosts share the personal `settings.json` of `user-settings.json`. **A project hook runs commands
+on every computer that starts a run of the project.** The run record freezes both lists together
+under `hooks`, with the checkout, branches, merge gate and last item. The pipeline emits
+`run.started` once the coordinator starts, then `item.ended` and, on completion of the last item
+or on stop or deferral, `run.ended`.
+
+For each matching action, `run-checkouts.git` claims a directory under the common Git directory's
+`oxolotl/actions/` by run, transition and position in the matching list. Repeated calls leave
+existing claims alone. A detached process feeds the event to the command on stdin and publishes
+its result by rename. `run actions` reads these local records even after the run ends. A missing
+result means running while the process lives and aborted when it is gone. Failure output and
+exit codes stay local. The committed report contains no hook outcomes.
+
 The worker points of a run (`docs/domain-model.md`, "Runs") lie beside its record, as one JSON
 `point` value each under `oxolotl-run-points.<runId>`. The section is separate, so reading the
 records of all runs loads no free text.
