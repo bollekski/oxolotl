@@ -3,6 +3,7 @@ type: story
 blocked_by: [evolution/130-start-coach-orca]
 disposition: ready-for-agent
 review: required
+built: 9730b59fe320e151b792eba1540467d51181f61a
 ---
 # Companion and coach start with the user's agent, model and effort
 
