@@ -1,6 +1,7 @@
 ---
 type: story
 review: required
+built: 20c9a0304b2293a1142e58c2b636400b030eb4e4
 ---
 # Commands react to the start of a run, the end of an item and the end of the run
 
