@@ -7,7 +7,6 @@ import {
   runGroups,
   runState,
   runTitle,
-  selection,
 } from "../../src/host/plugin-ui/runs/model.ts";
 import { textsFor } from "../../src/host/plugin-ui/texts/index.ts";
 import type {
@@ -241,16 +240,6 @@ describe("the page", () => {
         message: "broken",
       },
     );
-  });
-
-  it("keeps the selection while its run is listed, else takes the newest", () => {
-    const view = viewOf(
-      run(known(done, true), { runId: "run_2" }),
-      run(known(done, true)),
-    );
-    expect(selection(view, "run_1")).toBe("run_1");
-    expect(selection(view, "gone")).toBe("run_2");
-    expect(selection(view, null)).toBe("run_2");
   });
 });
 

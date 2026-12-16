@@ -1,18 +1,16 @@
 // Run index, status polling and actions. The data and decisions come from the HTML Runs model.
 
-import { h_flex, v_flex } from "gpui-base";
+import { h_flex, ScrollHandle, v_flex } from "gpui-base";
 import { div } from "gpui-kit";
 import {
-  deviates,
-  loud,
   mergeNote,
   needsStatus,
+  OpenRun,
   once,
   pageView,
   requests,
   retainedStatuses,
   runsRequests,
-  selection,
   workspaceCause,
 } from "../bridge/runs.js";
 import { texts } from "../bridge/texts.js";
@@ -21,29 +19,27 @@ import { messageOf } from "../message.js";
 import {
   action,
   actions,
+  column,
   emptyNote,
   errorNote,
   frame,
   gap,
   hint,
-  icon,
-  line,
-  lineTitle,
-  loadingNote,
-  mark,
-  region,
-  regionHead,
+  scriptWidth,
   space,
   stateOf,
-  stateSign,
-  toneColor,
   toolbar,
   type,
 } from "../ui.js";
 import { RunComposition } from "./runs-compose.js";
+import { runItems } from "./runs-detail.js";
+import { runListItems } from "./runs-list.js";
+import { revealAfter } from "./scroll-keys.js";
 
 const project = { project: null };
 const POLL_MS = 5_000;
+/** Long enough for the app to draw a change before the view looks where the keyboard went. */
+const DRAWN_MS = 100;
 
 function nativeTexts(x) {
   return {
@@ -64,13 +60,24 @@ export class RunsView {
     this.pane = pane;
     this.facade = pane.facade;
     this.texts = texts.en;
-    this.wide = false;
+    this.scrollsItself = true;
+    /** What the pane's width allows: the run beside the list, the composition in two columns. */
+    this.room = { run: false, compose: false };
     this.data = new Loading();
     this.listed = null;
     this.statuses = new Map();
     this.reading = new Set();
     this.pending = new Set();
-    this.selected = null;
+    /** The open run (OpenRun); null while the list stands alone. */
+    this.open = null;
+    /** The focus handle of each run's card, by run. */
+    this.cards = new Map();
+    /** The runs of the list in the order of their cards. */
+    this.order = [];
+    /** A card to bring into sight with the next render; null: none. */
+    this.cardToReveal = null;
+    /** The place of the open run to bring into sight with the next render; null: none. */
+    this.placeToReveal = null;
     this.startedRun = null;
     this.poll = null;
     this.loading = false;
@@ -92,6 +99,14 @@ export class RunsView {
   show(cx) {
     if (this.poll === null) {
       this.focus = cx.focus_handle();
+      this.runFocus = cx.focus_handle();
+      this.buttonFocus = {
+        close: cx.focus_handle(),
+        terminal: cx.focus_handle(),
+        merge: cx.focus_handle(),
+      };
+      this.listScroll = ScrollHandle.new();
+      this.runScroll = ScrollHandle.new();
       // A hidden pane draws nothing while its timers run on (docs/herdr-facts.md, "Motion").
       this.poll = cx.timer.every(POLL_MS, (cx) => {
         if (!this.pane.onScreen()) this.failures = 0;
@@ -141,20 +156,19 @@ export class RunsView {
     if (changed) this.data = next;
     const listed = next.state.data;
     if (listed?.kind === "runs") this.acceptList(listed, cx);
-    if (changed) cx.notify();
+    if (changed) this.redraw(cx);
   }
 
   acceptList(listed, cx) {
     this.statuses = retainedStatuses(this.listed, this.statuses, listed);
     this.listed = listed;
-    if (listed.runs.some(({ runId }) => runId === this.startedRun)) {
-      this.selected = this.startedRun;
-      this.startedRun = null;
-    }
-    if (!listed.runs.some(({ runId }) => runId === this.selected)) {
-      this.selected = listed.runs[0]?.runId ?? null;
-      this.note = null;
-    }
+    const isListed = (id) => listed.runs.some(({ runId }) => runId === id);
+    for (const { runId } of listed.runs)
+      if (!this.cards.has(runId)) this.cards.set(runId, cx.focus_handle());
+    if (isListed(this.startedRun)) this.openRun(this.startedRun, cx);
+    else if (this.open !== null && !isListed(this.open.runId)) this.leaveRun();
+    else if (this.open !== null && this.pane.showing("runs"))
+      this.readDetail(cx, (open) => open.readActions());
     for (const run of listed.runs) {
       if (needsStatus(this.statuses.get(run.runId))) this.readStatus(run, cx);
     }
@@ -189,19 +203,87 @@ export class RunsView {
         return;
       const known = this.statuses.get(runId);
       this.statuses.set(runId, status);
-      if (!sameAnswer(known, status)) cx.notify();
+      if (!sameAnswer(known, status)) this.redraw(cx);
+      if (this.open?.runId === runId)
+        this.readDetail(cx, (open) => open.readPoints());
     });
   }
 
-  choose(runId) {
-    this.selected = runId;
+  /** Opens the run beside the list or in its place and reads what only an open run shows. */
+  openRun(runId, cx) {
     this.startedRun = null;
+    if (this.open?.runId !== runId) {
+      this.open = new OpenRun(this.facade, runId, this.texts);
+      this.note = null;
+      this.placeToReveal = 0;
+    }
+    this.runFocus.focus();
+    this.readDetail(cx, (open) => open.readPoints());
+    this.readDetail(cx, (open) => open.readActions());
+  }
+
+  leaveRun() {
+    this.open = null;
     this.note = null;
+  }
+
+  /** Leaves the open run; the keyboard returns to its card. */
+  closeRun() {
+    const { runId } = this.open;
+    this.leaveRun();
+    this.focusCard(runId);
+  }
+
+  focusCard(runId) {
+    this.cards.get(runId).focus();
+    this.cardToReveal = runId;
+  }
+
+  /** Runs `read(open)` on the open run and redraws when it brought something new. */
+  readDetail(cx, read) {
+    const { open } = this;
+    const shown = () => [open.points, open.hookActions];
+    cx.spawn(async (cx) => {
+      const before = shown();
+      await read(open);
+      if (this.open === open && !sameAnswer(before, shown())) this.redraw(cx);
+    });
+  }
+
+  /**
+   * Draws a change that no click brought. What held the keyboard may be gone afterwards, and the
+   * pane would hear no key (docs/herdr-facts.md, "Native forms"), so the view takes it back.
+   */
+  redraw(cx) {
+    const handles = [
+      ...this.cards.values(),
+      this.runFocus,
+      ...Object.values(this.buttonFocus),
+    ];
+    // Asked before the change is drawn: a handle without its element no longer says it is focused.
+    const held = handles.find((handle) => handle.is_focused());
+    cx.notify();
+    if (held === undefined) return;
+    cx.timer.after(DRAWN_MS, () => {
+      if (this.drawnHandles.has(held)) return;
+      const next = this.drawnHandles.has(this.runFocus)
+        ? this.runFocus
+        : this.focus;
+      next.focus();
+    });
+  }
+
+  /** Notes that this render draws the element of `handle`. */
+  draw(handle) {
+    this.drawnHandles.add(handle);
+    return handle;
   }
 
   perform(runId, key, title, cx, send) {
     if (this.pending.has(key)) return;
     this.note = null;
+    // The button locks, and after a merge it goes: the run keeps the keyboard.
+    this.runFocus.focus();
     cx.spawn(async (cx) => {
       await once(
         this.pending,
@@ -214,7 +296,7 @@ export class RunsView {
           } catch (error) {
             note = this.failure(title, messageOf(error));
           }
-          if (this.selected === runId) this.note = note;
+          if (this.open?.runId === runId) this.note = note;
           this.refresh(cx);
         },
       );
@@ -259,60 +341,117 @@ export class RunsView {
 
   render(t, x) {
     this.texts = x;
-    const body = this.compose.opened
-      ? this.compose.render(t, x, this.wide)
-      : this.runIndex(t, x);
-    return div()
+    this.drawnHandles = new Set();
+    return v_flex()
       .track_focus(this.focus)
+      .flex_1()
       .w_full()
       .min_w(frame.flexible)
-      .on_size_change(({ width }, cx) => {
-        const wide = width >= 660;
-        if (this.wide === wide) return;
-        this.wide = wide;
-        cx.notify();
-      })
-      .child(body);
+      .min_h(frame.flexible)
+      .on_size_change(({ width }, cx) => this.fit(scriptWidth(width), cx))
+      .child(this.compose.opened ? this.composition(t, x) : this.page(t, x));
   }
 
-  runIndex(t, x) {
-    const count =
-      this.data.state.kind === "content" && this.data.state.data.kind === "runs"
-        ? this.data.state.data.runs.length
+  fit(width, cx) {
+    const room = {
+      run: width >= frame.runBeside,
+      compose: width - 2 * space.lg >= frame.composeBeside,
+    };
+    if (sameAnswer(room, this.room)) return;
+    this.room = room;
+    this.redraw(cx);
+  }
+
+  composition(t, x) {
+    return scrollArea("runs-compose", space.md).child(
+      this.compose.render(t, x, this.room.compose),
+    );
+  }
+
+  /** The list, the run beside it, or the run in its place where the pane has no room for both. */
+  page(t, x) {
+    const answer = this.data.state.data;
+    const view =
+      this.data.state.kind === "content" && answer.kind === "runs"
+        ? pageView(answer, nativeTexts(x), this.statuses)
         : null;
-    return v_flex()
-      .gap(space.md)
+    const row = view?.rows.find(({ runId }) => runId === this.open?.runId);
+    if (row === undefined) return this.list(t, x, view);
+    if (!this.room.run) return this.run(t, x, row);
+    return h_flex()
+      .flex_1()
+      .min_h(frame.flexible)
+      .items_stretch()
       .child(
-        toolbar(
-          div().text_size(type.title).font_semibold().child(x.runs.title),
-          count === null ? null : hint(t, String(count)),
-          gap(),
-          this.composeButton(t, x),
-        ),
+        pageColumn(1)
+          .min_w(frame.runList)
+          .child(this.list(t, x, view)),
       )
       .child(
-        stateOf(t, this.data, {
-          loading: x.runs.loading,
-          error: {
-            title: x.runs.errorTitle,
-            next: x.pane.viewFailedNext,
-            retry: null,
-          },
-          empty: () =>
-            emptyNote(t, {
-              title: x.runs.emptyTitle,
-              why: x.runs.emptyHint,
-              action: null,
-            }),
-          content: (answer) => this.content(t, x, answer),
-        }).when(this.data.state.kind === "error", (el) =>
-          el.child(actions(this.retry(t, x))),
-        ),
+        pageColumn(1.2)
+          .border_l_1()
+          .border_color(t.border)
+          .child(this.run(t, x, row)),
       );
   }
 
-  retry(t, x) {
-    return action(t, "runs-retry", x.pane.retry, (cx) => this.refresh(cx));
+  list(t, x, view) {
+    const items = [
+      { element: this.listHead(t, x, view), runId: null },
+      ...(view === null
+        ? [{ element: this.state(t, x), runId: null }]
+        : this.runs(t, x, view)),
+    ];
+    this.order = items.flatMap(({ runId }) => (runId === null ? [] : [runId]));
+    const at = items.findIndex(({ runId }) => runId === this.cardToReveal);
+    if (this.cardToReveal !== null && at !== -1)
+      this.listScroll.scroll_to_item(at);
+    this.cardToReveal = null;
+    return scrollArea("runs-list", space.sm)
+      .track_scroll(this.listScroll)
+      .children(items.map(({ element }) => column(element).flex_none()));
+  }
+
+  listHead(t, x, view) {
+    return toolbar(
+      div().text_size(type.title).font_semibold().child(x.runs.title),
+      view === null ? null : hint(t, String(view.rows.length)),
+      gap(),
+      // The empty page offers "Compose run" in its middle instead.
+      view === null ? null : this.composeButton(t, x),
+    )
+      .pb(space.sm)
+      .border_b_1()
+      .border_color(t.border);
+  }
+
+  /** The list's place while it shows no run: loading, no run yet or a failed read. */
+  state(t, x) {
+    const failed = (detail) =>
+      errorNote(t, {
+        title: x.runs.errorTitle,
+        detail,
+        next: x.runs.errorNext,
+        retry: null,
+      }).child(actions(this.readAgain(t, x)));
+    if (this.data.state.kind === "error") return failed(this.data.state.detail);
+    return stateOf(t, this.data, {
+      loading: x.runs.loading,
+      empty: () =>
+        emptyNote(t, {
+          title: x.runs.emptyTitle,
+          why: x.runs.emptyHint,
+          action: null,
+        }).child(actions(this.composeButton(t, x))),
+      content: ({ problem }) => failed(workspaceCause(problem, x)),
+    });
+  }
+
+  readAgain(t, x) {
+    return action(t, "runs-retry", x.runs.readAgain, (cx) => {
+      this.focus.focus();
+      this.refresh(cx);
+    });
   }
 
   composeButton(t, x) {
@@ -320,240 +459,135 @@ export class RunsView {
       t,
       "runs-compose",
       x.compose.open,
-      (cx) => this.compose.open(cx, x),
+      (cx) => {
+        this.focus.focus();
+        this.compose.open(cx, x);
+      },
       { primary: true },
     );
   }
 
-  content(t, x, answer) {
-    if (answer.kind === "no-workspace")
-      return errorNote(t, {
-        title: x.runs.errorTitle,
-        detail: workspaceCause(answer.problem, x),
-        next: x.pane.viewFailedNext,
-        retry: null,
-      }).child(actions(this.retry(t, x)));
-    const view = pageView(answer, nativeTexts(x), this.statuses);
-    const chosen = selection(view, this.selected);
-    this.order = view.rows.map(({ runId }) => runId);
-    const row = view.rows.find(({ runId }) => runId === chosen);
-    const list = region(t).children(
-      view.rows.map((entry) => this.runLine(t, entry, entry.runId === chosen)),
-    );
-    const split = this.wide ? h_flex().items_start() : v_flex();
-    return v_flex()
-      .gap(space.md)
-      .when(view.notice !== null, (el) => el.child(hint(t, view.notice)))
-      .child(
-        split
-          .gap(space.lg)
-          .child(this.wide ? list.w(frame.runIndex).flex_none() : list)
-          .child(this.detail(t, x, row).min_w(frame.flexible).flex_1()),
-      );
+  runs(t, x, view) {
+    const notice =
+      view.notice === null
+        ? []
+        : [{ element: hint(t, view.notice), runId: null }];
+    return [
+      ...notice,
+      ...runListItems(t, x, view.rows, {
+        chosen: this.open?.runId,
+        focusOf: (runId) => this.draw(this.cards.get(runId)),
+        pick: (runId, cx) => this.openRun(runId, cx),
+      }),
+    ];
   }
 
-  /** A run of the list: its sign, title, and its state when it runs or failed, else its start. */
-  runLine(t, entry, selected) {
-    const id = `runs-row:${entry.runId}`;
-    const trailing =
-      entry.kind === "ready" && loud(entry.tone)
-        ? mark(t, entry.state, toneColor(t, entry.tone))
-        : mark(t, entry.start);
-    return line(t, id, {
-      depth: 0,
-      selected,
-      lead: [runSign(t, `${id}:sign`, entry)],
-      title: lineTitle(t, entry.title, { strong: selected, quiet: false }),
-      after: [],
-      trailing: [trailing],
-      select: () => this.choose(entry.runId),
-    }).tooltip(entry.tooltip);
-  }
-
-  detail(t, x, row) {
-    const head = h_flex()
-      .flex_wrap()
-      .items_center()
-      .gap(space.md)
-      .child(
-        v_flex()
-          .flex_1()
-          .min_w(frame.excerpt)
-          .gap(space.xxs)
-          .child(
-            h_flex()
-              .gap(space.sm)
-              .items_center()
-              .child(runSign(t, "runs-detail-sign", row))
-              .child(
-                div()
-                  .min_w(frame.flexible)
-                  .truncate()
-                  .text_size(type.title)
-                  .font_semibold()
-                  .child(row.title),
-              )
-              .when(row.kind === "ready", (el) =>
-                el.child(
-                  mark(
-                    t,
-                    row.state,
-                    loud(row.tone) ? toneColor(t, row.tone) : null,
-                  ),
-                ),
-              ),
-          )
-          .child(hint(t, x.runs.started(row.start))),
-      )
-      .when(row.kind === "ready", (el) =>
-        el.child(this.runActions(t, x.runs, row.detail)),
-      );
-    const main = v_flex().gap(space.md).child(head);
-    if (row.kind === "loading")
-      return main.child(
-        region(t).p(space.lg).child(loadingNote(t, x.runs.loadingTasks)),
-      );
-    const { detail, runId } = row;
-    return main
-      .child(
-        h_flex()
-          .flex_wrap()
-          .gap(space.lg)
-          .children(detail.facts.map((fact) => factLine(t, fact))),
-      )
-      .when(detail.merge === "close-terminal", (el) =>
-        el.child(hint(t, x.runs.closeToMerge)),
-      )
-      .when(this.note !== null && this.selected === runId, (el) =>
-        el.child(this.actionNote(t, x)),
-      )
-      .when(detail.notice !== null, (el) => el.child(hint(t, detail.notice)))
-      .child(this.tasks(t, x, detail));
-  }
-
-  runActions(t, x, detail) {
-    const { coordinator, runId } = detail;
-    const row = actions();
-    if (coordinator !== null)
-      row.child(
-        action(
-          t,
-          `terminal:${runId}`,
-          x.showTerminal,
-          (cx) => this.focusRun(runId, coordinator, cx),
-          {
-            disabled: this.pending.has(`terminal:${runId}`),
-          },
-        ).tooltip(x.terminalHint),
-      );
-    if (detail.merge === "offered") {
-      const pending = this.pending.has(`merge:${runId}`);
-      row.child(
-        action(
-          t,
-          `merge:${runId}`,
-          pending ? x.merging : x.merge,
-          (cx) => this.merge(runId, cx),
-          {
-            primary: true,
-            disabled: pending,
-          },
-        ).tooltip(x.mergeHint),
-      );
+  run(t, x, row) {
+    const items = runItems(t, x, row, {
+      open: this.open,
+      note: this.note,
+      beside: this.room.run,
+      act: {
+        close: () => this.closeRun(),
+        showTerminal: (runId, terminal, cx) =>
+          this.focusRun(runId, terminal, cx),
+        merge: (runId, cx) => this.merge(runId, cx),
+        busy: (key) => this.pending.has(key),
+        focusOf: (button) => this.draw(this.buttonFocus[button]),
+      },
+    }).map((item) => column(item).flex_none());
+    const area = scrollArea("runs-run", space.md)
+      .relative()
+      .track_focus(this.draw(this.runFocus))
+      .track_scroll(this.runScroll)
+      .children(items);
+    if (this.placeToReveal !== null) {
+      area.child(div().absolute().top(this.placeToReveal).size(frame.flexible));
+      this.runScroll.scroll_to_item(items.length);
+      this.placeToReveal = null;
     }
-    return row;
+    return area;
   }
 
-  actionNote(t, x) {
-    const { failed, title, message } = this.note;
-    return failed
-      ? errorNote(t, {
-          title,
-          detail: message,
-          next: x.pane.viewFailedNext,
-          retry: null,
-        })
-      : div().text_color(t.done).child(title);
-  }
-
-  /** The run's tasks in the order it planned them: place, sign, item and step, and a state that deviates. */
-  tasks(t, x, { runId, tasks }) {
-    return region(t)
-      .child(regionHead(t, x.runs.tasksTitle, tasks.length, x.runs.tasksOrder))
-      .when(tasks.length === 0, (el) =>
-        el.child(div().p(space.md).child(hint(t, x.runs.noTasks))),
-      )
-      .children(
-        tasks.map((task) => {
-          const id = `runs-task:${runId}:${task.pos}`;
-          return line(t, id, {
-            depth: 0,
-            selected: false,
-            lead: [
-              div()
-                .w(frame.compact)
-                .flex_none()
-                .text_size(type.meta)
-                .text_color(t.muted)
-                .child(String(task.pos)),
-              stateSign(t, `${id}:sign`, task.tone, task.state),
-            ],
-            title: lineTitle(t, task.label, { strong: false, quiet: false }),
-            after: task.title === null ? [] : [hint(t, task.title).truncate()],
-            trailing: deviates(task.tone)
-              ? [mark(t, task.state, toneColor(t, task.tone))]
-              : [],
-            select: null,
-          });
-        }),
-      );
-  }
-
-  /** Arrows move the selection through the list of runs. */
-  step(delta) {
-    const order = this.order ?? [];
-    if (order.length === 0) return false;
-    const at = order.indexOf(this.selected);
-    const next = Math.min(order.length - 1, Math.max(0, at + delta));
-    this.choose(order[next]);
+  /** Moves the keyboard to the card before or after the focused one; from outside to the first. */
+  stepCard(delta) {
+    if (this.order.length === 0) return false;
+    const at = this.focusedCard();
+    const next =
+      at === -1 ? 0 : Math.min(this.order.length - 1, Math.max(0, at + delta));
+    this.focusCard(this.order[next]);
     return true;
+  }
+
+  /** The place of the focused card among the cards; -1: the keyboard is elsewhere. */
+  focusedCard() {
+    return this.order.findIndex((runId) => this.cards.get(runId).is_focused());
+  }
+
+  /** Scrolls the open run by a key. */
+  scrollRun(key) {
+    const place = revealAfter(key, {
+      offset: this.runScroll.offset().y,
+      viewport: this.runScroll.viewport_size().height,
+      content: this.runScroll.content_size().height,
+    });
+    if (place === null) return false;
+    this.placeToReveal = place;
+    return true;
+  }
+
+  /** Tab moves the keyboard in the order of the page; a card it reaches comes into sight. */
+  tab(backwards, cx) {
+    if (backwards) window.focus_prev();
+    else window.focus_next();
+    cx.timer.after(0, (cx) => {
+      const at = this.focusedCard();
+      if (at === -1) return;
+      this.cardToReveal = this.order[at];
+      cx.notify();
+    });
   }
 
   key(event, cx) {
     if (event.key === "tab") {
-      if (event.modifiers.shift) window.focus_prev();
-      else window.focus_next();
+      this.tab(event.modifiers.shift, cx);
       return true;
     }
     if (this.compose.opened) return this.compose.key(event);
-    if (event.key === "down" || event.key === "up") {
-      if (!this.step(event.key === "down" ? 1 : -1)) return false;
-      cx.notify();
+    if (event.key === "enter" && this.data.state.kind === "error") {
+      this.refresh(cx);
       return true;
     }
-    if (event.key !== "enter" || this.data.state.kind !== "error") return false;
-    this.refresh(cx);
-    return true;
+    if (this.open !== null) {
+      if (event.key === "escape") {
+        this.closeRun();
+        return true;
+      }
+      if (this.focusedCard() === -1) return this.scrollRun(event.key);
+    }
+    if (event.key === "down" || event.key === "up")
+      return this.stepCard(event.key === "down" ? 1 : -1);
+    return false;
   }
 }
 
-/** A run's state as its sign, or a spinner while its status is read. */
-function runSign(t, id, row) {
-  if (row.kind === "ready") return stateSign(t, id, row.tone, row.state);
-  return div()
+/** A padded area that scrolls on its own and fills its place. */
+function scrollArea(id, between) {
+  return v_flex()
     .id(id)
-    .tooltip(row.state)
-    .child(icon("loader-circle", t.muted).spin(900));
+    .flex_1()
+    .min_w(frame.flexible)
+    .min_h(frame.flexible)
+    .overflow_y_scrollbar()
+    .p(space.lg)
+    .gap(between);
 }
 
-/** One fact on one line: label, value and its hint beside it. */
-function factLine(t, { label, value, hint: description }) {
-  return h_flex()
-    .flex_wrap()
-    .items_center()
-    .gap(space.xs)
+/** One of the two columns, which share the width by `share`. */
+function pageColumn(share) {
+  return v_flex()
+    .flex_basis(frame.flexible)
+    .flex_grow(share)
     .min_w(frame.flexible)
-    .child(hint(t, label))
-    .child(div().child(value))
-    .when(description !== "", (el) => el.child(hint(t, description)));
+    .min_h(frame.flexible);
 }

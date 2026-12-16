@@ -4,6 +4,8 @@
 import type { RunTask } from "../../../logic/runner.contract/index.ts";
 import type {
   IndexedRun,
+  RunActionEvent,
+  RunActions,
   RunMerge,
   RunNow,
   RunsList,
@@ -99,8 +101,8 @@ type RunWithStatus = IndexedRun & { now: RunNow };
 export type PageView =
   | { kind: "empty" }
   | { kind: "error"; message: string }
-  /** `selected` is the newest run; `notice` why titles are missing. */
-  | { kind: "runs"; rows: RunRow[]; selected: string; notice: string | null };
+  /** `notice` says why titles are missing. */
+  | { kind: "runs"; rows: RunRow[]; notice: string | null };
 
 /**
  * A run's name: the title of its one item, or of the deepest ancestor all its items share with
@@ -301,12 +303,10 @@ export function pageView(
   const rows = answer.runs.map((run) =>
     row(run, answer.titles, texts, statuses.get(run.runId)),
   );
-  const [first] = rows;
-  if (first === undefined) return { kind: "empty" };
+  if (rows.length === 0) return { kind: "empty" };
   return {
     kind: "runs",
     rows,
-    selected: first.runId,
     notice:
       answer.titlesError === null
         ? null
@@ -314,16 +314,45 @@ export function pageView(
   };
 }
 
-/**
- * The selection after the page asked again: it stays while its run is still listed, else it goes
- * to the newest. Only a list of runs has one.
- */
-export function selection(
-  view: PageView,
-  selected: string | null,
-): string | null {
-  if (view.kind !== "runs") return null;
-  return view.rows.some((r) => r.runId === selected) ? selected : view.selected;
+/** The event with what it concerns, so the same hook reads apart across items and steps. */
+function eventLabel(event: RunActionEvent): string {
+  return [
+    event.event,
+    ...("feature" in event ? [event.feature] : []),
+    ...("item" in event ? [event.item] : []),
+    ...("step" in event ? [event.step] : []),
+  ].join(" · ");
+}
+
+/** One action a hook started: its status, its event, what it ran and what came of it. */
+export type HookActionRow = {
+  status: string;
+  event: string;
+  action: string;
+  outcome: string[];
+};
+
+type HookAction = Extract<RunActions, { kind: "actions" }>["actions"][number];
+
+export function hookActionRow(entry: HookAction, texts: Texts): HookActionRow {
+  const t = texts.runs;
+  const command = "command" in entry.action;
+  const outcome: string[] = [];
+  if (entry.status === "failed") {
+    if (command) outcome.push(t.actionExit(entry.exitCode));
+    outcome.push(entry.output);
+  }
+  if (entry.status === "aborted")
+    outcome.push(command ? t.abortedAction : t.abortedAgentHook);
+  return {
+    status: t.actionStatus[entry.status],
+    event: eventLabel(entry.event),
+    action:
+      "command" in entry.action
+        ? entry.action.command
+        : `${entry.action.agent} · ${entry.action.prompt}`,
+    outcome,
+  };
 }
 
 /** What the page says after "Merge": done, or the refusal or conflict word for word. */

@@ -508,6 +508,20 @@ Pipelines, settings and start dialog, in an isolated instance on 2026-12-08.
 - A `ScrollHandle` on an `overflow_y_scrollbar()` area inside another such area did not move it:
   the outer one scrolled, and `scroll_to_item` had no effect. (app 0.1.21, 2026-12-16)
 
+## Runs as cards
+
+Measured in an isolated instance under Xvfb with app 0.1.21 on 2026-12-16, at zoom 1.2.
+
+- `ScrollHandle` reads its position and sets none. An `absolute()` child without size at `top(y)` of a
+  `relative()` scroll area, revealed with `scroll_to_item(<its index>)` in the same render, scrolled
+  the area to any place, so Up, Down, Page Up, Page Down, Home and End work.
+- `handle.is_focused()` answers false once the element of the handle is gone. A view that wants to
+  take the keyboard back asks before it draws the change.
+- `track_focus` on a `Button` gave it a handle of the script: `focus()` right after the click that
+  draws the button again reached it.
+- A `Button` sets its text tighter than a `div`; `line_height("150%")` gives wrapped titles room.
+- `text_ellipsis_middle()` cut the id of `<id> · <step>` and kept the step in a 320 px pane.
+
 ## Companion split
 
 herdr-app 0.1.21 and hc 0.1.23 on Linux, 2026-12-16. For a throwaway terminal in

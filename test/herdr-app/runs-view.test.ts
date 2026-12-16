@@ -1,8 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { revealAfter } from "../../src/host/herdr-app/mod/views/scroll-keys.js";
 import {
   needsStatus,
+  OpenRun,
   retainedStatuses,
 } from "../../src/host/plugin-ui/native/runs.ts";
+import { texts } from "../../src/host/plugin-ui/native/texts.ts";
 import type {
   IndexedRun,
   RunNow,
@@ -46,4 +49,70 @@ describe("native Runs polling", () => {
       expect(needsStatus(status)).toBe(expected);
     },
   );
+});
+
+describe("the open run", () => {
+  const points = (text: string) => ({
+    kind: "points",
+    points: [{ kind: "choice", item: "a", step: "build", text, reason: "r" }],
+  });
+
+  it("keeps the points of the last request when an earlier one answers later", async () => {
+    const early = Promise.withResolvers<unknown>();
+    const request = vi
+      .fn()
+      .mockReturnValueOnce(early.promise)
+      .mockResolvedValueOnce(points("new"));
+    const open = new OpenRun({ request }, "run_1", texts.en);
+    expect(open.points).toBeNull();
+    const first = open.readPoints();
+    await open.readPoints();
+    early.resolve(points("old"));
+    await first;
+    expect(request).toHaveBeenCalledWith("runs.points", {
+      project: null,
+      runId: "run_1",
+    });
+    expect(open.points).toEqual(points("new"));
+  });
+
+  it("asks for hook actions one at a time and shows why a read failed", async () => {
+    const request = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce({
+        kind: "no-workspace",
+        problem: { problem: "not-listed", path: "/shop" },
+      });
+    const open = new OpenRun({ request }, "run_1", texts.en);
+    const first = open.readActions();
+    await open.readActions();
+    await first;
+    expect(request.mock.calls).toEqual([
+      ["runs.actions", { project: null, runId: "run_1" }],
+    ]);
+    expect(open.hookActions).toEqual({ kind: "error", cause: "offline" });
+    await open.readActions();
+    expect(open.hookActions).toEqual({
+      kind: "error",
+      cause: expect.stringContaining("/shop"),
+    });
+  });
+});
+
+describe("scrolling the open run by keyboard", () => {
+  const middle = { offset: 100, viewport: 400, content: 1000 };
+
+  it.each([
+    ["down", middle, 548],
+    ["up", middle, 52],
+    ["pagedown", middle, 900],
+    ["pageup", middle, 0],
+    ["home", middle, 0],
+    ["end", middle, 1000],
+    ["down", { ...middle, offset: 590 }, 1000],
+    ["x", middle, null],
+  ])("%s from %j reveals %s", (key, area, place) => {
+    expect(revealAfter(key, area)).toBe(place);
+  });
 });

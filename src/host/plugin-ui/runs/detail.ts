@@ -1,16 +1,13 @@
 // The chosen run of the Runs page (page.ts), beside the list or in its place: its head with "Show
 // terminal" and "Merge", its tasks, points, hook actions and facts. What it shows comes from model.ts, this module only builds the DOM.
 
-import type {
-  RunActionEvent,
-  RunActions,
-  RunPoints,
-} from "../../ui-facade.contract/index.ts";
+import type { RunActions, RunPoints } from "../../ui-facade.contract/index.ts";
 import { button, el, keyed, loadingNote } from "../element.ts";
 import { texts } from "../frame.ts";
 import {
   deviates,
   type Fact,
+  hookActionRow,
   loud,
   type MergeNote,
   type RunDetail,
@@ -203,16 +200,6 @@ function workerPoints(answer: RunPoints | null): HTMLElement {
   );
 }
 
-/** The event with what it concerns, so the same hook reads apart across items and steps. */
-function eventLabel(event: RunActionEvent): string {
-  return [
-    event.event,
-    ...("feature" in event ? [event.feature] : []),
-    ...("item" in event ? [event.item] : []),
-    ...("step" in event ? [event.step] : []),
-  ].join(" · ");
-}
-
 function runActions(answer: RunActions | null): HTMLElement {
   const t = texts.runs;
   const body =
@@ -229,40 +216,17 @@ function runActions(answer: RunActions | null): HTMLElement {
           : el(
               "div",
               "a-card-body",
-              ...answer.actions.map((entry) =>
-                el(
+              ...answer.actions.map((entry) => {
+                const row = hookActionRow(entry, texts);
+                return el(
                   "div",
                   "a-point",
-                  el("strong", "", t.actionStatus[entry.status]),
-                  el("div", "a-meta", eventLabel(entry.event)),
-                  el(
-                    "div",
-                    "",
-                    "command" in entry.action
-                      ? entry.action.command
-                      : `${entry.action.agent} · ${entry.action.prompt}`,
-                  ),
-                  ...(entry.status === "failed"
-                    ? [
-                        ...("command" in entry.action
-                          ? [el("div", "", t.actionExit(entry.exitCode))]
-                          : []),
-                        el("div", "", entry.output),
-                      ]
-                    : []),
-                  ...(entry.status === "aborted"
-                    ? [
-                        el(
-                          "div",
-                          "",
-                          "command" in entry.action
-                            ? t.abortedAction
-                            : t.abortedAgentHook,
-                        ),
-                      ]
-                    : []),
-                ),
-              ),
+                  el("strong", "", row.status),
+                  el("div", "a-meta", row.event),
+                  el("div", "", row.action),
+                  ...row.outcome.map((text) => el("div", "", text)),
+                );
+              }),
             );
   return el(
     "section",

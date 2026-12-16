@@ -18,7 +18,6 @@ import {
   panes,
   props,
   run,
-  settings,
   spaces,
   theme,
 } from "herdr";
@@ -29,7 +28,15 @@ import { launch } from "./launch.js";
 import { messageOf } from "./message.js";
 import { openOxolotl, openTabOf } from "./opening.js";
 import { paneHead } from "./shell.js";
-import { errorNote, frame, loadingNote, space, statePage, type } from "./ui.js";
+import {
+  errorNote,
+  frame,
+  loadingNote,
+  scriptWidth,
+  space,
+  statePage,
+  type,
+} from "./ui.js";
 import { viewModules } from "./views/index.js";
 import { SkillConsent } from "./views/skill-consent.js";
 import { pageOf, pages, stepped, textsIn, views } from "./views.js";
@@ -207,12 +214,7 @@ export default class OxolotlPane extends View {
       .size_full()
       .min_h(frame.flexible)
       .on_size_change(({ width }, cx) => {
-        const zoom = settings().zoom;
-        if (typeof zoom !== "number" || zoom <= 0)
-          throw new Error(
-            "The pane cannot lay out its head: the app's zoom is not positive.",
-          );
-        const narrow = width / zoom < frame.wideHead;
+        const narrow = scriptWidth(width) < frame.wideHead;
         if (this.narrow === narrow) return;
         this.narrow = narrow;
         cx.notify();

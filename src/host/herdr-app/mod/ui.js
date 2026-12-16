@@ -31,6 +31,7 @@
 
 import { Button, h_flex, Input, Popup, Select, v_flex } from "gpui-base";
 import { div, svg } from "gpui-kit";
+import { settings } from "herdr";
 
 export {
   closedText,
@@ -57,7 +58,14 @@ export const frame = {
   message: 440,
   excerpt: 64,
   list: 424,
-  runIndex: 260,
+  /** From this width of the pane a chosen run stands beside the list of runs. */
+  runBeside: 1040,
+  /** The narrowest list of runs beside a run. */
+  runList: 352,
+  /** From this width the fields of "Compose run" stand side by side. */
+  composeBeside: 660,
+  /** The height of a progress bar. */
+  bar: space.xs,
   /** A line of a tree or flat list, as tall as a row of oxolotl's panel in Orca. */
   line: space.xxl + space.sm,
   /** The narrowest cell of a form row that sets its fields side by side. */
@@ -69,6 +77,16 @@ export const frame = {
   /** The square tile that carries a group's glyph. */
   tile: space.xl + space.xs,
 };
+
+/** A width the app reports in window pixels, in the script's pixels, which its zoom scales. */
+export function scriptWidth(width) {
+  const { zoom } = settings();
+  if (typeof zoom !== "number" || zoom <= 0)
+    throw new Error(
+      "The pane cannot lay out its views: the app's zoom is not positive.",
+    );
+  return width / zoom;
+}
 
 /** A Lucide glyph, tinted by the caller's theme role. */
 export function icon(name, color) {
@@ -469,6 +487,96 @@ export function regionHead(t, name, count, note) {
         .when(count !== null, (el) => el.child(countText(t, count))),
     )
     .when(note !== null, (el) => el.child(hint(t, note)));
+}
+
+/** The heading of a group of cards: its name and their count. */
+export function groupHead(t, name, count) {
+  return h_flex()
+    .pt(space.sm)
+    .gap(space.sm)
+    .items_center()
+    .child(div().font_semibold().child(name))
+    .child(countText(t, count));
+}
+
+/**
+ * A card that opens what it names: its sign in a lane of its own beside the `children`. `focus`
+ * is the handle by which the view finds and moves the keyboard; `selected` marks the open one.
+ */
+export function pressCard(
+  t,
+  id,
+  { label, hint, sign, selected, focus, run },
+  ...children
+) {
+  return (
+    Button.new(id)
+      .selected(selected)
+      .tab_stop(true)
+      .track_focus(focus)
+      .accessibility_label(label)
+      .w_full()
+      .min_w(frame.flexible)
+      .min_h(frame.line + space.sm)
+      .flex()
+      .items_start()
+      .gap(space.md)
+      .px(space.lg)
+      .py(space.md)
+      .rounded(radius.lg)
+      .border_1()
+      .border_color(selected ? t.accent : t.border)
+      .bg(selected ? t.selected : t.surface)
+      .text_left()
+      .line_height("150%")
+      .cursor_default()
+      .when(!selected, (el) => el.hover((style) => style.bg(t.hover)))
+      // The thicker frame takes its pixel from the padding, so the content stays in place.
+      .focus((style) =>
+        style
+          .border_2()
+          .border_color(t.accent)
+          .px(space.lg - 1)
+          .py(space.md - 1),
+      )
+      .tooltip(hint)
+      .on_click((_event, cx) => {
+        run(cx);
+        cx.notify();
+      })
+      .child(div().flex_none().pt(space.xxs).child(sign))
+      .child(
+        v_flex()
+          .flex_1()
+          .min_w(frame.flexible)
+          .gap(space.xs)
+          .children(children),
+      )
+  );
+}
+
+/** A done task stays quiet, so the running and the failed one stand out of the bar. */
+function barColor(t, tone) {
+  if (tone === "neutral") return t.border;
+  return tone === "success" ? t.muted : toneColor(t, tone);
+}
+
+/** One bar per task in the color of its tone; a text beside it says the same. */
+export function progressBar(t, tones) {
+  return h_flex()
+    .w_full()
+    .pt(space.xs)
+    .gap(space.xxs)
+    .children(
+      tones.map((tone) =>
+        div()
+          .flex_1()
+          .min_w(frame.flexible)
+          .h(frame.bar)
+          .rounded(radius.sm)
+          .bg(barColor(t, tone)),
+      ),
+    );
 }
 
 /** A check box's glyph for a choice that is chosen ("all"), partly chosen ("some") or not ("none"). */
