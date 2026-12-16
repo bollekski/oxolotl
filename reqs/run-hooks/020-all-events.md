@@ -3,6 +3,7 @@ type: story
 blocked_by: [run-hooks/010-command-hooks]
 review: required
 built: 96a35a85ea790c5cad1b690637b129371a6b8346
+verified: 5abf4b772fd8027a7132ca4c2b07887f3c1fecdc review
 ---
 # Hooks react to every other event, user.needed among them
 
