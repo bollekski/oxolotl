@@ -3,6 +3,7 @@ type: story
 blocked_by: [evolution/130-start-coach-orca]
 refs: [docs/evolution.md]
 disposition: ready-for-agent
+review: required
 ---
 # The head's "Agents" menu starts operator, companion and coach, in the herdr app
 

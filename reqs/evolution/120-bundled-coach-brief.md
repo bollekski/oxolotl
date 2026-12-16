@@ -2,6 +2,7 @@
 type: story
 refs: [docs/evolution.md]
 disposition: ready-for-agent
+review: required
 ---
 # The coach starts in every project, with a brief that comes with oxolotl
 

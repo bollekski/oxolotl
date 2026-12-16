@@ -2,6 +2,7 @@
 type: story
 blocked_by: [agent-settings/010-launch-values]
 disposition: ready-for-agent
+review: required
 ---
 # Settings show and change the agents, in Orca and in the herdr app
 

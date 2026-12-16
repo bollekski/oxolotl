@@ -3,6 +3,7 @@ type: story
 blocked_by: [evolution/120-bundled-coach-brief]
 refs: [docs/evolution.md]
 disposition: ready-for-agent
+review: required
 ---
 # The head's "Agents" menu starts operator, companion and coach, in Orca
 
