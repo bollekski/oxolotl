@@ -23,22 +23,22 @@ In Orca the user starts each agent at their side from one place in the head, the
 
 ## Acceptance criteria
 - [x] On every page the head shows one button "Agents" that opens a menu with operator, companion and coach, each with a sentence saying what it does; the operator button and the button "Companion" are gone
-  - evidence: editor-head.ts mounts one agentsMenu across pages. editor-head.test.ts checks the three entries and both languages.
+  - evidence: src/host/plugin-ui/editor-head.ts mounts one agentsMenu in the head shared by all pages and no longer holds the operator or companion button; test/plugin-ui/editor-head.test.ts 'navigates the menu and starts the operator without a task' in en and de finds the entries with their sentences
 - [x] "Operator" starts the operator as the button did; "Companion" opens the companion page
-  - evidence: editor-head.test.ts exercises operator.launch with target operator and navigation to the companion page.
+  - evidence: The same test in test/plugin-ui/editor-head.test.ts expects operator.launch with target operator and the page companion, with focus and pressed state on the Agents button
 - [x] "Coach" starts a coach session in a terminal; the window shows the start until it is done or failed, and an invalid setting or a refused start names the cause and the next step
-  - evidence: editor-head.test.ts covers pending, successful and refused launches and invalid settings. plugin-worker/project-settings.test.ts checks refusal after a stale read. logic/evolution.test.ts checks terminal launch.
+  - evidence: test/plugin-ui/editor-head.test.ts 'keeps a single launch visible until' covers pending, started and refused; 'offers setup only when off' covers an invalid setting with cause and next step; test/plugin-worker/project-settings.test.ts 'rechecks pending answers at launch' covers the refusal by the worker; test/logic/evolution.test.ts covers the launch in a terminal
 - [x] With evolution off, the entry "Coach" says so and offers the setup instead of the start
-  - evidence: editor-head.test.ts checks that off offers setup and sends operator.launch with target setup.
+  - evidence: test/plugin-ui/editor-head.test.ts 'offers setup only when off and prevents a coach start' expects the text and operator.launch with target setup; 'offers the setup again only after a pending operator start has ended' covers a pending start
 - [x] While a proposal or candidate waits for an answer, the entry names its file, says that the answer belongs in the coach's terminal, and offers no start
-  - evidence: plugin-worker/project-settings.test.ts checks the waiting path. agents-menu.ts displays the file and terminal instruction and editor-head.test.ts checks that activation sends nothing.
+  - evidence: test/plugin-ui/editor-head.test.ts expects the file, the hint to the coach's terminal and no request on activation; test/plugin-worker/project-settings.test.ts returns .oxolotl/evolution/proposals/rule.md as waiting
 - [x] The settings show a section "Evolution" with the setting (off, on demand, after each run, or after a number of items) and the autonomy level; it starts nothing
-  - evidence: settings/page.ts and evolution.ts render all four triggers and autonomy without a launch. editor-head.test.ts checks threshold 5 and level 3.
+  - evidence: src/host/plugin-ui/settings/page.ts only reads project.evolution; test/plugin-ui/editor-head.test.ts 'shows effective summaries in order' expects 'After 5 items · Autonomy level 3'; texts en and de name all four triggers
 - [x] The browser served by `oxo ui` shows no entry "Companion"
-  - evidence: editor-head.test.ts checks that the browser omits Companion and restores a saved companion page to Map.
+  - evidence: test/plugin-ui/editor-head.test.ts 'offers no companion in a browser'; the menu served by oxo ui listed only Operator and Coach in headless Chromium
 - [x] The menu opens, moves and closes with the keyboard, Esc returns the focus to its button, and it works at 320 px width, in German and English
-  - evidence: editor-head.test.ts covers keyboard navigation, Escape focus and both locales. style.ts bounds menu width to the viewport and wraps tabs below 420px. Live steps cover 320px.
+  - evidence: mechanical check of the served editor in headless Chromium at 320 x 500 px, en and de, without a screenshot: arrows, Home and End move the focus, Esc closes and returns it to the button, Tab leaves; the menu spans 16 to 312 px, nothing overflows horizontally; test/plugin-ui/editor-head.test.ts covers the keys
 - [x] `skills/oxo-operator/possibilities.md` names the way to start the coach from the window
-  - evidence: skills/oxo-operator/possibilities.md gives the Agents and Coach menu path. Both project skill copies were refreshed.
+  - evidence: skills/oxo-operator/possibilities.md, row 'Have the steps improve from past runs', names Agents and Coach in the Orca window header; the copies under .claude/skills and .agents/skills match
 - [x] `docs/live-check/evolution-130-start-coach-orca.md` holds the click steps for the user, and existing live checks that name the replaced buttons name the menu
-  - evidence: docs/live-check/evolution-130-start-coach-orca.md covers the menu states. Companion, operator, consent and app shell checks use the new navigation.
+  - n/a: Dropped by the user's instruction of 2026-12-16 during the review: no new files under docs/live-check/. The new file is removed; the existing live checks for the head, settings, skill consent and companion page name the Agents menu.
