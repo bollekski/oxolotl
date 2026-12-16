@@ -88,6 +88,14 @@ it.each([
     "failed",
     "offline Check in the runner whether a companion opened beside the session. If none did, try again.",
   ],
+  [
+    {
+      kind: "setting",
+      fault: { fault: "not-text", setting: "companionModel" },
+    },
+    "failed",
+    "The setting companionModel is no text. Correct it in settings.json in oxolotl's folder of your user configuration.",
+  ],
 ])("reports %j for the preselected session", async (answer, kind, message) => {
   const request = vi
     .fn()

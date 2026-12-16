@@ -869,8 +869,8 @@ const textsWith = (h: HostPhrases) => ({
         `The setting ${setting} holds no {text}, so what you typed would be lost. Add {text} in ${h.settingsPlace}.`,
       notText: (setting: string) =>
         `The setting ${setting} is no text. Correct it in ${h.settingsPlace}.`,
-      unknownAgent: (value: string, known: string[]) =>
-        `The setting agent is "${value}", expected one of ${known.join(", ")}. Correct it in ${h.settingsPlace}.`,
+      unknownAgent: (setting: string, value: string, known: string[]) =>
+        `The setting ${setting} is "${value}", expected one of ${known.join(", ")}. Correct it in ${h.settingsPlace}.`,
       effortWithoutModel: (effort: string, model: string) =>
         `The setting ${effort} is set but ${model} is empty: an effort needs a model. Fill in ${model} or empty ${effort} in ${h.settingsPlace}.`,
     },

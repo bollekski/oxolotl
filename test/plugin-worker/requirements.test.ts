@@ -237,6 +237,7 @@ describe("requirements.capture", () => {
       { promptBug: "{text}", agent: "other" },
       {
         fault: "unknown-agent",
+        setting: "agent",
         value: "other",
         known: ["claude", "codex", "agy"],
       },

@@ -41,7 +41,7 @@ export function handleEvolution(
           ui,
           services.runnerOf(path).defaultAgent,
         );
-        if (chosen.kind === "error") return chosen;
+        if (chosen.kind === "setting") return chosen;
         return {
           kind: "launched",
           ...(await evolution.startCoach(chosen.pick)),

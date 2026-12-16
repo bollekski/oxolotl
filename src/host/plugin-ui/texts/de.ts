@@ -808,8 +808,8 @@ const textsWith = (h: HostPhrases): Texts => ({
         `Die Einstellung ${setting} enthält kein {text}, die Eingabe ginge verloren. Ergänze {text} in ${h.settingsPlace}.`,
       notText: (setting) =>
         `Die Einstellung ${setting} ist kein Text. Korrigiere sie in ${h.settingsPlace}.`,
-      unknownAgent: (value, known) =>
-        `Die Einstellung agent ist „${value}“, erwartet eines von ${known.join(", ")}. Korrigiere sie in ${h.settingsPlace}.`,
+      unknownAgent: (setting, value, known) =>
+        `Die Einstellung ${setting} ist „${value}“, erwartet eines von ${known.join(", ")}. Korrigiere sie in ${h.settingsPlace}.`,
       effortWithoutModel: (effort, model) =>
         `Die Einstellung ${effort} ist gesetzt, ${model} aber leer: Ein Effort braucht ein Model. Setze ${model} oder leere ${effort} in ${h.settingsPlace}.`,
     },

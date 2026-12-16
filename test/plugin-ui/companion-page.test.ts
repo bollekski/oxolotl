@@ -221,6 +221,19 @@ describe("the page Companion", () => {
       told: "no agent runs in it any more. Choose a running session and try again.",
     },
     {
+      failure: "an unknown agent in the settings",
+      launch: async (): Promise<CompanionLaunched> => ({
+        kind: "setting",
+        fault: {
+          fault: "unknown-agent",
+          setting: "companionAgent",
+          value: "other",
+          known: ["claude", "codex"],
+        },
+      }),
+      told: 'The setting companionAgent is "other", expected one of claude, codex. Correct it in Orca under Settings › Plugins › oxolotl.',
+    },
+    {
       failure: "a broken request",
       launch: () => Promise.reject(new Error("handler failed")),
       told: "its log in Orca names the cause. Check in Orca whether",

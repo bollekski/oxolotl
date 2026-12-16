@@ -13,6 +13,7 @@ import { agentLogo } from "../map/agent-logo.ts";
 import { readLiveWork } from "../map/live-model.ts";
 import { paced } from "../paced.ts";
 import { redrawOnChange } from "../redraw.ts";
+import { settingFaultText } from "../setting-fault.ts";
 import { operatorActions } from "../settings/operator.ts";
 import { seen } from "../sight.ts";
 import { workspaceMessage } from "../workspace-message.ts";
@@ -29,6 +30,8 @@ const LAUNCH_TIMEOUT_MS = 120_000;
 
 /** What went wrong and the user's next step. */
 type Fault = { cause: string; next: string };
+
+const faultText = ({ cause, next }: Fault): string => `${cause} ${next}`;
 
 type Sessions =
   | { kind: "loading" }
@@ -161,7 +164,7 @@ export function mountCompanion(
         (answer.beside ? t.startedBeside : t.startedInTab)(titleOf(session)),
       );
     else {
-      outcome.showFault(answer);
+      outcome.showFault(answer.text);
       reads.ask();
     }
     draw();
@@ -211,7 +214,7 @@ async function startCompanion(
   project: ProjectRequest,
   session: string,
 ): Promise<
-  { kind: "launched"; beside: boolean } | ({ kind: "fault" } & Fault)
+  { kind: "launched"; beside: boolean } | { kind: "fault"; text: string }
 > {
   let answer: CompanionLaunched;
   try {
@@ -221,17 +224,28 @@ async function startCompanion(
       { timeoutMs: LAUNCH_TIMEOUT_MS },
     )) as CompanionLaunched;
   } catch {
-    return { kind: "fault", ...requestFault(t.launchNext) };
+    return { kind: "fault", text: faultText(requestFault(t.launchNext)) };
   }
   switch (answer.kind) {
     case "launched":
       return answer;
     case "session-ended":
-      return { kind: "fault", cause: t.sessionEnded, next: t.sessionEndedNext };
+      return {
+        kind: "fault",
+        text: faultText({ cause: t.sessionEnded, next: t.sessionEndedNext }),
+      };
+    case "setting":
+      return { kind: "fault", text: settingFaultText(answer.fault, texts) };
     case "error":
-      return { kind: "fault", cause: answer.cause, next: t.launchNext };
+      return {
+        kind: "fault",
+        text: faultText({ cause: answer.cause, next: t.launchNext }),
+      };
     case "no-workspace":
-      return { kind: "fault", ...workspaceMessage(answer.problem) };
+      return {
+        kind: "fault",
+        text: faultText(workspaceMessage(answer.problem)),
+      };
   }
 }
 
@@ -273,15 +287,12 @@ function sessionOption(
   return { view, input };
 }
 
-function errorState(
-  { cause, next }: Fault,
-  readAgain: () => void,
-): HTMLElement {
+function errorState(fault: Fault, readAgain: () => void): HTMLElement {
   const alert = el(
     "div",
     "t-inline-error",
     element("strong", "", t.readFailed),
-    element("span", "", `${cause} ${next}`),
+    element("span", "", faultText(fault)),
   );
   alert.setAttribute("role", "alert");
   return el(
@@ -331,11 +342,11 @@ function startOutcome() {
       clear();
       status.replaceChildren(text);
     },
-    showFault({ cause, next }: Fault): void {
+    showFault(text: string): void {
       clear();
       failure.replaceChildren(
         element("strong", "", t.launchFailed),
-        element("span", "", `${cause} ${next}`),
+        element("span", "", text),
       );
       failure.hidden = false;
     },

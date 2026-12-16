@@ -9,6 +9,7 @@ import {
   watchableSessions,
 } from "../companion/model.ts";
 import { readLiveWork } from "../map/live-model.ts";
+import { settingFaultText } from "../setting-fault.ts";
 import type { Texts } from "../texts/index.ts";
 import { workspaceCause } from "./list.ts";
 
@@ -99,6 +100,12 @@ export class CompanionPage {
           this.outcome = {
             kind: "failed",
             message: `${t.sessionEnded} ${t.sessionEndedNext}`,
+          };
+          return;
+        case "setting":
+          this.outcome = {
+            kind: "failed",
+            message: settingFaultText(answer.fault, this.x),
           };
           return;
         case "no-workspace":

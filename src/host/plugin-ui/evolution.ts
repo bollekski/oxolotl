@@ -5,6 +5,7 @@ import {
   projectSettingsRequests,
 } from "../ui-facade.contract/index.ts";
 import { messageOf, texts, transport } from "./frame.ts";
+import { settingFaultText } from "./setting-fault.ts";
 import { workspaceMessage } from "./workspace-message.ts";
 
 type Status = Extract<EvolutionAnswer, { kind: "evolution" }>;
@@ -45,7 +46,10 @@ export async function launchCoach(
       project,
       { timeoutMs: 120_000 },
     )) as CoachLaunch;
-    return answer.kind === "launched" ? null : problem(answer);
+    if (answer.kind === "launched") return null;
+    return answer.kind === "setting"
+      ? settingFaultText(answer.fault, texts)
+      : problem(answer);
   } catch (error) {
     return `${messageOf(error)} ${texts.evolution.next}`;
   }

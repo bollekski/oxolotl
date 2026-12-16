@@ -3,6 +3,7 @@ import {
   type EvolutionAnswer,
   projectSettingsRequests,
 } from "../../ui-facade.contract/index.ts";
+import { settingFaultText } from "../setting-fault.ts";
 import type { Texts } from "../texts/index.ts";
 import { workspaceCause } from "./list.ts";
 
@@ -12,6 +13,15 @@ type Failure = Exclude<EvolutionAnswer, { kind: "evolution" }>;
 function problem(answer: Failure, x: Texts): string {
   if (answer.kind === "error") return `${answer.cause} ${x.evolution.next}`;
   return workspaceCause(answer.problem, x);
+}
+
+function launchProblem(
+  answer: Exclude<CoachLaunch, { kind: "launched" }>,
+  x: Texts,
+): string {
+  return answer.kind === "setting"
+    ? settingFaultText(answer.fault, x)
+    : problem(answer, x);
 }
 
 function failure(error: unknown): Failure {
@@ -100,7 +110,7 @@ export class CoachEntryState {
     this.feedback =
       answer.kind === "launched"
         ? t.started
-        : `${t.failed} ${problem(answer, this.x)}`;
+        : `${t.failed} ${launchProblem(answer, this.x)}`;
     this.starting = false;
   }
 }

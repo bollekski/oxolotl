@@ -1,9 +1,3 @@
-export type CoachPick = {
-  agent: string;
-  model: string | null;
-  effort: string | null;
-};
-
 // Evolution (docs/evolution.md): the setting that decides whether and when a coach session starts,
 // and the candidate gate ("Rights"): the coach writes into its own folder, and the gate holds each
 // candidate to one change of one existing step with a proposal beside it.
@@ -183,6 +177,13 @@ export type CoachStatus = {
   waiting: string | null;
 };
 
+/** The agent, model and effort a coach starts with; null leaves model and effort to the agent. */
+export type CoachPick = {
+  agent: string;
+  model: string | null;
+  effort: string | null;
+};
+
 export interface Evolution {
   /** The current settings and the file awaiting an answer, without starting a session. */
   coachStatus(): Promise<CoachStatus>;
@@ -203,6 +204,7 @@ export interface Evolution {
    * if present, otherwise the bundled brief, followed by the autonomy level. Throws EvolutionError
    * with the setting `off`, an invalid `evolution` or `autonomy`, or while a candidate or proposal
    * waits for the user's answer. A running canary waits for measures. RunnerError passes on.
+   * Without `pick` the coach starts with the runner's defaults.
    */
   startCoach(pick?: CoachPick): Promise<{ terminal: string }>;
   /**

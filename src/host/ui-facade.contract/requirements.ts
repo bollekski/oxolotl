@@ -87,7 +87,12 @@ export type SettingFault =
   | { fault: "prompt-empty"; setting: string }
   | { fault: "prompt-without-text"; setting: string }
   | { fault: "not-text"; setting: string }
-  | { fault: "unknown-agent"; value: string; known: string[] }
+  | {
+      fault: "unknown-agent";
+      setting: string;
+      value: string;
+      known: string[];
+    }
   | { fault: "effort-without-model"; effort: string; model: string };
 
 /** `requirements.capture`: the session that started, or why none did. */

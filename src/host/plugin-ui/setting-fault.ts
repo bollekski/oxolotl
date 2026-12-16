@@ -12,7 +12,7 @@ export function settingFaultText(fault: SettingFault, texts: Texts): string {
     case "not-text":
       return t.notText(fault.setting);
     case "unknown-agent":
-      return t.unknownAgent(fault.value, fault.known);
+      return t.unknownAgent(fault.setting, fault.value, fault.known);
     case "effort-without-model":
       return t.effortWithoutModel(fault.effort, fault.model);
   }

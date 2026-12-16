@@ -52,21 +52,32 @@ describe("companion.launch", () => {
   });
 
   it.each([
-    [{ companionAgent: "other" }, /companionAgent.*Choose/],
-    [{ companionAgent: null }, /companionAgent.*Enter text/],
-    [{ companionModel: 12 }, /companionModel.*Enter text/],
+    [
+      { companionAgent: "other" },
+      {
+        fault: "unknown-agent",
+        setting: "companionAgent",
+        value: "other",
+        known: ["claude", "codex", "agy"],
+      },
+    ],
+    [
+      { companionAgent: null },
+      { fault: "not-text", setting: "companionAgent" },
+    ],
+    [{ companionModel: 12 }, { fault: "not-text", setting: "companionModel" }],
     [
       { companionAgent: "codex", companionEffort: false },
-      /companionEffort.*Enter text/,
+      { fault: "not-text", setting: "companionEffort" },
     ],
-  ] as const)("refuses %j before launch", async (settings, cause) => {
+  ])("refuses %j before launch", async (settings, fault) => {
     const { host, runner } = worker(
       async () => ({ handle: "t9", beside: true }),
       settings,
     );
     expect(
       await host.request("companion.launch", { project, session: "t1" }),
-    ).toEqual({ kind: "error", cause: expect.stringMatching(cause) });
+    ).toEqual({ kind: "setting", fault });
     expect(runner.launchCompanion).not.toHaveBeenCalled();
   });
 

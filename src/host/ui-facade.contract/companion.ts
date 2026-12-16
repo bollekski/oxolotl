@@ -5,6 +5,7 @@ import {
   parseProjectRequest,
   type WorkspaceProblem,
 } from "./project.ts";
+import type { SettingFault } from "./requirements.ts";
 
 export const companionRequests = { launch: "companion.launch" } as const;
 
@@ -16,6 +17,7 @@ export type CompanionLaunched =
   | { kind: "launched"; beside: boolean }
   /** The session has ended, or no agent runs in its terminal any more. */
   | { kind: "session-ended" }
+  | { kind: "setting"; fault: SettingFault }
   | { kind: "error"; cause: string }
   | { kind: "no-workspace"; problem: WorkspaceProblem };
 

@@ -227,8 +227,9 @@ decides: the bundled skill `oxo-companion`. After each turn it reads the watched
 transcript and the project records, tells only the user what does not fit, and writes its findings
 to `.companion/findings.md`. The user starts it with `oxo companion` or from the page "Companion"
 in the editor of a host with agent sessions; the start is the consent to read both. It runs on the
-watched session's agent unless the user names another, beside that session, or in a tab of its own
-where the host cannot split a terminal.
+watched session's agent unless the user names another, in the command or in the user settings for
+starts from the page, beside that session, or in a tab of its own where the host cannot split a
+terminal.
 
 ## Size and risk
 

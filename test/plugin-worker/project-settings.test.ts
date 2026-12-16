@@ -190,21 +190,41 @@ describe("coach.launch settings", () => {
     expect(startCoach).toHaveBeenCalledWith(expected);
   });
   it.each([
-    [{ coachAgent: "other" }, /coachAgent.*Choose/],
-    [{ agent: "other" }, /in agent.*Choose/],
-    [{ coachEffort: 1 }, /coachEffort.*Enter text/],
-    [{ coachEffort: "high" }, /coachEffort.*Set coachModel/],
-  ] as const)(
-    "refuses %j before starting the coach",
-    async (settings, cause) => {
-      const { host, startCoach } = coachWorker(settings);
-      expect(await host.request("coach.launch", { project })).toEqual({
-        kind: "error",
-        cause: expect.stringMatching(cause),
-      });
-      expect(startCoach).not.toHaveBeenCalled();
-    },
-  );
+    [
+      { coachAgent: "other" },
+      {
+        fault: "unknown-agent",
+        setting: "coachAgent",
+        value: "other",
+        known: ["claude", "codex", "agy"],
+      },
+    ],
+    [
+      { agent: "other" },
+      {
+        fault: "unknown-agent",
+        setting: "agent",
+        value: "other",
+        known: ["claude", "codex", "agy"],
+      },
+    ],
+    [{ coachEffort: 1 }, { fault: "not-text", setting: "coachEffort" }],
+    [
+      { coachEffort: "high" },
+      {
+        fault: "effort-without-model",
+        effort: "coachEffort",
+        model: "coachModel",
+      },
+    ],
+  ])("refuses %j before starting the coach", async (settings, fault) => {
+    const { host, startCoach } = coachWorker(settings);
+    expect(await host.request("coach.launch", { project })).toEqual({
+      kind: "setting",
+      fault,
+    });
+    expect(startCoach).not.toHaveBeenCalled();
+  });
 });
 
 function coachWorker(settings: Record<string, unknown>) {

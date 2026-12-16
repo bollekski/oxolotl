@@ -46,6 +46,7 @@ export type EvolutionAnswer =
   | SettingsFailure;
 export type CoachLaunch =
   | { kind: "launched"; terminal: string }
+  | { kind: "setting"; fault: SettingFault }
   | SettingsFailure;
 
 export type ProjectSettingsAnswer =

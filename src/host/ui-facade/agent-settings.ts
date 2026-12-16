@@ -1,6 +1,7 @@
 // The plugin's settings for an agent session: the default agent, each agent's default model and
 // effort, and the prompts of the capture buttons and of a single session (the plugin
 // manifest's "settings"), read through the user settings of the host.
+import type { AgentLaunch } from "../../logic/runner.contract/index.ts";
 import type {
   AgentDefault,
   CaptureKind,
@@ -17,13 +18,14 @@ type SettingsSource = Pick<ViewHost, "userSettings" | "agentSettings">;
 /** The agent `named` names, `fallback` while it is empty; a fault for an agent without settings. */
 function knownAgent(
   { agentSettings }: SettingsSource,
-  named: string,
+  named: { setting: string; text: string },
   fallback: string,
 ): { kind: "agent"; agent: string } | Faulty {
-  const agent = named === "" ? fallback : named;
+  const agent = named.text === "" ? fallback : named.text;
   if (Object.hasOwn(agentSettings, agent)) return { kind: "agent", agent };
   return faulty({
     fault: "unknown-agent",
+    setting: named.setting,
     value: agent,
     known: Object.keys(agentSettings),
   });
@@ -48,14 +50,7 @@ const textPlaceholder = "{text}";
 /** Where the prompt of a single session takes the id of the item. */
 const idPlaceholder = "{id}";
 
-type AgentFault = Extract<
-  SettingFault,
-  { fault: "unknown-agent" | "not-text" | "effort-without-model" }
->;
-type Faulty<F extends SettingFault = AgentFault> = {
-  kind: "setting";
-  fault: F;
-};
+type Faulty = { kind: "setting"; fault: SettingFault };
 
 /** Who works a session: null leaves model and effort to the agent. */
 export type AgentPick = {
@@ -64,14 +59,16 @@ export type AgentPick = {
   effort: string | null;
 };
 
-const faulty = <F extends SettingFault>(fault: F): Faulty<F> => ({
-  kind: "setting",
-  fault,
-});
+const faulty = (fault: SettingFault): Faulty => ({ kind: "setting", fault });
 
 /** The value of a setting an agent does not have. */
 const noText = { kind: "text" as const, text: "" };
 
+const operatorKeys = {
+  agent: "operatorAgent",
+  model: "operatorModel",
+  effort: "operatorEffort",
+};
 const companionKeys = {
   agent: "companionAgent",
   model: "companionModel",
@@ -101,77 +98,40 @@ async function textSetting(
   return { kind: "text", text: value.trim() };
 }
 
-type LaunchError = { kind: "error"; cause: string };
-
-function launchError(fault: AgentFault, agentSetting: string): LaunchError {
-  switch (fault.fault) {
-    case "unknown-agent":
-      return {
-        kind: "error",
-        cause: `Unknown agent "${fault.value}" in ${agentSetting}. Choose ${fault.known.join(" or ")}.`,
-      };
-    case "not-text":
-      return {
-        kind: "error",
-        cause: `The setting ${fault.setting} must be text. Enter text or clear the setting.`,
-      };
-    case "effort-without-model":
-      return {
-        kind: "error",
-        cause: `The setting ${fault.effort} needs a model. Set ${fault.model} or clear ${fault.effort}.`,
-      };
-  }
-}
-
-export async function companionPick(source: SettingsSource) {
+/**
+ * The companion's agent, model and effort. Without an agent of its own it runs on the watched
+ * session's (null), and model and effort, which belong to one agent, stay out.
+ */
+export async function companionPick(
+  source: SettingsSource,
+): Promise<
+  | { kind: "pick"; pick: Pick<AgentLaunch, "agent" | "model" | "effort"> }
+  | Faulty
+> {
   const named = await textSetting(source.userSettings, companionKeys.agent);
-  if (named.kind === "setting")
-    return launchError(named.fault, companionKeys.agent);
-  if (named.text === "") {
-    for (const key of [companionKeys.model, companionKeys.effort]) {
-      const field = await textSetting(source.userSettings, key);
-      if (field.kind === "setting")
-        return launchError(field.fault, companionKeys.agent);
-    }
-    return {
-      kind: "pick" as const,
-      pick: { agent: null, model: null, effort: null },
-    };
+  if (named.kind === "setting") return named;
+  if (named.text !== "") return agentPick(source, named.text, companionKeys);
+  for (const key of [companionKeys.model, companionKeys.effort]) {
+    const ignored = await textSetting(source.userSettings, key);
+    if (ignored.kind === "setting") return ignored;
   }
-  const chosen = await agentPick(source, named.text, {
-    ...companionKeys,
-    agent: named.text,
-  });
-  return chosen.kind === "setting"
-    ? launchError(chosen.fault, companionKeys.agent)
-    : chosen;
+  return { kind: "pick", pick: { agent: null, model: null, effort: null } };
 }
 
-export async function coachPick(source: SettingsSource, fallback: string) {
-  const named = await textSetting(source.userSettings, coachKeys.agent);
-  if (named.kind === "setting")
-    return launchError(named.fault, coachKeys.agent);
-  const chosen = await agentPick(source, fallback, {
-    ...coachKeys,
-    agent: named.text,
-  });
-  return chosen.kind === "setting"
-    ? launchError(chosen.fault, named.text === "" ? "agent" : coachKeys.agent)
-    : chosen;
-}
-
-/** The operator's overrides, with the selected agent's single-session defaults for empty fields. */
-export async function operatorPick(
+/** The coach's overrides, with the same fallbacks as the operator's. */
+export function coachPick(
   source: SettingsSource,
   fallback: string,
 ): Promise<{ kind: "pick"; pick: AgentPick } | Faulty> {
-  const named = await textSetting(source.userSettings, "operatorAgent");
-  if (named.kind === "setting") return named;
-  return agentPick(source, fallback, {
-    agent: named.text,
-    model: "operatorModel",
-    effort: "operatorEffort",
-  });
+  return agentPick(source, fallback, coachKeys);
+}
+
+/** The operator's overrides, with the selected agent's single-session defaults for empty fields. */
+export function operatorPick(
+  source: SettingsSource,
+  fallback: string,
+): Promise<{ kind: "pick"; pick: AgentPick } | Faulty> {
+  return agentPick(source, fallback, operatorKeys);
 }
 
 /**
@@ -184,11 +144,9 @@ export async function agentPick(
   overrides?: { agent: string; model: string; effort: string },
 ): Promise<{ kind: "pick"; pick: AgentPick } | Faulty> {
   const settings = source.userSettings;
-  const named = overrides?.agent
-    ? { kind: "text" as const, text: overrides.agent }
-    : await textSetting(settings, "agent");
+  const named = await preferredSetting(settings, overrides?.agent, "agent");
   if (named.kind === "setting") return named;
-  const chosen = knownAgent(source, named.text, fallback);
+  const chosen = knownAgent(source, named, fallback);
   if (chosen.kind === "setting") return chosen;
   const { agent } = chosen;
   const keys = source.agentSettings[agent];
@@ -219,11 +177,12 @@ export async function agentPick(
   };
 }
 
-async function preferredSetting(
+/** The text of `override`, or of `base` while that is empty, and the setting it comes from. */
+async function preferredSetting<Base extends string | null>(
   settings: UserSettings,
   override: string | undefined,
-  base: string | null,
-): Promise<{ kind: "text"; text: string; setting: string | null } | Faulty> {
+  base: Base,
+): Promise<{ kind: "text"; text: string; setting: string | Base } | Faulty> {
   if (override !== undefined) {
     const preferred = await textSetting(settings, override);
     if (preferred.kind === "setting") return preferred;
@@ -246,7 +205,11 @@ export async function sessionDefaults(
   const settings = source.userSettings;
   const named = await textSetting(settings, "agent");
   if (named.kind === "setting") return named;
-  const chosen = knownAgent(source, named.text, fallback);
+  const chosen = knownAgent(
+    source,
+    { setting: "agent", text: named.text },
+    fallback,
+  );
   if (chosen.kind === "setting") return chosen;
   const byAgent: Record<string, AgentDefault> = {};
   for (const [name, keys] of Object.entries(source.agentSettings)) {
@@ -301,7 +264,7 @@ export async function capturePrompt(
   settings: UserSettings,
   capture: CaptureKind,
   text: string,
-): Promise<{ kind: "prompt"; prompt: string } | Faulty<SettingFault>> {
+): Promise<{ kind: "prompt"; prompt: string } | Faulty> {
   const setting = promptSettings[capture];
   const template = await textSetting(settings, setting);
   if (template.kind === "setting") return template;

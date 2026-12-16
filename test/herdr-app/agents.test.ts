@@ -79,6 +79,18 @@ it.each([
     { kind: "error", cause: "Runner fehlt." },
     "Coach konnte nicht starten. Runner fehlt. Prüfe Projekteinstellungen und Runner und versuche es dann erneut.",
   ],
+  [
+    {
+      kind: "setting",
+      fault: {
+        fault: "unknown-agent",
+        setting: "coachAgent",
+        value: "other",
+        known: ["claude", "codex"],
+      },
+    },
+    "Coach konnte nicht starten. Die Einstellung coachAgent ist „other“, erwartet eines von claude, codex. Korrigiere sie in settings.json im Ordner oxolotl deiner Benutzerkonfiguration.",
+  ],
 ] as const)(
   "shows one pending launch through its outcome %j",
   async (answer, feedback) => {

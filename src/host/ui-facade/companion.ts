@@ -36,7 +36,7 @@ async function launchCompanion(
 ): Promise<CompanionLaunched> {
   const runner = services.runnerOf(projectDir);
   const chosen = await companionPick(ui);
-  if (chosen.kind === "error") return chosen;
+  if (chosen.kind === "setting") return chosen;
   const prompt = await services.companionPrompt(session);
   try {
     const { beside } = await runner.launchCompanion({
