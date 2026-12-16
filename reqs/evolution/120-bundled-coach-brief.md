@@ -20,16 +20,16 @@ Whoever turns on evolution can start the coach without writing its brief first.
 
 ## Acceptance criteria
 - [x] In a project with evolution on and without `.oxolotl/evolution/coach.md`, `oxo evolve` starts a coach session with the delivered brief and the autonomy level
-  - evidence: test/cli/evolve.test.ts starts on demand without a project brief and checks the bundled prompt and autonomy level 2.
+  - evidence: test/cli/evolve.test.ts 'starts on demand with project brief undefined' runs the built CLI without the file and finds the bundled brief and autonomy level 2 in the launch prompt; test/logic/evolution.test.ts covers the levels 2 and 3
 - [x] With a `.oxolotl/evolution/coach.md` in the project, the session gets that brief
-  - evidence: test/cli/evolve.test.ts checks the exact custom prompt and autonomy line.
+  - evidence: test/cli/evolve.test.ts 'starts on demand with project brief "# Custom\n"' compares the whole prompt: the project's brief and the autonomy line, nothing of the bundled brief
 - [x] The start after a merge uses the same choice of brief
-  - evidence: test/logic/evolution.test.ts checks after-run with both a missing brief and a project brief.
+  - evidence: startCoach and afterMerge both launch through launchCoach in src/logic/evolution/index.ts, which alone chooses the brief; test/logic/evolution.test.ts 'starts one session with after-run' covers the missing and the project brief
 - [x] The start writes no brief into the project
-  - evidence: test/cli/evolve.test.ts checks ENOENT after the default start and unchanged contents after a custom start.
+  - evidence: test/cli/evolve.test.ts finds no .oxolotl/evolution/coach.md after a start without one and an unchanged file after a start with one
 - [x] The delivered brief names no path, item or history of oxolotl's own repository
-  - evidence: src/logic/evolution/coach-brief.ts uses shared project paths and CLI names, with no repository-specific references, item IDs or history.
+  - evidence: Compared the rendered brief with .oxolotl/evolution/coach.md: the reference to docs/evolution.md is gone, every path comes from product.model and exists in any project, no item id and no history; test/architecture/neutrality.test.ts finds no brand
 - [x] The installed package and the plugin both contain the brief, covered by a test or a check of the package content
-  - evidence: test/package/pack.test.ts checks the compiled CLI brief and the plugin source brief in npm pack. scripts/release-tree.ts ships src.
+  - evidence: test/package/pack.test.ts finds dist/logic/evolution/coach-brief.js and src/logic/evolution/coach-brief.ts in the package; test/scripts/release-tree.test.ts runs the CLI from the plugin's release tree, which fails without the imported brief
 - [x] `docs/cli-json.md`, `docs/evolution.md` and the help of `oxo evolve` describe the delivered brief and how a project replaces it
-  - evidence: docs/cli-json.md, docs/evolution.md and the output of oxo evolve --help explain the bundled brief and project override.
+  - evidence: docs/cli-json.md section evolve, docs/evolution.md 'Trigger and autonomy' and the output of oxo evolve --help name the bundled brief and .oxolotl/evolution/coach.md as its replacement
