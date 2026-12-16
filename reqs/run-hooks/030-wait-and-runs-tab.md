@@ -3,6 +3,7 @@ type: story
 blocked_by: [run-hooks/010-command-hooks]
 review: required
 built: 2865df0666fc01d060f217bc2b97d7686812f790
+verified: 2651bf75905882d038cff8b6fac45aaad3284d5b review
 ---
 # A run waits for an action, and the tab Runs shows every outcome
 
