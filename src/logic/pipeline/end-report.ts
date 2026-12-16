@@ -15,7 +15,7 @@ import type {
 import type { Criterion, ItemContent } from "../work.contract/index.ts";
 import { canaryLines } from "./canary.ts";
 import { changedTestsSection } from "./changed-tests.ts";
-import { completedFeatures } from "./hook-events.ts";
+import { notifyFeatures } from "./hook-events.ts";
 import { asRefusal } from "./refusal.ts";
 import { fixRoundsOf, latestRoundOf, requireRun } from "./run-progress.ts";
 import type { RunsDependencies } from "./runs.ts";
@@ -197,26 +197,12 @@ async function notifyEnd(
       await hooks?.start(folder, { event, ...common }, matching);
   }
   await emit("item.ended");
-  const featureHooks = commands.filter(
-    (hook) => hook.on === "feature.completed",
-  );
-  if (featureHooks.length && outcome === "completed") {
-    for (const feature of completedFeatures(await work.status(), story)) {
-      await hooks.start(
-        folder,
-        {
-          event: "feature.completed",
-          run: runId,
-          branch,
-          base,
-          merge,
-          commit: report.commit,
-          feature,
-        },
-        featureHooks,
-      );
-    }
-  }
+  if (outcome === "completed")
+    await notifyFeatures(work, hooks, plan, {
+      run: runId,
+      item: story,
+      commit: report.commit,
+    });
   if (outcome !== "completed" || story === lastItem) await emit("run.ended");
 }
 

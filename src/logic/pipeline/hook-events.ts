@@ -1,25 +1,21 @@
 import type {
   HookEvent,
+  HookPlan,
   RunHooks,
   RunRecord,
 } from "../../data/run-checkouts.contract/index.ts";
+import { WorkStoreError } from "../../data/work-store.contract/index.ts";
 import { PipelineError } from "../pipeline.contract/index.ts";
 import { RunnerError, type WorkerEvent } from "../runner.contract/index.ts";
-import type { ItemStatus } from "../work.contract/index.ts";
+import { type ItemStatus, WorkError } from "../work.contract/index.ts";
 import { asRefusal } from "./refusal.ts";
 import type { RunsDependencies } from "./runs.ts";
 
 type Coordinator = Pick<RunsDependencies, "checkouts" | "runner"> & {
   hooks: RunHooks;
-  warn(message: string): void;
 };
 
-export function coordinatorEvents({
-  checkouts,
-  runner,
-  hooks,
-  warn,
-}: Coordinator) {
+export function coordinatorEvents({ checkouts, runner, hooks }: Coordinator) {
   async function planFor(run: string, event: HookEvent["event"]) {
     const plan = (await asRefusal(checkouts.recordOf(run)))?.hooks;
     if (!plan) return;
@@ -48,7 +44,7 @@ export function coordinatorEvents({
         const item = parts?.[1];
         const step = parts?.[2];
         if (!item || !step) {
-          warn(
+          hooks.warn(
             `Cannot identify item and step of task ${taskId} in run ${run}. Check its task title.`,
           );
           continue;
@@ -62,7 +58,9 @@ export function coordinatorEvents({
     } catch (error) {
       if (!(error instanceof PipelineError || error instanceof RunnerError))
         throw error;
-      warn(`Cannot report ${first.event} for run ${run}. ${error.message}`);
+      hooks.warn(
+        `Cannot report ${first.event} for run ${run}. ${error.message}`,
+      );
     }
   }
 
@@ -114,7 +112,50 @@ export async function notifyMerged(
   );
 }
 
-export function completedFeatures(items: ItemStatus[], id: string): string[] {
+/** Reports every feature whose last open unit is `item`, which ended with the report commit. */
+export async function notifyFeatures(
+  work: RunsDependencies["work"],
+  hooks: RunHooks,
+  plan: HookPlan,
+  { run, item, commit }: { run: string; item: string; commit: string },
+) {
+  const commands = plan.commands.filter(
+    (hook) => hook.on === "feature.completed",
+  );
+  if (!commands.length) return;
+  const { folder, branch, base, merge } = plan;
+  // The item has ended already. An unreadable work tree must not cost the run its result or its end.
+  try {
+    for (const feature of completedFeatures(await work.status(), item))
+      await hooks.start(
+        folder,
+        {
+          event: "feature.completed",
+          run,
+          branch,
+          base,
+          merge,
+          commit,
+          feature,
+        },
+        commands,
+      );
+  } catch (error) {
+    if (
+      !(
+        error instanceof PipelineError ||
+        error instanceof WorkError ||
+        error instanceof WorkStoreError
+      )
+    )
+      throw error;
+    hooks.warn(
+      `Cannot report feature.completed for run ${run}. ${error.message}`,
+    );
+  }
+}
+
+function completedFeatures(items: ItemStatus[], id: string): string[] {
   const byId = new Map(items.map((item) => [item.id, item]));
   const unit = byId.get(id);
   if (!unit?.delivered || (unit.type !== "story" && unit.type !== "bug"))

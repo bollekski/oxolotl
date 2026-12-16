@@ -76,6 +76,7 @@ export function createRunHooks(
   return {
     settings,
     head: async (folder) => (await git(folder, ["rev-parse", "HEAD"])).trim(),
+    warn: (message) => process.emitWarning(message),
     async start(folder, event, commands) {
       try {
         const dir = await actionDir(project, event.run);

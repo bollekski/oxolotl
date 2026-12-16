@@ -191,6 +191,8 @@ export type HookAction = { event: HookEvent; action: { command: string } } & (
 export interface RunHooks {
   settings(): Promise<CommandHook[]>;
   head(folder: string): Promise<string>;
+  /** Tells the caller of a hook that could not be reported, without changing the run. */
+  warn(message: string): void;
   start(
     folder: string,
     event: HookEvent,

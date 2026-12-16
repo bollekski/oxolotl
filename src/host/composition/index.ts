@@ -152,7 +152,6 @@ function projectHooks(projectDir: string, settings: RunsWiring["settings"]) {
 
 export function projectCoordinatorEvents(projectDir: string, runner: Runner) {
   return coordinatorEvents({
-    warn: (message) => process.emitWarning(message),
     runner,
     checkouts: createGitRunCheckouts({ projectDir }),
     hooks: projectHooks(projectDir, createJsonProjectSettings({ projectDir })),
