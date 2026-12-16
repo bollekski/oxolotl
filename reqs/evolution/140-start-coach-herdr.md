@@ -5,6 +5,7 @@ refs: [docs/evolution.md]
 disposition: ready-for-agent
 review: required
 built: 7414b0835f4a3f3e6e288a5d393372363059e7f5
+changes: bd7b53cd47d33568f7940442e247a437b07dc52b review
 ---
 # The head's "Agents" menu starts operator, companion and coach, in the herdr app
 
