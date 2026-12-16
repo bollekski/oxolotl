@@ -4,6 +4,7 @@ blocked_by: [agent-settings/010-launch-values]
 disposition: ready-for-agent
 review: required
 built: b1953d48908d093c75699243084aa651d3434500
+verified: c9498ad1304de379ce89910636671cf2083161d5 review
 ---
 # Settings show and change the agents, in Orca and in the herdr app
 
