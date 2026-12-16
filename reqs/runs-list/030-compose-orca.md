@@ -4,6 +4,7 @@ blocked_by: [runs-list/010-list-orca]
 disposition: ready-for-agent
 review: required
 built: 0f9f93974f0eb01cf96d7f629235dcac76f17352
+verified: 9529074c1242e42df139554b7b895bd9c66592ca review
 ---
 # Composing a run shows which runs will start, in Orca
 
