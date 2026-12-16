@@ -44,7 +44,7 @@ it("reports a missing stage selection through check", async () => {
 it("reports the reached North Star stage and two open stages", async () => {
   const status = await run("status");
   expect(status.exitCode).toBe(0);
-  expect(status.stdout).toContain("Stufe 1: erreicht");
+  expect(status.stdout).toContain("Stufe 1: erledigt");
   expect(status.stdout).toContain("Stufe 2: offen");
   expect(status.stdout).toContain("Stufe 4: offen");
   expect(await readJson("status")).toMatchObject({

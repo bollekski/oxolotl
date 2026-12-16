@@ -485,7 +485,7 @@ const textsWith = (h: HostPhrases): Texts => ({
     uninitialized:
       "Dieses Projekt verwendet die Standardwerte. Wähle mit dem Operator Stufen, Gates und Skills, um sie hier zu sehen.",
     setup: "Mit Operator einrichten",
-    stageProgress: (reached, chosen) => `${reached} von ${chosen} erreicht`,
+    stageProgress: (reached, chosen) => `${reached} von ${chosen} erledigt`,
     verifyCount: (count) =>
       `${count} ${count === 1 ? "Prüfbefehl" : "Prüfbefehle"}`,
     gateSummary: (verify, merge) => `${verify} · Merge-Freigabe: ${merge}`,
@@ -514,7 +514,7 @@ const textsWith = (h: HostPhrases): Texts => ({
       6: "Prinzipien, Gates und Regelpakete",
     },
     noStages: "Keine Stufen gewählt.",
-    reached: "Erreicht",
+    reached: "Erledigt",
     open: "Offen",
     start: "Stufe starten",
     startStage: (stage) => `Stufe ${stage} starten`,

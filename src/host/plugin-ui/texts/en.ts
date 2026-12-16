@@ -544,7 +544,7 @@ const textsWith = (h: HostPhrases) => ({
       "This project uses the defaults. Choose stages, gates and skills with the operator to see them here.",
     setup: "Set up with operator",
     stageProgress: (reached: number, chosen: number) =>
-      `${reached} of ${chosen} reached`,
+      `${reached} of ${chosen} done`,
     verifyCount: (count: number) =>
       `${count} verify ${count === 1 ? "command" : "commands"}`,
     gateSummary: (verify: string, merge: string) =>
@@ -577,7 +577,7 @@ const textsWith = (h: HostPhrases) => ({
       6: "Principles, gates and rule packages",
     } satisfies Record<StageNumber, string>,
     noStages: "No stages selected.",
-    reached: "Reached",
+    reached: "Done",
     open: "Open",
     start: "Start stage",
     startStage: (stage: string) => `Start stage ${stage}`,

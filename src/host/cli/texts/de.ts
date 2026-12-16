@@ -113,7 +113,7 @@ export const de: Texts = {
       ...(risk === null ? [] : [`Risiko ${risk}`]),
     ].join(", "),
   stageStatus: ({ number, reached }) =>
-    `Stufe ${number}: ${reached ? "erreicht" : "offen"}`,
+    `Stufe ${number}: ${reached ? "erledigt" : "offen"}`,
   nextStage: ({ number, effectiveSkill }) =>
     `Stufe ${number}: ${effectiveSkill.name}`,
   criteria: (ticked, total) => `Kriterien ${ticked}/${total}`,

@@ -455,7 +455,7 @@ describe("Settings accordion", () => {
       headers.map((node) => [node.child(1).text, node.child(2).text]),
     ).toEqual([
       ["Project", "Local · m · Medium"],
-      ["Stages", "1 of 2 reached"],
+      ["Stages", "1 of 2 done"],
       ["Gates", "1 verify command · Merge approval: Manual"],
       ["Skills", "1 assignment"],
       ["Pipelines", "1 pipeline"],
@@ -473,7 +473,7 @@ describe("Settings accordion", () => {
       )
       .press();
     expect(expanded()).toHaveLength(1);
-    expect(stages.text).toContain("Reached · oxo-stage 1");
+    expect(stages.text).toContain("Done · oxo-stage 1");
     expect(stages.text).toContain("Open · design");
     const start = stages.descendants().filter((node) => node.tag === "button");
     expect(start.map((node) => node.text)).toEqual(["Start stage"]);

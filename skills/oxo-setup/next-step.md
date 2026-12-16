@@ -25,7 +25,7 @@ Close setup or a stage with these steps.
      start or pause with the command and note path. Ask for the required effort if it needs
      adjusting. Give another reason for a fresh session only when it holds, such as a context
      that is nearly full by its measured use.
-   - Without `stage`, every selected stage is reached. Use the
+   - Without `stage`, every selected stage is done. Use the
      [project records](../oxo-stage/project-records.md) and the user's request to offer the cut.
      - In an [adopted project](../oxo-stage/project-records.md#adopted-project), take the next feature from the supplied request or reference.
        If missing, invite the user to paste it or supply an issue. Use `raw-feature` and offer

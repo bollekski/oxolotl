@@ -183,7 +183,7 @@ needs. For interactive sessions, `AGENTS.md` points to the ProjectContext.
 
 ## Stages 1 to 6
 
-Stage progress is derived. A stage is reached when all its records exist.
+Stage progress is derived. A stage is done when all its records exist.
 
 | Stage | Required records |
 | --- | --- |
