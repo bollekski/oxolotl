@@ -1,4 +1,4 @@
-// The text below an entry's title as blocks for the read view of the dialog "Compose run":
+// The text below an entry's title as blocks for the read view of the page "Compose run":
 // headings, paragraphs, lists with task boxes, code, quotes, rules and tables. No DOM;
 // markdown.ts builds the nodes.
 

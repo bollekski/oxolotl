@@ -225,8 +225,7 @@ const PICKS = `
 .a-pre-mark.bad{color:var(--oxo-destructive)}
 .a-pre-text{display:flex;flex-direction:column;gap:4px;flex-grow:1;min-width:0}
 .a-pre-why{font-size:calc(12rem / 13);color:var(--oxo-muted-foreground);overflow-wrap:anywhere}
-.a-pre-sum{display:inline-flex;align-items:center;gap:6px}
-.a-pre-sum{flex-wrap:wrap}
+.a-pre-sum{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px}
 .a-start-run{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid var(--oxo-border);border-radius:8px;background:var(--oxo-background)}
 .a-start-run-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 12px;overflow-wrap:anywhere}
 .a-start-run-head code{font-family:ui-monospace,monospace;font-size:calc(12rem / 13);color:var(--oxo-muted-foreground)}

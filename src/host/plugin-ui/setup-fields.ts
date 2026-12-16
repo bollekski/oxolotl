@@ -1,5 +1,5 @@
 // Model and effort of an agent as comboboxes: a text field with the runner's offers as
-// suggestions, free text allowed. The dialog "Start", the dialog "Compose run" and the page
+// suggestions, free text allowed. The dialog "Start", the page "Compose run" and the page
 // "Pipelines" share them.
 
 import { button, el } from "./element.ts";

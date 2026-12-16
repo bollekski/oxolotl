@@ -20,22 +20,22 @@ Before starting, the user sees which runs their selection produces, on which bra
 
 ## Acceptance criteria
 - [x] "Compose run" opens the composition as a page inside Runs, with offer and selection side by side, one above the other in a narrow pane; leaving it returns to the list
-  - evidence: Chromium check of oxo ui on a copy of test/fixtures/run, light and dark: the page opens in place of the list with the focus in the search, offer beside selection at 1280 px, stacked at 320 px, Esc returns to the list; test/plugin-ui/runs-page.test.ts "returns to the list" covers the button "All runs" and Cancel
+  - evidence: Review in Chromium (oxo ui on a fixture copy, EN 1280 light and DE 320 dark): the page replaces the list, offer beside selection at 1280 px and above it at 320 px, Esc returns to the list; test/plugin-ui/runs-page.test.ts "returns to the list"
 - [x] Offer with search and reading an entry, order, steps per item, pipeline, worktree, parallel, agent, model and effort per step, limit and preconditions work as before
-  - evidence: Chromium check of oxo ui on a copy of test/fixtures/run, light and dark: search focus, reading an entry, steps off, limit, worktree, parallel and conditions work; test/plugin-ui/compose-model.test.ts covers offer, search, steps, setups and limit
+  - evidence: Review in Chromium (oxo ui on a fixture copy, EN 1280 light and DE 320 dark): offer, reading an entry, steps per item, limit, worktree, parallel and preconditions work, the fields for model and effort per step are reachable; test/plugin-ui/compose-model.test.ts covers search, pipeline, setups and the request
 - [x] The selection is reordered by dragging and with the arrow keys, as before; no buttons for moving appear
-  - evidence: Chromium check of oxo ui on a copy of test/fixtures/run, light and dark: dragging a row and ArrowUp/ArrowDown on its grip reorder the selection and keep the focus; rows hold grip, step chips and remove only
+  - evidence: Review in Chromium (oxo ui on a fixture copy, EN 1280 light and DE 320 dark): dragging a grip and ArrowUp/ArrowDown reorder the selection and keep the focus; a row holds only grip, step chips and remove
 - [x] The preview names each run that will start, with its items in order and its branch or this checkout, and follows every change of selection, order, limit, worktree and parallel
-  - evidence: test/plugin-ui/compose-preview-model.test.ts; Chromium check of oxo ui on a copy of test/fixtures/run, light and dark: the preview followed selection, order, limit, worktree and parallel
+  - evidence: Review in Chromium (oxo ui on a fixture copy, EN 1280 light and DE 320 dark): the preview followed selection, order, limit, worktree and parallel with items in order and run/<item> or "This checkout · main"; test/plugin-ui/compose-preview-model.test.ts
 - [x] The runs that start are exactly those of the preview, covered by a test with parallel runs and items that wait for each other
-  - evidence: test/plugin-worker/runs.test.ts "names the runs that start" compares runs.preview and the plans of runs.start with parallel runs, waiting items, a limit and this checkout; test/logic/runner-orca.test.ts checks that runBranch names the branch create makes
+  - evidence: test/plugin-worker/runs.test.ts "names the runs that start" compares runs.preview with the plans of runs.start for parallel, waiting items, limit and checkout; both split through runsOfItems in src/logic/pipeline/start.ts; test/logic/runner-orca.test.ts checks the branch name
 - [x] Unmet preconditions stand at the preview with their cause and next step and lock the start; items that get no review are named there without locking it
-  - evidence: Chromium check of oxo ui on a copy of test/fixtures/run, light and dark: a blocked item stands in "This starts" with cause and next step and locks the start, "Without review" names the todo and leaves the start open; test/plugin-ui/compose-preview-model.test.ts
+  - evidence: Review in Chromium (oxo ui on a fixture copy, EN 1280 light and DE 320 dark): a blocked item stands in the preview with cause and next step and locks the start; "Without review" names the todo and the start stays open; test/plugin-ui/compose-preview-model.test.ts
 - [x] After the start the page shows the run that started; a failed start names its cause and keeps the selection
-  - evidence: test/plugin-ui/runs-page.test.ts "holds the page while the start is out, then shows the run that started" and "keeps the selection after a failed start and names the cause"; same in Chromium with a stubbed runs.start
+  - evidence: test/plugin-ui/runs-page.test.ts "holds the page while the start is out, then shows the run that started" and "keeps the selection after a failed start and names the cause"; Review in Chromium (oxo ui on a fixture copy, EN 1280 light and DE 320 dark) with a stubbed runs.start: the alert names the cause, four items stay
 - [x] An unfinished composition survives leaving the page and reopening the editor, as before
-  - evidence: test/plugin-ui/runs-page.test.ts "opens the unfinished run again with the runs it starts" and "the way back keeps the selection"; in Chromium the selection survived leaving and a reload
+  - evidence: Review in Chromium (oxo ui on a fixture copy, EN 1280 light and DE 320 dark): the selection was the same after Esc and reopening and after a reload; test/plugin-ui/runs-page.test.ts "opens the unfinished run again with the runs it starts"
 - [x] The page works with the keyboard and at 320 px width, in German and English
-  - evidence: Chromium at 320 px in German: no horizontal overflow, no button under 24 px, Tab order from search to start, start with Enter; the same flow in English at 1280 px
+  - evidence: Review in Chromium (oxo ui on a fixture copy, EN 1280 light and DE 320 dark): Tab reaches everything from the search to the start in visual order with a visible focus ring, Enter starts, no horizontal overflow at 320 px
 - [x] `docs/live-check/runs-list-030-compose-orca.md` holds the click steps for the user
-  - evidence: docs/live-check/runs-list-030-compose-orca.md, English and German
+  - evidence: docs/live-check/runs-list-030-compose-orca.md, ten steps each in English and German

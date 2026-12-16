@@ -1,5 +1,5 @@
 // Offer, ordered selection, pipeline, parameters and preconditions of the native composition:
-// each a framed region of one-line rows, as in the dialog "Compose run" of the HTML view.
+// each a framed region of one-line rows, as in the page "Compose run" of the HTML view.
 import { h_flex, v_flex } from "gpui-base";
 import { div } from "gpui-kit";
 import {

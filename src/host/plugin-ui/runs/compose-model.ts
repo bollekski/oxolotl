@@ -108,8 +108,9 @@ export function prefillChosen(
 }
 
 /**
- * The unfinished run `kept`, as far as its items are still offered. A pipeline that is gone gives way to the preferred one, and the steps
- * left out and the setups typed for it go with it. `dropped` names the ids that are gone.
+ * The unfinished run `kept`, as far as its items are still offered. A pipeline that is gone gives
+ * way to the preferred one, and the steps left out and the setups typed for it go with it.
+ * `dropped` names the ids that are gone.
  */
 export function resume(
   kept: Compose,

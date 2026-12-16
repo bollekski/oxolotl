@@ -82,7 +82,7 @@ type MapInit = {
   showWaitingCount: (count: number | null) => void;
   /** Opens the dialog "Start" for a star; `opener` gets the focus back. */
   start: (target: StartTarget, opener: HTMLElement) => void;
-  /** Opens the dialog "Compose run" with `items` chosen. */
+  /** Opens the page "Compose run" with `items` chosen. */
   composeRun: (items: string[]) => void;
 };
 
@@ -503,7 +503,7 @@ function showSelection(view: MapView, id: string | null): void {
   if (p !== undefined) view.camera.follow(p, view.nodePanel.covers());
 }
 
-/** What "Compose run" does on the level shown: the dialog with its stories; null off a cut feature. */
+/** What "Compose run" does on the level shown: the page with its stories; null off a cut feature. */
 function composeFeatureRun(view: MapView): (() => void) | null {
   const work = cutFeatureWork(view.items, view.level);
   if (work === null) return null;
