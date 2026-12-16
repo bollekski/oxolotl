@@ -626,6 +626,13 @@ below hold for both dates unless a line names one. Not measured with a running h
 - The plugin CLI on macOS and Windows: the path of Orca's binary, `ELECTRON_RUN_AS_NODE` and
   the plugin folder there.
 
+## Link to the plugin's settings
+
+Orca 1.4.311, read in its types and app code on 2026-12-16, not measured. `shell.openExternal` refuses
+every address but `http:`, `https:` and `mailto:`, so a plugin cannot open `orca://` addresses with it.
+The plugin types name no method that opens Orca's settings. A plugin reads and writes its own
+settings with `settings.get` and `settings.set`, from panels and editors too.
+
 ## Companion split
 
 Orca 1.4.311 on Linux, 2026-12-16. In a throwaway terminal,
@@ -640,7 +647,7 @@ In `/tmp` the agent asked for folder trust before handling the prompt. In a trus
 claude 2.1.348 took the whole prompt, quotes included, and replied.
 
 - **Direction:** `horizontal` puts the new pane below the split terminal (seen by the user,
-  2026-12-16). `vertical`, the CLI's only other value, is expected to put it beside (not measured).
+  2026-12-16). `vertical` puts it beside (confirmed by the user the same day).
 - **Rights:** the command carried no permission flag, so the agent ran with the rights of its own
   user settings (here claude's auto mode). Orca's per-agent permission setting ("Launching
   agents") does not reach a split.

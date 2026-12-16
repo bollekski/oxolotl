@@ -18,6 +18,7 @@ Outside setup and the stages, users forget that the companion exists. A button i
 - The companion's terminal stands beside the watched session, not the oxolotl window. Reason: findings, suggested answers and replies are already there, and Orca offers a plugin no way to place its editor beside a terminal (`docs/orca-facts.md`, "Workspaces").
 - The start from the window stays, although a sentence in the session does the same: users forget that sentence.
 - The entry is a button of its own in the head, not an action on the agents of the map, because it has to stay visible.
+- Replaced on 2026-12-16 by `evolution/130-start-coach-orca`: the entry moves into the head's menu "Agents", whose visible label keeps the companion in sight.
 - The page offers the companion only. The session's own agent calls the cross-reader, and starting it from the window would mean typing into a running session. This replaces the earlier decision of the same day that both share one page.
 - `oxo companion` from within a session opens beside that session too.
 - The companion runs on the same agent as the watched session.

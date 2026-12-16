@@ -4,25 +4,29 @@ blocked_by: [evolution/120-bundled-coach-brief]
 refs: [docs/evolution.md]
 disposition: ready-for-agent
 ---
-# Settings show evolution and start the coach, in Orca
+# The head's "Agents" menu starts operator, companion and coach, in Orca
 
 ## Goal
-In Orca the user sees whether and when the project evolves, and starts the coach without the command line.
+In Orca the user starts each agent at their side from one place in the head, the coach included, without the command line.
 
 ## Context
-- Decided with the user on 2026-12-16, while shaping `runs-list`. Today only `oxo evolve` starts the coach by hand.
-- Design: `docs/designs/app-shell/workspace/` (`demo.html`, `demo.js`, `texts.js`, `ui.css`), scene `settings`, section "Evolution". The draft's button opens a proposal of the coach; here it starts the coach. Proposals stay out of the views, and the user answers them in the coach's terminal.
-- The settings page is `src/host/plugin-ui/settings/page.ts`; its sections open one at a time, and "Set up" starts the operator.
-- `Evolution.startCoach` refuses with a reason while evolution is off, while a proposal or candidate waits for an answer, and for an invalid setting. The UI facade has no request for evolution yet.
-- Size: one settings section, one read and one start request, with texts and tests, which fits a session.
+- Decided with the user on 2026-12-16; replaces the start of the coach from a settings section: starting an agent is an action, not a setting.
+- The menu takes the place of the operator button with the logo and of the button "Companion". Its button carries the visible label "Agents", so the user does not forget the companion (reason of feature `companion-view`).
+- Accepted consequence: the operator takes two clicks instead of one.
+- Today only `oxo evolve` starts the coach by hand. `Evolution.startCoach` (`src/logic/evolution/index.ts`) refuses with a reason while evolution is off, while a proposal or candidate waits for an answer, and for an invalid setting. The UI facade has no request for evolution yet.
+- Proposals stay out of the views; the user answers them in the coach's terminal.
+- The head is `src/host/plugin-ui/editor-head.ts`; `src/host/plugin-ui/views.ts` mounts it with the operator's action from `settings/operator.ts`. The companion page stays as it is.
+- Design: deliberately without design (user, 2026-12-16).
+- Size: one head control, one read and one start request for the coach, one settings section that only shows, with texts and tests, which fits a session.
 
 ## Acceptance criteria
-- [ ] Settings show a section "Evolution" whose summary names the setting: off, on demand, after each run, or after a number of items
-- [ ] The open section says in one or two sentences what the coach does, and shows the autonomy level
-- [ ] "Start coach" starts a coach session in a terminal; the section shows the start until it is done or failed and then offers "Show terminal"
-- [ ] With evolution off, the section says so and offers the setup instead of the start
-- [ ] While a proposal waits for an answer, the section names its file, says that the answer belongs in the coach's terminal, and offers no start
-- [ ] An invalid setting or a refused start names the cause and the next step
-- [ ] The section works with the keyboard and at 320 px width, in German and English
+- [ ] On every page the head shows one button "Agents" that opens a menu with operator, companion and coach, each with a sentence saying what it does; the operator button and the button "Companion" are gone
+- [ ] "Operator" starts the operator as the button did; "Companion" opens the companion page
+- [ ] "Coach" starts a coach session in a terminal; the window shows the start until it is done or failed, and an invalid setting or a refused start names the cause and the next step
+- [ ] With evolution off, the entry "Coach" says so and offers the setup instead of the start
+- [ ] While a proposal or candidate waits for an answer, the entry names its file, says that the answer belongs in the coach's terminal, and offers no start
+- [ ] The settings show a section "Evolution" with the setting (off, on demand, after each run, or after a number of items) and the autonomy level; it starts nothing
+- [ ] The browser served by `oxo ui` shows no entry "Companion"
+- [ ] The menu opens, moves and closes with the keyboard, Esc returns the focus to its button, and it works at 320 px width, in German and English
 - [ ] `skills/oxo-operator/possibilities.md` names the way to start the coach from the window
-- [ ] `docs/live-check/evolution-130-start-coach-orca.md` holds the click steps for the user
+- [ ] `docs/live-check/evolution-130-start-coach-orca.md` holds the click steps for the user, and existing live checks that name the replaced buttons name the menu
