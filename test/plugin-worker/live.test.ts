@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import { access, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -33,6 +32,7 @@ import {
 } from "../fake-orca-host/index.ts";
 import { pipelinesAt, settingsAt, untouched } from "../logic/run-stubs.ts";
 import { restoreEnv } from "../restore-env.ts";
+import { runActivityHook } from "../run-activity-hook.ts";
 import { homeEnv } from "../user-home.ts";
 
 // What the map shows live: the workers of runs from the tasks agents.list names for Orca's agents
@@ -59,11 +59,6 @@ const worktree: Workspace = {
   projectId: "repo-1",
 };
 const fixer = "term_7dcbe8c6-23b9-4d16-9896-a2f1c2b26dd1";
-/** The built activity hook (test/build-cli.ts). */
-const activityHook = join(
-  import.meta.dirname,
-  "../../dist/host/activity-hook/index.js",
-);
 /** Where the activity hook of an agent whose home is `home` reports, as the worker follows it. */
 const activityFolderOf = (home: string) =>
   activityFolder({ platform: process.platform, home, env: homeEnv(home) });
@@ -378,17 +373,6 @@ describe("the focus of an agent", () => {
     workspaceListId: "ws-1",
     state: "working",
   };
-  /** Runs the built activity hook as the agent in Orca's terminal term_1 does after a tool call. */
-  const runActivityHook = (call: unknown) =>
-    spawnSync(process.execPath, [activityHook], {
-      input: JSON.stringify(call),
-      encoding: "utf8",
-      env: {
-        PATH: process.env.PATH,
-        ...homeEnv(dir),
-        ORCA_TERMINAL_HANDLE: "term_1",
-      },
-    });
   const focusOf = async (host: ReturnType<typeof workerWith>) => {
     const answer = (await host.request("work.live", { project })) as LiveWork;
     if (answer.kind !== "live" || answer.agents.kind !== "agents")
@@ -420,7 +404,11 @@ describe("the focus of an agent", () => {
       await host.following();
 
       await host.emit("agent.status.changed", working);
-      expect(runActivityHook(call)).toMatchObject({ status: 0, stderr: "" });
+      expect(
+        await runActivityHook(JSON.stringify(call), dir, {
+          ORCA_TERMINAL_HANDLE: "term_1",
+        }),
+      ).toMatchObject({ exitCode: 0, stderr: "" });
 
       await vi.waitFor(() =>
         expect(host.posts).toEqual([{ event: "focus.changed", payload: {} }]),

@@ -6,14 +6,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { activityFolder } from "../../src/host/ui-state.json/index.ts";
 import type { ToolCall } from "../../src/logic/agent-activity.contract/index.ts";
 import { createSocketAgentActivity } from "../../src/logic/agent-activity.socket/index.ts";
+import {
+  activityHook,
+  agentEnv,
+  runActivityHook,
+} from "../run-activity-hook.ts";
 import { homeEnv } from "../user-home.ts";
 
 // Runs the built activity hook (test/build-cli.ts) as claude and codex do after a tool call: the
 // call as JSON on stdin, the runner's terminal in the environment.
-const hook = join(
-  import.meta.dirname,
-  "../../dist/host/activity-hook/index.js",
-);
 
 let home: string;
 
@@ -25,18 +26,8 @@ afterEach(async () => {
   await rm(home, { recursive: true, force: true });
 });
 
-function runHook(input: string, env: Record<string, string>) {
-  const result = spawnSync(process.execPath, [hook], {
-    input,
-    encoding: "utf8",
-    env: { PATH: process.env.PATH ?? "", ...homeEnv(home), ...env },
-  });
-  return {
-    stdout: result.stdout,
-    stderr: result.stderr,
-    exitCode: result.status,
-  };
-}
+const runHook = (input: string, env: Record<string, string>) =>
+  runActivityHook(input, home, env);
 
 const toolCall = JSON.stringify({
   hook_event_name: "PostToolUse",
@@ -67,7 +58,7 @@ describe("activity hook", () => {
         },
       });
 
-      const result = runHook(toolCall, env as Record<string, string>);
+      const result = await runHook(toolCall, env as Record<string, string>);
 
       expect(result).toEqual({ exitCode: 0, stdout: "", stderr: "" });
       await vi.waitFor(() =>
@@ -100,8 +91,8 @@ describe("activity hook", () => {
     ],
   ])(
     "leaves the agent's turn alone on %s: exit 0, nothing on stdout, the reason on stderr",
-    (_case, input, env, reason) => {
-      const result = runHook(input, env);
+    async (_case, input, env, reason) => {
+      const result = await runHook(input, env as Record<string, string>);
 
       expect(result).toMatchObject({ exitCode: 0, stdout: "" });
       expect(result.stderr).toMatch(
@@ -111,6 +102,23 @@ describe("activity hook", () => {
     },
   );
 
+  it("ends while a follower reads nothing, so the agent's turn goes on", async () => {
+    const stop = await createSocketAgentActivity({ folder: folder() }).follow({
+      heard: () => {},
+      failed: () => {},
+    });
+
+    // Blocks this process, and with it the follower, until the hook ends.
+    const result = spawnSync(process.execPath, [activityHook], {
+      input: toolCall,
+      env: agentEnv(home, { ORCA_TERMINAL_HANDLE: "term_1" }),
+      timeout: 15_000,
+    });
+    stop();
+
+    expect(result.status).toBe(0);
+  });
+
   it.runIf(process.platform === "linux")(
     "leaves the agent's turn alone when it cannot look for followers: exit 0, the folder on stderr",
     async () => {
@@ -119,7 +127,9 @@ describe("activity hook", () => {
         "a file where the state folder belongs",
       );
 
-      const result = runHook(toolCall, { ORCA_TERMINAL_HANDLE: "term_1" });
+      const result = await runHook(toolCall, {
+        ORCA_TERMINAL_HANDLE: "term_1",
+      });
 
       expect(result).toMatchObject({ exitCode: 0, stdout: "" });
       expect(result.stderr).toMatch(

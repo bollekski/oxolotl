@@ -57,8 +57,15 @@ async function main(): Promise<void> {
   await activity.report({ terminal: terminalOf(process.env), input });
 }
 
-main().catch((error: unknown) => {
+/**
+ * Ends the process rather than letting it run out: on Windows a pipe to a follower that reads
+ * nothing would keep it, and the agent's turn, open without end.
+ */
+const endHook = () => process.exit(0);
+
+main().then(endHook, (error: unknown) => {
   process.stderr.write(
     `activity hook: the tool call is not reported, the agent's turn goes on: ${error instanceof Error ? error.message : String(error)}\n`,
+    endHook,
   );
 });
