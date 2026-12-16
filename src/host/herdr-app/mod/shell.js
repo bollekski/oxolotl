@@ -7,7 +7,7 @@ import { pageOf, viewLabel } from "./views.js";
 export function paneHead(
   t,
   x,
-  { view, workView, project, connection, narrow, shown, pick },
+  { view, workView, project, connection, narrow, shown, agents, pick },
 ) {
   const page = pageOf(view);
   const work = page === "work";
@@ -64,23 +64,24 @@ export function paneHead(
       }),
     )
     .child(connectionMark(t, x, connection));
-  const companion = control(t, {
-    id: "page-companion",
-    label: x.companion.title,
-    hint: x.companion.hint,
-    glyph: "eye",
-    run: (cx) => pick("companion", cx),
-    variant: "ghost",
-    compact: true,
-    selected: page === "companion",
-  });
+  const menu = agents
+    ? agents.render(t)
+    : control(t, {
+        id: "page-agents",
+        label: x.shell.agents,
+        variant: "ghost",
+        compact: true,
+        disabled: true,
+      });
+  const feedback = agents ? agents.feedback(t) : [];
   if (narrow)
     return head(
       t,
       headRow(tabs, div().flex_1(), actions),
-      headRow(path, companion).border_t_1().border_color(t.border),
+      headRow(path, menu).border_t_1().border_color(t.border),
+      ...feedback,
     );
-  return head(t, headRow(path, tabs, companion, actions));
+  return head(t, headRow(path, tabs, menu, actions), ...feedback);
 }
 
 function location(t, x, { page, view, project, narrow }) {

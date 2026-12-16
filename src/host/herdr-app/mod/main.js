@@ -21,6 +21,7 @@ import {
   spaces,
   theme,
 } from "herdr";
+import { AgentsMenu } from "./agents.js";
 import { texts } from "./bridge/texts.js";
 import { connect, PaneFault, projectOf, stopServer } from "./connection.js";
 import { facadeClient } from "./facade.js";
@@ -134,6 +135,7 @@ export default class OxolotlPane extends View {
         const shown = Object.fromEntries(
           views.map((view) => [view, new viewModules[view](pane)]),
         );
+        this.agents = new AgentsMenu(pane, () => this.handle.focus());
         this.state = { kind: "connected", shown };
         shown[this.view].show(cx);
         if (this.view !== "runs") shown.runs.show(cx);
@@ -174,6 +176,7 @@ export default class OxolotlPane extends View {
 
   pick(view, cx) {
     if (this.skillConsent.pending !== null) return;
+    if (this.agents) this.agents.open = false;
     this.view = view;
     this.lastView[pageOf(view)] = view;
     // The view before may hold the focus, and keys reach the pane only through a drawn element.
@@ -190,6 +193,8 @@ export default class OxolotlPane extends View {
     // switch views only when the view leaves them.
     if (this.skillConsent.pending !== null) {
       this.skillConsent.key(event, cx);
+    } else if (this.agents?.key(event, cx)) {
+      // The menu owns the keyboard while open.
     } else if (
       this.state.kind === "connected" &&
       this.state.shown[this.view].key(event, cx)
@@ -226,6 +231,7 @@ export default class OxolotlPane extends View {
         pane.child(
           paneHead(t, this.text, {
             view: this.view,
+            agents: this.agents,
             workView: this.lastView.work,
             project:
               this.project?.split(/[/\\]/).filter(Boolean).at(-1) ??

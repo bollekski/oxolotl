@@ -5,6 +5,7 @@
 
 import { h_flex, v_flex } from "gpui-base";
 import { div } from "gpui-kit";
+import { evolutionSection, readEvolution } from "../bridge/agents.js";
 import {
   gateRows,
   groupLabel,
@@ -80,7 +81,11 @@ export class SettingsView {
       this.facade.request("project.settings", project),
       this.facade.request("skills.list", project),
     ]);
-    return { ...settingsOf(answer), installedSkills: skills };
+    const settings = settingsOf(answer);
+    const evolution = settings.initialized
+      ? evolutionSection(await readEvolution(this.facade), this.pane.text)
+      : null;
+    return { ...settings, installedSkills: skills, evolution };
   }
 
   removeSkills(cx, x) {
@@ -185,7 +190,17 @@ export class SettingsView {
             this.group(f, x, settings, group, summary[group], index === 0),
           ),
         )
-        .child(this.pipelines(f, x, settings)),
+        .child(this.pipelines(f, x, settings))
+        .child(
+          this.group(
+            f,
+            x,
+            settings,
+            "evolution",
+            settings.evolution.summary,
+            false,
+          ),
+        ),
     );
   }
 
@@ -199,7 +214,7 @@ export class SettingsView {
     const lit = cursor.place({ id, kind: "action", run });
     const header = disclosure(t, id, {
       glyph: groupGlyphs[group],
-      label: groupLabel(group, x),
+      label: group === "evolution" ? x.evolution.title : groupLabel(group, x),
       summary,
       open: expanded,
       lit,
@@ -226,6 +241,8 @@ export class SettingsView {
     const { t } = f;
     const s = x.settings;
     switch (group) {
+      case "evolution":
+        return div().child(settings.evolution.detail);
       case "project":
         return facts(t, projectFacts(settings, x));
       case "stages":
@@ -321,7 +338,7 @@ export class SettingsView {
       );
   }
 
-  /** The last header: Pipelines is a view of its own, so its header leads there. */
+  /** Pipelines is a view of its own, so its header leads there. */
   pipelines(f, x, settings) {
     const { t, cursor } = f;
     const id = "settings-pipelines";
@@ -386,6 +403,7 @@ export function operatorFeedback(t, x, state) {
 }
 
 const groupGlyphs = {
+  evolution: "arrow-up",
   project: "folder",
   stages: "list-ordered",
   gates: "shield-check",

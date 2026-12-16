@@ -54,6 +54,7 @@ export const frame = {
   regular: space.xxl,
   flexible: 0,
   wideHead: 640,
+  agentMenu: 288,
   crumb: 128,
   message: 440,
   excerpt: 64,
@@ -916,6 +917,65 @@ export function choiceField(t, id, choice, options, pick) {
     .child(
       Popup.new(`${id}-list`, trigger).when(choice.open, (el) =>
         el.content(list),
+      ),
+    );
+}
+
+/** Pin the right edge to the head button so even the narrow pane fits the list. */
+export function agentPopup(t, trigger, entries, close) {
+  return Popup.new("agents-menu", trigger)
+    .anchor("top_right")
+    .when(entries !== null, (popup) =>
+      popup.content(
+        v_flex()
+          .id("agent-entries")
+          .on_mouse_down_out((_event, cx) => {
+            close();
+            cx.notify();
+          })
+          .w(frame.agentMenu)
+          .max_h(frame.message)
+          .overflow_y_scrollbar()
+          .p(space.xs)
+          .rounded(radius.lg)
+          .bg(t.popover)
+          .border_1()
+          .border_color(t.border)
+          .children(
+            entries.map(
+              ({ id, label, description, detail, selected, disabled, run }) =>
+                v_flex()
+                  .id(id)
+                  .flex_none()
+                  .w_full()
+                  .p(space.sm)
+                  .gap(space.xs)
+                  .rounded(radius.sm)
+                  .when(selected, (el) =>
+                    el.bg(t.selected).border_1().border_color(t.accent),
+                  )
+                  .when(!disabled, (el) =>
+                    el
+                      .hover((style) => style.bg(t.hover))
+                      .active((style) => style.opacity(0.75))
+                      .on_click((_event, cx) => {
+                        cx.stop_propagation();
+                        run(cx);
+                        cx.notify();
+                      }),
+                  )
+                  .child(
+                    div()
+                      .font_semibold()
+                      .text_color(disabled ? t.dim : t.foreground)
+                      .child(label),
+                  )
+                  .child(hint(t, description))
+                  .when(Boolean(detail), (el) =>
+                    el.child(div().text_size(type.meta).child(detail)),
+                  ),
+            ),
+          ),
       ),
     );
 }
