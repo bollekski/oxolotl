@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -732,6 +732,11 @@ describe("run command hooks", () => {
   );
   const heldCommand = `node -e "const fs=require('fs');const timer=setInterval(()=>{if(fs.existsSync('release')){fs.appendFileSync('order','A');clearInterval(timer);process.exit(0)}},25);setTimeout(()=>process.exit(1),20000)"`;
 
+  // Through node, as the shells of the platforms quote and end lines differently.
+  const appendCommand = (text: string) =>
+    `node -e "require('fs').appendFileSync('order','${text}')"`;
+  const refusingCommand = `node -e "require('fs').appendFileSync('order','B');process.stderr.write('refusal');process.exit(19)"`;
+
   function pending(seconds?: number) {
     const timeout = seconds === undefined ? [] : ["--timeout", String(seconds)];
     const answer = run(
@@ -748,12 +753,12 @@ describe("run command hooks", () => {
       { on: "run.started", command: heldCommand, wait: true, timeout: 900 },
       {
         on: "run.started",
-        command: "echo B >> order; echo refusal >&2; exit 19",
+        command: refusingCommand,
         wait: true,
       },
     ]);
     await personal([
-      { on: "run.started", command: "echo C >> order", wait: true },
+      { on: "run.started", command: appendCommand("C"), wait: true },
     ]);
     checked(["start", story], project);
     expect(readFileSync(join(project, ".orca-calls.jsonl"), "utf8")).toContain(
@@ -771,13 +776,13 @@ describe("run command hooks", () => {
       await writeFile(join(there(), "release"), "");
     }
     expect(pending(8)).toBe(false);
-    expect(await readFile(join(there(), "order"), "utf8")).toBe("AB\nC\n");
+    expect(await readFile(join(there(), "order"), "utf8")).toBe("ABC");
     expect(actions()).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           status: "failed",
           exitCode: 19,
-          output: "refusal\n",
+          output: "refusal",
         }),
       ]),
     );
@@ -830,7 +835,7 @@ describe("run command hooks", () => {
         prompt: "/tools:publish release",
         wait: true,
       },
-      { on: "run.started", command: "echo next > order", wait: true },
+      { on: "run.started", command: appendCommand("next"), wait: true },
     ]);
     checked(["start", story], project);
     await vi.waitFor(() => expect(agentPrompt("codex")).toBeDefined(), {
@@ -843,13 +848,17 @@ describe("run command hooks", () => {
       expect.arrayContaining([
         "--surface",
         "terminal",
-        "--worktree",
-        `path:${there()}`,
         "--model",
         "test-model",
         "--effort",
         "high",
       ]),
+    );
+    const launchedIn = optionOf(launch as string[], "worktree") as string;
+    expect(launchedIn).toMatch(/^path:/);
+    // Windows names one folder in several spellings.
+    expect(realpathSync.native(launchedIn.slice("path:".length))).toBe(
+      realpathSync.native(there()),
     );
     const prompt = agentPrompt("codex");
     expect(prompt?.split("\n\n")[0]).toBe("$tools:publish release");
@@ -871,13 +880,13 @@ describe("run command hooks", () => {
     expect(existsSync(join(there(), "order"))).toBe(false);
     checked(reportArgs(agentPrompt("codex") as string));
     expect(pending(5)).toBe(false);
-    expect(await readFile(join(there(), "order"), "utf8")).toBe("next\n");
+    expect(await readFile(join(there(), "order"), "utf8")).toBe("next");
     expect(actions()).toMatchObject([
       {
         action: { agent: "codex", prompt: "/tools:publish release" },
         status: "succeeded",
       },
-      { action: { command: "echo next > order" }, status: "succeeded" },
+      { action: { command: appendCommand("next") }, status: "succeeded" },
     ]);
     checked(["dispatch", "run_1", "task_1"]);
   }, 10000);
