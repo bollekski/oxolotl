@@ -4,6 +4,7 @@ refs: [docs/evolution.md]
 disposition: ready-for-agent
 review: required
 built: 0c049ac01c1d3354f7342a65e18e5d74033e4aaa
+verified: 7647bd63de4228e04469722497f27e46e198f4ac review
 ---
 # The coach starts in every project, with a brief that comes with oxolotl
 
