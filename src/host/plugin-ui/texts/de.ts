@@ -881,7 +881,7 @@ const textsWith = (h: HostPhrases): Texts => ({
     starting: "Coach wird gestartet …",
     started: "Coach gestartet.",
     failed: "Coach konnte nicht starten.",
-    next: "Prüfe Projekteinstellungen und Runner und öffne dann Agenten erneut.",
+    next: "Prüfe Projekteinstellungen und Runner und versuche es dann erneut.",
     off: "Aus",
     "on-demand": "Auf Anfrage",
     "after-run": "Nach jedem zusammengeführten Lauf",

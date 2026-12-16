@@ -22,6 +22,7 @@ export function agentsMenu(project: ProjectRequest, companion: () => void) {
   detail.setAttribute("aria-live", "polite");
   let action: (() => void) | null = null;
   let starting = false;
+  let operatorStarting = false;
   let revision = 0;
   const coach = entry(t.coach, t.hint, () => action?.());
   coach.append(detail);
@@ -57,18 +58,23 @@ export function agentsMenu(project: ProjectRequest, companion: () => void) {
 
   async function startOperator(target: "setup" | "operator") {
     if (!starting) status.textContent = "";
-    operator.setAttribute("aria-disabled", "true");
+    setOperatorStarting(true);
     try {
       await operators.launch(target);
     } finally {
-      operator.setAttribute("aria-disabled", "false");
+      setOperatorStarting(false);
+      if (!menu.hidden) void refresh();
     }
+  }
+
+  function setOperatorStarting(value: boolean) {
+    operatorStarting = value;
+    operator.setAttribute("aria-disabled", String(value));
   }
 
   async function startCoach() {
     starting = true;
-    if (operator.getAttribute("aria-disabled") !== "true")
-      operators.feedback.hidden = true;
+    if (!operatorStarting) operators.feedback.hidden = true;
     status.textContent = t.starting;
     const cause = await launchCoach(project);
     status.textContent = cause === null ? t.started : `${t.failed} ${cause}`;
@@ -90,7 +96,10 @@ export function agentsMenu(project: ProjectRequest, companion: () => void) {
     if (current !== revision) return;
     if (typeof state === "string") showCoach(state, null);
     else if (state.trigger.kind === "off")
-      showCoach(t.setup, () => void startOperator("setup"));
+      showCoach(
+        t.setup,
+        operatorStarting ? null : () => void startOperator("setup"),
+      );
     else if (state.waiting !== null) showCoach(t.pending(state.waiting), null);
     else showCoach("", () => void startCoach());
   }

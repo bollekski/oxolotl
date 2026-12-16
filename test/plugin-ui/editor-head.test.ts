@@ -174,9 +174,14 @@ describe("editor navigation", () => {
       trigger.press();
       menu.child(1).press();
       expect(pick).toHaveBeenCalledWith("companion");
+      trigger.focus.mockClear();
       head.turn("companion");
+      expect(trigger.focus).toHaveBeenCalledOnce();
+      expect(trigger.attributes.get("aria-pressed")).toBe("true");
       expect(header.child(0).child(1).text).toBe("Project›Companion");
       expect(menu.hidden).toBe(true);
+      head.turn("runs");
+      expect(trigger.attributes.get("aria-pressed")).toBe("false");
       trigger.press();
       menu.child(0).press();
       await vi.waitFor(() =>
@@ -237,6 +242,35 @@ describe("editor navigation", () => {
       else expect(request).toHaveBeenCalledTimes(1);
     },
   );
+
+  it("offers the setup again only after a pending operator start has ended", async () => {
+    const launch = Promise.withResolvers<unknown>();
+    const request = vi.fn(async (method: string) =>
+      method === "project.evolution"
+        ? { kind: "evolution", trigger: { kind: "off" }, waiting: null }
+        : launch.promise,
+    );
+    await openFrame({ locale: "en", plugin: { request } });
+    const { createEditorHead } = await import(
+      "../../src/host/plugin-ui/editor-head.ts"
+    );
+    const head = createEditorHead("Project", "map", vi.fn(), projectRequest);
+    const picker = (head.view as unknown as Element).child(4).child(1);
+    const operator = picker.child(1).child(0);
+    const coach = picker.child(1).child(2);
+    picker.child(0).press();
+    operator.press();
+    picker.child(0).press();
+    await vi.waitFor(() => expect(coach.text).toContain("Evolution is off."));
+    coach.press();
+    expect(coach.getAttribute("aria-disabled")).toBe("true");
+    expect(operator.getAttribute("aria-disabled")).toBe("true");
+    launch.resolve({ kind: "launched", terminal: "t" });
+    await vi.waitFor(() =>
+      expect(coach.getAttribute("aria-disabled")).toBe("false"),
+    );
+    expect(operator.getAttribute("aria-disabled")).toBe("false");
+  });
 
   it.each([
     [{ kind: "launched", terminal: "t" }, "Coach started."],

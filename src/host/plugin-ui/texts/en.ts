@@ -942,7 +942,7 @@ const textsWith = (h: HostPhrases) => ({
     starting: "Starting coach …",
     started: "Coach started.",
     failed: "Coach could not start.",
-    next: "Check the project settings and runner, then reopen Agents.",
+    next: "Check the project settings and runner, then try again.",
     off: "Off",
     "on-demand": "On demand",
     "after-run": "After each merged run",
