@@ -14,7 +14,7 @@ and the single action. Use the app's English and German environment locales (res
 
 1. On List, Runs, Settings, Pipelines and Start, find the eye and **Companion**. At 320 px it
    shares the second line with the location. Click it, then use Left and Right with pane focus
-   to leave and return. Also try Tab and Space on the head button.
+   to leave and return. Type "companion" in the palette: it offers **oxolotl**.
 2. With no running agent, check **Reading the running sessions … / Laufende Sessions werden
    gelesen …** and its spinner on first entry, then **No session running / Keine Session läuft**.
    To hold loading on Linux, pause only this fixture's `oxo ui` process with
@@ -23,8 +23,10 @@ and the single action. Use the app's English and German environment locales (res
    consent. Click **Start operator / Operator starten**. Its session should appear selected.
 3. Start another agent in this space and reopen the pane with both running. Neither session
    should be selected. Check both titles and agent names. **Start companion / Companion starten**
-   stays disabled until you click a row or press Up or Down. Wait five seconds. The selection
-   stays. Press Enter or click Start once. Check progress, then the success message and the
+   stays disabled until you choose a row: click it, or highlight it with Up, Down or Tab and press
+   Enter or Space. Enter on a row only chooses; it starts nothing. Wait five seconds. The selection
+   stays. Highlight Start and press Enter, or click it once. At 320 px the page scrolls to the
+   outcome. Check progress, then the success message and the
    matching agent beside the chosen terminal. If splitting is unavailable, check the separate
    tab and its explanation. Close the companion.
 4. Choose a session and exit its agent. Immediately click Start before the next refresh.

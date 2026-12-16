@@ -3,20 +3,21 @@ import { div } from "gpui-kit";
 import { CompanionPage } from "../bridge/companion.js";
 import { sameAnswer } from "../load.js";
 import {
-  action,
   actions,
   column,
   errorNote,
   failureBox,
+  formButton,
+  formRadio,
   frame,
   hint,
   loadingNote,
-  radioRow,
   section,
   space,
   type,
 } from "../ui.js";
 import { REFRESH_MS } from "./form-data.js";
+import { KeyCursor } from "./form-keys.js";
 import { OperatorLaunches } from "./operator.js";
 import { operatorFeedback } from "./settings.js";
 
@@ -25,10 +26,18 @@ export class CompanionView {
     this.pane = pane;
     this.page = new CompanionPage(pane.facade, pane.text);
     this.operator = new OperatorLaunches(pane.facade);
+    this.cursor = new KeyCursor();
+    this.scrollsItself = true;
+    this.handle = null;
+    /** The place of each session and of the start button among the scrolled items, by control id. */
+    this.places = new Map();
   }
 
   show(cx) {
-    if (this.scroll === undefined) {
+    // Without a highlight, Enter right after coming back starts nothing.
+    this.cursor.point(null);
+    if (this.handle === null) {
+      this.handle = cx.focus_handle();
       this.scroll = ScrollHandle.new();
       cx.timer.every(REFRESH_MS, (next) => {
         if (this.pane.showing("companion")) this.read(next);
@@ -55,31 +64,14 @@ export class CompanionView {
     });
   }
 
-  key({ key }, cx) {
-    const { sessions, selected, outcome } = this.page;
-    if (outcome.kind === "starting") return false;
-    if (key === "enter") {
-      if (sessions.kind === "error") this.read(cx);
-      else if (sessions.kind === "sessions" && sessions.rows.length === 0)
-        this.startOperator(cx);
-      else if (selected !== null) this.start(cx);
-      else return false;
+  key(event, cx) {
+    if (event.key === "enter" && this.page.sessions.kind === "error") {
+      this.read(cx);
       return true;
     }
-    if (
-      sessions.kind !== "sessions" ||
-      !sessions.rows.length ||
-      !["up", "down"].includes(key)
-    )
-      return false;
-    const rows = sessions.rows;
-    const index = rows.indexOf(selected);
-    const next =
-      key === "down"
-        ? (index + 1) % rows.length
-        : (index <= 0 ? rows.length : index) - 1;
-    this.page.choose(rows[next].terminal);
-    this.scroll.scroll_to_item(this.firstRow + next);
+    if (!this.cursor.key(event, cx, () => this.handle.focus())) return false;
+    const place = this.places.get(this.cursor.at);
+    if (place !== undefined) this.scroll.scroll_to_item(place);
     return true;
   }
 
@@ -89,12 +81,15 @@ export class CompanionView {
 
   render(t, x) {
     const c = x.companion;
+    this.cursor.begin();
+    this.places.clear();
+    const f = { t, cursor: this.cursor, leave: () => this.handle.focus() };
     const items = [
       div().text_size(type.title).font_semibold().child(c.title),
       div().child(c.intro),
       div().text_color(t.muted).child(c.consent),
     ];
-    this.addSessions(items, t, x);
+    this.addSessions(items, f, x);
     const { outcome } = this.page;
     if (outcome.kind === "starting") items.push(loadingNote(t, c.starting));
     if (outcome.kind === "started") items.push(div().child(outcome.message));
@@ -105,15 +100,18 @@ export class CompanionView {
     this.lastOutcome = outcome;
     return v_flex()
       .id("companion")
+      .track_focus(this.handle)
       .flex_1()
       .min_h(frame.flexible)
       .overflow_y_scrollbar()
       .track_scroll(this.scroll)
+      .p(space.lg)
       .gap(space.lg)
       .children(items.map((item) => column(item).flex_none()));
   }
 
-  addSessions(items, t, x) {
+  addSessions(items, f, x) {
+    const { t } = f;
     const c = x.companion;
     const { sessions, selected, outcome } = this.page;
     if (sessions.kind === "loading") {
@@ -129,7 +127,10 @@ export class CompanionView {
           retry: {
             id: "companion-retry",
             label: c.readAgain,
-            run: (cx) => this.read(cx),
+            run: (cx) => {
+              f.leave();
+              this.read(cx);
+            },
           },
         }),
       );
@@ -141,13 +142,13 @@ export class CompanionView {
           div().font_semibold().child(c.emptyTitle),
           div().text_color(t.muted).child(c.emptyText),
           actions(
-            action(
-              t,
-              "companion-operator",
-              c.startOperator,
-              (cx) => this.startOperator(cx),
-              { primary: true, disabled: this.operator.starting },
-            ),
+            formButton(f, {
+              id: "companion-operator",
+              label: c.startOperator,
+              main: true,
+              disabled: this.operator.starting,
+              run: (cx) => this.startOperator(cx),
+            }),
           ),
           operatorFeedback(t, x, this.operator.state),
         ),
@@ -158,11 +159,12 @@ export class CompanionView {
     items.push(
       section(div().font_semibold().child(c.question), hint(t, c.onlyHere)),
     );
-    this.firstRow = items.length;
     for (const { terminal, title, agent } of sessions.rows) {
+      const id = `companion-session-${terminal}`;
+      this.places.set(id, items.length);
       items.push(
-        radioRow(t, {
-          id: `companion-${terminal}`,
+        formRadio(f, {
+          id,
           label: title ?? x.map.agents.untitled,
           description: agent === null ? x.unknownAgent : x.agentName(agent),
           selected: selected?.terminal === terminal,
@@ -171,11 +173,15 @@ export class CompanionView {
         }),
       );
     }
+    this.places.set("companion-start", items.length);
     items.push(
       actions(
-        action(t, "companion-start", c.start, (cx) => this.start(cx), {
-          primary: true,
+        formButton(f, {
+          id: "companion-start",
+          label: c.start,
+          main: true,
           disabled: busy || selected === null,
+          run: (cx) => this.start(cx),
         }),
       ),
     );

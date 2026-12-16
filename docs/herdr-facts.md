@@ -500,6 +500,13 @@ Pipelines, settings and start dialog, in an isolated instance on 2026-12-08.
   the person's window. Ending every terminal removed the space. (hc 0.1.23, app 0.1.21)
 - `"appearance": "light"` in the instance's `settings.json` switched the open window to the
   light half of the theme. (app 0.1.21)
+- Enter on a focused `Button` reaches the `on_key_down` of the elements around it and then clicks
+  the button: one Enter did both. A view that acts on Enter keeps its own highlight
+  (`KeyCursor`) and its buttons out of the Tab order. (app 0.1.21, 2026-12-16)
+- An element that held the focus and is no longer drawn takes the keyboard with it: the pane heard
+  no key until it took the focus itself. (app 0.1.21, 2026-12-16)
+- A `ScrollHandle` on an `overflow_y_scrollbar()` area inside another such area did not move it:
+  the outer one scrolled, and `scroll_to_item` had no effect. (app 0.1.21, 2026-12-16)
 
 ## Companion split
 

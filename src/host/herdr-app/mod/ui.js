@@ -17,13 +17,14 @@
 //   docs/live-check/portable-views-<story>.md     its click steps
 //   docs/herdr-facts.md                           a section of its own, appended
 //
-// The views are list (the requirements), runs, settings, pipelines and start. A view's class:
+// The views are list (the requirements), runs, settings, pipelines, companion and start. A view's class:
 //
 //   constructor(pane)   pane.facade.request(name, input) asks the facade (facade.js);
 //                       pane.project is the project's folder
 //   show(cx)            the view comes to the front; load on the first call
 //   render(t, x)        its element in the theme t and the texts x of the user's language
 //   key(event, cx)      true when it handled a key the pane's head leaves to it
+//   scrollsItself       true when it brings its own padded scroll area, which a ScrollHandle moves
 //
 // Show the states through this module (`stateOf`) and the data through `Loading` (load.js). A text
 // the view needs and its HTML view lacks goes into the text modules' section of that view.
@@ -38,6 +39,7 @@ export {
   formButton,
   formChoice,
   formCombo,
+  formRadio,
   formSwitch,
   formText,
   watchText,
@@ -808,53 +810,4 @@ export function choiceField(t, id, choice, options, pick) {
         el.content(list),
       ),
     );
-}
-
-/** One option in a group, with a second line for its description. */
-export function radioRow(
-  t,
-  { id, label, description, selected, disabled, run },
-) {
-  return Button.new(id)
-    .selected(selected)
-    .disabled(disabled)
-    .tab_stop(!disabled)
-    .accessibility_label(`${label} · ${description}`)
-    .flex()
-    .items_center()
-    .gap(space.md)
-    .px(space.md)
-    .py(space.sm)
-    .border_1()
-    .border_color(selected ? t.accent : t.border)
-    .rounded(radius.lg)
-    .bg(selected ? t.selected : t.surface)
-    .cursor_default()
-    .when(disabled, (el) => el.opacity(0.7))
-    .when(!disabled, (el) =>
-      el
-        .hover((style) => style.bg(t.hover))
-        .active((style) => style.opacity(0.75))
-        .focus((style) => style.border_2().border_color(t.accent)),
-    )
-    .on_click((_event, cx) => {
-      cx.stop_propagation();
-      run(cx);
-      cx.notify();
-    })
-    .child(
-      icon(
-        selected ? "circle-filled" : "circle",
-        selected ? t.accent : t.muted,
-      ),
-    )
-    .child(
-      v_flex()
-        .flex_1()
-        .min_w(frame.flexible)
-        .gap(space.xxs)
-        .child(div().truncate().font_semibold().child(label))
-        .child(hint(t, description)),
-    )
-    .tooltip(label);
 }

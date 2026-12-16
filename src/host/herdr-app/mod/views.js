@@ -1,7 +1,8 @@
 // The views of the pane in the order of the HTML editor's head (src/host/plugin-ui/editor-head.ts):
-// the page Work with its view List, then Runs, then Settings with its section Pipelines, then Companion and the
-// start dialog, which the HTML editor opens from its head's Start button. The HTML editor's Map is
-// left out: herdr draws neither HTML nor transforms, and its field outran a render's time limit.
+// the page Work with its view List, then Runs, then Settings with its section Pipelines, then
+// Companion and the start dialog, which the HTML editor opens from its head's Start button. The HTML
+// editor's Map is left out: herdr draws neither HTML nor transforms, and its field outran a
+// render's time limit.
 // Each view's module lies in views/ (ui.js, "How to add a native view").
 
 export const pages = [

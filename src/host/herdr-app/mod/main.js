@@ -169,6 +169,8 @@ export default class OxolotlPane extends View {
     if (this.skillConsent.pending !== null) return;
     this.view = view;
     this.lastView[pageOf(view)] = view;
+    // The view before may hold the focus, and keys reach the pane only through a drawn element.
+    this.handle.focus();
     if (this.state.kind === "connected") this.state.shown[view].show(cx);
   }
 
@@ -240,14 +242,24 @@ export default class OxolotlPane extends View {
           .flex()
           .flex_col()
           .min_h(frame.flexible)
-          .overflow_y_scrollbar()
-          .p(space.lg)
+          .when(!this.viewScrolls(), (el) =>
+            el.overflow_y_scrollbar().p(space.lg),
+          )
           .child(
             this.skillConsent.pending === null
               ? this.body(t)
               : this.skillConsent.render(t, this.text.skillFiles),
           ),
       );
+  }
+
+  /** Whether the drawn view scrolls on its own; inside a scrolling body its own area never overflows. */
+  viewScrolls() {
+    return (
+      this.skillConsent.pending === null &&
+      this.state.kind === "connected" &&
+      this.state.shown[this.view].scrollsItself === true
+    );
   }
 
   body(t) {

@@ -4,9 +4,18 @@
 // view's KeyCursor (form-keys.js) and shows its highlight with the accent; `f` is `{t, cursor,
 // leave}`: the theme, the cursor and what takes the keyboard back from a text field.
 
-import { h_flex, Input, Popup, Textarea, v_flex } from "gpui-base";
+import { Button, h_flex, Input, Popup, Textarea, v_flex } from "gpui-base";
 import { div } from "gpui-kit";
-import { control, frame, icon, radius, space, textField, type } from "./ui.js";
+import {
+  control,
+  frame,
+  hint,
+  icon,
+  radius,
+  space,
+  textField,
+  type,
+} from "./ui.js";
 
 /** A button: `main` for the view's main action, else a quiet one; a disabled one is skipped by the keys. */
 export function formButton(
@@ -259,6 +268,59 @@ export function formSwitch(f, { id, label, on, set }) {
     .when(label !== "", (el) =>
       el.child(div().min_w(frame.flexible).child(label)),
     );
+}
+
+/** One option of a group where one is chosen, with a second line for its description. */
+export function formRadio(
+  f,
+  { id, label, description, selected, disabled, run },
+) {
+  const { t, cursor } = f;
+  const lit = !disabled && cursor.place({ id, kind: "action", run });
+  return Button.new(id)
+    .selected(selected)
+    .disabled(disabled)
+    .tab_stop(false)
+    .accessibility_label(`${label} · ${description}`)
+    .flex()
+    .items_center()
+    .gap(space.md)
+    .px(space.md)
+    .py(space.sm)
+    .border_1()
+    .border_color(selected ? t.accent : t.border)
+    .when(lit, (el) => el.border_2().border_color(t.accent))
+    .rounded(radius.lg)
+    .bg(selected ? t.selected : t.surface)
+    .cursor_default()
+    .when(disabled, (el) => el.opacity(0.7))
+    .when(!disabled, (el) =>
+      el
+        .hover((style) => style.bg(t.hover))
+        .active((style) => style.opacity(0.75)),
+    )
+    .on_click((_event, cx) => {
+      cx.stop_propagation();
+      f.leave();
+      cursor.point(id);
+      run(cx);
+      cx.notify();
+    })
+    .child(
+      icon(
+        selected ? "circle-filled" : "circle",
+        selected ? t.accent : t.muted,
+      ),
+    )
+    .child(
+      v_flex()
+        .flex_1()
+        .min_w(frame.flexible)
+        .gap(space.xxs)
+        .child(div().truncate().font_semibold().child(label))
+        .child(hint(t, description)),
+    )
+    .tooltip(label);
 }
 
 /** A failure where it happened: what went wrong in the blocked color, the cause below. */
