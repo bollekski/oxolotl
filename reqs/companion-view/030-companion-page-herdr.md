@@ -18,16 +18,16 @@ In the herdr app the user finds and starts the companion the same way as in Orca
 
 ## Acceptance criteria
 - [x] The head of the pane shows a button "Companion" on every page, reachable by mouse and by a key or the palette
-  - evidence: shell.js paneHead uses a Companion control in both layouts. pane.test.ts covers navigation via stepped and both labels.
+  - evidence: shell.js paneHead draws the button in both layouts; test/herdr-app/pane.test.ts steps from pipelines to companion by key; mod.json lists the palette word; clicked at 1004 px and 320 px in an isolated herdr-app 0.1.21 with a stubbed facade
 - [x] The page shows the same explanation, sessions and preselection as the page in Orca
-  - evidence: Native CompanionPage uses the Orca watchableSessions and chosenSession functions and companion texts. companion-view.test.ts checks refresh and preselection.
+  - evidence: views/companion.js uses watchableSessions, chosenSession and the texts of the Orca page; test/herdr-app/companion-view.test.ts checks choice and preselection; a single session was preselected, none of three, in an isolated herdr-app 0.1.21 with a stubbed facade
 - [x] "Start companion" opens the companion beside the chosen session in the herdr app, or in a tab of its own with a note saying so
-  - evidence: companion-view.test.ts checks companion.launch for the chosen terminal and both placement messages. runner.herdr launches beside it or in a separate tab.
+  - evidence: test/herdr-app/companion-view.test.ts checks companion.launch for the chosen terminal and both messages; in an isolated herdr-app 0.1.21 with a stubbed facade the keys sent the chosen session once and Enter elsewhere sent nothing; the split itself was measured in docs/herdr-facts.md, "Companion split", not started from this page
 - [x] Loading, no running session, unreadable sessions and a failed start each show what happened and the next step
-  - evidence: views/companion.js shows loading, operator launch, read retry and start faults. companion-view.test.ts covers read and launch errors and an ended session.
+  - evidence: Seen at 320 px in an isolated herdr-app 0.1.21 with a stubbed facade: loading, no session with Start operator, read error with Read again, ended session in view after the start; test/herdr-app/companion-view.test.ts checks the launch errors
 - [x] The page works in a pane 320 px wide, in German and English
-  - evidence: shell.js splits the head, views/companion.js uses a flexible vertical column and shared de/en texts. Manual checks in docs/live-check/companion-view-030-companion-page-herdr.md.
+  - evidence: Shots at 320 px in German (dark) and English (light) in an isolated herdr-app 0.1.21 with a stubbed facade: text wraps, long titles are cut, the page scrolls vertically only and follows highlight and outcome
 - [x] `herdr-app check` passes on the mod
-  - evidence: herdr-app check passed on the assembled mod with the final build/herdr-mod bridge.
+  - evidence: herdr-app check passed on the mod assembled by installMod after the review's fixes
 - [x] `docs/live-check/companion-view-030-companion-page-herdr.md` holds the click steps for the user
-  - evidence: docs/live-check/companion-view-030-companion-page-herdr.md covers the fixture, mouse, keys, states, languages, widths and themes.
+  - evidence: docs/live-check/companion-view-030-companion-page-herdr.md holds the steps, updated to the keys after the review's fixes
