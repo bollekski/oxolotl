@@ -27,18 +27,18 @@ The feature `run-hooks` holds the decisions.
 
 ## Acceptance criteria
 - [x] A hook with an agent, optional model and effort and a prompt starts a session of its own in the folder the event prescribes; the session gets the prompt and the event, and the user can open it on the host like any other session
-  - evidence: test/cli/run-start.test.ts verifies a separate terminal launch in the run checkout, including agent, model, effort, prompt and the full event. Native host tab check is documented.
+  - evidence: src/host/composition/hook-agent.ts launches through runner.launchAgent in the event's checkout; test/cli/run-start.test.ts checks agent, model, effort, checkout, prompt and full event of a separate terminal launch. Opening the tab in the host was not tried; steps in docs/live-check/run-hooks-040-agent-hooks.md.
 - [x] A prompt that starts with a skill starts that skill in the syntax of the hook's agent
-  - evidence: test/cli/run-start.test.ts verifies that /tools:publish reaches the codex session as $tools:publish and $publish reaches the other agent as /publish.
+  - evidence: test/cli/run-start.test.ts: /tools:publish reaches codex as $tools:publish, $publish reaches agy as /publish, both through the agent catalog.
 - [x] With `wait: true` the run goes on after the session reported its task as finished, or after the timeout; without it at once
-  - evidence: test/cli/run-start.test.ts checks blocked dispatch until the agent reports, release at timeout while it is unfinished, immediate dispatch without wait, and ordering with a waiting command hook.
+  - evidence: test/cli/run-start.test.ts: dispatch is refused until the report, goes on after a timeout of 1 second and at once without wait. The review fixed that one failed look at the session ended the wait; a new test covers it.
 - [x] The outcome of the session is listed with the run like that of a command; a session that cannot start is failed with the reason, and the run goes on
-  - evidence: test/cli/run-start.test.ts verifies outcomes, including the host launch refusal with its reason and a completed run. test/plugin-ui/runs-page.test.ts renders the agent action and reported failure.
+  - evidence: test/cli/run-start.test.ts lists succeeded, failed with the agent's reason, and a refused launch with its reason beside the completed run; test/plugin-ui/runs-page.test.ts shows agent, prompt and failure in Runs.
 - [x] `oxo check` warns about a skill of an agent hook in the project settings that the agent lacks or that is closed to model invocation, as it does for mapped skills
-  - evidence: test/cli/check.test.ts verifies run-skill-missing and run-skill-not-invocable for two project hooks using the same skill with different agents.
+  - evidence: test/cli/check.test.ts: run-skill-missing and run-skill-not-invocable for project hooks, each checked for the hook's own agent.
 - [x] The purpose `deliver` is gone from the settings, the coordinator's brief and the setup; a project that still maps it gets a finding from `oxo check` that names the agent hook on `run.ended` to write instead
-  - evidence: The purpose list, coordinator brief and setup omit the retired purpose. test/cli/check.test.ts verifies the migration warning naming on: run.ended, agent and prompt.
+  - evidence: skillPurposes, coordinator-brief.ts and skills/oxo-setup no longer hold deliver; test/cli/check.test.ts checks the warning retired-deliver-skill, which names an agent hook on run.ended.
 - [x] `docs/domain-model.md`, `docs/components.md`, `docs/cli-json.md` and `skills/oxo-setup/skill-mapping.md` describe agent hooks and no longer `deliver`; the documentation says that an agent that changes files sets `wait: true`
-  - evidence: The domain model, components, CLI JSON and setup skill describe agent hooks and require wait: true for agents that change files. oxo init refreshed both installed setup skill copies.
+  - evidence: All four files read: they describe agent hooks, hold no purpose deliver and say that an agent that changes files sets wait: true. The review also updated the runner section of docs/components.md.
 - [x] `npm run verify` passes
-  - evidence: npm run verify exited 0 with 1,896 tests in 145 files. The existing lint warning in mods/oxolotl/main.js remains.
+  - evidence: npm run verify exited 0 on the reviewed code: 1897 tests in 145 files, one earlier lint warning in mods/oxolotl/main.js.
