@@ -18,6 +18,8 @@ import {
 } from "./skills.ts";
 
 export const projectSettingsRequests = {
+  agents: "agents.settings",
+  saveAgents: "agents.save",
   evolution: "project.evolution",
   coach: "coach.launch",
   read: "project.settings",
@@ -88,4 +90,48 @@ export function parseOperatorRequest(input: unknown): OperatorRequest {
   throw new Error(
     "operator.launch: send setup, operator, direct-change, new-pipeline or the number of an open stage as target.",
   );
+}
+
+export const roleKeys = {
+  operator: {
+    agent: "operatorAgent",
+    model: "operatorModel",
+    effort: "operatorEffort",
+  },
+  companion: {
+    agent: "companionAgent",
+    model: "companionModel",
+    effort: "companionEffort",
+  },
+  coach: { agent: "coachAgent", model: "coachModel", effort: "coachEffort" },
+} as const;
+export type AgentPreferences = {
+  values: Record<string, string>;
+  agents: string[];
+  settingsFile: string | null;
+};
+export function parseAgentChanges(input: unknown): Record<string, string> {
+  if (
+    !input ||
+    typeof input !== "object" ||
+    !("changes" in input) ||
+    !input.changes ||
+    typeof input.changes !== "object" ||
+    Array.isArray(input.changes)
+  )
+    throw new Error(
+      "agents.save needs a changes object. Send the changed agent settings.",
+    );
+  const keys = new Set<string>(
+    Object.values(roleKeys).flatMap((row) => Object.values(row)),
+  );
+  const changes: Record<string, string> = {};
+  for (const [key, value] of Object.entries(input.changes)) {
+    if (!keys.has(key) || typeof value !== "string")
+      throw new Error(
+        `agents.save: invalid setting ${key}. Send only agent, model and effort as text.`,
+      );
+    changes[key] = value.trim();
+  }
+  return changes;
 }

@@ -4,6 +4,7 @@ Find your wish, then the means. `oxo <command> --help` has the details of a comm
 
 | Wish | Means |
 | --- | --- |
+| Choose the operator, companion and coach | In Orca and the herdr app, open **Settings › Agents**. Choose each agent, model and effort and save for all projects. The next start from the window uses these values. |
 | Have a second agent watch a session | After consent to share the transcript and project records, run `oxo companion` in that session or `oxo companion --session <terminal>` for another running session. In Orca and the herdr app choose **Agents** then **Companion** in the header. Pick the session to watch. The window uses `companionAgent`, `companionModel` and `companionEffort` from the host’s user settings. Leave the agent empty to use the watched agent without model or effort overrides. The CLI uses the watched agent unless you pass `--agent`. |
 | Get a message when a feature, an item or a run is done | [Command hook](#hooks) on `feature.completed`, `item.ended` or `run.ended` |
 | Get a message when a run waits for my decision | Command hook on `user.needed` |

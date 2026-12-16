@@ -109,3 +109,41 @@ describe("native settings", () => {
     );
   });
 });
+
+it("keeps the draft on a failed refresh and takes external changes to untouched fields", async () => {
+  const { AgentForm } = await import(
+    "../../src/host/plugin-ui/native/settings.ts"
+  );
+  let read = 0;
+  const form = new AgentForm(
+    async () => {
+      read++;
+      if (read === 2) throw new Error("bad JSON");
+      return {
+        settingsFile: "/config/settings.json",
+        agents: ["codex"],
+        values: {
+          operatorAgent: "",
+          operatorModel: "",
+          operatorEffort: "",
+          companionAgent: "",
+          companionModel: "",
+          companionEffort: "",
+          coachAgent: "",
+          coachModel: read === 1 ? "before" : "after",
+          coachEffort: "",
+        },
+      };
+    },
+    { project: null },
+    en,
+  );
+  await form.reload();
+  expect(form.settingsPlace).toContain("/config/settings.json");
+  form.change("operatorModel", "draft");
+  await form.reload();
+  expect(form.note).toContain("bad JSON");
+  expect(form.rows().map((row) => row.model)).toEqual(["draft", "", "before"]);
+  await form.reload();
+  expect(form.rows().map((row) => row.model)).toEqual(["draft", "", "after"]);
+});

@@ -15,12 +15,17 @@ import {
   type ProjectRequest,
   type ProjectSettingsAnswer,
   type ProjectSettingsView,
+  parseAgentChanges,
   parseOperatorRequest,
   parseProjectRequest,
   projectSettingsRequests,
 } from "../ui-facade.contract/index.ts";
 import { WorkspaceNotFoundError } from "../workspaces.contract/index.ts";
-import { operatorPick } from "./agent-settings.ts";
+import {
+  operatorPick,
+  readAgentPreferences,
+  saveAgentPreferences,
+} from "./agent-settings.ts";
 import type { UiContext } from "./context.ts";
 import type { IsUnreadableStore } from "./run.ts";
 import type { RunnerOf } from "./run-now.ts";
@@ -40,6 +45,15 @@ export function handleProjectSettings(
   ui: UiContext,
   store: SettingsStore,
 ): void {
+  ui.handle(projectSettingsRequests.agents, async (input) => {
+    parseProjectRequest(input);
+    return readAgentPreferences(ui);
+  });
+  ui.handle(projectSettingsRequests.saveAgents, async (input) => {
+    const changes = parseAgentChanges(input);
+    const path = await projectDirOf(ui, parseProjectRequest(input));
+    return saveAgentPreferences(ui, store.runnerOf(path).defaultAgent, changes);
+  });
   ui.handle(projectSettingsRequests.read, (input) =>
     readSettings(ui, parseProjectRequest(input), store),
   );

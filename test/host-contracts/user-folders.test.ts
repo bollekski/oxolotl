@@ -108,6 +108,34 @@ describe("user settings in a file", () => {
     expect(await restarted.get("claudeModel")).toBeUndefined();
   });
 
+  it("creates the file and merges changes with entries edited outside the window", async () => {
+    const settings = createFileUserSettings(linux());
+    await settings.update({ operatorAgent: "codex" });
+    expect(await settings.get("operatorAgent")).toBe("codex");
+    await writeFile(
+      settings.file,
+      '{"other":{"keep":true},"coachModel":"old"}',
+    );
+    await settings.update({ coachModel: "new" });
+    expect(JSON.parse(await readFile(settings.file, "utf8"))).toEqual({
+      other: { keep: true },
+      coachModel: "new",
+    });
+  });
+
+  it.each(["[", "[]", "null"])(
+    "leaves unusable settings %s untouched",
+    async (source) => {
+      const settings = createFileUserSettings(linux());
+      await mkdir(settingsFolder(), { recursive: true });
+      await writeFile(settings.file, source);
+      await expect(settings.update({ coachModel: "new" })).rejects.toThrow(
+        "Correct the file",
+      );
+      expect(await readFile(settings.file, "utf8")).toBe(source);
+    },
+  );
+
   it("follows XDG_CONFIG_HOME", async () => {
     const xdg = join(home, "xdg-config");
     await mkdir(join(xdg, "oxolotl"), { recursive: true });

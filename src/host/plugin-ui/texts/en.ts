@@ -509,6 +509,30 @@ const textsWith = (h: HostPhrases) => ({
     openFailed: (cause: string) =>
       `Could not open the views. ${cause} Open the current link printed by oxo ui.`,
   },
+  agentPreferences: {
+    title: "Agents",
+    scope: "All projects",
+    operator: "Operator",
+    companion: "Companion",
+    coach: "Coach",
+    agent: "Agent",
+    model: "Model",
+    effort: "Effort",
+    defaultAgent: "Single-session default",
+    watched: "Watched session’s agent",
+    inherited: "Agent default",
+    lock: "Choose a companion agent to set its model and effort. Otherwise the companion uses the watched agent without overrides.",
+    help: "These settings apply to all projects. Empty model and effort fields use the agent’s single-session defaults. Effort needs a model.",
+    place: (file: string | null) =>
+      `Other settings: ${file ?? h.settingsPlace}.`,
+    save: "Save",
+    saving: "Saving…",
+    saved: "Saved",
+    cancel: "Cancel",
+    retry: "Reload",
+    error: (cause: string) =>
+      `Agent settings: ${cause} Check the values and access to the settings, then try again.`,
+  },
   settings: {
     tab: "Settings",
     loading: "Reading project settings …",

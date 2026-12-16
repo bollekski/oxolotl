@@ -31,6 +31,7 @@ import {
   space,
   stateOf,
 } from "../ui.js";
+import { AgentPreferences } from "./agent-preferences.js";
 import { REFRESH_MS, refresh } from "./form-data.js";
 import { KeyCursor } from "./form-keys.js";
 import { OperatorLaunches } from "./operator.js";
@@ -42,6 +43,7 @@ export class SettingsView {
     this.data = new Loading();
     this.cursor = new KeyCursor();
     this.operator = new OperatorLaunches(pane.facade);
+    this.preferences = new AgentPreferences(pane, this.cursor);
     this.open = null;
     this.handle = null;
     this.skillNote = null;
@@ -63,6 +65,7 @@ export class SettingsView {
   /** Asks again while the data stays in sight. */
   askAgain(cx) {
     if (this.data.state.kind === "loading") return;
+    if (this.open === "agents") this.preferences.reload(cx);
     cx.spawn(async (cx) => {
       if (await refresh(this.data, () => this.ask(), notSetUp)) cx.notify();
     });
@@ -200,6 +203,9 @@ export class SettingsView {
             settings.evolution.summary,
             false,
           ),
+        )
+        .child(
+          this.group(f, x, settings, "agents", x.agentPreferences.scope, false),
         ),
     );
   }
@@ -208,20 +214,26 @@ export class SettingsView {
     const { t, cursor } = f;
     const id = `settings-group-${group}`;
     const expanded = this.open === group;
-    const run = () => {
+    const run = (cx) => {
       this.open = expanded ? null : group;
+      if (this.open === "agents") this.preferences.reload(cx);
     };
     const lit = cursor.place({ id, kind: "action", run });
     const header = disclosure(t, id, {
       glyph: groupGlyphs[group],
-      label: group === "evolution" ? x.evolution.title : groupLabel(group, x),
+      label:
+        group === "agents"
+          ? x.agentPreferences.title
+          : group === "evolution"
+            ? x.evolution.title
+            : groupLabel(group, x),
       summary,
       open: expanded,
       lit,
-      run: () => {
+      run: (cx) => {
         f.leave();
         cursor.point(id);
-        run();
+        run(cx);
       },
     });
     return v_flex()
@@ -241,6 +253,8 @@ export class SettingsView {
     const { t } = f;
     const s = x.settings;
     switch (group) {
+      case "agents":
+        return this.preferences.render(f, x);
       case "evolution":
         return div().child(settings.evolution.detail);
       case "project":
@@ -403,6 +417,7 @@ export function operatorFeedback(t, x, state) {
 }
 
 const groupGlyphs = {
+  agents: "network",
   evolution: "arrow-up",
   project: "folder",
   stages: "list-ordered",

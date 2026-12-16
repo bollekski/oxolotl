@@ -49,6 +49,45 @@ function worker(settings: Record<string, string>, cli = "bundled-oxo") {
   return { host, runner, invocation };
 }
 
+describe("agent preferences", () => {
+  it.each([{ coachAgent: "missing" }, { operatorEffort: "high" }])(
+    "reports invalid launch values %j before writing",
+    async (changes) => {
+      const settings = {};
+      const { host } = worker(settings);
+      expect(
+        await host.request("agents.save", { project, changes }),
+      ).toMatchObject({ kind: "setting" });
+      expect(settings).toEqual({});
+    },
+  );
+  it("uses a saved change on the next launch and reads external edits", async () => {
+    const settings = { operatorAgent: "claude" };
+    const { host, runner } = worker(settings);
+    await host.request("agents.save", {
+      project,
+      changes: { operatorAgent: "codex", operatorModel: "fast" },
+    });
+    await host.request("operator.launch", { project, target: "operator" });
+    expect(runner.sessions[0]).toMatchObject({ agent: "codex", model: "fast" });
+    settings.operatorAgent = "claude";
+    expect(await host.request("agents.settings", { project })).toMatchObject({
+      values: { operatorAgent: "claude", operatorModel: "fast" },
+    });
+  });
+  it.each([{ companionModel: "ignored" }, { promptIdea: "override" }])(
+    "rejects invalid changes %j before writing",
+    async (changes) => {
+      const settings = {};
+      const { host } = worker(settings);
+      await expect(
+        host.request("agents.save", { project, changes }),
+      ).rejects.toThrow();
+      expect(settings).toEqual({});
+    },
+  );
+});
+
 describe("operator.launch", () => {
   it.each([
     {

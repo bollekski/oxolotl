@@ -226,7 +226,13 @@ function hostWith(
 
   const orca: OrcaPluginApi = {
     host: { call: answer } as OrcaPluginApi["host"],
-    settings: { get: async (key) => options.settings?.[key] },
+    settings: {
+      get: async (key) => options.settings?.[key],
+      set: async (key, value) => {
+        options.settings ??= {};
+        options.settings[key] = value;
+      },
+    },
     commands: {
       register(id, handler) {
         commands.set(id, handler);

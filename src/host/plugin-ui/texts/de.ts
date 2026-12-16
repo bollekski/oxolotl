@@ -451,6 +451,30 @@ const textsWith = (h: HostPhrases): Texts => ({
     openFailed: (cause: string) =>
       `Ansichten konnten nicht geöffnet werden. ${cause} Öffne den aktuellen Link aus oxo ui.`,
   },
+  agentPreferences: {
+    title: "Agenten",
+    scope: "Alle Projekte",
+    operator: "Operator",
+    companion: "Companion",
+    coach: "Coach",
+    agent: "Agent",
+    model: "Modell",
+    effort: "Effort",
+    defaultAgent: "Standard für Einzelsitzungen",
+    watched: "Agent der beobachteten Sitzung",
+    inherited: "Standard des Agenten",
+    lock: "Wähle für den Companion einen Agenten, um Modell und Effort festzulegen. Sonst übernimmt er den Agenten der beobachteten Sitzung ohne Vorgaben.",
+    help: "Diese Einstellungen gelten für alle Projekte. Leere Felder für Modell und Effort übernehmen die Einzelsitzungswerte des Agenten. Effort braucht ein Modell.",
+    place: (file: string | null) =>
+      `Weitere Einstellungen: ${file ?? h.settingsPlace}.`,
+    save: "Speichern",
+    saving: "Speichert …",
+    saved: "Gespeichert",
+    cancel: "Abbrechen",
+    retry: "Neu laden",
+    error: (cause: string) =>
+      `Agenteneinstellungen: ${cause} Prüfe die Werte und den Zugriff auf die Einstellungen und versuche es erneut.`,
+  },
   settings: {
     tab: "Einstellungen",
     loading: "Projekteinstellungen werden gelesen …",

@@ -1,9 +1,9 @@
 // The user's settings in one JSON file of the user's config folder, for a host without settings of
 // its own (feature portable-views, "Decisions"). The file is read on every call, so an edit
 // counts at once.
-import { readFile } from "node:fs/promises";
+import { mkdir, open, readFile, rename, rm } from "node:fs/promises";
 import { homedir } from "node:os";
-import { isAbsolute, join } from "node:path";
+import { dirname, isAbsolute, join } from "node:path";
 import { name } from "../../cross-cutting/product.model/index.ts";
 import {
   type UserSettings,
@@ -23,6 +23,25 @@ export function createFileUserSettings(
   const file = join(configDir(folders), "settings.json");
   return {
     file,
+    async update(changes) {
+      await mkdir(dirname(file), { recursive: true });
+      const temporary = `${file}.tmp`;
+      const handle = await open(temporary, "wx", 0o600);
+      try {
+        try {
+          const settings = await readSettings(file);
+          await handle.writeFile(
+            `${JSON.stringify({ ...settings, ...changes }, null, 2)}\n`,
+          );
+        } finally {
+          await handle.close();
+        }
+        await rename(temporary, file);
+      } catch (error) {
+        await rm(temporary, { force: true });
+        throw error;
+      }
+    },
     async get(key) {
       const settings = await readSettings(file);
       return Object.hasOwn(settings, key) ? settings[key] : undefined;

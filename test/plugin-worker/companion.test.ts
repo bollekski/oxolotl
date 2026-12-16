@@ -20,7 +20,15 @@ function worker(
     launchCompanion: vi.fn(launchCompanion),
   };
   handleCompanionRequests(
-    { ...host.views, userSettings: { get: async (key) => settings[key] } },
+    {
+      ...host.views,
+      userSettings: {
+        update: async () => {
+          throw new Error("unexpected settings write");
+        },
+        get: async (key) => settings[key],
+      },
+    },
     {
       runnerOf: () => runner,
       companionPrompt: async (session) => `Watch ${session}`,

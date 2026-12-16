@@ -230,7 +230,12 @@ function facadeOver(clis: HerdrClis, posted: string[] = []) {
         state.set(`${entry}:${dir}`, value);
       },
     },
-    userSettings: { get: async () => undefined },
+    userSettings: {
+      update: async () => {
+        throw new Error("unexpected settings write");
+      },
+      get: async () => undefined,
+    },
     agentSettings: {},
     post: (event) => posted.push(event),
     log: (message) => {

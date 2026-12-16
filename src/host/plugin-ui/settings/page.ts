@@ -11,6 +11,7 @@ import { logo } from "../logo.ts";
 import { svg } from "../map/svg.ts";
 import { mountPipelines, noPipelinesNotes } from "../pipelines/page.ts";
 import { workspaceMessage } from "../workspace-message.ts";
+import { agentPanel } from "./agents.ts";
 import { operatorActions } from "./operator.ts";
 import { projectSkillActions } from "./skill-removal.ts";
 
@@ -33,6 +34,13 @@ export const SETTINGS_CSS = `
 .settings-icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 .settings-header[aria-expanded=true]>.settings-icon{transform:rotate(90deg)}
 .settings-summary{font-size:.92rem;font-weight:400;text-align:right;color:var(--oxo-muted-foreground)}
+.settings-agent{min-width:0;margin:12px 0;padding:10px;border:1px solid var(--oxo-border);border-radius:6px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px}
+.settings-agent legend{font-weight:600}
+.settings-agent label{min-width:0;display:grid;gap:4px}
+.settings-agent .a-note{grid-column:1/-1}
+.settings-agent [hidden]{display:none}
+.settings-agent input,.settings-agent select{min-width:0;width:100%;box-sizing:border-box;min-height:32px;font:inherit;color:inherit;background:var(--oxo-background);border:1px solid var(--oxo-border);border-radius:4px}
+.settings-agent :focus-visible{outline:2px solid var(--oxo-ring)}
 .settings-appearance{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .settings-appearance select{margin-inline-start:8px;min-height:28px;font:inherit;color:inherit;background:var(--oxo-background);border:1px solid var(--oxo-border);border-radius:4px}
 .settings-panel{padding:16px var(--settings-inset)}
@@ -68,6 +76,7 @@ export const SETTINGS_CSS = `
 `;
 
 const labels = {
+  agents: texts.agentPreferences.title,
   evolution: texts.evolution.title,
   appearance: texts.appearance.title,
   project: texts.shell.project,
@@ -78,6 +87,7 @@ const labels = {
 };
 
 const marks = {
+  agents: "M4 20v-2a8 6 0 0 1 16 0v2 M12 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8",
   evolution: "M3 17 10 10l4 4 7-9 M14 5h7v7",
   appearance: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M12 3v18",
   project: "M3 7h6l2 2h10v10H3z M3 7V5h7l2 2h8v2",
@@ -116,7 +126,10 @@ export function mountSettings(
     skills: makeGroup("skills"),
     pipelines: makeGroup("pipelines"),
     evolution: makeGroup("evolution"),
+    agents: makeGroup("agents"),
   };
+  const agents = agentPanel(panels.agents.panel, project);
+  panels.agents.summary.textContent = texts.agentPreferences.scope;
   const groups = Object.values(panels);
   if (transport.appearance) {
     const appearance = makeGroup("appearance");
@@ -167,6 +180,7 @@ export function mountSettings(
       group.control.setAttribute("aria-expanded", String(expanded));
       group.panel.hidden = !expanded;
     }
+    if (section === "agents") void agents.reload();
     if (openedPipelines) reloadPipelines();
     if (section === "skills") void skills.reload();
   }
@@ -200,7 +214,11 @@ export function mountSettings(
       noPipelines.hidden = pipelineCount !== 0;
       const summary = summaries(settings, facts, pipelineCount);
       for (const group of groups)
-        if (group.section !== "appearance" && group.section !== "evolution")
+        if (
+          group.section !== "agents" &&
+          group.section !== "appearance" &&
+          group.section !== "evolution"
+        )
           group.summary.textContent = summary[group.section];
       panels.project.panel.replaceChildren(projectValues(facts));
       panels.stages.panel.replaceChildren(

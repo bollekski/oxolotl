@@ -10,6 +10,10 @@ import type {
   TalkReason,
   ViewHost,
 } from "../ui-facade.contract/index.ts";
+import {
+  type AgentPreferences,
+  roleKeys,
+} from "../ui-facade.contract/index.ts";
 import type { UserSettings } from "../user-settings.contract/index.ts";
 
 /** The user's settings and the keys of each agent's settings in them. */
@@ -64,24 +68,14 @@ const faulty = (fault: SettingFault): Faulty => ({ kind: "setting", fault });
 /** The value of a setting an agent does not have. */
 const noText = { kind: "text" as const, text: "" };
 
-const operatorKeys = {
-  agent: "operatorAgent",
-  model: "operatorModel",
-  effort: "operatorEffort",
-};
-const companionKeys = {
-  agent: "companionAgent",
-  model: "companionModel",
-  effort: "companionEffort",
-};
-const coachKeys = {
-  agent: "coachAgent",
-  model: "coachModel",
-  effort: "coachEffort",
-};
+const {
+  operator: operatorKeys,
+  companion: companionKeys,
+  coach: coachKeys,
+} = roleKeys;
 
 // Older settings also accept JSON null as unset. The host adapter maps absent values to undefined.
-const textOnly = new Set([
+const textOnly = new Set<string>([
   ...Object.values(companionKeys),
   ...Object.values(coachKeys),
 ]);
@@ -276,4 +270,57 @@ export async function capturePrompt(
     // As a function, so a `$` in the typed text stays as it is.
     prompt: template.text.replaceAll(textPlaceholder, () => text),
   };
+}
+
+export async function readAgentPreferences(
+  source: SettingsSource,
+): Promise<AgentPreferences | Faulty> {
+  const values: Record<string, string> = {};
+  for (const row of Object.values(roleKeys)) {
+    for (const key of Object.values(row)) {
+      const result = await textSetting(source.userSettings, key);
+      if (result.kind === "setting") return result;
+      values[key] = result.text;
+    }
+  }
+  return {
+    values,
+    agents: Object.keys(source.agentSettings),
+    settingsFile: source.userSettings.file ?? null,
+  };
+}
+
+export async function saveAgentPreferences(
+  source: SettingsSource,
+  fallback: string,
+  changes: Record<string, string>,
+): Promise<AgentPreferences | Faulty> {
+  const settings = source.userSettings;
+  const draft: SettingsSource = {
+    ...source,
+    userSettings: {
+      get: async (key) =>
+        Object.hasOwn(changes, key) ? changes[key] : settings.get(key),
+      update: settings.update,
+    },
+  };
+  const current = await readAgentPreferences(draft);
+  if ("kind" in current) return current;
+  if (
+    !current.values[companionKeys.agent] &&
+    (companionKeys.model in changes || companionKeys.effort in changes)
+  )
+    throw new Error(
+      "agents.save: choose a companion agent before setting its model or effort.",
+    );
+  for (const [role, row] of Object.entries(roleKeys)) {
+    if (!Object.values(row).some((key) => key in changes)) continue;
+    const result =
+      role === "companion"
+        ? await companionPick(draft)
+        : await agentPick(draft, fallback, row);
+    if (result.kind === "setting") return result;
+  }
+  await settings.update(changes);
+  return readAgentPreferences(source);
 }

@@ -159,3 +159,4 @@ export function launchFailure(
       return `operator.launch found no project: ${JSON.stringify(answer.problem)} ${s.launchNext}`;
   }
 }
+export { AgentForm } from "../settings/agent-form.ts";

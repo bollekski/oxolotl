@@ -460,6 +460,7 @@ describe("Settings accordion", () => {
       ["Skills", "1 assignment"],
       ["Pipelines", "1 pipeline"],
       ["Evolution", "After 5 items · Autonomy level 3"],
+      ["Agents", "All projects"],
     ]);
     const expanded = () =>
       headers.filter((node) => node.attributes.get("aria-expanded") === "true");
@@ -705,4 +706,64 @@ describe("Settings accordion", () => {
       { timeoutMs: 120_000 },
     );
   });
+});
+
+it.each([
+  ["en", "Watched session’s agent", "Settings › Plugins › oxolotl"],
+  ["de", "Agent der beobachteten Sitzung", "Einstellungen › Plugins › oxolotl"],
+])("edits only unlocked agent fields in %s", async (locale, watched, place) => {
+  const request = vi.fn(async (method: string) => {
+    if (method === "agents.save") throw new Error("permission denied");
+    return {
+      agents: ["codex"],
+      settingsFile: null,
+      values: {
+        operatorAgent: "",
+        operatorModel: "",
+        operatorEffort: "",
+        companionAgent: "",
+        companionModel: "",
+        companionEffort: "",
+        coachAgent: "",
+        coachModel: "",
+        coachEffort: "",
+      },
+    };
+  });
+  await openFrame({ locale, plugin: { request } });
+  const { agentPanel } = await import(
+    "../../src/host/plugin-ui/settings/agents.ts"
+  );
+  const panel = new Element("div");
+  const agents = agentPanel(panel as unknown as HTMLElement, projectRequest);
+  await agents.reload();
+  expect(panel.text).toContain(place);
+  const rows = panel.descendants().filter((node) => node.tag === "fieldset");
+  expect(rows.map((row) => row.child(0).text)).toEqual([
+    "Operator",
+    "Companion",
+    "Coach",
+  ]);
+  const companion = panel.find(
+    (node) => node.tag === "fieldset" && node.text.includes(watched),
+  );
+  const agent = companion.find((node) => node.tag === "select");
+  const fields = companion.descendants().filter((node) => node.tag === "input");
+  expect(fields.map((field) => field.disabled)).toEqual([true, true]);
+  agent.value = "codex";
+  agent.events.get("change")?.();
+  expect(fields.map((field) => field.disabled)).toEqual([false, false]);
+  const model = companion.find((node) => node.tag === "input");
+  model.value = "fast";
+  model.events.get("input")?.();
+  panel.find((node) => node.tag === "button").press();
+  await vi.waitFor(() => expect(panel.text).toContain("permission denied"));
+  expect(request).toHaveBeenLastCalledWith("agents.save", {
+    project: "/project",
+    changes: { companionAgent: "codex", companionModel: "fast" },
+  });
+  expect(
+    panel.find((node) => node.tag === "input" && node.value === "fast")
+      .disabled,
+  ).toBe(false);
 });
