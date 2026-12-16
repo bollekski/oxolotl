@@ -1,12 +1,14 @@
-// What the dialog "Compose run" asks before a start: the entries that may run, the start
-// conditions of a selection and an entry's text. The conditions name what `Runs.start` would
+// What "Compose run" asks before a start: the entries that may run, the start conditions of a
+// selection, the runs it would make and an entry's text. The conditions name what `Runs.start` would
 // refuse; the start decides.
 import type { ModelCatalog } from "../../logic/agent-catalog.contract/index.ts";
 import {
   type Fix,
   PipelineError,
   type Pipelines,
+  type RunRequest,
 } from "../../logic/pipeline.contract/index.ts";
+import { RunnerError } from "../../logic/runner.contract/index.ts";
 import {
   type ItemStatus,
   type Work,
@@ -18,10 +20,11 @@ import type {
   PipelineCheck,
   RunsCheck,
   RunsOffer,
+  RunsPreview,
   RunsRead,
 } from "../ui-facade.contract/index.ts";
 import { agentOffers } from "./agent-offers.ts";
-import type { IsUnreadableStore } from "./run.ts";
+import type { IsUnreadableStore, RunsOf } from "./run.ts";
 import type { WorkOf } from "./run-list.ts";
 import type { RunnerOf } from "./run-now.ts";
 
@@ -120,6 +123,18 @@ export function check(
       obstaclesOf(work, items),
     ]);
     return { kind: "checks", pipeline: checked, items: obstacles };
+  });
+}
+
+/** The runs the start would make; Runs plans them as it plans the start. */
+export function preview(
+  projectDir: string,
+  request: Pick<RunRequest, "items" | "worktree" | "parallel" | "max">,
+  store: Pick<ComposeStore, "unreadable"> & { runsOf: RunsOf },
+): Promise<RunsPreview> {
+  return answered(store.unreadable, async () => {
+    const runs = await store.runsOf(projectDir);
+    return { kind: "preview", runs: await runs.preview(request) };
   });
 }
 
@@ -228,6 +243,7 @@ async function answered<Answer>(
     if (
       error instanceof PipelineError ||
       error instanceof WorkError ||
+      error instanceof RunnerError ||
       unreadable(error)
     )
       return { kind: "error", cause: error.message };

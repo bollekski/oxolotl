@@ -1,5 +1,5 @@
-// The dialog "Compose run" without DOM: what the user chose, and what compose-dialog.ts draws
-// from it. test/plugin-ui/compose-model.test.ts checks it with input and output. Every function
+// The page "Compose run" without DOM: what the user chose, and what compose-page.ts draws from
+// it; the runs it would start come from compose-preview-model.ts. test/plugin-ui/compose-model.test.ts checks it with input and output. Every function
 // that words something takes the texts.
 import type {
   PipelineFinding,
@@ -49,7 +49,7 @@ function offeredIds(offered: OfferedItem[]): Set<string> {
 }
 
 /**
- * The dialog as it opens: the last start, as far as it is still offered, in a new worktree, not
+ * The page as it opens: the last start, as far as it is still offered, in a new worktree, not
  * parallel.
  * `dropped` names the ids of the last start that are gone.
  */
@@ -108,8 +108,7 @@ export function prefillChosen(
 }
 
 /**
- * The dialog reopened from `kept`, the run it held before the host dropped its frame, as far as its
- * items are still offered. A pipeline that is gone gives way to the preferred one, and the steps
+ * The unfinished run `kept`, as far as its items are still offered. A pipeline that is gone gives way to the preferred one, and the steps
  * left out and the setups typed for it go with it. `dropped` names the ids that are gone.
  */
 export function resume(
@@ -132,6 +131,30 @@ export function resume(
       }
     : { ...kept, ids, off: {}, setups: {}, pipeline: preferred(pipelines) };
   return { compose, dropped: kept.ids.filter((id) => !open.has(id)) };
+}
+
+/**
+ * The compose for `ids`, such as a feature's stories, while the run `kept` is unfinished: they join
+ * its selection, so nothing the user chose is lost. A kept run that still is what the page opens
+ * with holds no choice of the user and gives way.
+ */
+export function joinChosen(
+  ids: string[],
+  kept: Compose,
+  last: LastStart | null,
+  offered: OfferedItem[],
+  pipelines: string[],
+): { compose: Compose; dropped: string[] } {
+  const { compose, dropped } = resume(kept, offered, pipelines);
+  const opening = prefill(last, offered, pipelines).compose;
+  if (JSON.stringify(compose) === JSON.stringify(opening))
+    return {
+      compose: prefillChosen(ids, last, offered, pipelines),
+      dropped: [],
+    };
+  const open = offeredIds(offered);
+  const missing = ids.filter((id) => open.has(id) && !compose.ids.includes(id));
+  return { compose: missing.reduce(toggle, compose), dropped };
 }
 
 /** A click on an offer: it goes to the end of the selection with every step, or leaves it when it was chosen. */
@@ -195,7 +218,11 @@ export function toggleStepsAll(compose: Compose, steps: string[]): Compose {
 }
 
 /** Whether the chosen `id` gets the step; the first one holds for every id. */
-function gets(compose: Compose, step: PipelineStep, id: string): boolean {
+export function gets(
+  compose: Compose,
+  step: PipelineStep,
+  id: string,
+): boolean {
   return step.first || !(compose.off[step.id] ?? []).includes(id);
 }
 
@@ -292,7 +319,7 @@ type StepButton = {
   action: string;
   all: boolean;
 };
-/** One start condition as the dialog lists it. */
+/** One start condition as the page lists it. */
 export type PreRow = { label: string; ok: boolean; reason: string | null };
 /**
  * The section "Preconditions": nothing to check yet (the foot says why), the check is out, it
@@ -537,7 +564,7 @@ function picksView(input: ComposeInput, texts: Texts): Pick[] {
     const title = titles.get(id);
     if (title === undefined)
       throw new Error(
-        `compose-model: chosen id ${id} is not in the offer of runs.offer; a bug in the dialog, report it`,
+        `compose-model: chosen id ${id} is not in the offer of runs.offer; a bug in the page, report it`,
       );
     const obstacle =
       checks?.kind === "checks"
@@ -622,7 +649,8 @@ function rowsOf(
         : {
             label: c.cannotRun(id),
             ok: false,
-            reason: obstacleText(obstacle, texts),
+            reason:
+              `${obstacleText(obstacle, texts)} ${c.obstacleNext[obstacle.kind]}`.trim(),
           },
     ),
   ];
@@ -671,7 +699,7 @@ function lockOf(
     : { reason: null, blocks: false };
 }
 
-/** What the dialog shows. Every way the check is not passed locks the start; `runs.start` checks again. */
+/** What the page shows. Every way the check is not passed locks the start; `runs.start` checks again. */
 export function composeView(input: ComposeInput, texts: Texts): ComposeView {
   const c = texts.compose;
   const { compose, steps, fix } = input;

@@ -25,6 +25,7 @@ import {
   type HerdrSessions,
   ownSession,
   stateOf,
+  worktreeBranch,
 } from "./sessions.ts";
 import { terminalStatusOf } from "./status.ts";
 import {
@@ -97,6 +98,7 @@ export function createHerdrRunner({
   const launch = (request: AgentLaunch) => launchAgent(sessions, request);
   return {
     create: graph.create,
+    runBranch: worktreeBranch,
     runOf: graph.runOf,
     runsOf: graph.runsOf,
     tasksOf: graph.tasksOf,

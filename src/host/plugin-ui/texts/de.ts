@@ -245,7 +245,6 @@ const textsWith = (h: HostPhrases): Texts => ({
   compose: {
     open: "Lauf zusammenstellen",
     title: "Lauf zusammenstellen",
-    close: "Schließen",
     loading: "Work Items werden gelesen …",
     offerLabel: "Angebot",
     search: "Suche  /",
@@ -312,6 +311,13 @@ const textsWith = (h: HostPhrases): Texts => ({
         items === 1 ? "1 Work Item" : `${items} Work Items`,
         ...steps.map(([step, n]) => `${step} ${n}`),
       ].join(" · "),
+    previewTitle: "Das startet",
+    runCount: (count) =>
+      count === 1 ? "1 Lauf" : `${count} Läufe nebeneinander`,
+    inCheckout: (branch) => `Dieser Checkout · ${branch}`,
+    runItems: (run) => `Work Items von ${run}, der Reihe nach`,
+    unreviewed: (titles) => `Ohne Review: ${titles.join(", ")}`,
+    checkAgain: "Erneut prüfen",
     preTitle: "Voraussetzungen",
     preOk: "erfüllt",
     preMissing: "fehlt",
@@ -334,6 +340,13 @@ const textsWith = (h: HostPhrases): Texts => ({
       disposition: (disposition) =>
         `Markiert als ${disposition}; ein Lauf startet erst, wenn sie bereit ist.`,
       outside: "Nicht in der Frontier.",
+    },
+    obstacleNext: {
+      closed: "Nimm es aus der Auswahl.",
+      delivery: "Nimm es aus der Auswahl.",
+      blocked: "",
+      disposition: "Ändere die Markierung oder nimm es aus der Auswahl.",
+      outside: "Nimm es aus der Auswahl.",
     },
     finding: {
       "unknown-step": (step) =>
@@ -358,6 +371,7 @@ const textsWith = (h: HostPhrases): Texts => ({
     checkFailed: "Start gesperrt: Die Voraussetzungen sind nicht lesbar.",
     cancel: "Abbrechen",
     start: "Lauf starten",
+    startMany: "Läufe starten",
     starting: "Startet …",
     errorTitle: "Start fehlgeschlagen",
     runnerAnswered: (code, cause) => `${h.runner} meldet ${code}: ${cause}`,

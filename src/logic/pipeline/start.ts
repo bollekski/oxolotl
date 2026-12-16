@@ -12,6 +12,7 @@ import type { Canary } from "../evolution.contract/index.ts";
 import {
   type Pipeline,
   PipelineError,
+  type PlannedRun,
   type RunRequest,
   type StartedRun,
   type StartedTask,
@@ -55,11 +56,7 @@ export async function startRuns(
     setups,
   );
   const steps = stepsInDepOrder(pipeline);
-  if (request.parallel && !request.worktree) {
-    throw new PipelineError(
-      "Parallel runs each need a worktree of their own. Start with a worktree, or without parallel.",
-    );
-  }
+  requireWorktreeForParallel(request);
   const ids = takenIds(request);
   const planned = ids.map((id) => ({
     id,
@@ -79,12 +76,11 @@ export async function startRuns(
     items.map(({ content }) => content.id),
     worktree,
   );
-  const groups = parallel
-    ? independentGroups(
-        mapItems(items, (item) => ({ ...item, id: item.content.id })),
-        await dependencies.work.status(),
-      )
-    : [items];
+  const groups = await runsOfItems(
+    dependencies.work,
+    mapItems(items, (item) => ({ ...item, id: item.content.id })),
+    parallel,
+  );
   const started: StartedRun[] = [];
   for (const group of groups)
     started.push(
@@ -102,6 +98,46 @@ export async function startRuns(
   return started;
 }
 
+/** The runs `startRuns` would make of the request now, from the same split; changes nothing. */
+export async function previewRuns(
+  { work, checkouts, runner }: RunsDependencies,
+  request: Pick<RunRequest, "items" | "worktree" | "parallel" | "max">,
+): Promise<PlannedRun[]> {
+  requireWorktreeForParallel(request);
+  const [first, ...rest] = takenIds(request).map((id) => ({ id }));
+  if (first === undefined) return [];
+  const [groups, checkout] = await Promise.all([
+    runsOfItems(work, [first, ...rest], request.parallel),
+    asRefusal(checkouts.current()),
+  ]);
+  return groups.map((group) => ({
+    items: group.map(({ id }) => id),
+    place: request.worktree
+      ? { kind: "worktree", branch: runner.runBranch(group[0].id) }
+      : { kind: "checkout", branch: checkout.branch },
+  }));
+}
+
+function requireWorktreeForParallel({
+  parallel,
+  worktree,
+}: Pick<RunRequest, "parallel" | "worktree">): void {
+  if (parallel && !worktree) {
+    throw new PipelineError(
+      "Parallel runs each need a worktree of their own. Start with a worktree, or without parallel.",
+    );
+  }
+}
+
+/** The items of each run a start makes: one run of all, or with `parallel` one per independent group. */
+async function runsOfItems<T extends { id: string }>(
+  work: Work,
+  items: NonEmpty<T>,
+  parallel: boolean,
+): Promise<NonEmpty<T>[]> {
+  return parallel ? independentGroups(items, await work.status()) : [items];
+}
+
 /** The checkout the runs start from, once it allows them: committed items, or no run at work in it. */
 async function startableCheckout(
   dependencies: RunsDependencies,
@@ -116,7 +152,7 @@ async function startableCheckout(
 }
 
 /** The ids the run takes: the first `max` of the request, all without a cap. */
-function takenIds({ items, max }: RunRequest): string[] {
+function takenIds({ items, max }: Pick<RunRequest, "items" | "max">): string[] {
   if (max === null) return items;
   if (!Number.isInteger(max) || max < 1) {
     throw new PipelineError(

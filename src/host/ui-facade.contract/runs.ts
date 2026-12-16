@@ -1,9 +1,10 @@
 // The runs as the editor and the worker exchange them: the list and status of runs, merging a run,
-// and for the dialog "Compose run" what may run, its start conditions, an entry's text and the
-// start itself.
+// and for "Compose run" what may run, its start conditions, the runs a start would make, an entry's
+// text and the start itself.
 import type {
   HookAction,
   PipelineFinding,
+  PlannedRun,
   RunPoint,
   RunRequest,
   SetupOverride,
@@ -32,6 +33,7 @@ export const runsRequests = {
   runsStart: "runs.start",
   runsOffer: "runs.offer",
   runsCheck: "runs.check",
+  runsPreview: "runs.preview",
   runsRead: "runs.read",
 } as const;
 
@@ -211,6 +213,18 @@ export type RunsCheck =
   | { kind: "error"; cause: string }
   | { kind: "no-workspace"; problem: WorkspaceProblem };
 
+/** `runs.preview`: the parts of a start that decide which runs it makes. */
+type RunsPreviewRequest = ProjectRequest &
+  Pick<RunRequest, "items" | "worktree" | "parallel" | "max">;
+
+export type { PlannedRun };
+
+/** `runs.preview`: the runs `runs.start` would make of the selection now, in its order. */
+export type RunsPreview =
+  | { kind: "preview"; runs: PlannedRun[] }
+  | { kind: "error"; cause: string }
+  | { kind: "no-workspace"; problem: WorkspaceProblem };
+
 /** `runs.read`: the story, bug, todo or debt whose text the dialog shows. */
 type RunsReadRequest = ProjectRequest & { id: string };
 
@@ -346,6 +360,21 @@ export function parseRunsCheckRequest(input: unknown): RunsCheckRequest {
       `runs.check needs {"project", "items": [<id>], "pipeline": <name>}, got ${JSON.stringify(input)}. Send the selection of the dialog.`,
     );
   return { project, items, pipeline };
+}
+
+/** Parses the input of `runs.preview`; throws with the input it got for anything else. */
+export function parseRunsPreviewRequest(input: unknown): RunsPreviewRequest {
+  const { project, items, worktree, parallel, max } = fieldsOf(input);
+  if (
+    !isIds(items) ||
+    typeof worktree !== "boolean" ||
+    typeof parallel !== "boolean" ||
+    (max !== null && typeof max !== "number")
+  )
+    throw new Error(
+      `runs.preview needs {"project", "items": [<id>], "worktree": <boolean>, "parallel": <boolean>, "max": <number> | null}, got ${JSON.stringify(input)}. Send the selection of the page.`,
+    );
+  return { project, items, worktree, parallel, max };
 }
 
 /** Parses the input of `runs.read`; throws with the input it got for anything else. */

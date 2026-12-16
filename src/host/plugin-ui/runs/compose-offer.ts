@@ -1,11 +1,11 @@
-// The left column of the dialog "Compose run": the search and the offer, one line per offer, a
+// The offer of the page "Compose run": the search and the offer, one line per offer, a
 // feature over its stories and bugs. What it shows comes from compose-model.ts.
 
 import { button, el } from "../element.ts";
 import { texts } from "../frame.ts";
 import type { ComposeView, Offer } from "./compose-model.ts";
 
-/** What a line and the search call in the dialog. */
+/** What a line and the search call in the page. */
 type OfferActions = {
   /** A click on a line: its ids join the selection, or leave it when all were chosen. */
   choose: (ids: string[]) => void;
@@ -97,7 +97,7 @@ function offerLine(
   );
 }
 
-/** The search over the offer. Esc empties a filled field before it closes the dialog. */
+/** The search over the offer. Esc empties a filled field before it leaves the page. */
 function searchField(query: string, act: OfferActions): HTMLInputElement {
   const c = texts.compose;
   const input = document.createElement("input");
@@ -123,11 +123,7 @@ export function offerCol(
 ): HTMLElement {
   const c = texts.compose;
   const search = searchField(state.query, act);
-  const col = el(
-    "section",
-    "a-col a-offer-col",
-    el("div", "a-search-bar", search),
-  );
+  const col = el("section", "a-offer-col", el("div", "a-search-bar", search));
   col.setAttribute("aria-label", c.offerLabel);
   if (view.offerNote !== null) {
     const note = el("div", "a-offer-note", el("span", "", view.offerNote.text));

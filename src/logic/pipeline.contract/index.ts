@@ -237,6 +237,15 @@ export type StartedRun = {
   coordinator: { handle: string };
 };
 
+/** A run as `start` would make it: its items in order, and the branch it works on. */
+export type PlannedRun = {
+  items: string[];
+  place:
+    | { kind: "worktree"; branch: string }
+    /** The project's checkout, on its current branch. */
+    | { kind: "checkout"; branch: string };
+};
+
 /** A merge of a run's branch into the branch the run started from. */
 export type MergedRun = {
   runId: string;
@@ -374,6 +383,14 @@ export interface Runs {
     request: RunRequest,
     prepareWorktree?: (path: string) => Promise<void>,
   ): Promise<StartedRun[]>;
+  /**
+   * The runs `start` would make of these items now, in its order, without checking whether the
+   * items may run; none for no item. Changes nothing. Throws PipelineError for `parallel` without
+   * a worktree, a `max` below 1 and a checkout without a branch.
+   */
+  preview(
+    request: Pick<RunRequest, "items" | "worktree" | "parallel" | "max">,
+  ): Promise<PlannedRun[]>;
   /**
    * Merges the run's branch into the branch the run started from. A conflict changes nothing and
    * names the files. Throws PipelineError, naming why and the next step, for a run this clone

@@ -59,6 +59,7 @@ export function createOrcaRunner(settings: OrcaRunnerSettings): Runner {
   const { agents } = settings;
   return {
     create: (plan) => createRun(orca, settings.repoDir, plan),
+    runBranch: (item) => worktreeBranch("run", item),
     launchCompanion: (launch) => launchCompanion(orca, agents, launch),
     launchAgent: (launch) => launchAgent(orca, agents, launch),
     launchAgentInWorktree: (launch) =>
@@ -332,6 +333,9 @@ async function closeSender(orca: Orca, sender: string): Promise<void> {
   }
 }
 
+const worktreeBranch = (purpose: "run" | "session", item: string): string =>
+  `${purpose}/${item}`;
+
 /** A worktree for a run or a session on a branch named after the item it works on first. */
 async function createWorktree(
   orca: Orca,
@@ -349,7 +353,7 @@ async function createWorktree(
     "--name",
     `${purpose}-${item.replaceAll("/", "-")}`,
     "--branch",
-    `${purpose}/${item}`,
+    worktreeBranch(purpose, item),
     "--base-branch",
     base,
     "--no-parent",

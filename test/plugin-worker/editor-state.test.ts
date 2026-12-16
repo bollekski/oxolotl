@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import activate from "../../src/host/plugin-worker/main.ts";
 import {
+  type ComposeDraft,
   DEFAULT_MAP_SETTINGS,
   type EditorState,
   type EditorStateAnswer,
@@ -45,6 +46,7 @@ const left: EditorState = {
       parallel: false,
     },
     query: "login",
+    shown: false,
   },
 };
 
@@ -124,7 +126,7 @@ describe("editor.state", () => {
     });
   });
 
-  it("opens a state stored before the editor kept the open dialog Compose run", async () => {
+  it("opens a state stored before the editor kept an unfinished run", async () => {
     const { composing: _, ...before } = left;
     const host = started(
       fakeOrcaHost({
@@ -138,7 +140,23 @@ describe("editor.state", () => {
     });
   });
 
-  it("refuses an open dialog Compose run without its start conditions", async () => {
+  it("shows a run stored while Compose run was a dialog", async () => {
+    const { shown: _, ...composing } = left.composing as ComposeDraft;
+    const host = started(
+      fakeOrcaHost({
+        storage: {
+          [key]: { ...DEFAULT_MAP_SETTINGS, editor: { ...left, composing } },
+        },
+      }),
+    );
+
+    expect(await ask(host)).toEqual({
+      kind: "state",
+      state: { ...left, composing: { ...composing, shown: true } },
+    });
+  });
+
+  it("refuses an unfinished run without its start conditions", async () => {
     const host = started(fakeOrcaHost());
     const { worktree: _, ...run } = left.composing?.run ?? {};
     await expect(

@@ -1,5 +1,6 @@
 // The Runs page loads the index, then reads each run's status independently. model.ts prepares
 // what the page draws: the list of runs (list.ts) and the chosen run beside it (detail.ts).
+// "Compose run" (compose-page.ts) takes the place of both.
 import {
   type IndexedRun,
   type ProjectRequest,
@@ -21,11 +22,7 @@ import { paced } from "../paced.ts";
 import { redrawOnChange } from "../redraw.ts";
 import { seen } from "../sight.ts";
 import { workspaceMessage } from "../workspace-message.ts";
-import {
-  type ComposeMemory,
-  openCompose,
-  resumeCompose,
-} from "./compose-dialog.ts";
+import { type ComposeMemory, mountComposition } from "./compose-page.ts";
 import { type Act, RUN_TITLE_KEY, runPane } from "./detail.ts";
 import { cardKey, runList } from "./list.ts";
 import {
@@ -55,7 +52,7 @@ type RunsHost = {
   choose: (runId: string | null) => void;
   /** The total shown in the editor head, null while the index is unavailable. */
   showCount: (total: number | null) => void;
-  /** The last composed run, which the dialog opens with. */
+  /** The last composed run and the unfinished one. */
   compose: ComposeMemory;
 };
 
@@ -66,7 +63,7 @@ export type MountedRuns = {
   reload(): void;
   /** Refreshes the head from the index while the Runs page is hidden. */
   refreshCount(): void;
-  /** Opens the dialog "Compose run" with `items` chosen, for another page. */
+  /** Opens "Compose run" with `items` chosen, for another page. */
   compose(items: string[]): void;
   /** Chooses the run another page started, and asks the worker for it. */
   show(runId: string): void;
@@ -88,7 +85,7 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
   const pending = new Set<string>();
   const count = el("span", "a-num");
   const composeButton = keyed(
-    button("a-btn", () => compose(), texts.compose.open),
+    button("a-btn", () => composition.open(), texts.compose.open),
     "compose",
   );
   const head = el(
@@ -104,7 +101,24 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
     event.preventDefault();
     closeRun();
   });
-  root.replaceChildren(page);
+  const composePage = el("section", "a-page a-compose-page");
+  composePage.setAttribute("aria-label", texts.compose.title);
+  const composition = mountComposition(composePage, {
+    project: host.project,
+    memory: host.compose,
+    opened: () => {
+      page.hidden = true;
+    },
+    left: () => {
+      page.hidden = false;
+      focusCompose();
+    },
+    started: (runId) => {
+      page.hidden = false;
+      started(runId);
+    },
+  });
+  root.replaceChildren(page, composePage);
 
   async function load(): Promise<ListAnswer> {
     let answer: RunsList;
@@ -170,6 +184,8 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
     ) {
       selected = startedBeforeLoad;
       startedRun = null;
+      // The button that started the run is gone; a focus elsewhere stays.
+      if (document.activeElement === document.body) focusNext = RUN_TITLE_KEY;
     } else {
       selected = runs.rows.some((row) => row.runId === selected)
         ? selected
@@ -337,6 +353,7 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
 
   const refresh = paced(refreshRuns, 0, seen);
   function reload(): void {
+    composition.refresh();
     listWanted = true;
     if (!closed && !root.hidden) refresh.now();
   }
@@ -408,11 +425,14 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
     reload();
   }
 
-  function compose(chosen?: string[]): void {
-    openCompose(
-      { project: host.project, memory: host.compose, started },
-      chosen,
-    );
+  /** The list is back after "Compose run": its button has the focus again. */
+  function focusCompose(): void {
+    for (const key of ["compose-empty", "compose", "read-again"]) {
+      const node = keyedNode(key);
+      if (node === null || node.offsetParent === null) continue;
+      node.focus();
+      return;
+    }
   }
 
   function pick(runId: string): void {
@@ -535,7 +555,7 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
             el("span", "a-empty-title", t.emptyTitle),
             el("span", "a-empty-hint", t.emptyHint),
             keyed(
-              button("a-btn", () => compose(), texts.compose.open),
+              button("a-btn", () => composition.open(), texts.compose.open),
               "compose-empty",
             ),
           ),
@@ -575,12 +595,7 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
   }
 
   draw();
-  const draft = host.compose.draft();
-  if (draft !== null)
-    resumeCompose(
-      { project: host.project, memory: host.compose, started },
-      draft,
-    );
+  if (host.compose.draft()?.shown === true) composition.open();
   // The runner changes no file when a run moves on: while one may, the page asks while in sight.
   const poll = setInterval(() => {
     if (loading || root.hidden || root.offsetParent === null) return;
@@ -591,6 +606,7 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
   return {
     close() {
       closed = true;
+      composition.close();
       clearInterval(poll);
     },
     enter() {
@@ -601,8 +617,9 @@ export function mountRuns(root: HTMLElement, host: RunsHost): MountedRuns {
       countWanted = true;
       if (!closed) refresh.now();
     },
-    compose: (items) => compose(items),
+    compose: (items) => composition.open(items),
     show(runId) {
+      composition.leave();
       started(runId);
     },
   };

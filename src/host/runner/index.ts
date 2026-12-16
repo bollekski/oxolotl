@@ -79,6 +79,9 @@ const noRunner = () =>
 /** Outside any runner's terminal every runner call refuses, naming the runners there are. */
 const absentRunner: Runner = {
   create: () => Promise.reject(noRunner()),
+  runBranch: () => {
+    throw noRunner();
+  },
   runOf: () => Promise.reject(noRunner()),
   coordinatorClosed: () => Promise.reject(noRunner()),
   runsOf: () => Promise.reject(noRunner()),

@@ -226,6 +226,8 @@ export interface Runner {
    * Throws RunnerError when the runner refuses a step; what it created before stays.
    */
   create(plan: RunPlan): Promise<CreatedRun>;
+  /** The branch `create` gives the worktree of a run whose first item has this id. */
+  runBranch(item: string): string;
   /**
    * The newest run whose objective lists the item's id, with the item's tasks; null when the
    * runner holds none.

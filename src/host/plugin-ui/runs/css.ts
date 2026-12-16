@@ -1,9 +1,6 @@
-// The look of the Runs page and the dialog "Compose run": four type sizes (15 title, 13 group
+// The look of the Runs page, the page "Compose run" inside it and the frame of the dialogs: four type sizes (15 title, 13 group
 // head, 14 row, 12 side info), state as a sign drawn from `currentColor`, one line per entry,
 // colors from the host's theme only.
-
-/** At this width and below the read view lies over the offer, with "Back"; above it, beside the offer. */
-export const NARROW_READ = "(max-width:700px)";
 
 // Buttons, cards, lines, marks and signs.
 const LOOK = `
@@ -19,7 +16,7 @@ const LOOK = `
 .a-spin{width:12px;height:12px;flex:none;box-sizing:border-box;border-radius:999px;border:2px solid currentColor;border-right-color:transparent;animation:a-spin .8s linear infinite}
 @keyframes a-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.a-spin{animation:none}}
-.a-eyebrow{font-size:1rem;font-weight:600;color:var(--oxo-foreground)}
+.a-eyebrow{margin:0;font-size:1rem;font-weight:600;color:var(--oxo-foreground)}
 .a-num{font-variant-numeric:tabular-nums;font-size:calc(12rem / 13);font-weight:400;color:var(--oxo-muted-foreground)}
 .a-tags{display:flex;gap:6px;flex-wrap:wrap}
 .a-tag{font-size:calc(12rem / 13);padding:2px 8px;border-radius:999px;background:var(--oxo-muted);color:var(--oxo-foreground)}
@@ -90,6 +87,7 @@ button.a-run-card[aria-current=true]{border-color:var(--oxo-primary);box-shadow:
 .a-run-open>.a-run-list{display:none}
 .a-sheet{padding-left:16px;padding-right:16px}
 }
+.a-page.a-runs-page[hidden]{display:none}
 .a-error-text{white-space:pre-wrap}
 .a-btn[hidden]{display:none}
 .t-banner{flex:none!important;padding:8px 16px;border-bottom:1px solid var(--oxo-destructive);color:var(--oxo-destructive);overflow-wrap:anywhere}
@@ -131,20 +129,14 @@ const DETAIL = `
 .a-done{padding:12px 14px;border-radius:10px;border:1px solid var(--oxo-border);font-size:1rem;line-height:1.45;overflow-wrap:anywhere}
 `;
 
-// Below 640 px the two columns stand below each other and the dialog body scrolls as one; nothing
-// in it is wider than the dialog.
+// The frame of a dialog, and the controls it shares with the page "Compose run".
 const DIALOG = `
 .a-x:focus-visible{outline:2px solid var(--oxo-ring);outline-offset:2px}
 .a-scrim{position:fixed;inset:0;background:color-mix(in srgb,var(--oxo-background) 70%,transparent);display:flex;align-items:center;justify-content:center;z-index:50}
 .a-dialog{width:min(1120px,calc(100vw - 32px));height:min(820px,calc(100vh - 32px));display:flex;flex-direction:column;background:var(--oxo-background);border:1px solid var(--oxo-border);border-radius:14px;overflow:hidden}
 .a-dlg-head{display:flex;align-items:center;gap:12px;padding:14px 16px 12px 24px;border-bottom:1px solid var(--oxo-border)}
 .a-dlg-head h2{flex-grow:1;min-width:0;margin:0;font-size:calc(15rem / 13);font-weight:600}
-.a-dlg-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
-.a-col{min-width:0;min-height:0;overflow-y:auto;padding:16px 24px 20px;display:flex;flex-direction:column;gap:16px}
-.a-col+.a-col{border-left:1px solid var(--oxo-border)}
-.a-col>*{flex-shrink:0}
 .a-dialog .a-card-head{align-items:center;min-height:44px;box-sizing:border-box;padding:6px 10px 6px 14px}
-.a-dlg-alert{padding:10px 24px;border-top:1px solid var(--oxo-destructive);color:var(--oxo-destructive);font-size:1rem;line-height:1.5;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}
 .a-dlg-foot{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 24px;border-top:1px solid var(--oxo-border);background:var(--oxo-card)}
 .a-foot-text{flex:1 1 200px;min-width:0;font-size:1rem;color:var(--oxo-muted-foreground)}
 .a-foot-text.bad,.a-bad-text{color:var(--oxo-destructive)}
@@ -161,10 +153,7 @@ const DIALOG = `
 .a-x:disabled{opacity:.4;cursor:default}
 @media (max-width:639px){
 .a-dlg-head{padding:10px 8px 10px 16px}
-.a-dlg-body{display:flex;flex-direction:column;overflow-y:auto}
-.a-col{flex:none;overflow:visible;padding:0 16px 16px}
-.a-col+.a-col{border-left:0;border-top:1px solid var(--oxo-border);padding-top:16px}
-.a-dlg-foot,.a-dlg-alert{padding-left:16px;padding-right:16px}
+.a-dlg-foot{padding-left:16px;padding-right:16px}
 }
 .a-switch{display:inline-flex;align-items:center;gap:8px;min-height:24px;font-size:1rem;cursor:pointer}
 .a-switch input{width:14px;height:14px;margin:0;accent-color:var(--oxo-primary)}
@@ -176,8 +165,9 @@ const DIALOG = `
 // The search stays at the top while the column scrolls. A child line is indented under its
 // feature; the feature's box shows "some" as the mixed state of a checkbox.
 const OFFER = `
-.a-offer-col{padding-top:0;scroll-padding-top:58px}
-.a-search-bar{position:sticky;top:0;z-index:1;margin:0 -8px;padding:16px 8px 8px;background:var(--oxo-background)}
+.a-offer-col{display:flex;flex-direction:column;gap:16px;overflow-y:auto;box-sizing:border-box;padding:0 12px 12px;border:1px solid var(--oxo-border);border-radius:10px;background:var(--oxo-card);scroll-padding-top:58px}
+.a-offer-col>*{flex-shrink:0}
+.a-search-bar{position:sticky;top:0;z-index:1;margin:0 -4px;padding:12px 4px 8px;background:var(--oxo-card)}
 .a-search{box-sizing:border-box;width:100%;height:30px;padding:0 10px;border-radius:6px;border:1px solid var(--oxo-border);background:var(--oxo-background);color:var(--oxo-foreground);font:inherit;font-size:1rem}
 .a-search:focus-visible{outline:2px solid var(--oxo-ring);outline-offset:1px}
 .a-group{display:flex;flex-direction:column}
@@ -236,32 +226,46 @@ const PICKS = `
 .a-pre-text{display:flex;flex-direction:column;gap:4px;flex-grow:1;min-width:0}
 .a-pre-why{font-size:calc(12rem / 13);color:var(--oxo-muted-foreground);overflow-wrap:anywhere}
 .a-pre-sum{display:inline-flex;align-items:center;gap:6px}
+.a-pre-sum{flex-wrap:wrap}
+.a-start-run{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid var(--oxo-border);border-radius:8px;background:var(--oxo-background)}
+.a-start-run-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 12px;overflow-wrap:anywhere}
+.a-start-run-head code{font-family:ui-monospace,monospace;font-size:calc(12rem / 13);color:var(--oxo-muted-foreground)}
+.a-start-items{margin:0;padding-left:22px;font-size:1rem;line-height:1.5;overflow-wrap:anywhere}
 @media (max-width:639px){
 .a-form{grid-template-columns:minmax(0,1fr)}
 }
 `;
 
-// The body and the pane share one grid cell area: the pane covers the right column, or both on a
-// narrow dialog, and the offer below keeps its nodes, its scroll position and its search.
-const READ = `
-.a-dlg-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:minmax(0,1fr)}
-.a-dlg-main>.a-dlg-body{grid-area:1/1/2/3;min-height:0}
-.a-read{grid-area:1/2/2/3;z-index:2;min-width:0;min-height:0;display:flex;flex-direction:column;margin-left:12px;background:var(--oxo-background);border-left:1px solid var(--oxo-border);box-shadow:-12px 0 0 var(--oxo-background)}
+// The page scrolls as one; a long offer and a long text scroll on their own, so the preview and the
+// start stay near. In a narrow pane the columns stand one above the other, and the read view takes
+// the offer's place, with "Back".
+const COMPOSE = `
+.a-compose-page{display:block;padding:0}
+.a-compose-page[hidden]{display:none}
+.a-compose-page:focus{outline:none}
+.a-sheet.a-compose-sheet{max-width:1040px}
+.a-compose-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;min-height:var(--t-head-row);padding-bottom:var(--t-head-bottom);border-bottom:1px solid var(--oxo-border)}
+.a-compose-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;align-items:start}
+.a-compose-cols>.a-offer-col,.a-compose-cols>.a-read{max-height:max(320px,60vh)}
+.a-starts{display:flex;flex-direction:column}
+.a-compose-foot{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.a-read{box-sizing:border-box;min-width:0;display:flex;flex-direction:column;border:1px solid var(--oxo-border);border-radius:10px;background:var(--oxo-card);overflow:hidden}
 .a-read:focus{outline:none}
-.a-read-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 12px 10px 24px;border-bottom:1px solid var(--oxo-border)}
+.a-read:focus-visible{outline:2px solid var(--oxo-ring);outline-offset:1px}
+.a-read-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 14px;border-bottom:1px solid var(--oxo-border)}
 .a-read-titles{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:2px}
 .a-read-title{margin:0;font-size:calc(14rem / 13);font-weight:600;line-height:1.4;overflow-wrap:anywhere}
 .a-read-info{font-size:calc(12rem / 13);color:var(--oxo-muted-foreground);overflow-wrap:anywhere}
-.a-read-body{flex:1;min-height:0;overflow-y:auto;padding:16px 24px 24px;display:flex;flex-direction:column;gap:12px}
+.a-read-body{flex:1;min-height:0;overflow-y:auto;padding:14px 14px 20px;display:flex;flex-direction:column;gap:12px}
 .a-read-body>*{flex-shrink:0}
 .a-read-detail{font-family:ui-monospace,monospace;font-size:calc(12rem / 13);overflow-wrap:anywhere}
 .a-btn.a-read-back{display:none}
 @media (max-width:700px){
-.a-read{grid-area:1/1/2/3;border-left:0;margin-left:0;box-shadow:none}
+.a-compose-cols{grid-template-columns:minmax(0,1fr)}
+.a-compose-cols>.a-offer-col{max-height:50vh}
+.a-reading>.a-offer-col{display:none}
 .a-btn.a-read-back{display:inline-flex}
 .a-btn.a-read-close{display:none}
-.a-read-head{padding:10px 12px 10px 8px}
-.a-read-body{padding:12px 16px 20px}
 }
 `;
 
@@ -294,6 +298,6 @@ export const RUNS_CSS = [
   DIALOG,
   OFFER,
   PICKS,
-  READ,
+  COMPOSE,
   MARKDOWN,
 ].join("");

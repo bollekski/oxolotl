@@ -33,7 +33,6 @@ import { mountMap } from "./map/map.ts";
 import { PIPELINES_CSS } from "./pipelines/page.ts";
 import { REQUIREMENTS_CSS } from "./requirements/css.ts";
 import { requirementsPage } from "./requirements/page.ts";
-import { listenForCompose } from "./runs/compose-dialog.ts";
 import { RUNS_CSS } from "./runs/css.ts";
 import { type MountedRuns, mountRuns } from "./runs/page.ts";
 import { operatorActions } from "./settings/operator.ts";
@@ -77,7 +76,6 @@ document.head.append(
   ),
 );
 document.body.append(root);
-listenForCompose();
 listenForStart();
 
 /** What the editor remembers; null until a content view read the project's stored state. */

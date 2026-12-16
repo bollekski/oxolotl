@@ -305,7 +305,6 @@ const textsWith = (h: HostPhrases) => ({
   compose: {
     open: "Compose run",
     title: "Compose run",
-    close: "Close",
     loading: "Reading work items …",
     offerLabel: "Offer",
     search: "Search  /",
@@ -371,6 +370,13 @@ const textsWith = (h: HostPhrases) => ({
         items === 1 ? "1 work item" : `${items} work items`,
         ...steps.map(([step, n]) => `${step} ${n}`),
       ].join(" · "),
+    previewTitle: "This starts",
+    runCount: (count: number) =>
+      count === 1 ? "1 run" : `${count} runs side by side`,
+    inCheckout: (branch: string) => `This checkout · ${branch}`,
+    runItems: (run: string) => `Work items of ${run}, in order`,
+    unreviewed: (titles: string[]) => `Without review: ${titles.join(", ")}`,
+    checkAgain: "Check again",
     preTitle: "Preconditions",
     preOk: "met",
     preMissing: "missing",
@@ -392,6 +398,14 @@ const textsWith = (h: HostPhrases) => ({
       disposition: (disposition: string) =>
         `Marked ${disposition}; a run starts only once it is ready.`,
       outside: "The frontier leaves it out.",
+    },
+    // What to do about an obstacle of the selection, after its cause.
+    obstacleNext: {
+      closed: "Remove it from the selection.",
+      delivery: "Remove it from the selection.",
+      blocked: "",
+      disposition: "Change its disposition or remove it from the selection.",
+      outside: "Remove it from the selection.",
     },
     finding: {
       "unknown-step": (step: string) =>
@@ -416,12 +430,13 @@ const textsWith = (h: HostPhrases) => ({
     checkFailed: "Start blocked: the preconditions are unreadable.",
     cancel: "Cancel",
     start: "Start run",
+    startMany: "Start runs",
     starting: "Starting …",
     errorTitle: "Start failed",
     runnerAnswered: (code: string, cause: string) =>
       `${h.runner} answered ${code}: ${cause}`,
     offerErrorTitle: "Offer unreadable",
-    // The read view of an offered entry, beside the offer or over it on a narrow dialog.
+    // The read view of an offered entry, beside the offer or in its place in a narrow pane.
     read: {
       open: (title: string) => `Read ${title}`,
       region: (title: string) => `${title}, read only`,

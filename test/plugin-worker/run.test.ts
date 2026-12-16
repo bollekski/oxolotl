@@ -27,6 +27,7 @@ function fakeRuns(start: (story: string) => Promise<StartedRun>) {
       starts.push({ projectDir, story: id, pipeline });
       return [await start(id)];
     },
+    preview: () => Promise.reject(new Error("these tests preview no run")),
     merge: () => Promise.reject(new Error("these tests merge no run")),
     advance: () => Promise.reject(new Error("these tests advance no run")),
     defer: () => Promise.reject(new Error("these tests defer no run")),

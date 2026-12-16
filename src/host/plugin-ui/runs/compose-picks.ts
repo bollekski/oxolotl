@@ -1,7 +1,7 @@
-// The cards of the right column of the dialog "Compose run": the selection in its order with its
-// steps, the pipeline with the switch "Create worktree", the parameters with the model and effort
-// per step, and the start conditions.
-// What they show comes from compose-model.ts; compose-dialog.ts holds their state and redraws.
+// The cards of the page "Compose run" that hold the user's choices: the selection in its order with
+// its steps, the pipeline with the switch "Create worktree", and the parameters with the model and
+// effort per step.
+// What they show comes from compose-model.ts; compose-page.ts holds their state and redraws.
 
 import { button, el } from "../element.ts";
 import { texts } from "../frame.ts";
@@ -13,27 +13,23 @@ import {
   type ComposeView,
   move,
   type Pick,
-  type PreRow,
-  type PreView,
   toggle,
   toggleStep,
   toggleStepsAll,
   typeSetup,
 } from "./compose-model.ts";
 
-/** The state of the dialog the cards read and set; compose-dialog.ts owns it. */
+/** The state of the page the cards read and set; compose-page.ts owns it. */
 type CardsHost = {
   compose: Compose;
   /** The id whose grip the pointer holds. */
   drag: string | null;
   paramsOpen: boolean;
-  /** Whether the met start conditions show. */
-  preOpen: boolean;
   /** Whether the list of the lost ids is open; a redraw keeps it. */
   droppedOpen: boolean;
 };
 
-/** What the cards call in the dialog. */
+/** What the cards call in the page. */
 export type CardsActions = {
   change: (compose: Compose) => void;
   /** Another pipeline: other steps and start conditions. */
@@ -364,80 +360,4 @@ function setupsPart(
       el("span", "a-hint", c.setupsHint),
     ),
   ];
-}
-
-function preRow(row: PreRow): HTMLElement {
-  const c = texts.compose;
-  const mark = el(
-    "span",
-    row.ok ? "a-pre-mark ok" : "a-pre-mark bad",
-    row.ok ? "✓" : "✕",
-  );
-  mark.setAttribute("role", "img");
-  mark.setAttribute("aria-label", row.ok ? c.preOk : c.preMissing);
-  const text = el("div", "a-pre-text", el("span", "", row.label));
-  if (row.reason !== null) text.append(el("span", "a-pre-why", row.reason));
-  return el("div", "a-pre", mark, text);
-}
-
-/** What the head says next to the title: the met conditions in a line, the button that shows them. */
-function preSummary(
-  pre: Extract<PreView, { kind: "list" }>,
-  host: CardsHost,
-  act: CardsActions,
-): HTMLElement[] {
-  const c = texts.compose;
-  if (pre.metText === null) return [];
-  const flip = button(
-    "a-btn ghost sm",
-    () => {
-      host.preOpen = !host.preOpen;
-      act.draw();
-    },
-    host.preOpen ? c.preHide : c.preShow,
-  );
-  flip.dataset.key = "pre-open";
-  flip.setAttribute("aria-expanded", String(host.preOpen));
-  const met = el(
-    "span",
-    "a-hint a-pre-sum",
-    el("span", "a-pre-mark ok", "✓"),
-    pre.metText,
-  );
-  return [met, el("span", "a-grow"), flip];
-}
-
-/** The start conditions: what is missing always, what is met on request; nothing while there is nothing to check. */
-export function preCard(
-  pre: PreView,
-  host: CardsHost,
-  act: CardsActions,
-): HTMLElement[] {
-  const c = texts.compose;
-  switch (pre.kind) {
-    case "none":
-      return [];
-    case "checking": {
-      const wait = el(
-        "span",
-        "a-hint a-pre-sum",
-        el("span", "a-spin"),
-        c.checking,
-      );
-      return [el("section", "a-card", cardHead(c.preTitle, wait))];
-    }
-    case "bad": {
-      const body = el("div", "a-card-body", el("span", "a-bad-text", pre.text));
-      return [el("section", "a-card", cardHead(c.preTitle), body)];
-    }
-    case "list": {
-      const shown = [...pre.missing, ...(host.preOpen ? pre.met : [])];
-      const head = cardHead(c.preTitle, ...preSummary(pre, host, act));
-      const body =
-        shown.length === 0
-          ? []
-          : [el("div", "a-card-body", ...shown.map(preRow))];
-      return [el("section", "a-card", head, ...body)];
-    }
-  }
 }

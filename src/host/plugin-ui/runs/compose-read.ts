@@ -1,5 +1,5 @@
-// The read view of the dialog "Compose run": the text of an offered entry, read-only, beside the
-// offer, or over it on a narrow dialog. compose-dialog.ts holds the state and places the pane.
+// The read view of the page "Compose run": the text of an offered entry, read-only, beside the
+// offer, or in its place in a narrow pane. compose-page.ts holds the state and places the pane.
 import {
   type ItemOpen,
   type ProjectRequest,
@@ -13,7 +13,7 @@ import { workspaceMessage } from "../workspace-message.ts";
 import { markdownNode } from "./markdown.ts";
 import { parseMarkdown } from "./markdown-model.ts";
 
-/** The read view's state in the dialog: `seq` counts the requests, an older answer is dropped. */
+/** The read view's state in the page: `seq` counts the requests, an older answer is dropped. */
 export type ReadState = {
   id: string;
   title: string;
@@ -69,7 +69,6 @@ function headNode(state: ReadState, act: ReadActions): HTMLElement {
     button("a-btn secondary sm a-read-back", act.close, `‹ ${r.back}`),
     "read-back",
   );
-  // A worded button, so it does not pass for the dialog's own "×" next to it.
   const close = keyed(
     button("a-btn secondary sm a-read-close", act.close, r.close),
     "read-close",

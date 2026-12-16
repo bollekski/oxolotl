@@ -1,4 +1,4 @@
-// The answers to the requests of the Runs page, the dialog "Compose run" and the editor's state.
+// The answers to the requests of the Runs page, of "Compose run" and the editor's state.
 
 import { PipelineError } from "../../logic/pipeline.contract/index.ts";
 import type {
@@ -16,12 +16,13 @@ import {
   parseRunNowRequest,
   parseRunPointsRequest,
   parseRunsCheckRequest,
+  parseRunsPreviewRequest,
   parseRunsReadRequest,
   parseRunsStartRequest,
   parseSaveEditorState,
   runsRequests,
 } from "../ui-facade.contract/index.ts";
-import { type ComposeStore, check, offer, read } from "./compose.ts";
+import { type ComposeStore, check, offer, preview, read } from "./compose.ts";
 import type { UiContext } from "./context.ts";
 import {
   BrokenEditorStateError,
@@ -92,6 +93,11 @@ export function handleRunRequests(ui: UiContext, store: RunStore): void {
   );
   handle(runsRequests.runsCheck, parseRunsCheckRequest, (dir, request) =>
     check(dir, request, store),
+  );
+  handle(
+    runsRequests.runsPreview,
+    parseRunsPreviewRequest,
+    (dir, { project: _, ...request }) => preview(dir, request, store),
   );
   handle(runsRequests.runsRead, parseRunsReadRequest, (dir, { id }) =>
     read(dir, id, store),

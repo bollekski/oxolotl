@@ -95,12 +95,15 @@ export function ownSession(): string {
   return address;
 }
 
+/** The branch of the worktree for a run or a session that works on this item first. */
+export const worktreeBranch = (item: string): string => `run/${item}`;
+
 // The app's own worktree dialog runs plain git (docs/herdr-facts.md, "Worktrees and spaces").
 async function createWorktree(
   { repoDir, worktreesDir }: SessionSettings,
   { item, base }: WorktreeRequest,
 ): Promise<Workspace> {
-  const branch = `run/${item}`;
+  const branch = worktreeBranch(item);
   const path = join(worktreesDir, `run-${item.replaceAll("/", "-")}`);
   try {
     await exec("git", [

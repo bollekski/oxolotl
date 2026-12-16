@@ -52,7 +52,7 @@ export type LastStart = {
 export type TypedSetup = { model: string; effort: string };
 
 /**
- * A run as the dialog "Compose run" holds it: the chosen ids in order, the ids each step leaves
+ * A run as the page "Compose run" holds it: the chosen ids in order, the ids each step leaves
  * out, the cap as typed, the model and effort typed per step, the pipeline and the start
  * conditions.
  */
@@ -68,13 +68,15 @@ export type ComposedRun = {
 };
 
 /**
- * The dialog "Compose run" while it is open: the host drops the editor's frame when its tab
- * leaves the front, and the new frame reopens the dialog from this.
+ * An unfinished run of the page "Compose run": the host drops the editor's frame when its tab
+ * leaves the front, and the new frame composes on from this.
  */
 export type ComposeDraft = {
   run: ComposedRun;
   /** The text of the search over the offer. */
   query: string;
+  /** Whether the Runs page shows it; false once the user went back to the list of runs. */
+  shown: boolean;
 };
 
 /**
@@ -88,7 +90,7 @@ export type EditorState = {
   lastStart: LastStart | null;
   /** The last choice of the dialog "Start". */
   startChoice: StartChoice | null;
-  /** The open dialog "Compose run"; null while it is closed. */
+  /** The unfinished run of "Compose run"; null without one. */
   composing: ComposeDraft | null;
 };
 
@@ -166,13 +168,17 @@ const isSetups = (value: unknown): value is Record<string, TypedSetup> =>
       typeof setup.effort === "string",
   );
 
-/** An entry stored before the editor kept the open dialog "Compose run" holds none. */
+/**
+ * An entry stored before the editor kept an unfinished run holds none; one stored while "Compose
+ * run" was a dialog names no `shown`, since it was kept only while the dialog was open.
+ */
 function parseComposing(value: unknown): ComposeDraft | null {
   if (value === undefined || value === null) return null;
   const run = isRecord(value) ? value.run : undefined;
   if (
     !isRecord(value) ||
     typeof value.query !== "string" ||
+    (value.shown !== undefined && typeof value.shown !== "boolean") ||
     !isRecord(run) ||
     !isStrings(run.ids) ||
     !isStringLists(run.off) ||
@@ -184,11 +190,12 @@ function parseComposing(value: unknown): ComposeDraft | null {
   )
     throw broken(
       "composing",
-      "null or an object with query and a run of ids, off, max, setups, pipeline, worktree and parallel",
+      "null or an object with query, shown and a run of ids, off, max, setups, pipeline, worktree and parallel",
       value,
     );
   return {
     query: value.query,
+    shown: value.shown !== false,
     run: {
       ids: run.ids,
       off: run.off,
