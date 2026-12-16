@@ -1,5 +1,6 @@
 ---
 type: feature
+first_delivered: true
 ---
 # The user attaches anything to the events of a run
 
