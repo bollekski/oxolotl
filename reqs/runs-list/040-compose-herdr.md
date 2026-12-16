@@ -2,6 +2,7 @@
 type: story
 blocked_by: [runs-list/020-list-herdr, runs-list/030-compose-orca]
 disposition: ready-for-agent
+review: required
 ---
 # Composing a run shows which runs will start and reorders by dragging, in the herdr app
 

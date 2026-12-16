@@ -2,6 +2,7 @@
 type: story
 blocked_by: [runs-list/010-list-orca]
 disposition: ready-for-agent
+review: required
 ---
 # Composing a run shows which runs will start, in Orca
 

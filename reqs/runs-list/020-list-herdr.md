@@ -2,6 +2,7 @@
 type: story
 blocked_by: [runs-list/010-list-orca]
 disposition: ready-for-agent
+review: required
 ---
 # Runs as cards in one list, with the run beside it, in the herdr app
 
