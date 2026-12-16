@@ -1,0 +1,19 @@
+{
+  "coordinator": {
+    "agent": "claude",
+    "model": "sonnet",
+    "effort": "medium"
+  },
+  "steps": [
+    {
+      "step": "claude-build"
+    },
+    {
+      "step": "review",
+      "deps": [
+        "claude-build"
+      ]
+    }
+  ],
+  "merge": "human"
+}
