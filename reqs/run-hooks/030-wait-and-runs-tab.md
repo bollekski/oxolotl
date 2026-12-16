@@ -25,22 +25,22 @@ timeout and the order.
 
 ## Acceptance criteria
 - [x] With `wait: true` the next task of the run starts only after the command ended; without it the run goes on at once
-  - evidence: test/cli/run-start.test.ts refuses dispatch while a waiting command is held and starts the worker while a nonwaiting command is held.
+  - evidence: run dispatch refuses while hooksPending (src/data/run-checkouts.git/hooks.ts) and starts the worker beside a running hook without wait; test/cli/run-start.test.ts covers both.
 - [x] Several waiting hooks on one event run one after the other, those of the project first, in the order of the file
-  - evidence: test/cli/run-start.test.ts observes A, B and C in sequence from two project hooks and then the personal hook.
+  - evidence: One detached batch runs the waiting hooks of an event in sequence; test/cli/run-start.test.ts reads the order A, B from the project file, then C from the personal settings.
 - [x] A waiting command that fails is kept as failed, and the run goes on
-  - evidence: test/cli/run-start.test.ts saves exit code 19 and stderr from a waiting hook, then runs the final hook and dispatches successfully.
+  - evidence: test/cli/run-start.test.ts keeps exit code 19 and stderr of a waiting hook as failed, runs the next hook and then dispatches.
 - [x] `timeout` also holds above ten minutes: an action longer than one shell call of the coordinator is waited for until it ends or its timeout is up
-  - evidence: test/cli/run-start.test.ts configures 900 seconds, sees pending across two separate CLI calls, then releases the command. The detached batch keeps the deadline while run wait-hooks limits each call to 540 seconds.
+  - evidence: The batch process holds the deadline, run wait-hooks answers pending after at most 540 seconds and is repeated. test/cli/run-start.test.ts uses timeout 900 over two calls with a shortened call time; no wait of more than ten minutes was run for real.
 - [x] When the timeout is up, the run goes on, the action keeps running, and its outcome says that the wait was exceeded; without `timeout` the wait ends after ten minutes
-  - evidence: test/cli/run-start.test.ts verifies timeout releases dispatch while the command remains able to write its result, and wait_exceeded remains visible. defaultHookTimeout is 600 seconds in project-settings.contract.
+  - evidence: test/cli/run-start.test.ts dispatches after a timeout of 1 second, sees wait_exceeded and the command finishing later. Without timeout runWaitingActions uses defaultHookTimeout = 600 (read in the code, no test waits ten minutes).
 - [x] `timeout` without `wait: true` and an invalid value are refused like an invalid hook
-  - evidence: test/cli/run-start.test.ts refuses timeout with missing or false wait, a nonboolean wait and nonpositive, fractional or nonnumeric timeout values.
+  - evidence: isCommandHook in src/data/project-settings.contract refuses them; test/cli/run-start.test.ts checks seven invalid combinations before a run is created.
 - [x] The coordinator's brief speaks of waiting only when a hook of the run waits
-  - evidence: test/cli/run-start.test.ts checks the coordinator brief includes run wait-hooks with a waiting hook and omits it with a nonwaiting hook.
+  - evidence: coordinator-brief.ts adds the run wait-hooks instruction only with waitForHooks; test/cli/run-start.test.ts finds it with a waiting hook and not without one.
 - [x] The tab Runs shows for the chosen run each action with event, action and outcome (running, succeeded, failed with exit code and output, aborted, wait exceeded), in English and German, also after the run ended; a run without actions says so, and a failed read shows its error there
-  - evidence: test/plugin-ui/runs-page.test.ts renders the selected ended run's event, command, five outcomes and failure details in both languages and exercises empty and read-error states. Manual check steps are in docs/live-check/run-hooks-030-wait-and-runs-tab.md.
+  - evidence: test/plugin-ui/runs-page.test.ts shows event, command and all five outcomes in both languages for an ended run, the empty state and the read error; test/plugin-worker/runs.test.ts checks the request runs.actions behind it. Not looked at in the host; steps in docs/live-check/run-hooks-030-wait-and-runs-tab.md.
 - [x] `docs/domain-model.md` and `docs/cli-json.md` describe `wait` and `timeout`
-  - evidence: docs/domain-model.md (Command hooks) and docs/cli-json.md (run wait-hooks and run actions) describe both settings and how expiry works.
+  - evidence: docs/domain-model.md (Command hooks) and docs/cli-json.md (run wait-hooks, run actions) describe wait, timeout, the default of 600 seconds and the expiry.
 - [x] `npm run verify` passes
-  - evidence: npm run verify exited 0 with 1,893 tests in 145 files. The existing lint warning in mods/oxolotl/main.js did not fail the gate.
+  - evidence: npm run verify exited 0 on the reviewed code: 1895 tests in 145 files, one earlier lint warning in mods/oxolotl/main.js.
