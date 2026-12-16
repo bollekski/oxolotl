@@ -10,7 +10,10 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { RunCheckoutError } from "../../src/data/run-checkouts.contract/index.ts";
+import {
+  type HookEvent,
+  RunCheckoutError,
+} from "../../src/data/run-checkouts.contract/index.ts";
 import {
   actionsOf,
   createGitRunCheckouts,
@@ -450,6 +453,22 @@ describe("command action records", () => {
         ]),
       { timeout: 5000 },
     );
+  });
+
+  it("lists the actions in the order they started", async () => {
+    const hooks = createRunHooks(dir, async () => []);
+    const { event: _, ...run } = started();
+    const ended = { item: "010-a", outcome: "completed", report: "r.md" };
+    for (const event of [
+      { ...run, event: "run.started" },
+      { ...run, ...ended, event: "item.ended" },
+      { ...run, event: "feature.completed", feature: "a" },
+      { ...run, ...ended, event: "run.ended" },
+    ] as HookEvent[])
+      await hooks.start(dir, event, [{ on: event.event, command: "exit 0" }]);
+    expect(
+      (await actionsOf(dir, "run_1")).map(({ event }) => event.event),
+    ).toEqual(["run.started", "item.ended", "feature.completed", "run.ended"]);
   });
 
   it("warns instead of failing the transition when no action can be kept", async () => {

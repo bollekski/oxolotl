@@ -57,6 +57,8 @@ export type IndexedRun = {
   finalTasks?: RunTask[];
 };
 
+export type RunActionEvent = HookAction["event"];
+
 export type RunActions =
   | { kind: "actions"; actions: HookAction[] }
   | { kind: "error"; cause: string };

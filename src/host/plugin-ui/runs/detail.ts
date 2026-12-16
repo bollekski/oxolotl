@@ -1,7 +1,11 @@
 // The right side of the Runs page (page.ts): one run with its head, "Show terminal" and "Merge",
 // its facts and its tasks. What it shows comes from model.ts, this module only builds the DOM.
 
-import type { RunActions, RunPoints } from "../../ui-facade.contract/index.ts";
+import type {
+  RunActionEvent,
+  RunActions,
+  RunPoints,
+} from "../../ui-facade.contract/index.ts";
 import { button, el, loadingNote } from "../element.ts";
 import { texts } from "../frame.ts";
 import {
@@ -197,6 +201,16 @@ function workerPoints(answer: RunPoints | null): HTMLElement {
   );
 }
 
+/** The event with what it concerns, so the same hook reads apart across items and steps. */
+function eventLabel(event: RunActionEvent): string {
+  return [
+    event.event,
+    ...("feature" in event ? [event.feature] : []),
+    ...("item" in event ? [event.item] : []),
+    ...("step" in event ? [event.step] : []),
+  ].join(" · ");
+}
+
 function runActions(answer: RunActions | null): HTMLElement {
   const t = texts.runs;
   const body =
@@ -218,7 +232,7 @@ function runActions(answer: RunActions | null): HTMLElement {
                   "div",
                   "a-point",
                   el("strong", "", t.actionStatus[entry.status]),
-                  el("div", "a-meta", entry.event.event),
+                  el("div", "a-meta", eventLabel(entry.event)),
                   el("div", "", entry.action.command),
                   ...(entry.status === "failed"
                     ? [

@@ -247,7 +247,7 @@ describe("loading the Runs page", () => {
           { status: "wait_exceeded" },
         ].map((entry) => ({
           ...entry,
-          event: { event: "run.ended" },
+          event: { event: "step.ended", item: "010-login", step: "build" },
           action: { command: "./announce.sh" },
         })),
       });
@@ -258,7 +258,7 @@ describe("loading the Runs page", () => {
       for (const label of [
         ...labels,
         "production refused",
-        "run.ended",
+        "step.ended · 010-login · build",
         "./announce.sh",
       ])
         expect(root.textContent).toContain(label);

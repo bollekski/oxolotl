@@ -8,6 +8,7 @@ import {
   readFile,
   rename,
   rm,
+  stat,
   writeFile,
 } from "node:fs/promises";
 import { join } from "node:path";
@@ -349,16 +350,25 @@ async function actionFiles(dir: string) {
   }
 }
 
+/** The saved actions in the order they started. */
 export async function actionsOf(
   project: string,
   run: string,
 ): Promise<HookAction[]> {
   const dir = await actionDir(project, run);
   const files = (await actionFiles(dir)).filter((file) => file.isDirectory());
-  const actions = await Promise.all(
-    files.map(({ name }) => actionAt(join(dir, name))),
+  const saved = await Promise.all(
+    files.map(async ({ name }) => {
+      const path = join(dir, name);
+      return {
+        claimed: (await stat(path)).birthtimeMs,
+        action: await actionAt(path),
+      };
+    }),
   );
-  return actions.filter((action) => action !== undefined);
+  return saved
+    .sort((a, b) => a.claimed - b.claimed)
+    .flatMap(({ action }) => action ?? []);
 }
 
 async function hooksPending(dir: string) {

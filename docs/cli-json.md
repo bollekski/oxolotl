@@ -1266,8 +1266,8 @@ while the run has pending waits.
 ### run actions
 
 `oxo run actions <run> --json` returns `{ "schemaVersion": 1, "run": "<run>", "actions": [] }`
-with one entry per started action, also after the run ends. No matching actions gives an empty
-array. Each entry contains the input object `event`, `action` with its `command`, and `status`.
+with one entry per started action in the order they started, also after the run ends. No matching
+actions gives an empty array. Each entry contains the input object `event`, `action` with its `command`, and `status`.
 
 | Status | Additional fields |
 | --- | --- |

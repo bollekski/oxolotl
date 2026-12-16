@@ -16,6 +16,7 @@ import { textsFor } from "../../src/host/plugin-ui/texts/index.ts";
 import { createRunnerCache } from "../../src/host/ui-facade/runner-reads.ts";
 import { handleRunRequests } from "../../src/host/ui-facade/runs-handlers.ts";
 import type {
+  ProjectServices,
   RunMerge,
   RunNowAnswer,
   RunsCheck,
@@ -25,6 +26,7 @@ import type {
   RunsStarted,
 } from "../../src/host/ui-facade.contract/index.ts";
 import { createPipelines } from "../../src/logic/pipeline/index.ts";
+import type { HookAction } from "../../src/logic/pipeline.contract/index.ts";
 import {
   RunnerError,
   type RunTask,
@@ -57,11 +59,14 @@ beforeEach(async () => {
 });
 afterEach(() => removeRunProject(project));
 
-function worker(storage: Parameters<typeof fakeOrcaHost>[0] = {}) {
+function worker(
+  storage: Parameters<typeof fakeOrcaHost>[0] = {},
+  actionsOf: ProjectServices["actionsOf"] = async () => [],
+) {
   const host = fakeOrcaHost(storage);
   const cache = createRunnerCache(() => kept.runner);
   handleRunRequests(host.views, {
-    actionsOf: async () => [],
+    actionsOf,
     skills: { prepare: async () => ({ kind: "ready" }) },
     runsOf: async () => runsOf(project, kept),
     runnerOf: () => kept.runner,
@@ -216,6 +221,33 @@ it("reads points of the requested run without a live runner", async () => {
   expect(await ask("runs.points", { runId: "run_1" })).toEqual({
     kind: "points",
     points: [point],
+  });
+});
+
+it("reads the hook actions of the requested run and reports a failed read as its error", async () => {
+  const action: HookAction = {
+    event: {
+      event: "run.started",
+      run: "run_1",
+      branch: "run",
+      base: "main",
+      merge: "human",
+      commit: "c0ffee1",
+    },
+    action: { command: "./announce.sh" },
+    status: "succeeded",
+  };
+  const { ask } = worker({}, async (dir, runId) => {
+    if (dir === project && runId === "run_1") return [action];
+    throw new WorkStoreError("Cannot read action.json");
+  });
+  expect(await ask("runs.actions", { runId: "run_1" })).toEqual({
+    kind: "actions",
+    actions: [action],
+  });
+  expect(await ask("runs.actions", { runId: "run_2" })).toEqual({
+    kind: "error",
+    cause: "Cannot read action.json",
   });
 });
 
