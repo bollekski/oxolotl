@@ -1,5 +1,6 @@
 ---
 type: feature
+first_delivered: true
 ---
 # Start a companion beside a running session from the oxolotl window
 

@@ -4,6 +4,7 @@ blocked_by: [companion-view/020-companion-page-orca]
 disposition: ready-for-agent
 review: required
 built: 8b1bd91b6139889bf91980d9030029319c7fe865
+verified: 16dab530f573420041df0886fd0961ac7b2158e9 review
 ---
 # Button and page "Companion" in the herdr app
 
