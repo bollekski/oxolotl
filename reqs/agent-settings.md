@@ -20,5 +20,4 @@ The user sees and changes in oxolotl's settings which agent, model and effort th
 
 ## Cut
 1. `010-launch-values`: companion and coach start with the user's values, on both runners.
-2. `020-agents-section-orca`: the section in Orca.
-3. `030-agents-section-herdr`: the section in the herdr app.
+2. `020-agents-section`: the section in Orca and in the herdr app.
