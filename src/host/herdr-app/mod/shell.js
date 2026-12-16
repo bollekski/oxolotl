@@ -64,13 +64,23 @@ export function paneHead(
       }),
     )
     .child(connectionMark(t, x, connection));
+  const companion = control(t, {
+    id: "page-companion",
+    label: x.companion.title,
+    hint: x.companion.hint,
+    glyph: "eye",
+    run: (cx) => pick("companion", cx),
+    variant: "ghost",
+    compact: true,
+    selected: page === "companion",
+  });
   if (narrow)
     return head(
       t,
       headRow(tabs, div().flex_1(), actions),
-      headRow(path).border_t_1().border_color(t.border),
+      headRow(path, companion).border_t_1().border_color(t.border),
     );
-  return head(t, headRow(path, tabs, actions));
+  return head(t, headRow(path, tabs, companion, actions));
 }
 
 function location(t, x, { page, view, project, narrow }) {

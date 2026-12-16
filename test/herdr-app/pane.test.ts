@@ -85,19 +85,15 @@ describe("installMod", () => {
 });
 
 describe("the pane's views", () => {
-  it("hold every page of the HTML editor but the map and the companion, and its start dialog, with Pipelines under Settings", () => {
-    // The pane's companion page is story companion-view/030-companion-page-herdr.
-    const missing = ["map", "companion"];
+  it("hold every page of the HTML editor but the map, and its start dialog, with Pipelines under Settings", () => {
     expect([...views].sort()).toEqual(
-      [
-        ...editorPages.filter((page) => !missing.includes(page)),
-        "start",
-      ].sort(),
+      [...editorPages.filter((page) => page !== "map"), "start"].sort(),
     );
     expect(pages.map(({ page }) => page)).toEqual([
       "work",
       "runs",
       "settings",
+      "companion",
       "start",
     ]);
     expect(views.map(pageOf)).toEqual([
@@ -105,6 +101,7 @@ describe("the pane's views", () => {
       "runs",
       "settings",
       "settings",
+      "companion",
       "start",
     ]);
     expect(viewsOf("settings")).toEqual(["settings", "pipelines"]);
@@ -115,6 +112,7 @@ describe("the pane's views", () => {
       "Arbeit",
       "Läufe",
       "Einstellungen",
+      "Companion",
       "Starten",
     ]);
     expect(views.map((view) => viewLabel(view, en))).toEqual([
@@ -122,6 +120,7 @@ describe("the pane's views", () => {
       "Runs",
       "Settings",
       "Pipelines",
+      "Companion",
       "Start",
     ]);
   });
@@ -134,6 +133,7 @@ describe("the pane's views", () => {
     ["list", -1, "start"],
     ["list", 1, "runs"],
     ["settings", 1, "pipelines"],
+    ["pipelines", 1, "companion"],
     ["start", 1, "list"],
   ])("step from %s by %i to %s", (view, by, next) => {
     expect(stepped(view, by)).toBe(next);

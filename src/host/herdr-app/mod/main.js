@@ -100,6 +100,7 @@ export default class OxolotlPane extends View {
         });
         const client = facadeClient(server, fetch);
         const pane = {
+          text: this.text,
           project,
           facade: {
             request: (name, input, cx) =>

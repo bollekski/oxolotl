@@ -1,5 +1,6 @@
 // The module of each view of views.js, by the view's name (ui.js, "How to add a native view").
 
+import { CompanionView } from "./companion.js";
 import { ListView } from "./list.js";
 import { PipelinesView } from "./pipelines.js";
 import { RunsView } from "./runs.js";
@@ -11,5 +12,6 @@ export const viewModules = {
   runs: RunsView,
   settings: SettingsView,
   pipelines: PipelinesView,
+  companion: CompanionView,
   start: StartView,
 };

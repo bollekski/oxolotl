@@ -7,11 +7,18 @@ type Texts = {
   runs: { tab: string };
   settings: { tab: string };
   pipelines: { tab: string };
+  companion: { title: string };
   start: { title: string };
 };
 
-export type View = "list" | "runs" | "settings" | "pipelines" | "start";
-export type Page = "work" | "runs" | "settings" | "start";
+export type View =
+  | "list"
+  | "runs"
+  | "settings"
+  | "pipelines"
+  | "companion"
+  | "start";
+export type Page = "work" | "runs" | "settings" | "companion" | "start";
 
 export const pages: readonly { page: Page; views: View[] }[];
 export const views: View[];
