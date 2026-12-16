@@ -4,6 +4,7 @@ blocked_by: [companion-view]
 disposition: ready-for-agent
 review: required
 built: e2c01be630b60b0211620908956df6a5fe1c5f3a
+verified: 92f919213d16b85b6a04543401de92e841216f75 review
 ---
 # Runs as cards in one list, with the run beside it, in Orca
 
