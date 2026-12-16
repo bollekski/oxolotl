@@ -118,7 +118,10 @@ beforeEach(async () => {
     project,
     settingsJson({
       risk: "low",
-      hooks: [{ on: "run.ended", command: "missing-command-for-hook-test" }],
+      hooks: [
+        { on: "run.ended", command: "missing-command-for-hook-test" },
+        { on: "run.merged", command: "echo merged" },
+      ],
     }),
   );
   await mkdir(join(project, ".oxolotl", "pipelines"), { recursive: true });
@@ -252,16 +255,26 @@ describe("a run through oxo in the local work store", () => {
     const { actions } = JSON.parse(
       oxo(project, ["run", "actions", run.runId, "--json"]),
     );
-    expect(actions).toMatchObject([
-      {
-        event: {
-          event: "run.ended",
-          outcome: "completed",
-          merge: "auto",
-          item: story,
-        },
-      },
-    ]);
+    expect(actions).toHaveLength(2);
+    expect(actions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          event: expect.objectContaining({
+            event: "run.ended",
+            outcome: "completed",
+            merge: "auto",
+            item: story,
+          }),
+        }),
+        expect.objectContaining({
+          event: expect.objectContaining({
+            event: "run.merged",
+            commit: git(project, "rev-parse", "HEAD"),
+            merge: "auto",
+          }),
+        }),
+      ]),
+    );
     const status = JSON.parse(oxo(worktree, ["status", "--json"])) as {
       items: { id: string; delivery: string }[];
     };

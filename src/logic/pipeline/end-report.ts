@@ -15,6 +15,7 @@ import type {
 import type { Criterion, ItemContent } from "../work.contract/index.ts";
 import { canaryLines } from "./canary.ts";
 import { changedTestsSection } from "./changed-tests.ts";
+import { completedFeatures } from "./hook-events.ts";
 import { asRefusal } from "./refusal.ts";
 import { fixRoundsOf, latestRoundOf, requireRun } from "./run-progress.ts";
 import type { RunsDependencies } from "./runs.ts";
@@ -91,7 +92,15 @@ function requireCompletedWithoutVerify(
 }
 
 export async function saveEndReport(
-  { runner, reports, settings, checkouts, evolution, hooks }: RunsDependencies,
+  {
+    runner,
+    reports,
+    settings,
+    checkouts,
+    evolution,
+    hooks,
+    work,
+  }: RunsDependencies,
   item: ItemContent,
   pipeline: Pipeline,
   run: StoryRun,
@@ -157,11 +166,12 @@ export async function saveEndReport(
   const result = { story: item.id, runId: run.runId, rounds, report };
   return {
     result,
-    notify: () => notifyEnd(hooks, record?.hooks, result, reason),
+    notify: () => notifyEnd(work, hooks, record?.hooks, result, reason),
   };
 }
 
 async function notifyEnd(
+  work: RunsDependencies["work"],
   hooks: RunsDependencies["hooks"],
   plan: HookPlan | undefined,
   { story, runId, report }: DeferredRun,
@@ -187,6 +197,26 @@ async function notifyEnd(
       await hooks?.start(folder, { event, ...common }, matching);
   }
   await emit("item.ended");
+  const featureHooks = commands.filter(
+    (hook) => hook.on === "feature.completed",
+  );
+  if (featureHooks.length && outcome === "completed") {
+    for (const feature of completedFeatures(await work.status(), story)) {
+      await hooks.start(
+        folder,
+        {
+          event: "feature.completed",
+          run: runId,
+          branch,
+          base,
+          merge,
+          commit: report.commit,
+          feature,
+        },
+        featureHooks,
+      );
+    }
+  }
   if (outcome !== "completed" || story === lastItem) await emit("run.ended");
 }
 

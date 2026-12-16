@@ -82,6 +82,7 @@ import {
 import {
   createProjectRuns,
   localMinute,
+  projectCoordinatorEvents,
   projectDocumentsOf,
   projectEvolution,
   statOf,
@@ -1051,13 +1052,15 @@ const commands: Record<string, Command> = {
       const [runId, taskId] = ids as [string, string];
       const dir = projectRootOf(process.cwd());
       await recordBuildStart(dir, runId, taskId);
-      await runnerFor(dir).startWorker({
+      const runner = runnerFor(dir);
+      await runner.startWorker({
         runId,
         taskId,
         agent: options.agent ?? null,
         model: singleOption(options.model, "model"),
         effort: singleOption(options.effort, "effort"),
       });
+      await projectCoordinatorEvents(dir, runner).dispatched(runId, taskId);
       const output = options.json
         ? renderRunDispatchJson(runId, taskId)
         : `${texts.runWorkerStarted(taskId)}\n`;
@@ -1075,6 +1078,13 @@ const commands: Record<string, Command> = {
         runId,
         waitSecondsOf(options.timeout) * 1000,
       );
+      if (events.length) {
+        const dir = projectRootOf(process.cwd());
+        await projectCoordinatorEvents(dir, runnerFor(dir)).received(
+          runId,
+          events,
+        );
+      }
       const output = options.json
         ? renderRunWaitJson(runId, events)
         : renderRunWaitLines(runId, events, texts);
@@ -1167,6 +1177,30 @@ const commands: Record<string, Command> = {
       const output = options.json
         ? renderRunAskJson(asked)
         : `${texts.runAsked(asked.questionId)}\n`;
+      return { output, exitCode: 0 };
+    },
+  },
+  "run needs-user": {
+    summary:
+      "Reports the coordinator's question to the run's user.needed hooks before asking the user.",
+    synopsis: "<run> <id> <question> [--json]",
+    options: [],
+    positionals: 3,
+    run: async ({ texts, ids, options }) => {
+      const [runId, item, question] = ids;
+      if (!runId?.trim() || !item?.trim() || !question?.trim())
+        throw new UsageError(
+          "run needs-user requires a run, item and question",
+        );
+      const dir = projectRootOf(process.cwd());
+      await projectCoordinatorEvents(dir, runnerFor(dir)).userNeeded(
+        runId,
+        item,
+        question,
+      );
+      const output = options.json
+        ? `${JSON.stringify({ schemaVersion: 1, runId, item, question }, null, 2)}\n`
+        : `${texts.runNeedsUser(item)}\n`;
       return { output, exitCode: 0 };
     },
   },

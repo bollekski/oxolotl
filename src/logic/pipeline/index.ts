@@ -24,6 +24,7 @@ import {
 import { starterPipeline, starterSteps } from "./starter.ts";
 import { findingsOf } from "./validate.ts";
 
+export { coordinatorEvents } from "./hook-events.ts";
 export { createRuns, type RunsDependencies } from "./runs.ts";
 export { createSessions, type SessionsDependencies } from "./sessions.ts";
 

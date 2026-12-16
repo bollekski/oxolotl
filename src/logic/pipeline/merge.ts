@@ -1,4 +1,5 @@
 import { type MergedRun, PipelineError } from "../pipeline.contract/index.ts";
+import { notifyMerged } from "./hook-events.ts";
 import { asRefusal } from "./refusal.ts";
 import type { RunsDependencies } from "./runs.ts";
 import { workingTasksOf } from "./working.ts";
@@ -7,7 +8,7 @@ import { workingTasksOf } from "./working.ts";
 // (docs/domain-model.md, "Runs").
 
 export async function mergeRun(
-  { runner, checkouts, evolutionAt }: RunsDependencies,
+  { runner, checkouts, hooks, evolutionAt }: RunsDependencies,
   runId: string,
 ): Promise<MergedRun> {
   const run = await asRefusal(checkouts.recordOf(runId));
@@ -31,6 +32,7 @@ export async function mergeRun(
   const merged = await asRefusal(checkouts.merge(base, branch));
   if (merged.outcome === "conflict") return { runId, branch, base, ...merged };
   // The checkout the run started from holds the merge, so its setting decides on the coach.
+  await notifyMerged(hooks, run, merged.commit);
   const coach = await (await evolutionAt(run.checkout)).afterMerge();
   return { runId, branch, base, ...merged, coach };
 }

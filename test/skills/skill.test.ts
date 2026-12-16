@@ -97,6 +97,7 @@ describe("skills/oxolotl/SKILL.md", () => {
       "run actions",
       "run points",
       "run ask",
+      "run needs-user",
       "run answer",
       "run defer",
       "run finish",

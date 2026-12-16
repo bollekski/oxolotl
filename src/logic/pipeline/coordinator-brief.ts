@@ -16,6 +16,7 @@ import {
   nextItem,
   offerOnLimit,
   offerOnNoProgress,
+  reportQuestion,
   sentences,
   startFixRound,
   startTasks,
@@ -37,6 +38,7 @@ type CoordinatorBriefInput = {
   tasks: (PlannedStep & { taskId: string })[];
   /** The command that calls the CLI, as the host gives it. */
   cli: string;
+  reportQuestions: boolean;
   waitInstruction: string;
   language: string | null;
   /**
@@ -96,6 +98,7 @@ function instructionsOf(input: CoordinatorBriefInput): string {
     someReviewed && advanceAfterVerify(commands),
     someReviewed && advanceOutcomes(input),
     sentences(
+      input.reportQuestions && reportQuestion(commands),
       userQuestion,
       someReviewed && userDecisions(input, commands),
       deferItem(commands),

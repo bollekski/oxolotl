@@ -1280,18 +1280,32 @@ on Windows).
 the commands before starting. Start validates both arrays and takes a snapshot of both.
 `oxo check` reports invalid project hooks as `invalid-setting`.
 
-Each shell command starts once per matching transition in the run's checkout. It receives
-one JSON object on stdin. The run continues without waiting, even if the command fails.
+Each matching command starts once per transition. It receives one JSON object on stdin.
+The run continues without waiting, even if the command fails. Commands work in the run's
+checkout, except for `run.merged`, which works in the checkout the run started from.
 
-| Field | Meaning |
-| --- | --- |
-| `event` | `run.started` after coordinator launch, `item.ended` after each item, or `run.ended` after the last item or an early stop or deferral |
-| `run` | Run ID |
-| `branch`, `base` | Run branch and starting branch, equal without a worktree |
-| `merge` | Pipeline merge gate at start, `human` or `auto` |
-| `commit` | Checkout HEAD at start, or the commit holding the end report |
-| `item`, `report` | Only on end events, the ending item's ID and report path relative to the checkout |
-| `outcome` | Only on end events, `completed`, `stopped` or `deferred` |
+Every event carries `event` (the name below), `run` (run ID), `branch` and `base` (run and
+starting branches, equal without a worktree), `merge` (the original gate, `human` or `auto`)
+and `commit` (checkout HEAD at the transition, the report commit for item, feature and run
+ends, or the merged commit for `run.merged`).
+
+| Event | When | Additional fields |
+| --- | --- | --- |
+| `run.started` | After the coordinator starts | None |
+| `step.started` | After dispatch starts a worker | `item` ID and `step` from the task title, including any round suffix |
+| `step.ended` | When the coordinator receives the task result through `run wait` | `item`, `step` and `outcome` (`completed` or `failed`) |
+| `user.needed` | Each time the coordinator reports a question before asking the user | `item` ID and `question` text |
+| `item.ended` | After the item ends | `item` ID, checkout-relative `report` path and `outcome` (`completed`, `stopped` or `deferred`) |
+| `feature.completed` | When the completed item delivers the feature's last open story or bug | `feature` ID |
+| `run.ended` | After the last item or an early stop or deferral | Same fields as `item.ended` |
+| `run.merged` | After a successful `run merge` or automatic merge by `run advance` | None |
+
+### run needs-user
+
+When a hook listens for `user.needed`, the coordinator's brief asks it to call
+`oxo run needs-user <run> <id> "<question>" --json` before each question to the user.
+The response contains `schemaVersion` (1), `runId`, `item` and `question`. A worker's
+`run ask` reaches the coordinator and emits no event.
 
 ### run point and run points
 

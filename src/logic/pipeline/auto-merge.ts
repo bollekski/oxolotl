@@ -3,6 +3,7 @@ import {
   type Pipeline,
   PipelineError,
 } from "../pipeline.contract/index.ts";
+import { notifyMerged } from "./hook-events.ts";
 import { asRefusal } from "./refusal.ts";
 import type { RunsDependencies } from "./runs.ts";
 
@@ -71,6 +72,7 @@ export async function mergeAfterVerification(
       `Automatic merge of run ${run.runId} into ${base} conflicts in ${merged.files.join(", ")}. Resolve the conflicts on the run branch, then run merge ${run.runId}.`,
     );
   }
+  await notifyMerged(dependencies.hooks, run, merged.commit);
   const coach = await (
     await dependencies.evolutionAt(run.checkout)
   ).afterMerge();

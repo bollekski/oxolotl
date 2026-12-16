@@ -164,7 +164,16 @@ export type HookEvent = Pick<HookPlan, "branch" | "base" | "merge"> & {
   run: string;
   commit: string;
 } & (
-    | { event: "run.started" }
+    | { event: "run.started" | "run.merged" }
+    | { event: "step.started"; item: string; step: string }
+    | {
+        event: "step.ended";
+        item: string;
+        step: string;
+        outcome: "completed" | "failed";
+      }
+    | { event: "feature.completed"; feature: string }
+    | { event: "user.needed"; item: string; question: string }
     | {
         event: "item.ended" | "run.ended";
         item: string;

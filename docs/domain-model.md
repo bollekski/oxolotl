@@ -338,11 +338,26 @@ and the user's personal settings at the start. Edits in either checkout or in pe
 apply to later runs. **A project hook runs commands on every computer that starts a run of the
 project.** Review those commands before starting a run.
 
-The coordinator's launch produces `run.started`. Each finished item produces `item.ended`.
-The last completed item ends the run with `completed`. Stopping or deferring any item ends it
-immediately with `stopped` or `deferred`. Each run produces at most one `run.ended`.
+Every event names the transition (`event`), run ID (`run`), run branch (`branch`), starting
+branch (`base`), merge gate (`merge`) and commit (`commit`). The commit is HEAD at the
+transition, the report commit at item, feature and run end, or the merged commit after merge.
 
-A command receives the event as JSON on standard input in the run's checkout. The run continues
+- The coordinator's launch produces `run.started`.
+- Dispatching a worker produces `step.started` with `item` and `step` from its task title.
+  This includes custom steps and fix rounds, with the round suffix. When the coordinator
+  receives the result, `step.ended` adds `outcome` (`completed` or `failed`).
+- With a listener, the coordinator reports `user.needed` with `item` and `question` before
+  each question to the user. A worker asking the coordinator produces no such event.
+- Each finished item produces `item.ended` with `item`, `report` path and `outcome`. The last
+  completed item ends the run with `completed`. Stopping or deferring any item ends it
+  immediately with `stopped` or `deferred`. The single `run.ended` carries the same fields.
+- When the run delivers a feature's last open unit, `feature.completed` names its ID in
+  `feature` once per run. Units marked `wontfix` do not hold it open.
+- A successful manual or automatic merge through oxolotl produces `run.merged`. Conflicts,
+  external merges and merges by a mapped skill produce none.
+
+A command receives the event as JSON on standard input in the run's checkout. For
+`run.merged` it works in the starting checkout with the merged result. The run continues
 without waiting. Each action has its own outcome, visible even after the run ends. It can be
 running, succeeded, failed or aborted with an unknown result. A failed action leaves the run's
 outcome unchanged.

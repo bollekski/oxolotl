@@ -23,6 +23,7 @@ let workspaces: string;
 let closed: string;
 /** The runs the fake runner lists. */
 let listed: unknown[];
+let mail: unknown[];
 
 const gitIn = (folder: string, ...args: string[]) =>
   execFileSync("git", args, { cwd: folder, encoding: "utf8" }).trim();
@@ -36,6 +37,7 @@ beforeEach(async () => {
   ).replaceAll("\\", "/");
   closed = "";
   listed = [];
+  mail = [];
   git("symbolic-ref", "HEAD", "refs/heads/main");
   git("config", "user.name", "Test");
   git("config", "user.email", "test@example.com");
@@ -66,6 +68,7 @@ function run(args: string[], fail?: string, cwd = project) {
       FAKE_ORCA_LOG: join(project, ".orca-calls.jsonl"),
       FAKE_ORCA_WORKSPACES: workspaces,
       FAKE_ORCA_CLOSED: closed,
+      FAKE_ORCA_MAIL: JSON.stringify(mail),
       FAKE_ORCA_RUNS: JSON.stringify(listed),
       ...(fail === undefined ? {} : { FAKE_ORCA_FAIL: fail }),
     },
@@ -475,6 +478,168 @@ describe("run command hooks", () => {
   const story = "010-ready";
   const there = () => worktree(story);
   const command = 'node -e "process.stdin.pipe(process.stdout)"';
+  function checked(args: string[], cwd = there()) {
+    const result = run(args, undefined, cwd);
+    expect(result.status, result.stderr).toBe(0);
+  }
+  it("reports every question only when the coordinator has a user.needed hook", async () => {
+    await personal([
+      { on: "user.needed", command: `${command} >> questions.jsonl` },
+    ]);
+    checked(["start", story], project);
+    expect(readFileSync(join(project, ".orca-calls.jsonl"), "utf8")).toContain(
+      "run needs-user run_1 010-ready",
+    );
+    await personal([]);
+    const question = "Which base?";
+    for (const _ of [1, 2]) checked(["needs-user", "run_1", story, question]);
+    await vi.waitFor(
+      async () => {
+        const lines = (await readFile(join(there(), "questions.jsonl"), "utf8"))
+          .trim()
+          .split("\n");
+        expect(lines).toHaveLength(2);
+        for (const line of lines)
+          expect(JSON.parse(line)).toMatchObject({
+            event: "user.needed",
+            item: story,
+            question,
+          });
+      },
+      { timeout: 3000 },
+    );
+  });
+  it("preserves consumed worker news when the hook cannot read task titles", async () => {
+    await personal([{ on: "step.ended", command: "echo hook" }]);
+    checked(["start", story], project);
+    mail = [
+      {
+        id: "msg_1",
+        type: "worker_done",
+        from: "term_worker",
+        subject: "Result",
+        body: "Details",
+        payload: { taskId: "task_1", dispatchId: "d_1", outcome: "succeeded" },
+      },
+    ];
+    const unavailable = run(
+      ["wait", "run_1", "--json"],
+      "orchestration task-list=run_not_found",
+      there(),
+    );
+    expect(unavailable.status, unavailable.stderr).toBe(0);
+    expect(JSON.parse(unavailable.stdout).events).toMatchObject([
+      { kind: "finished", taskId: "task_1", result: "Details" },
+    ]);
+    expect(unavailable.stderr).toContain(
+      "Cannot report step.ended for run run_1",
+    );
+  });
+  it("reports each task once, including custom steps and fix rounds, from dispatch and worker news", async () => {
+    await personal(
+      ["step.started", "step.ended"].map((on) => ({
+        on,
+        command: "echo hook",
+      })),
+    );
+    checked(["start", story], project);
+    expect(
+      readFileSync(join(project, ".orca-calls.jsonl"), "utf8"),
+    ).not.toContain("run needs-user");
+    const tasks = ["inspect", "fix-1", "inspect-1"].map((step, index) => ({
+      id: `task_${index}`,
+      status: "completed",
+      title: `${story} ${step}`,
+    }));
+    listed = [{ id: "run_1", objective: "010-ready: Item", tasks }];
+    for (const task of tasks) checked(["dispatch", "run_1", task.id]);
+    mail = tasks.map(({ id }, index) => ({
+      id: `msg_${index}`,
+      type: "worker_done",
+      from: "term_worker",
+      subject: "Result",
+      body: "Details",
+      payload: {
+        taskId: id,
+        dispatchId: `d_${index}`,
+        outcome: index === 0 ? "failed" : "succeeded",
+      },
+    }));
+    checked(["wait", "run_1"]);
+    const saved = actions();
+    expect(saved).toHaveLength(6);
+    for (const [step, outcome] of [
+      ["inspect", "failed"],
+      ["fix-1", "completed"],
+      ["inspect-1", "completed"],
+    ]) {
+      expect(saved).toContainEqual(
+        expect.objectContaining({
+          event: expect.objectContaining({
+            event: "step.started",
+            item: story,
+            step,
+          }),
+        }),
+      );
+      expect(saved).toContainEqual(
+        expect.objectContaining({
+          event: expect.objectContaining({
+            event: "step.ended",
+            item: story,
+            step,
+            outcome,
+          }),
+        }),
+      );
+    }
+  }, 15000);
+  it("reports a feature once when its last open story is delivered", async () => {
+    await personal([{ on: "feature.completed", command: "echo hook" }]);
+    await mkdir(join(project, "reqs/group"));
+    await writeFile(
+      join(project, "reqs/group.md"),
+      "---\ntype: feature\n---\n# Group\n",
+    );
+    const stories = ["group/one", "group/two"];
+    async function writeStory(id: string, built: string) {
+      await writeFile(
+        join(project, `reqs/${id}.md`),
+        `---\ntype: story\n${built}---\n# Item\n\n- [x] Met\n`,
+      );
+    }
+    for (const id of stories) await writeStory(id, "");
+    git("add", "reqs");
+    git("commit", "-qm", "group");
+    checked(["start", ...stories, "--no-worktree", "--step", "build"], project);
+    for (const id of stories) {
+      await writeStory(id, "built: abc1234\n");
+      runListed(id, "completed");
+      const finish = ["finish", id, "run_1", "tasks_completed"];
+      checked(finish, project);
+      checked(finish, project);
+      if (id === "group/one") expect(actions()).toEqual([]);
+    }
+    expect(actions()).toMatchObject([
+      { event: { event: "feature.completed", feature: "group" } },
+    ]);
+  }, 15000);
+  it("starts the merge hook in the original checkout with the merged commit", async () => {
+    await personal([{ on: "run.merged", command: `${command} > merged.json` }]);
+    checked(["start", story], project);
+    runListed(story, "completed");
+    checked(["merge", "run_1"], project);
+    await vi.waitFor(
+      async () =>
+        expect(
+          JSON.parse(await readFile(join(project, "merged.json"), "utf8")),
+        ).toMatchObject({
+          event: "run.merged",
+          commit: git("rev-parse", "HEAD"),
+        }),
+      { timeout: 3000 },
+    );
+  });
   it.each(["stopped", "deferred", "completed"])(
     "ends once with %s and keeps the original commands of both files",
     async (outcome) => {

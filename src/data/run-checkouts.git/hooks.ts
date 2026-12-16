@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -53,6 +53,22 @@ async function actionDir(project: string, run: string) {
   return join(common, name, "actions", digest(run));
 }
 
+function transitionKey(event: HookEvent) {
+  switch (event.event) {
+    case "item.ended":
+      return digest(event.item);
+    case "step.started":
+    case "step.ended":
+      return digest(JSON.stringify([event.item, event.step]));
+    case "feature.completed":
+      return digest(event.feature);
+    case "user.needed":
+      return randomUUID();
+    default:
+      return "";
+  }
+}
+
 export function createRunHooks(
   project: string,
   settings: RunHooks["settings"],
@@ -64,9 +80,9 @@ export function createRunHooks(
       try {
         const dir = await actionDir(project, event.run);
         await mkdir(dir, { recursive: true });
+        const key = transitionKey(event);
         for (const [index, { command }] of commands.entries()) {
-          const item = event.event === "item.ended" ? digest(event.item) : "";
-          const path = join(dir, `${event.event}-${item}-${index}`);
+          const path = join(dir, `${event.event}-${key}-${index}`);
           await launchOnce(path, folder, event, command);
         }
       } catch (error) {

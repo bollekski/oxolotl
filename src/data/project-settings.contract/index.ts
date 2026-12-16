@@ -255,7 +255,16 @@ export class ProjectSettingsError extends Error {
   }
 }
 
-export const hookEvents = ["run.started", "item.ended", "run.ended"] as const;
+export const hookEvents = [
+  "run.started",
+  "item.ended",
+  "run.ended",
+  "step.started",
+  "step.ended",
+  "feature.completed",
+  "run.merged",
+  "user.needed",
+] as const;
 export type CommandHook = { on: (typeof hookEvents)[number]; command: string };
 export const hookFormat = [
   `on: ${hookEvents.join(" | ")}`,

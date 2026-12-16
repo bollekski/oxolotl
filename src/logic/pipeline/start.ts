@@ -355,6 +355,7 @@ async function launch(
       })),
       tasks: made,
       cli: dependencies.cli,
+      reportQuestions: commands.some((hook) => hook.on === "user.needed"),
       waitInstruction: runner.coordinatorWait(
         `${dependencies.cli} run wait ${shellWord(created.runId)} --json`,
       ),

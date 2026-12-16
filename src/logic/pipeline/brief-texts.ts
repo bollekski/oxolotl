@@ -210,6 +210,10 @@ export const autoMergeText = {
     "The last successful advance leaves the branch unmerged and names the merge skill with branch and base: start it as named and show its outcome to the user.",
 } as const;
 
+export function reportQuestion(commands: CoordinatorCommands) {
+  return `Every time before you ask the user, run \`${commands.cli} run needs-user ${shellWord(commands.runId)} ${itemWord(commands)} "<question>"\` with the question you will ask.`;
+}
+
 export const userQuestion =
   "For any question to the user, present only the decision and its answers in this terminal and wait for the answer. Name the item's title, the exact open criteria (or say none remain) and any relevant findings in plain language, without run mechanics.";
 

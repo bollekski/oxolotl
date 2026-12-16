@@ -26,7 +26,11 @@ import {
 import type { AgentCatalog } from "../../logic/agent-catalog.contract/index.ts";
 import { createEvolution } from "../../logic/evolution/index.ts";
 import type { Evolution } from "../../logic/evolution.contract/index.ts";
-import { createPipelines, createRuns } from "../../logic/pipeline/index.ts";
+import {
+  coordinatorEvents,
+  createPipelines,
+  createRuns,
+} from "../../logic/pipeline/index.ts";
 import type { Runs } from "../../logic/pipeline.contract/index.ts";
 import type { Runner } from "../../logic/runner.contract/index.ts";
 import { createWork } from "../../logic/work/index.ts";
@@ -132,21 +136,34 @@ export function projectEvolution(wiring: {
   });
 }
 
+function projectHooks(projectDir: string, settings: RunsWiring["settings"]) {
+  return createRunHooks(projectDir, async () => {
+    const user = createFileUserSettings({
+      platform: process.platform,
+      home: homedir(),
+      env: process.env,
+    });
+    return [
+      ...commandHooks(await settings.hooks(), contextFile),
+      ...commandHooks(await user.get("hooks"), user.file),
+    ];
+  });
+}
+
+export function projectCoordinatorEvents(projectDir: string, runner: Runner) {
+  return coordinatorEvents({
+    warn: (message) => process.emitWarning(message),
+    runner,
+    checkouts: createGitRunCheckouts({ projectDir }),
+    hooks: projectHooks(projectDir, createJsonProjectSettings({ projectDir })),
+  });
+}
+
 /** The runs of the project. */
 export function createProjectRuns(wiring: RunsWiring): Runs {
   const { projectDir, settings } = wiring;
   return createRuns({
-    hooks: createRunHooks(projectDir, async () => {
-      const user = createFileUserSettings({
-        platform: process.platform,
-        home: homedir(),
-        env: process.env,
-      });
-      return [
-        ...commandHooks(await settings.hooks(), contextFile),
-        ...commandHooks(await user.get("hooks"), user.file),
-      ];
-    }),
+    hooks: projectHooks(projectDir, settings),
     work: wiring.work,
     pipelines: createPipelines(settings),
     settings,
