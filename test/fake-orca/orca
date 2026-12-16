@@ -2,7 +2,7 @@
 // A stand-in for Orca's CLI in tests. It appends each call as a JSON line {args, terminalHandle,
 // stdin} to $FAKE_ORCA_LOG and answers in the shapes measured in docs/orca-facts.md.
 // FAKE_ORCA_FAIL="<command>=<code>", such as "orchestration run-create=run_not_found", makes that
-// command answer {ok:false,error} with exit 1.
+// command answer {ok:false,error} with exit 1; FAKE_ORCA_FAIL_MESSAGE sets the error's message.
 // FAKE_ORCA_RUNS holds the runs that run-list and task-list answer, newest first, as JSON
 // [{id, objective, tasks: [{id, status, title}]}]; run-list pages them by --limit and --cursor.
 // FAKE_ORCA_CLOSED holds the handles of closed terminals, comma separated.
@@ -44,7 +44,7 @@ appendFileSync(
 
 if (failing === command) {
   process.stdout.write(
-    JSON.stringify({ ok: false, error: { code, message: `fake ${command} refused` } }),
+    JSON.stringify({ ok: false, error: { code, message: process.env.FAKE_ORCA_FAIL_MESSAGE ?? `fake ${command} refused` } }),
   );
   process.exit(1);
 }

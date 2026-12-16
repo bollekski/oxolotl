@@ -636,8 +636,17 @@ The terminal showed the complete command with an added plugin directory. `termin
 reported `agentIdentity: "claude"` in the split and `"codex"` in the worker terminal.
 An unknown handle returned `terminal_handle_stale`.
 
-No permission override appeared on the command line. The agent asked for folder trust
-before handling the prompt. We left trust unset and closed both test panes. The split
-starts the interactive agent, but this test establishes neither a model reply nor the
-rights after trust. A split timeout can still run the command (CLI help), so launching
-again in a tab on timeout risks two companions.
+In `/tmp` the agent asked for folder trust before handling the prompt. In a trusted project,
+claude 2.1.348 took the whole prompt, quotes included, and replied.
+
+- **Rights:** the command carried no permission flag, so the agent ran with the rights of its own
+  user settings (here claude's auto mode). Orca's per-agent permission setting ("Launching
+  agents") does not reach a split.
+- **Folder:** the split opens in the worktree of the split terminal, not in the folder its shell
+  had changed to. Another folder needs `cd <folder> &&` in the command.
+- **End of an agent:** after `/exit` the terminal stays `connected: true`, and `terminal show`
+  no longer reports an `agentIdentity`.
+- An unknown command answers exit 1, `error.code: invalid_argument`, message `Unknown command:
+  terminal bogus`; an Orca without `terminal split` is expected to answer the same (not measured).
+- A split timeout can still run the command (CLI help), so launching again in a tab on timeout
+  risks two companions.

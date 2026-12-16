@@ -509,5 +509,15 @@ herdr-app 0.1.21 and hc 0.1.23 on Linux, 2026-12-16. For a throwaway terminal in
 returned a new `pane` and `terminal`. Both terminals appeared in the same tab.
 `hc get` showed the whole prompt as one argument in `foreground.argv`, no permission
 override, and `status.app: "claude-code"` with state `blocked`, kind `permission` and
-message `trust this folder`. We closed both panes without granting trust. The agent
-started, but a reply and rights after trust were not tested.
+message `trust this folder`. In a trusted project, claude 2.1.348 in a split took the whole
+prompt and replied (isolated instance under `xvfb-run`).
+
+- **Rights:** no permission flag is added, so the agent runs with the rights of its own user
+  settings (here claude's auto mode).
+- **Folder:** `pane.split` has no folder argument and opens in the current folder of the split
+  terminal's shell (`/usr` after `cd /usr`). `sh -c 'cd "$1" && shift && exec "$@"' sh <folder>
+  <program>` as `--argv` starts the program elsewhere; herdr-core still reports its status.
+- **End of an agent:** a terminal whose program was the agent turns `finished`; a shell that ran
+  the agent stays `live` with `status: null`.
+- With the window closed, `herdr-app ls` prints `no Herdr window at <socket>` as plain text on
+  stderr and exits 2, while `hc` keeps working.

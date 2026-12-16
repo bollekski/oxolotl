@@ -116,21 +116,16 @@ async function launchCompanion(
       "--direction",
       "horizontal",
       "--command",
-      `${command} ${shellWord(prompt)}`,
+      // A split opens in the watched terminal's worktree (docs/orca-facts.md, "Companion split").
+      `cd ${shellWord(launch.workspace)} && ${command} ${shellWord(prompt)}`,
     ]);
     return {
       handle: stringAt(result, ["split", "handle"], "terminal split"),
       beside: true,
     };
   } catch (error) {
-    // A timeout can still start a pane. Retry only an explicit lack of split support.
-    if (
-      !(
-        error instanceof RunnerError &&
-        ["unknown_command", "unsupported"].includes(error.code)
-      )
-    )
-      throw error;
+    // Any other failure, such as a timeout, can still start a pane: no second launch.
+    if (!lacksCommand(error)) throw error;
   }
   const started = await launchAgent(orca, agents, {
     ...launch,
@@ -139,6 +134,15 @@ async function launchCompanion(
     effort: null,
   });
   return { ...started, beside: false };
+}
+
+/** Orca's CLI knows no such command (docs/orca-facts.md, "Companion split"). */
+function lacksCommand(error: unknown): boolean {
+  return (
+    error instanceof RunnerError &&
+    error.code === "invalid_argument" &&
+    error.message.includes("Unknown command")
+  );
 }
 
 function shellWord(value: string): string {

@@ -169,9 +169,14 @@ async function launchCompanion(
     { ...launch, prompt: agents.inSkillSyntax(agent, prompt) },
     process.env.PATH,
   );
-  const handle = await split(session, argv);
+  const handle = await split(session, inFolder(request.workspace, argv));
   if (handle !== null) return { handle, beside: true };
   return { ...(await launchAgent(sessions, launch)), beside: false };
+}
+
+/** A split takes no folder and opens in the neighbor's (docs/herdr-facts.md, "Companion split"). */
+function inFolder(folder: string, argv: string[]): string[] {
+  return ["sh", "-c", 'cd "$1" && shift && exec "$@"', "sh", folder, ...argv];
 }
 
 async function launchAgent(

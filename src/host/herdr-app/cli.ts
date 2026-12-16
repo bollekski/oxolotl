@@ -21,6 +21,11 @@ export class HerdrRefusal extends Error {
   }
 }
 
+/** No window of the app answers: it is closed, or the app's CLI is missing. Nothing ran. */
+export class HerdrWindowUnreachable extends Error {
+  override readonly name = "HerdrWindowUnreachable";
+}
+
 export function cliJson(cli: string): CliJson {
   return (args) =>
     new Promise((resolve, reject) => {
@@ -46,8 +51,9 @@ function answerOf(
   stdout: string,
   stderr: string,
 ): unknown {
-  const missing = error === null ? null : notFound(cli, error);
-  if (missing !== null) throw missing;
+  const unreachable =
+    error === null ? null : windowUnreachable(cli, error, stderr);
+  if (unreachable !== null) throw unreachable;
   const answer = parsed(stdout);
   const refusal = isRecord(answer) ? answer.error : undefined;
   const command = `${cli} ${args.join(" ")}`;
@@ -64,12 +70,18 @@ function answerOf(
   );
 }
 
-function notFound(
+function windowUnreachable(
   cli: string,
   error: Error & { code?: unknown },
-): Error | null {
+  stderr: string,
+): HerdrWindowUnreachable | null {
+  if (stderr.includes("no Herdr window"))
+    return new HerdrWindowUnreachable(
+      `${stderr.trim()}. Open the herdr app and try again.`,
+      { cause: error },
+    );
   if (error.code !== "ENOENT") return null;
-  return new Error(
+  return new HerdrWindowUnreachable(
     `${cli} was not found on PATH. Run ${cliName} ui in a terminal of the herdr app, where ${cli} is on PATH.`,
     { cause: error },
   );

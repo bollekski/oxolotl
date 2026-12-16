@@ -373,7 +373,9 @@ start. Without `--json` it prints `coach session started: <terminal>`; that text
 `oxo companion [--session <terminal>] [--agent <agent>] --json` starts a second agent
 to watch the named terminal or, by default, the calling terminal. Get the user's consent
 to share the transcript and project records first. The companion uses the watched agent
-unless overridden. It may ask for workspace trust in its terminal.
+unless overridden, works in the root of the project the command runs in, and has the rights of
+that agent's own user settings when it starts in a split. It may ask for workspace trust in its
+terminal.
 
 ```json
 { "schemaVersion": 1, "terminal": "term_2", "beside": true }

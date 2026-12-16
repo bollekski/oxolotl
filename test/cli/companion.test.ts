@@ -44,7 +44,7 @@ async function companion(args: string[], environment: NodeJS.ProcessEnv = {}) {
       .trim()
       .split("\n")
       .map((line) => JSON.parse(line).args as string[]);
-    return { ...result, calls };
+    return { ...result, calls, project };
   } finally {
     await removeProject(project);
   }
@@ -77,7 +77,7 @@ it.each([
         "--direction",
         "horizontal",
         "--command",
-        expect.stringContaining(`${command} 'Read `),
+        expect.stringContaining(`cd '${result.project}' && ${command} 'Read `),
         "--json",
       ],
     ]);
@@ -136,14 +136,28 @@ it("targets the named pane even when its last turn is done", async () => {
     "p2",
     "--argv",
   ]);
-  expect(JSON.parse(result.calls[2]?.[7] as string).slice(-2)).toEqual([
+  const argv = JSON.parse(result.calls[2]?.[7] as string) as string[];
+  expect(argv.slice(0, 5)).toEqual([
+    "sh",
+    "-c",
+    'cd "$1" && shift && exec "$@"',
+    "sh",
+    result.project,
+  ]);
+  expect(argv.slice(-2)).toEqual([
     "claude",
     expect.stringContaining('--session "t2"'),
   ]);
 });
 
-it("reports a separate tab in text when the session has no pane", async () => {
-  const result = await companion(["--session", "t2"], { HC_TERMINAL_ID: "t1" });
+it.each([
+  { reason: "the session has no pane", env: {} },
+  { reason: "the window is closed", env: { FAKE_HERDR_APP_CLOSED: "1" } },
+])("reports a separate tab in text when $reason", async ({ env }) => {
+  const result = await companion(["--session", "t2"], {
+    HC_TERMINAL_ID: "t1",
+    ...env,
+  });
   expect(result.status, result.stderr).toBe(0);
   expect(result.stdout).toContain(
     "t9 in a separate tab, not beside session t2",
@@ -153,7 +167,8 @@ it("reports a separate tab in text when the session has no pane", async () => {
 
 it("reports a separate tab in JSON when split is unsupported", async () => {
   const result = await companion(["--json"], {
-    FAKE_ORCA_FAIL: "terminal split=unknown_command",
+    FAKE_ORCA_FAIL: "terminal split=invalid_argument",
+    FAKE_ORCA_FAIL_MESSAGE: "Unknown command: terminal split",
   });
   expect(result.status, result.stderr).toBe(0);
   expect(JSON.parse(result.stdout)).toEqual({
@@ -161,13 +176,18 @@ it("reports a separate tab in JSON when split is unsupported", async () => {
     terminal: "term_2",
     beside: false,
   });
-  expect(result.calls.at(-1)).toContain("codex");
+  expect(result.calls.at(-1)).toEqual(
+    expect.arrayContaining(["launch", "codex", `path:${result.project}`]),
+  );
 });
 
-it("does not launch twice after a split timeout", async () => {
-  const result = await companion([], {
-    FAKE_ORCA_FAIL: "terminal split=timeout",
-  });
-  expect(result.status).toBe(1);
-  expect(result.calls).toHaveLength(2);
-});
+it.each(["timeout", "invalid_argument"])(
+  "does not launch twice after a split fails with %s",
+  async (code) => {
+    const result = await companion([], {
+      FAKE_ORCA_FAIL: `terminal split=${code}`,
+    });
+    expect(result.status).toBe(1);
+    expect(result.calls).toHaveLength(2);
+  },
+);

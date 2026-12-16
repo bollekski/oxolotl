@@ -11,7 +11,13 @@ import { name } from "../../cross-cutting/product.model/index.ts";
 import type { SessionObservation } from "../../logic/session-observation.contract/index.ts";
 import type { Navigation } from "../ui-facade.contract/index.ts";
 import type { Workspaces } from "../workspaces.contract/index.ts";
-import { type CliJson, changedAnswer, cliJson, isRecord } from "./cli.ts";
+import {
+  type CliJson,
+  changedAnswer,
+  cliJson,
+  HerdrWindowUnreachable,
+  isRecord,
+} from "./cli.ts";
 import { createHerdrNavigation } from "./navigation.ts";
 import { createHerdrWorkspaces } from "./workspaces.ts";
 
@@ -175,13 +181,20 @@ export async function announceServer(
     ]);
 }
 
-/** Only pane.split can target a terminal other than the focused one. */
+/**
+ * Splits the session's pane; null when no open window shows the session. Only pane.split can
+ * target a terminal other than the focused one.
+ */
 export async function splitBeside(
   session: string,
   argv: string[],
 ): Promise<string | null> {
   const app = cliJson("herdr-app");
-  const listing = await app(["ls"]);
+  const listing = await app(["ls"]).catch((error: unknown) => {
+    if (error instanceof HerdrWindowUnreachable) return null;
+    throw error;
+  });
+  if (listing === null) return null;
   for (const space of entries(listing, "spaces")) {
     for (const tab of entries(space, "tabs")) {
       for (const terminal of entries(tab, "terminals")) {
