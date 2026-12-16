@@ -5,6 +5,7 @@ import {
   projectSettingsRequests,
 } from "../../ui-facade.contract/index.ts";
 import { button, el } from "../element.ts";
+import { evolutionSummary, readEvolution } from "../evolution.ts";
 import { messageOf, texts, transport } from "../frame.ts";
 import { logo } from "../logo.ts";
 import { svg } from "../map/svg.ts";
@@ -67,6 +68,7 @@ export const SETTINGS_CSS = `
 `;
 
 const labels = {
+  evolution: texts.evolution.title,
   appearance: texts.appearance.title,
   project: texts.shell.project,
   stages: s.stages,
@@ -76,6 +78,7 @@ const labels = {
 };
 
 const marks = {
+  evolution: "M3 17 10 10l4 4 7-9 M14 5h7v7",
   appearance: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M12 3v18",
   project: "M3 7h6l2 2h10v10H3z M3 7V5h7l2 2h8v2",
   stages:
@@ -112,6 +115,7 @@ export function mountSettings(
     gates: makeGroup("gates"),
     skills: makeGroup("skills"),
     pipelines: makeGroup("pipelines"),
+    evolution: makeGroup("evolution"),
   };
   const groups = Object.values(panels);
   if (transport.appearance) {
@@ -196,7 +200,7 @@ export function mountSettings(
       noPipelines.hidden = pipelineCount !== 0;
       const summary = summaries(settings, facts, pipelineCount);
       for (const group of groups)
-        if (group.section !== "appearance")
+        if (group.section !== "appearance" && group.section !== "evolution")
           group.summary.textContent = summary[group.section];
       panels.project.panel.replaceChildren(projectValues(facts));
       panels.stages.panel.replaceChildren(
@@ -240,9 +244,20 @@ export function mountSettings(
     }
     if (closed || revision !== latest) return;
     switch (answer.kind) {
-      case "settings":
+      case "settings": {
         present(answer.settings);
+        if (!answer.settings.initialized) return;
+        panels.evolution.summary.textContent = texts.evolution.loading;
+        const state = await readEvolution(project);
+        if (closed || revision !== latest) return;
+        panels.evolution.summary.textContent =
+          typeof state === "string" ? state : evolutionSummary(state);
+        panels.evolution.panel.textContent =
+          typeof state === "string"
+            ? state
+            : texts.evolution.level[state.autonomy];
         break;
+      }
       case "error":
         fail(answer.cause, s.errorNext);
         break;

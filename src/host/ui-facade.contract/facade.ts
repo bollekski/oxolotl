@@ -10,6 +10,7 @@ import type {
   AgentFocus,
   AgentFocusSources,
 } from "../../logic/agent-focus.contract/index.ts";
+import type { Evolution } from "../../logic/evolution.contract/index.ts";
 import type {
   HookAction,
   Pipelines,
@@ -136,6 +137,9 @@ export type ProjectServices = {
   sessionsOf(projectDir: string): Promise<Sessions>;
   runnerOf(projectDir: string): Runner;
   isRunBranchMerged(projectDir: string, runId: string): Promise<boolean>;
+  evolutionOf(
+    projectDir: string,
+  ): Promise<Pick<Evolution, "coachStatus" | "startCoach">>;
   settingsOf(projectDir: string): Promise<ProjectSettingsView>;
   /** Installs the skill the operator starts with into the project, when the product brings it. */
   skills: SkillService;

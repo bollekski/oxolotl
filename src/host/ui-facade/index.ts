@@ -15,6 +15,7 @@ import {
 } from "../ui-facade.contract/index.ts";
 import { handleCompanionRequests } from "./companion.ts";
 import type { UiContext } from "./context.ts";
+import { handleEvolution } from "./evolution.ts";
 import { handleRequests } from "./handlers.ts";
 import { handleMap } from "./map-handlers.ts";
 import { handlePipelineRequests } from "./pipelines-handlers.ts";
@@ -179,6 +180,7 @@ function handleAll(
     companionPrompt: services.companionPrompt.bind(services),
   });
   handlePipelineRequests(ui, { pipelinesOf, runnerOf, agents, unreadable });
+  handleEvolution(ui, services);
   handleProjectSettings(ui, {
     read: services.settingsOf.bind(services),
     runnerOf,

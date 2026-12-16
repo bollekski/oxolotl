@@ -266,6 +266,7 @@ function facadeOver(clis: HerdrClis, posted: string[] = []) {
     sessionsOf: refuse("sessions"),
     runnerOf: refuse("runner"),
     isRunBranchMerged: refuse("isRunBranchMerged"),
+    evolutionOf: refuse("evolutionOf"),
     settingsOf: refuse("settingsOf"),
     skills: {
       prepare: async () => ({ kind: "ready" }),

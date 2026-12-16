@@ -171,7 +171,15 @@ export type EvolutionFinding = {
   file: string;
 } & EvolutionFindingSubject;
 
+export type CoachStatus = {
+  trigger: EvolutionTrigger;
+  autonomy: AutonomyLevel;
+  waiting: string | null;
+};
+
 export interface Evolution {
+  /** The current settings and the file awaiting an answer, without starting a session. */
+  coachStatus(): Promise<CoachStatus>;
   /**
    * Every finding of the settings `evolution` and `autonomy` and of the evolution folder: the
    * settings, then per candidate its step, kind and changes, then per candidate its proposal, then

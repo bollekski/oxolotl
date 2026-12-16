@@ -31,8 +31,11 @@ beforeEach(async () => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-function operatorButton(): HTMLButtonElement {
-  return new Element("button") as unknown as HTMLButtonElement;
+const projectRequest = { project: "/project" };
+
+function key(node: Element, key: string, target: Element = node) {
+  const handler = node.events.get("keydown") as (event: unknown) => void;
+  handler({ key, target, preventDefault: vi.fn(), stopPropagation: vi.fn() });
 }
 
 describe("editor navigation", () => {
@@ -51,7 +54,7 @@ describe("editor navigation", () => {
         "../../src/host/plugin-ui/editor-head.ts"
       );
       const pick = vi.fn();
-      const head = createEditorHead("Project", "list", pick, operatorButton());
+      const head = createEditorHead("Project", "list", pick, projectRequest);
       const notice = (head.view as unknown as Element).child(4).child(0);
       expect(notice.tag).toBe("button");
       expect(notice.hidden).toBe(true);
@@ -79,13 +82,13 @@ describe("editor navigation", () => {
       "../../src/host/plugin-ui/editor-head.ts"
     );
     const pick = vi.fn();
-    const head = createEditorHead("Project", "map", pick, operatorButton());
+    const head = createEditorHead("Project", "map", pick, projectRequest);
     const header = head.view as unknown as Element;
     expect(header.tag).toBe("header");
     expect(header.child(0).className).toBe("t-breadcrumbs");
     const views = header.child(1);
     const tabs = header.child(3);
-    const gear = header.child(4).child(3);
+    const gear = header.child(4).child(2);
     expect(tabs.child(0).text).toBe("Work");
     expect(tabs.child(0).attributes.get("aria-selected")).toBe("true");
     head.updateRunCount(3);
@@ -109,11 +112,11 @@ describe("editor navigation", () => {
       "../../src/host/plugin-ui/editor-head.ts"
     );
     const pick = vi.fn();
-    const head = createEditorHead("Project", "list", pick, operatorButton());
+    const head = createEditorHead("Project", "list", pick, projectRequest);
     const header = head.view as unknown as Element;
     const views = header.child(1);
     const tabs = header.child(3);
-    const gear = header.child(4).child(3);
+    const gear = header.child(4).child(2);
 
     head.showWorkViews(false);
     expect(views.hidden).toBe(true);
@@ -132,45 +135,52 @@ describe("editor navigation", () => {
   });
 
   it.each([
-    [
-      "en",
-      "Start the operator: ask how runs and stages work or where the project stands, or have it make a change",
-      "Operator started.",
-    ],
-    [
-      "de",
-      "Operator starten: frag, wie Läufe und Stufen arbeiten oder wo das Projekt steht, oder lass ihn etwas ändern",
-      "Operator gestartet.",
-    ],
+    ["en", "Agents", "Operator started.", "Watches a running session"],
+    ["de", "Agenten", "Operator gestartet.", "Begleitet eine laufende Session"],
   ])(
-    "starts the operator without a task from the logo button in the head in %s",
-    async (locale, label, started) => {
-      const request = vi.fn(async () => ({ kind: "launched", terminal: "t" }));
-      await openFrame({ locale, plugin: { request } });
-      vi.stubGlobal("EDITOR_AXOLOTL_URL", "data:image/png;base64,logo");
-      const [{ createEditorHead }, { operatorActions }, { texts }] =
-        await Promise.all([
-          import("../../src/host/plugin-ui/editor-head.ts"),
-          import("../../src/host/plugin-ui/settings/operator.ts"),
-          import("../../src/host/plugin-ui/frame.ts"),
-        ]);
-      const root = { querySelectorAll: () => [] } as unknown as HTMLElement;
-      const operator = operatorActions(root, { project: "/project" });
-      const head = createEditorHead(
-        "Project",
-        "runs",
-        vi.fn(),
-        operator.logoAction(texts.shell.operator),
+    "navigates the menu and starts the operator without a task in %s",
+    async (locale, label, started, hint) => {
+      const request = vi.fn(async (method: string) =>
+        method === "project.evolution"
+          ? {
+              kind: "evolution",
+              trigger: { kind: "on-demand" },
+              waiting: null,
+              autonomy: 2,
+            }
+          : { kind: "launched", terminal: "t" },
       );
-      const button = (head.view as unknown as Element).child(4).child(1);
-      expect(button.child(0).tag).toBe("img");
-      expect(button.child(0).src).toBe("data:image/png;base64,logo");
-      expect(button.attributes.get("aria-label")).toBe(label);
-      expect(button.title).toBe(label);
-
-      button.events.get("click")?.();
+      await openFrame({ locale, plugin: { request } });
+      const { createEditorHead } = await import(
+        "../../src/host/plugin-ui/editor-head.ts"
+      );
+      const pick = vi.fn();
+      const head = createEditorHead("Project", "runs", pick, projectRequest);
+      const header = head.view as unknown as Element;
+      const picker = header.child(4).child(1);
+      const trigger = picker.child(0);
+      const menu = picker.child(1);
+      expect(trigger.text).toBe(label);
+      expect(menu.hidden).toBe(true);
+      key(trigger, "ArrowDown");
+      expect(menu.hidden).toBe(false);
+      expect(menu.child(0).focus).toHaveBeenCalledOnce();
+      expect(menu.child(1).text).toContain(hint);
+      key(menu, "ArrowUp", menu.child(0));
+      expect(menu.child(2).focus).toHaveBeenCalledOnce();
+      key(menu, "Escape", menu.child(2));
+      expect(menu.hidden).toBe(true);
+      expect(trigger.focus).toHaveBeenCalledOnce();
+      trigger.press();
+      menu.child(1).press();
+      expect(pick).toHaveBeenCalledWith("companion");
+      head.turn("companion");
+      expect(header.child(0).child(1).text).toBe("Project›Companion");
+      expect(menu.hidden).toBe(true);
+      trigger.press();
+      menu.child(0).press();
       await vi.waitFor(() =>
-        expect((operator.feedback as unknown as Element).text).toBe(started),
+        expect((head.feedback as unknown as Element).text).toBe(started),
       );
       expect(request).toHaveBeenCalledWith(
         "operator.launch",
@@ -179,6 +189,96 @@ describe("editor navigation", () => {
       );
     },
   );
+
+  it.each([
+    [
+      { kind: "evolution", trigger: { kind: "off" }, waiting: null },
+      "Evolution is off. Set up with operator.",
+      true,
+    ],
+    [
+      {
+        kind: "evolution",
+        trigger: { kind: "after-run" },
+        waiting: "steps/build.md",
+      },
+      "steps/build.md awaits your answer. Reply in the coach’s terminal.",
+      false,
+    ],
+    [
+      { kind: "error", cause: "invalid autonomy" },
+      "invalid autonomy Check the project settings",
+      false,
+    ],
+  ] as const)(
+    "offers setup only when off and prevents a coach start for %j",
+    async (state, hint, setup) => {
+      const request = vi.fn(async (method: string) =>
+        method === "project.evolution"
+          ? state
+          : { kind: "launched", terminal: "t" },
+      );
+      await openFrame({ locale: "en", plugin: { request } });
+      const { createEditorHead } = await import(
+        "../../src/host/plugin-ui/editor-head.ts"
+      );
+      const head = createEditorHead("Project", "map", vi.fn(), projectRequest);
+      const picker = (head.view as unknown as Element).child(4).child(1);
+      picker.child(0).press();
+      const coach = picker.child(1).child(2);
+      await vi.waitFor(() => expect(coach.text).toContain(hint));
+      coach.press();
+      if (setup)
+        expect(request).toHaveBeenLastCalledWith(
+          "operator.launch",
+          { project: "/project", target: "setup" },
+          { timeoutMs: 120_000 },
+        );
+      else expect(request).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each([
+    [{ kind: "launched", terminal: "t" }, "Coach started."],
+    [
+      { kind: "error", cause: "runner refused" },
+      "Coach could not start. runner refused Check the project settings",
+    ],
+  ])("keeps a single launch visible until %j", async (answer, result) => {
+    const launch = Promise.withResolvers<unknown>();
+    const request = vi.fn(async (method: string) =>
+      method === "project.evolution"
+        ? { kind: "evolution", trigger: { kind: "on-demand" }, waiting: null }
+        : launch.promise,
+    );
+    await openFrame({ locale: "en", plugin: { request } });
+    const { createEditorHead } = await import(
+      "../../src/host/plugin-ui/editor-head.ts"
+    );
+    const head = createEditorHead(
+      "Project",
+      "settings",
+      vi.fn(),
+      projectRequest,
+    );
+    const picker = (head.view as unknown as Element).child(4).child(1);
+    const feedback = head.feedback as unknown as Element;
+    picker.child(0).press();
+    const coach = picker.child(1).child(2);
+    await vi.waitFor(() =>
+      expect(coach.getAttribute("aria-disabled")).toBe("false"),
+    );
+    coach.press();
+    expect(feedback.text).toBe("Starting coach …");
+    picker.child(0).press();
+    coach.press();
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(request).toHaveBeenLastCalledWith("coach.launch", projectRequest, {
+      timeoutMs: 120_000,
+    });
+    launch.resolve(answer);
+    await vi.waitFor(() => expect(feedback.text).toContain(result));
+  });
 
   it.each([
     ["map", 1280, { page: "work", view: "map" }],
@@ -200,41 +300,6 @@ describe("editor navigation", () => {
     },
   );
 
-  it.each([
-    ["en", "Start a companion: a second agent that watches a running session"],
-    [
-      "de",
-      "Companion starten: ein zweiter Agent begleitet eine laufende Session",
-    ],
-  ])(
-    "opens the companion's page from the button beside the operator in %s",
-    async (locale, hint) => {
-      await openFrame({ locale });
-      const { createEditorHead } = await import(
-        "../../src/host/plugin-ui/editor-head.ts"
-      );
-      const pick = vi.fn();
-      const operator = operatorButton();
-      const head = createEditorHead("Project", "list", pick, operator);
-      const header = head.view as unknown as Element;
-      const actions = header.child(4);
-      const companion = actions.child(2);
-      expect(actions.child(1)).toBe(operator);
-      expect(companion.text).toBe("Companion");
-      expect(companion.title).toBe(hint);
-      expect(companion.attributes.get("aria-label")).toBe("Companion");
-
-      companion.press();
-      expect(pick).toHaveBeenLastCalledWith("companion");
-      head.turn("companion");
-      expect(companion.attributes.get("aria-pressed")).toBe("true");
-      expect(companion.focus).toHaveBeenCalledOnce();
-      expect(header.child(0).child(1).text).toBe("Project›Companion");
-      head.turn("list");
-      expect(companion.attributes.get("aria-pressed")).toBe("false");
-    },
-  );
-
   it("offers no companion in a browser, whose stored companion page opens on the map", async () => {
     const [{ createEditorHead }, { initialEditorPage }, frame] =
       await Promise.all([
@@ -244,7 +309,7 @@ describe("editor navigation", () => {
       ]);
     frame.connect({ ...frame.transport, identity: browser });
 
-    const head = createEditorHead("Project", "map", vi.fn(), operatorButton());
+    const head = createEditorHead("Project", "map", vi.fn(), projectRequest);
 
     expect((head.view as unknown as Element).text).not.toContain("Companion");
     expect(initialEditorPage("companion", 1280, browser)).toBe("map");
@@ -254,7 +319,7 @@ describe("editor navigation", () => {
     const { createEditorHead } = await import(
       "../../src/host/plugin-ui/editor-head.ts"
     );
-    const head = createEditorHead("Project", "map", vi.fn(), operatorButton());
+    const head = createEditorHead("Project", "map", vi.fn(), projectRequest);
     const location = (head.view as unknown as Element).child(0);
     const path = location.child(1);
     const go = vi.fn();
@@ -322,6 +387,13 @@ const configuredSettings: ProjectSettingsView = {
 describe("Settings accordion", () => {
   it("shows effective summaries in order and opens at most one section", async () => {
     const request = vi.fn(async (method: string) => {
+      if (method === "project.evolution")
+        return {
+          kind: "evolution",
+          trigger: { kind: "threshold", items: 5 },
+          autonomy: 3,
+          waiting: null,
+        };
       if (method === "project.settings")
         return { kind: "settings", settings: configuredSettings };
       if (method === "operator.launch")
@@ -353,6 +425,7 @@ describe("Settings accordion", () => {
       ["Gates", "1 verify command · Merge approval: Manual"],
       ["Skills", "1 assignment"],
       ["Pipelines", "1 pipeline"],
+      ["Evolution", "After 5 items · Autonomy level 3"],
     ]);
     const expanded = () =>
       headers.filter((node) => node.attributes.get("aria-expanded") === "true");
@@ -393,6 +466,13 @@ describe("Settings accordion", () => {
     let badPipelines = false;
     const project = { project: "/project" };
     const request = vi.fn(async (method: string) => {
+      if (method === "project.evolution")
+        return {
+          kind: "evolution",
+          trigger: { kind: "threshold", items: 5 },
+          autonomy: 3,
+          waiting: null,
+        };
       if (method === "project.settings")
         return bad
           ? { kind: "error", cause: "oxolotl.json: invalid JSON" }
@@ -490,6 +570,13 @@ describe("Settings accordion", () => {
   // Story portable-views/130-native-forms: why nothing is there, what will appear, the action.
   it("explains a project without a pipeline and offers to create one", async () => {
     const request = vi.fn(async (method: string) => {
+      if (method === "project.evolution")
+        return {
+          kind: "evolution",
+          trigger: { kind: "threshold", items: 5 },
+          autonomy: 3,
+          waiting: null,
+        };
       if (method === "project.settings")
         return {
           kind: "settings",
@@ -534,6 +621,13 @@ describe("Settings accordion", () => {
 
   it("shows the setup action and defaults for an uninitialized project", async () => {
     const request = vi.fn(async (method: string) => {
+      if (method === "project.evolution")
+        return {
+          kind: "evolution",
+          trigger: { kind: "threshold", items: 5 },
+          autonomy: 3,
+          waiting: null,
+        };
       if (method === "project.settings")
         return {
           kind: "settings",

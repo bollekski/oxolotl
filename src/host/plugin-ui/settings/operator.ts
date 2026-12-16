@@ -7,7 +7,6 @@ import {
 } from "../../ui-facade.contract/index.ts";
 import { button, el } from "../element.ts";
 import { messageOf, texts, transport } from "../frame.ts";
-import { logo } from "../logo.ts";
 import { settingFaultText } from "../setting-fault.ts";
 import { workspaceMessage } from "../workspace-message.ts";
 import { withSkillConsent } from "./skill-consent.ts";
@@ -83,42 +82,20 @@ export function operatorActions(root: HTMLElement, project: ProjectRequest) {
       control.disabled = value;
   }
 
-  function control(
-    className: string,
-    target: OperatorTarget,
-    label: string,
-    content: Node | string,
-  ): HTMLButtonElement {
-    const node = button(className, () => void launch(target), content);
-    node.dataset.operator = "";
-    node.disabled = starting;
-    node.setAttribute("aria-label", label);
-    return node;
-  }
-
   function action(
     target: OperatorTarget,
     text: string,
     label = text,
   ): HTMLButtonElement {
-    const node = control("a-btn sm", target, label, text);
+    const node = button("a-btn sm", () => void launch(target), text);
+    node.dataset.operator = "";
+    node.disabled = starting;
+    node.setAttribute("aria-label", label);
     if (label !== text) node.title = label;
     return node;
   }
 
-  /** The head's button with the oxolotl logo that starts the operator without a task. */
-  function logoAction(label: string): HTMLButtonElement {
-    const node = control(
-      "t-head-icon t-operator",
-      "operator",
-      label,
-      logo("t-operator-logo"),
-    );
-    node.title = label;
-    return node;
-  }
-
-  return { action, logoAction, feedback };
+  return { action, launch, feedback };
 }
 
 function launchFailure(

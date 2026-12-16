@@ -73,6 +73,15 @@ export function createEvolution(
       ]);
       return canariesOf(steps, evolution);
     },
+    coachStatus: async () => {
+      const trigger = await triggerOf(settings);
+      const autonomy = await autonomyOf(settings);
+      const waiting =
+        trigger.kind === "off"
+          ? null
+          : pendingAnswerOf(await settings.evolution());
+      return { trigger, autonomy, waiting };
+    },
     startCoach: () => startCoach(dependencies),
     afterMerge: () => afterMerge(dependencies),
   };

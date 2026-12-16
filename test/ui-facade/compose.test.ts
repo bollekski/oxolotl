@@ -177,6 +177,7 @@ function fakeServices(runs: Runs): ProjectServices {
     sessionsOf: async () => untouched("sessions"),
     runnerOf: () => untouched("runner"),
     isRunBranchMerged: refuse("isRunBranchMerged"),
+    evolutionOf: refuse("evolutionOf"),
     settingsOf: refuse("settingsOf"),
     skills: {
       prepare: async () => ({ kind: "ready" }),

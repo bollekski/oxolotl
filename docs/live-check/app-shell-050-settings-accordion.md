@@ -26,10 +26,10 @@ The focus ring stays on the header, and the header reports whether its section i
    The unchanged fixture returns to the same error.
 4. **Content / Inhalt.** Open
    `orca plugin open local.oxolotl --editor test/fixtures/stages/plugin.oxo`.
-   Check **Project / Projekt**, **Stages / Stufen**, **Gates**, **Skills** and **Pipelines** in
+   Check **Project / Projekt**, **Stages / Stufen**, **Gates**, **Skills**, **Pipelines** and **Evolution** in
    order with all sections collapsed. The fixture has a local backend, undetermined size and
    risk, one of three stages reached, zero verify commands, manual merge approval, six skill
-   assignments and one pipeline.
+   assignments and one pipeline. Evolution is off at autonomy level 2.
    - Open **Project**, then **Stages**. Project closes, and Stages shows stage 1 reached, stages
      2 and 4 open, and their mapped skills. In a disposable copy, remove the `stage-2` and
      `stage-4` skill assignments to use the bundled skill. Start each open stage and check

@@ -865,12 +865,36 @@ const textsWith = (h: HostPhrases): Texts => ({
     waitingHint: "Agenten warten auf deine Antwort. Öffnet Läufe.",
     project: "Projekt",
     skills: "Skills",
-    operator:
-      "Operator starten: frag, wie Läufe und Stufen arbeiten oder wo das Projekt steht, oder lass ihn etwas ändern",
+    agents: "Agenten",
+    operator: "Operator",
+    operatorHint:
+      "Beantwortet Fragen zum Projekt und nimmt mit dir Änderungen vor.",
+  },
+  evolution: {
+    title: "Evolution",
+    coach: "Coach",
+    hint: "Wertet vergangene Läufe aus und schlägt Verbesserungen vor.",
+    loading: "Evolution wird gelesen …",
+    setup: "Evolution ist aus. Mit Operator einrichten.",
+    pending: (file) =>
+      `${file} wartet auf deine Antwort. Antworte im Terminal des Coachs.`,
+    starting: "Coach wird gestartet …",
+    started: "Coach gestartet.",
+    failed: "Coach konnte nicht starten.",
+    next: "Prüfe Projekteinstellungen und Runner und öffne dann Agenten erneut.",
+    off: "Aus",
+    "on-demand": "Auf Anfrage",
+    "after-run": "Nach jedem zusammengeführten Lauf",
+    threshold: (n) => (n === 1 ? "Nach 1 Eintrag" : `Nach ${n} Einträgen`),
+    autonomy: (n) => `Autonomiestufe ${n}`,
+    level: {
+      2: "Der Coach schlägt Änderungen vor. Du entscheidest.",
+      3: "Der Coach kann bessere Einstellungen für Agent, Modell oder Aufwand nach der Messung übernehmen. Über andere Änderungen entscheidest du.",
+    },
   },
   companion: {
     title: "Companion",
-    hint: "Companion starten: ein zweiter Agent begleitet eine laufende Session",
+    hint: "Begleitet eine laufende Session und weist dich auf Probleme hin.",
     intro:
       "Ein zweiter Agent liest nach jedem Beitrag das Transkript der Session und die Projektunterlagen und sagt nur dir, was nicht passt. Er kostet etwa so viel wie der Operator.",
     consent: "Mit dem Start erlaubst du ihm, beides zu lesen.",

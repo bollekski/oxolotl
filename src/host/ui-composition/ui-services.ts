@@ -45,6 +45,7 @@ import {
   createProjectRuns,
   localMinute,
   projectDocumentsOf,
+  projectEvolution,
   statOf,
   workOf,
   workStoreOf,
@@ -117,6 +118,13 @@ export function uiProjectServices(host: UiServicesHost): ProjectServices {
     runnerOf: (projectDir) => host.runnerOf(projectDir),
     isRunBranchMerged,
     settingsOf: settingsView,
+    evolutionOf: async (projectDir) =>
+      projectEvolution({
+        projectDir,
+        settings: createJsonProjectSettings({ projectDir }),
+        runner: host.runnerOf(projectDir),
+        work: await workIn(projectDir),
+      }),
     skills: projectSkillService({
       agents,
       pipelinesOf,

@@ -35,7 +35,6 @@ import { REQUIREMENTS_CSS } from "./requirements/css.ts";
 import { requirementsPage } from "./requirements/page.ts";
 import { RUNS_CSS } from "./runs/css.ts";
 import { type MountedRuns, mountRuns } from "./runs/page.ts";
-import { operatorActions } from "./settings/operator.ts";
 import {
   mountSettings,
   SETTINGS_CSS,
@@ -246,8 +245,6 @@ function mountProjectPages(
     project.project?.split(/[/\\]/).filter(Boolean).at(-1) ??
     texts.map.kinds.project;
   const view = element("div", "t-pages");
-  const operator = operatorActions(view, project);
-  operator.feedback.classList.add("t-head-feedback");
   const head = createEditorHead(
     projectName,
     shown,
@@ -255,7 +252,7 @@ function mountProjectPages(
       if (page === "settings") openSettings(null);
       else turn(page);
     },
-    operator.logoAction(texts.shell.operator),
+    project,
   );
   const showShown = () => {
     const destination = editorLocation(shown);
@@ -452,7 +449,7 @@ function mountProjectPages(
   else if (!loadingFixture) runs.refreshCount();
   if (shown === "companion") enterCompanion();
   if (!pages.settings.hidden && !loadingFixture) void settings.reload();
-  view.append(head.view, operator.feedback, failure, ...Object.values(pages));
+  view.append(head.view, head.feedback, failure, ...Object.values(pages));
   const mounted = runs;
   return {
     view,

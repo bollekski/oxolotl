@@ -926,12 +926,36 @@ const textsWith = (h: HostPhrases) => ({
     waitingHint: "Agents wait for your answer. Opens Runs.",
     project: "Project",
     skills: "Skills",
-    operator:
-      "Start the operator: ask how runs and stages work or where the project stands, or have it make a change",
+    agents: "Agents",
+    operator: "Operator",
+    operatorHint:
+      "Answers questions about the project and makes changes with you.",
+  },
+  evolution: {
+    title: "Evolution",
+    coach: "Coach",
+    hint: "Reviews past runs and proposes improvements.",
+    loading: "Reading evolution settings …",
+    setup: "Evolution is off. Set up with operator.",
+    pending: (file: string) =>
+      `${file} awaits your answer. Reply in the coach’s terminal.`,
+    starting: "Starting coach …",
+    started: "Coach started.",
+    failed: "Coach could not start.",
+    next: "Check the project settings and runner, then reopen Agents.",
+    off: "Off",
+    "on-demand": "On demand",
+    "after-run": "After each merged run",
+    threshold: (n: number) => (n === 1 ? "After 1 item" : `After ${n} items`),
+    autonomy: (n: number) => `Autonomy level ${n}`,
+    level: {
+      2: "The coach proposes changes. You decide.",
+      3: "The coach can adopt better agent, model or effort settings after measurement. You decide on other changes.",
+    },
   },
   companion: {
     title: "Companion",
-    hint: "Start a companion: a second agent that watches a running session",
+    hint: "Watches a running session and flags problems for you.",
     intro:
       "A second agent reads the session's transcript and the project records after each turn and tells only you what does not fit. It costs about as much as the operator.",
     consent: "When you start it, you allow it to read both.",

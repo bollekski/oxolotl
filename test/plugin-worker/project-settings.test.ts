@@ -1,4 +1,4 @@
-import { rm } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { contextFile } from "../../src/cross-cutting/product.model/index.ts";
@@ -140,5 +140,29 @@ describe("project.settings", () => {
       kind: "error",
       cause: expect.stringContaining(`${join(contextFile)}: invalid JSON`),
     });
+  });
+});
+
+it("rechecks pending answers at launch even after a ready status", async () => {
+  await writeContextFile(project, settingsJson({ evolution: "on-demand" }));
+  const host = fakeOrcaHost({
+    workspaces: [{ id: "ws", path: project, name: "project", branch: "main" }],
+  });
+  activate(host.orca);
+  expect(await host.request("project.evolution", { project })).toEqual({
+    kind: "evolution",
+    trigger: { kind: "on-demand" },
+    autonomy: 2,
+    waiting: null,
+  });
+  const folder = join(project, ".oxolotl/evolution/proposals");
+  await mkdir(folder, { recursive: true });
+  await writeFile(join(folder, "rule.md"), "Change the rule.");
+  expect(await host.request("coach.launch", { project })).toMatchObject({
+    kind: "error",
+    cause: expect.stringContaining("proposals/rule.md waits for your answer"),
+  });
+  expect(await host.request("project.evolution", { project })).toMatchObject({
+    waiting: ".oxolotl/evolution/proposals/rule.md",
   });
 });

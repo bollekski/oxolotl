@@ -2,6 +2,7 @@ import {
   projectStages,
   type StageNumber,
 } from "../../cross-cutting/stage.model/index.ts";
+import type { CoachStatus } from "../../logic/evolution.contract/index.ts";
 import type { ScaleStatus } from "../../logic/scale.contract/index.ts";
 import type { StageStatus } from "../../logic/stages.contract/index.ts";
 import {
@@ -17,6 +18,8 @@ import {
 } from "./skills.ts";
 
 export const projectSettingsRequests = {
+  evolution: "project.evolution",
+  coach: "coach.launch",
   read: "project.settings",
   launch: "operator.launch",
 } as const;
@@ -37,6 +40,13 @@ export type ProjectSettingsView = Pick<ScaleStatus, "size" | "risk"> & {
 type SettingsFailure =
   | { kind: "error"; cause: string }
   | { kind: "no-workspace"; problem: WorkspaceProblem };
+
+export type EvolutionAnswer =
+  | ({ kind: "evolution" } & CoachStatus)
+  | SettingsFailure;
+export type CoachLaunch =
+  | { kind: "launched"; terminal: string }
+  | SettingsFailure;
 
 export type ProjectSettingsAnswer =
   | { kind: "settings"; settings: ProjectSettingsView }
