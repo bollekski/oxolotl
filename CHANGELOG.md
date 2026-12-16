@@ -6,17 +6,59 @@ migration instructions.
 
 ## [Unreleased]
 
+## [0.3.0]
+
 ### Added
 
-- Project settings and the personal `settings.json` accept `hooks`: commands that
-  react to `run.started`, `item.ended` and `run.ended`. `oxo run actions <run>`
-  lists their outcomes. A project hook runs commands on every computer that
-  starts a run of the project. Existing settings need no change.
+- Hooks: project settings and the personal `settings.json` accept `hooks`, shell
+  commands or agent sessions that react to `run.started`, `step.started`,
+  `step.ended`, `user.needed`, `item.ended`, `feature.completed`, `run.ended` and
+  `run.merged`. With `"wait": true` the run waits for the action. The Runs page and
+  `oxo run actions <run>` show the outcomes. A project hook runs on every computer
+  that starts a run of the project. Existing settings need no change.
+- A companion, a second agent that watches a running session, starts from the
+  window in Orca and the herdr app or with `oxo companion --session <terminal>`.
+- The **Agents** menu in the header starts the operator, the companion and the
+  coach. **Settings › Agents** sets agent, model and effort of each for all
+  projects, and the settings show how the project evolves.
+- `oxo ui` prints a link that opens the views, the map among them, in a browser.
+  `--bind <ip>` serves them on one private address.
+- Workers record the choices they made and the actions they leave to you.
+  `oxo run points <run>` lists them, and the end report of each item names them.
+- Start opens a conversation for items that wait for you (`ready-for-human`,
+  `needs-info`, `needs-triage`) and for epics and features without stories. Four
+  plugin settings hold the prompts.
+- The model fields suggest the models of the installed agents and the effort
+  levels of the chosen model. `models.json` in the personal settings folder adds
+  your own.
+- The operator knows what oxolotl can do for you and what differs between hosts.
 
 ### Changed
 
+- The skill purpose `deliver` is gone, and `oxo check` reports a remaining
+  mapping as `retired-deliver-skill`. Migration: remove `skills.deliver` from
+  `.oxolotl/oxolotl.json` and add an agent hook on `run.ended` whose `prompt`
+  starts that skill.
+- Runs shows running and finished runs as cards, with the chosen run beside the
+  list. Compose run is a page that previews the runs that start and reorders the
+  items by dragging.
+- The coach brief comes with oxolotl, so `oxo evolve` needs no
+  `.oxolotl/evolution/coach.md`. A file there still replaces the bundled brief.
+- `oxo verified` exits 1 while a review's objection stands. The objection stands
+  until the next build, and after a fix every review runs again.
+- The end report lists the changed tests of all builds of an item, and cache
+  reads and writes separately for each task.
+- Shaping asks whether to build before how, and plays back what it understood.
+- A finished stage reads "done" instead of "reached" in the settings and in
+  `oxo status`. The JSON field `reached` stays.
 - The plugin from Orca's catalog brings only the files it needs, without
   oxolotl's own tests, requirements and design documents.
+
+### Security
+
+- The map no longer records the agents' tool calls on disk. Earlier versions
+  wrote the full input of each call, with any secrets in it, to a file per
+  terminal. Opening the map deletes those files.
 
 ### Fixed
 
@@ -38,6 +80,8 @@ migration instructions.
   directory is reached through a symlink or a Windows short name.
 - In the herdr app and in the browser, messages name that host, its runner and
   its settings file instead of Orca and its plugin settings.
+- The herdr app pane replaces an `oxo ui` server that an earlier installation
+  left running.
 
 ## [0.2.1]
 

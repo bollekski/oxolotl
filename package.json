@@ -1,6 +1,6 @@
 {
   "name": "oxolotl",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "A software factory that takes you from idea to solution. Plan architecture and backlog in a guided conversation, follow automatic agent pipelines on a live map as they build, test and review each story, and turn on evolution to improve them from past runs.",
   "keywords": [
     "software-factory",
