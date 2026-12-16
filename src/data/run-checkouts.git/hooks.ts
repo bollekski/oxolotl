@@ -61,16 +61,28 @@ export function createRunHooks(
     settings,
     head: async (folder) => (await git(folder, ["rev-parse", "HEAD"])).trim(),
     async start(folder, event, commands) {
-      const dir = await actionDir(project, event.run);
-      await mkdir(dir, { recursive: true });
-      for (const [index, { command }] of commands.entries()) {
-        const item = event.event === "item.ended" ? digest(event.item) : "";
-        const path = join(dir, `${event.event}-${item}-${index}`);
-        await launchOnce(path, folder, event, command);
+      try {
+        const dir = await actionDir(project, event.run);
+        await mkdir(dir, { recursive: true });
+        for (const [index, { command }] of commands.entries()) {
+          const item = event.event === "item.ended" ? digest(event.item) : "";
+          const path = join(dir, `${event.event}-${item}-${index}`);
+          await launchOnce(path, folder, event, command);
+        }
+      } catch (error) {
+        // The transition has happened already: a hook only reacts and never changes its outcome.
+        if (!(error instanceof RunCheckoutError) && !isSystemError(error))
+          throw error;
+        process.emitWarning(
+          `The hooks on ${event.event} of run ${event.run} did not all start: ${error.message}. Check that the Git directory is writable.`,
+        );
       }
     },
   };
 }
+
+const isSystemError = (error: unknown): error is NodeJS.ErrnoException =>
+  error instanceof Error && "code" in error;
 
 const worker = fileURLToPath(
   new URL(
@@ -93,7 +105,8 @@ async function launchOnce(
     throw error;
   }
   const entry = { event, action: { command } };
-  await writeFile(join(path, "input.json"), JSON.stringify(entry));
+  // Until the worker runs, this process stands for the action: if it dies, the action shows aborted.
+  await publish(path, { ...entry, pid: process.pid });
   let pid: number | undefined;
   try {
     const child = spawn(process.execPath, [worker, path], {
@@ -106,7 +119,7 @@ async function launchOnce(
     child.unref();
     pid = child.pid;
   } catch (error) {
-    if (!(error instanceof Error && "code" in error)) throw error;
+    if (!isSystemError(error)) throw error;
     await publish(path, {
       ...entry,
       status: "failed",
@@ -141,7 +154,9 @@ function alive(pid: number) {
     process.kill(pid, 0);
     return true;
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ESRCH") return false;
+    const { code } = error as NodeJS.ErrnoException;
+    // EPERM: another user's process took the number, since a worker runs as the user of oxo.
+    if (code === "ESRCH" || code === "EPERM") return false;
     throw error;
   }
 }

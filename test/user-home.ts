@@ -4,6 +4,7 @@ import { join } from "node:path";
 export function homeEnv(home: string) {
   return {
     HOME: home,
+    XDG_CONFIG_HOME: "",
     USERPROFILE: home,
     APPDATA: join(home, "AppData", "Roaming"),
     LOCALAPPDATA: join(home, "AppData", "Local"),

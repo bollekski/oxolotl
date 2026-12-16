@@ -139,6 +139,42 @@ afterEach(async () => {
   await removeProject(workspaces);
 });
 
+/** Starts a run of the story and plays its builder and its verifier. */
+async function verifiedRun() {
+  const {
+    runs: [run],
+  } = JSON.parse(oxo(project, ["run", "start", story, "--json"])) as {
+    runs: StartedRun[];
+  };
+  if (run === undefined) throw new Error("run start started no run");
+  const tasks = briefs();
+  const build = tasks.get(`${story} build`) ?? "";
+  const verify = tasks.get(`${story} verify`) ?? "";
+
+  tickEveryCriterion(build, "built and tested");
+  commitAll("Build");
+  oxo(worktree, commandIn(build, `built ${story}`));
+  commitAll("Record the build");
+
+  tickEveryCriterion(verify, "checked against the build");
+  commitAll("Verify");
+  oxo(worktree, commandIn(verify, `verified ${story}`));
+  commitAll("Record the verdict");
+
+  const tasksAtRunner = [
+    {
+      id: run.runId,
+      objective: story,
+      tasks: [...tasks.keys()].map((title, index) => ({
+        id: `task_${index + 1}`,
+        title,
+        status: "completed",
+      })),
+    },
+  ];
+  return { run, tasksAtRunner };
+}
+
 describe("a run through oxo in the local work store", () => {
   it("reports early test removals across build commits and excludes the preceding item", async () => {
     await writeContextFile(project, settingsJson({ tests: ["*.test.ts"] }));
@@ -197,37 +233,7 @@ describe("a run through oxo in the local work store", () => {
   }, 30_000);
 
   it("automatically merges a verified story with merge: auto", async () => {
-    const {
-      runs: [run],
-    } = JSON.parse(oxo(project, ["run", "start", story, "--json"])) as {
-      runs: StartedRun[];
-    };
-    if (run === undefined) throw new Error("run start started no run");
-    const tasks = briefs();
-    const build = tasks.get(`${story} build`) ?? "";
-    const verify = tasks.get(`${story} verify`) ?? "";
-
-    tickEveryCriterion(build, "built and tested");
-    commitAll("Build");
-    oxo(worktree, commandIn(build, `built ${story}`));
-    commitAll("Record the build");
-
-    tickEveryCriterion(verify, "checked against the build");
-    commitAll("Verify");
-    oxo(worktree, commandIn(verify, `verified ${story}`));
-    commitAll("Record the verdict");
-
-    const tasksAtRunner = [
-      {
-        id: run.runId,
-        objective: story,
-        tasks: [...tasks.keys()].map((title, index) => ({
-          id: `task_${index + 1}`,
-          title,
-          status: "completed",
-        })),
-      },
-    ];
+    const { run, tasksAtRunner } = await verifiedRun();
     const advanced = JSON.parse(
       oxo(
         worktree,
@@ -276,5 +282,28 @@ describe("a run through oxo in the local work store", () => {
       "- [x] First criterion\n  - evidence: checked against the build",
     );
     expect(git(worktree, "status", "--porcelain")).toBe("");
+  }, 30_000);
+
+  it("ends the run for its hooks when the automatic merge conflicts", async () => {
+    const { run, tasksAtRunner } = await verifiedRun();
+    await writeFile(join(worktree, "feature.txt"), "run\n");
+    commitAll("Feature of the run");
+    await writeFile(join(project, "feature.txt"), "main\n");
+    git(project, "add", "feature.txt");
+    git(project, "commit", "-qm", "Feature of main");
+    expect(() =>
+      oxo(
+        worktree,
+        ["run", "advance", story, "--run", run.runId, "--json"],
+        tasksAtRunner,
+        { ORCA_TERMINAL_HANDLE: run.coordinator.handle },
+      ),
+    ).toThrow("conflicts in feature.txt");
+    const { actions } = JSON.parse(
+      oxo(project, ["run", "actions", run.runId, "--json"]),
+    );
+    expect(actions).toMatchObject([
+      { event: { event: "run.ended", outcome: "completed", item: story } },
+    ]);
   }, 30_000);
 });

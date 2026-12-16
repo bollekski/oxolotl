@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { defineConfig } from "vitest/config";
 
 // Tests run as in an Orca terminal, whatever terminal runs them; a test of another runner, or of no
@@ -9,6 +10,13 @@ export default defineConfig({
     include: ["test/**/*.test.ts"],
     globalSetup: ["test/build-cli.ts"],
     // The CLI speaks the user's language; tests other than test/cli/texts.test.ts expect English.
-    env: { LC_ALL: "", LC_MESSAGES: "", LANG: "C.UTF-8", ...orcaTerminal },
+    // The missing config folder keeps the developer's own settings, hooks among them, out of runs.
+    env: {
+      LC_ALL: "",
+      LC_MESSAGES: "",
+      LANG: "C.UTF-8",
+      XDG_CONFIG_HOME: join(import.meta.dirname, "test/no-user-config"),
+      ...orcaTerminal,
+    },
   },
 });

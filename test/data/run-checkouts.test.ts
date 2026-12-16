@@ -9,7 +9,7 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RunCheckoutError } from "../../src/data/run-checkouts.contract/index.ts";
 import {
   actionsOf,
@@ -415,5 +415,73 @@ describe("command action records", () => {
         output: expect.stringContaining("ENOENT"),
       },
     ]);
+  });
+
+  const started = () =>
+    ({
+      event: "run.started",
+      run: "run_1",
+      branch: "main",
+      base: "main",
+      merge: "human",
+      commit: git("rev-parse", "HEAD"),
+    }) as const;
+  const waiting = `node -e "setTimeout(() => {}, 1500)"`;
+
+  it("reports an action whose process number went to another user as aborted", async () => {
+    const hooks = createRunHooks(dir, async () => []);
+    await hooks.start(dir, started(), [
+      { on: "run.started", command: waiting },
+    ]);
+    const kill = vi.spyOn(process, "kill").mockImplementation(() => {
+      throw Object.assign(new Error("kill EPERM"), { code: "EPERM" });
+    });
+    try {
+      expect(await actionsOf(dir, "run_1")).toMatchObject([
+        { status: "aborted" },
+      ]);
+    } finally {
+      kill.mockRestore();
+    }
+    await vi.waitFor(
+      async () =>
+        expect(await actionsOf(dir, "run_1")).toMatchObject([
+          { status: "succeeded" },
+        ]),
+      { timeout: 5000 },
+    );
+  });
+
+  it("warns instead of failing the transition when no action can be kept", async () => {
+    await writeFile(join(dir, ".git", "oxolotl"), "a file in the way");
+    const warn = vi.spyOn(process, "emitWarning").mockImplementation(() => {});
+    try {
+      const hooks = createRunHooks(dir, async () => []);
+      await hooks.start(dir, started(), [
+        { on: "run.started", command: "echo hello" },
+      ]);
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringMatching(/run\.started of run run_1.*Git directory/),
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("starts a command without the variable that turns an Electron app into Node", async () => {
+    const hooks = createRunHooks(dir, async () => []);
+    await hooks.start(dir, started(), [
+      {
+        on: "run.started",
+        command: `node -e "process.exit('ELECTRON_RUN_AS_NODE' in process.env ? 1 : 0)"`,
+      },
+    ]);
+    await vi.waitFor(
+      async () =>
+        expect(await actionsOf(dir, "run_1")).toMatchObject([
+          { status: "succeeded" },
+        ]),
+      { timeout: 5000 },
+    );
   });
 });

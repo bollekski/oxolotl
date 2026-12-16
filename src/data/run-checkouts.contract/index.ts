@@ -1,10 +1,10 @@
+// Where runs work (docs/domain-model.md, "Runs"): the checkout of the project, the commits
+// oxolotl makes there, what it remembers about each run it started, and the merge of a run's
+// branch. The records are local to the clone, never committed, and may be lost.
 import type {
   CommandHook,
   MergeGate,
 } from "../project-settings.contract/index.ts";
-// Where runs work (docs/domain-model.md, "Runs"): the checkout of the project, the commits
-// oxolotl makes there, what it remembers about each run it started, and the merge of a run's
-// branch. The records are local to the clone, never committed, and may be lost.
 
 /** The checkout of the project: its folder and the branch it has checked out. */
 export type Checkout = { path: string; branch: string };

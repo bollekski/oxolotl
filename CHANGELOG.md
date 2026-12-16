@@ -6,6 +6,13 @@ migration instructions.
 
 ## [Unreleased]
 
+### Added
+
+- Project settings and the personal `settings.json` accept `hooks`: commands that
+  react to `run.started`, `item.ended` and `run.ended`. `oxo run actions <run>`
+  lists their outcomes. A project hook runs commands on every computer that
+  starts a run of the project. Existing settings need no change.
+
 ### Changed
 
 - The plugin from Orca's catalog brings only the files it needs, without

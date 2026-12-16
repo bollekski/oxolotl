@@ -9,17 +9,20 @@ const dir = process.argv[2];
 if (!dir)
   throw new Error("Missing action directory. Start hooks through a run.");
 const { event, action } = JSON.parse(
-  await readFile(join(dir, "input.json"), "utf8"),
+  await readFile(join(dir, "action.json"), "utf8"),
 );
 const input = join(dir, "stdin");
 const output = join(dir, "output");
 await writeFile(input, `${JSON.stringify(event)}\n`);
 const stdin = await open(input, "r");
 const log = await open(output, "w");
+// Only this worker needs the variable: with it, an Electron app the command starts would run as Node.
+const { ELECTRON_RUN_AS_NODE: _, ...env } = process.env;
 async function execute() {
   try {
     const child = spawn(action.command, {
       shell: true,
+      env,
       stdio: [stdin.fd, log.fd, log.fd],
     });
     const [exitCode, signal] = await once(child, "close");

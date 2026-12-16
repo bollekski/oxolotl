@@ -147,14 +147,18 @@ export async function advanceRun(
             currentRun,
             "done",
           );
-    const merge = await mergeAfterVerification(
-      dependencies,
-      story,
-      state.pipeline,
-      coordinator,
-    );
-    await end?.notify();
-    return { story, outcome: "done", ...merge };
+    try {
+      const merge = await mergeAfterVerification(
+        dependencies,
+        story,
+        state.pipeline,
+        coordinator,
+      );
+      return { story, outcome: "done", ...merge };
+    } finally {
+      // The item is done even when the merge is refused, such as on a conflict.
+      await end?.notify();
+    }
   }
   const { pipeline, verify, item, run, latestRound } = state;
   const limit = fixRoundsOf(pipeline);
