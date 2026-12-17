@@ -239,7 +239,7 @@ package, and the step files with their plain `key: value` frontmatter, so the pl
   once every item is verified, or with `skills.merge` has the coordinator start that skill;
   `"human"` leaves it to the user; required). The coordinator starts `skills.coordinate` at the
   start of its brief. A run without
-  `--pipeline` follows `default`; a project without any pipeline file fails with "Run init". A
+  `--pipeline` follows the pipeline its items name, else `default`; a project without any pipeline file fails with "Run init". A
   pipeline file with the former key `roles` fails
   with the steps to migrate it, one with the former key `gates` names `merge` in its place.
   Pipelines stay out of the ProjectContext, which holds judgements,

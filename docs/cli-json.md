@@ -288,7 +288,7 @@ runs as canary. `run start` and `run advance` refuse while `check` reports a can
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `schemaVersion` | integer | Version of this output, currently 2. Version 1 named the place `file`. |
-| `findings` | array | Work tree findings ordered by `id`, then pipeline findings ordered by pipeline name. Findings for the same item or pipeline follow the order of the rules below. Then come the findings for `.oxolotl/oxolotl.json` in this order: `project-settings-schema-version` or `run-skill-missing` and `run-skill-not-invocable`, `invalid-setting`, `outgrown-size`, `invalid-stages`. Empty when the tree, pipelines and settings are sound. |
+| `findings` | array | Work tree findings ordered by `id`, then each `unknown-item-pipeline` ordered by `id`, then pipeline findings ordered by pipeline name. Findings for the same item or pipeline follow the order of the rules below. Then come the findings for `.oxolotl/oxolotl.json` in this order: `project-settings-schema-version` or `run-skill-missing` and `run-skill-not-invocable`, `invalid-setting`, `outgrown-size`, `invalid-stages`. Empty when the tree, pipelines and settings are sound. |
 | `findings[].severity` | string | `error` or `warning`. Only an error makes the command exit 1. |
 | `findings[].rule` | string | The kind of finding, see below. |
 | `findings[].id` | string | The item or debt the finding is about. For a cycle, the item with the smallest id in it. For a pipeline, `pipelines/<name>`. For project settings, the settings file `.oxolotl/oxolotl.json`. |
@@ -539,6 +539,7 @@ A fact the type does not carry is null.
 | `built` | string or null | `built` as written. |
 | `verified` | string or null | `verified` as written, `<sha> <verifier>`. |
 | `changes` | string or null | `changes` as written, `<sha> <verifier>`. |
+| `pipeline` | string or absent | Story, bug, todo and debt: `pipeline` as written. |
 | `pays` | string or null | Story and bug: the debt it pays. |
 | `source`, `created`, `due`, `when`, `done` | string or null | Todo: its facts as written. |
 | `trigger`, `paths` | array of strings or null | Debt: its triggers and globs, empty without the key. |

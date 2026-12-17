@@ -26,7 +26,8 @@ The user can **defer** an item at any point; the run then moves on.
 A **step** (`.oxolotl/steps/<id>.md`) is a brief template of kind `build`, `verify` or `fix`
 with an optional agent, model and effort. A **pipeline** (`.oxolotl/pipelines/<name>.json`)
 orders build and verify steps by their `deps`, names a fix step with a number of rounds, a
-coordinator and `merge`. A run without a named pipeline follows `default`: build, verify, up to
+coordinator and `merge`. A story, bug, todo or debt can name its pipeline. A run without a
+pipeline chosen at its start follows the one its items name, else `default`: build, verify, up to
 two fix rounds. Each item gets one task per step.
 
 ## Build and verdicts

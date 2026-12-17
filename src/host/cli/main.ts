@@ -227,6 +227,7 @@ type Project = {
   work: Work;
   pipelines: Pipelines;
   itemPipelines: () => ReturnType<typeof itemPipelines>;
+  checkItemPipelines: () => Promise<CheckFinding[]>;
   evolution: Evolution;
   checkSettings: () => Promise<CheckFinding[]>;
   scale: Scale;
@@ -551,11 +552,19 @@ const commands: Record<string, Command> = {
     options: [],
     positionals: 0,
     run: async ({ open, texts, options }) => {
-      const { work, pipelines, evolution, checkSettings, scale, stages } =
-        await open();
+      const {
+        work,
+        checkItemPipelines,
+        pipelines,
+        evolution,
+        checkSettings,
+        scale,
+        stages,
+      } = await open();
       const findings = (
         await Promise.all([
           work.check(),
+          checkItemPipelines(),
           pipelines.check(),
           evolution.check(),
           checkSettings(),
@@ -1806,6 +1815,11 @@ async function openProject(
     work,
     pipelines,
     itemPipelines: () => itemPipelines(store),
+    checkItemPipelines: async () =>
+      unknownItemPipelines(
+        await itemPipelines(store),
+        await settings.pipelines(),
+      ),
     evolution: projectEvolution({ projectDir: dir, settings, work, runner }),
     checkSettings: async () => {
       const issue = await settings.contextVersionIssue();
@@ -1899,10 +1913,6 @@ async function openProject(
               },
             ]
           : []),
-        ...unknownItemPipelines(
-          await itemPipelines(store),
-          await settings.pipelines(),
-        ),
         ...settingsFindings,
       ];
     },

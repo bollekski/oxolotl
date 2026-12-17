@@ -48,6 +48,7 @@ export type Verdict = (typeof verdicts)[number];
 
 /** The facts of a build and its review, on story, bug, todo and debt. */
 export type BuildFacts = {
+  /** `pipeline: <name>`: the pipeline a run of this record follows; absent without the key. */
   pipeline?: string;
   /** The store marks that the record was completed outside the build workflow. */
   completed?: true;

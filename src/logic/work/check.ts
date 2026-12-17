@@ -33,13 +33,16 @@ async function inspectedRecords(store: WorkStore) {
   return { items, debts, inspection };
 }
 
+/** The pipelines that items and debts name, ordered by id; a record that names none is left out. */
 export async function itemPipelines(store: WorkStore): Promise<ItemPipeline[]> {
   const { items, debts } = await inspectedRecords(store);
-  return [...items, ...debts].flatMap((record) =>
-    "pipeline" in record && record.pipeline !== undefined
-      ? [{ id: record.id, location: record.location, name: record.pipeline }]
-      : [],
-  );
+  return [...items, ...debts]
+    .flatMap((record) =>
+      "pipeline" in record && record.pipeline !== undefined
+        ? [{ id: record.id, location: record.location, name: record.pipeline }]
+        : [],
+    )
+    .sort((a, b) => compareIds(a.id, b.id));
 }
 
 /** Every finding of the work store, as `Work.check` reports it. */

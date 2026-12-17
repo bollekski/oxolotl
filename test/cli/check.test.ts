@@ -30,6 +30,28 @@ describe("check --json", () => {
     );
   });
 
+  it("reports unknown item pipelines ordered by id, also with an unsupported settings version", async () => {
+    const dir = await gitProject("basic");
+    try {
+      for (const id of ["release-1/010-alpha/010-open", "debt/flaky-parser"])
+        await invokeJson(dir, ["set", id, "pipeline", "gone"]);
+      await writeContextFile(dir, settingsJson({ schemaVersion: 2 }));
+      const result = await checkIn(dir, "--json");
+      expect(result.exitCode).toBe(1);
+      expect(
+        JSON.parse(result.stdout).findings.map(
+          ({ rule, id }: Finding) => `${rule} ${id}`,
+        ),
+      ).toEqual([
+        "unknown-item-pipeline debt/flaky-parser",
+        "unknown-item-pipeline release-1/010-alpha/010-open",
+        "project-settings-schema-version .oxolotl/oxolotl.json",
+      ]);
+    } finally {
+      await removeProject(dir);
+    }
+  });
+
   it("reports files with a leading dash before reading their contents", async () => {
     const dir = await gitProject("basic");
     try {

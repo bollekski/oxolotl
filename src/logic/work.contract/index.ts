@@ -37,6 +37,7 @@ export type {
   WorkItemType,
 };
 
+/** The pipeline an item or debt names, with the place where the user changes it. */
 export type ItemPipeline = { id: string; location: string; name: string };
 
 /** The `built` a record carried at an earlier commit (Work.builtAt). */
