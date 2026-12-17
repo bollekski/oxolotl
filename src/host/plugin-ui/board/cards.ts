@@ -1,7 +1,4 @@
-import type {
-  BoardRun,
-  EditablePipeline,
-} from "../../ui-facade.contract/index.ts";
+import type { EditablePipeline } from "../../ui-facade.contract/index.ts";
 import { button, el, keyed, outline } from "../element.ts";
 import { texts } from "../frame.ts";
 import { typeIcon } from "../requirements/icons.ts";
@@ -9,6 +6,7 @@ import type { Actions } from "./actions.ts";
 import type { gestures } from "./drag.ts";
 import type { Card, Lane } from "./model.ts";
 import type { Pending } from "./moves.ts";
+import { cardStatus, grouped, progress } from "./presentation.ts";
 
 const t = texts.board;
 const branchOutline =
@@ -102,59 +100,35 @@ function detailsButton(card: Card, controls: Controls) {
   return node;
 }
 
-function reasonLine(card: Card, reason: string) {
-  const sign = el("span", "b-sign", card.mergeMissing ? "" : "!");
-  if (card.mergeMissing) sign.append(outline(24, branchOutline));
-  return el("div", "b-reason", sign, el("span", "", reason));
-}
-
 function status(card: Card) {
   const foot = el("div", "b-small");
-  if (card.lane === "open") {
-    if (card.blocked.length)
-      foot.append(el("div", "", t.blocked(card.blocked.join(", "))));
-    else if (!card.reason)
-      foot.append(
-        card.item.disposition === "ready-for-human" ? t.talk : t.ready,
-      );
-  }
-  if (card.lane === "active") {
-    const line = el("div", "b-row");
-    for (const step of card.steps) {
-      const sign = step.current
-        ? "▶"
-        : step.state === "completed"
-          ? "✓"
-          : step.state === "failed"
-            ? "×"
-            : "○";
-      line.append(
-        el("span", step.current ? "b-current" : "", `${sign} ${step.name}`),
-      );
-    }
-    foot.append(line);
-    if (card.agent && card.steps.some((step) => step.current)) {
-      foot.append(
-        el(
-          "div",
-          "b-current",
-          texts.agentName(card.agent) +
-            " · " +
-            (card.minutes === null ? t.unavailable : t.minutes(card.minutes)),
+  const { steps, current, detail, sign, reason } = cardStatus(card, texts);
+  if (card.lane === "active")
+    foot.append(
+      el(
+        "div",
+        "b-row",
+        ...steps.map((step) =>
+          el("span", step.current ? "b-current" : "", step.label),
         ),
-      );
-    } else if (card.item.awaitsReview && !card.reason) foot.append(t.review);
-    else if (!card.reason && !card.steps.some((step) => step.current))
-      foot.append(
-        card.steps.every((step) => step.state === "completed")
-          ? t.checked
-          : t.notStarted,
-      );
-  }
-  if (card.reason) foot.append(reasonLine(card, card.reason));
+      ),
+    );
+  if (detail) foot.append(el("div", current ? "b-current" : "", detail));
+  if (reason)
+    foot.append(
+      el(
+        "div",
+        "b-reason",
+        el(
+          "span",
+          "b-sign",
+          sign === "branch" ? outline(24, branchOutline) : sign,
+        ),
+        el("span", "", reason),
+      ),
+    );
   return foot;
 }
-
 function ticket(card: Card, controls: Controls) {
   const { id, type } = card.item;
   const node = el("article", "b-card");
@@ -233,63 +207,22 @@ function startControls(start: Pending, controls: Controls) {
   return row;
 }
 
-/** A run of several items stands as one frame where its first card stands, in the order it works. */
-function grouped(cards: Card[], controls: Controls) {
-  const framed = new Set<string>();
-  const pending = new Set<Pending>();
-  return cards.flatMap((card) => {
-    const start = controls.actions.pending.find((start) =>
-      start.items.includes(card.item.id),
+function frames(cards: Card[], controls: Controls) {
+  return grouped(cards, controls.actions).flatMap(({ members, start, run }) => {
+    const nodes = members.map((member) => ticket(member, controls));
+    if (!run && !start) return nodes;
+    if (start)
+      return [el("div", "b-group", startControls(start, controls), ...nodes)];
+    if (!run) throw new Error(t.reload);
+    const head = el(
+      "header",
+      "b-row b-meta",
+      el("b", "", run.pipeline),
+      progress(run, t),
     );
-    if (start && start.items.length > 1) {
-      if (pending.has(start)) return [];
-      pending.add(start);
-      const members = start.items.flatMap((id) =>
-        cards.filter((member) => member.item.id === id),
-      );
-      return [
-        el(
-          "div",
-          "b-group",
-          startControls(start, controls),
-          ...members.map((member) => ticket(member, controls)),
-        ),
-      ];
-    }
-    const { run } = card;
-    if (!run || run.items.length === 1) return [ticket(card, controls)];
-    if (framed.has(run.runId)) return [];
-    framed.add(run.runId);
-    const members = run.items.flatMap((id) =>
-      cards.filter((member) => member.run === run && member.item.id === id),
-    );
-    return [
-      el(
-        "div",
-        "b-group",
-        groupHead(run),
-        ...members.map((member) => ticket(member, controls)),
-      ),
-    ];
+    return [el("div", "b-group", head, ...nodes)];
   });
 }
-
-function groupHead(run: BoardRun) {
-  const tasks = run.now.kind === "known" ? run.now.tasks : [];
-  const index = run.items.findIndex((id) =>
-    tasks.some(
-      (task) => task.title.startsWith(`${id} `) && task.state !== "completed",
-    ),
-  );
-  const total = run.items.length;
-  return el(
-    "header",
-    "b-row b-meta",
-    el("b", "", run.pipeline),
-    t.progress(index === -1 ? total : index + 1, total),
-  );
-}
-
 export function laneView(
   lane: Lane,
   cards: Card[],
@@ -323,7 +256,7 @@ export function laneView(
   const visible = limited ? cards.slice(0, 20) : cards;
   const body = el("div", "b-cards");
   if (!visible.length) body.append(el("span", "b-small", t.none));
-  else if (lane === "active") body.append(...grouped(visible, controls));
+  else if (lane === "active") body.append(...frames(visible, controls));
   else body.append(...visible.map((card) => ticket(card, controls)));
   if (limited) body.append(keyed(button("", options.more, t.older), "older"));
   section.append(body);

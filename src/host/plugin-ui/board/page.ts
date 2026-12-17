@@ -16,6 +16,7 @@ import { liveInputs } from "../map/live-model.ts";
 import { paced } from "../paced.ts";
 import { redrawOnChange } from "../redraw.ts";
 import { causeOf } from "../requirements/page.ts";
+import { askStart } from "../runs/compose-page.ts";
 import { operatorActions } from "../settings/operator.ts";
 import { seen } from "../sight.ts";
 import { workspaceMessage } from "../workspace-message.ts";
@@ -28,10 +29,10 @@ import {
   type Filters,
   itemsOf,
   type Lane,
-  marked,
   type WorkContent,
 } from "./model.ts";
 import type { Pending } from "./moves.ts";
+import { applyActions } from "./presentation.ts";
 
 const t = texts.board;
 const lanes: Lane[] = ["open", "active", "done"];
@@ -93,6 +94,14 @@ export function mountBoard(
     noticeTimer = setTimeout(() => hold(""), NOTICE_MS);
   }
   const actions = boardActions(project, {
+    texts,
+    askStart,
+    workspaceMessage,
+    request: (name, input) => transport.request(name, input),
+    everySecond(tick) {
+      const timer = setInterval(tick, 1000);
+      return () => clearInterval(timer);
+    },
     changed: update,
     counted: showCountdown,
     announce,
@@ -265,34 +274,7 @@ export function mountBoard(
       },
       t,
     );
-    for (const lane of ["open", "active"] as const) {
-      for (const card of cards[lane]) {
-        const error =
-          lane === "active" && card.run
-            ? actions.errors.get(card.run.runId)
-            : actions.errors.get(card.item.id);
-        if (error) card.reason = error;
-        if (card.run && actions.merging.has(card.run.runId))
-          card.reason = t.pending;
-      }
-    }
-    for (const start of actions.pending) {
-      for (const id of start.items) {
-        const index = cards.open.findIndex((card) => card.item.id === id);
-        if (index < 0) continue;
-        const [card] = cards.open.splice(index, 1);
-        if (!card) throw new Error(t.reload);
-        cards.active.unshift({
-          ...card,
-          lane: "active",
-          run: undefined,
-          reason: null,
-          pipeline: start.pipeline ?? undefined,
-        });
-      }
-    }
-    cards.open.sort(marked);
-    cards.active.sort(marked);
+    applyActions(cards, actions, t);
     const open = new Set(cards.open.map((card) => card.item.id));
     drag = gestures(
       {

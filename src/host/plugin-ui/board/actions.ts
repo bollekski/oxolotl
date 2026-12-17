@@ -3,17 +3,21 @@ import {
   type RunMerge,
   runsRequests,
 } from "../../ui-facade.contract/index.ts";
-import { messageOf, texts, transport } from "../frame.ts";
-import { askStart } from "../runs/compose-page.ts";
+import type { askStart } from "../runs/compose-page.ts";
 import { mergeNote } from "../runs/model.ts";
-import { workspaceMessage } from "../workspace-message.ts";
+import type { Texts } from "../texts/index.ts";
+import type { workspaceMessage } from "../workspace-message.ts";
 import type { Lane } from "./model.ts";
 import type { Pending, Start } from "./moves.ts";
 
-const t = texts.board;
 export function boardActions(
   project: ProjectRequest,
   host: {
+    texts: Texts;
+    askStart: typeof askStart;
+    workspaceMessage: typeof workspaceMessage;
+    request(name: string, input: object): Promise<unknown>;
+    everySecond(tick: () => void): () => void;
     changed(): void;
     counted(start: Pending): void;
     announce(text: string): void;
@@ -22,13 +26,15 @@ export function boardActions(
     reload(): Promise<void>;
   },
 ) {
+  const { texts, askStart, workspaceMessage } = host;
+  const t = texts.board;
   const pending: Pending[] = [];
-  const timers = new Map<Pending, ReturnType<typeof setInterval>>();
+  const timers = new Map<Pending, () => void>();
   const errors = new Map<string, string>();
   const merging = new Set<string>();
 
   function forget(start: Pending) {
-    clearInterval(timers.get(start));
+    timers.get(start)?.();
     timers.delete(start);
     pending.splice(pending.indexOf(start), 1);
   }
@@ -61,7 +67,7 @@ export function boardActions(
     back(start, `${message} ${t.next}`);
   }
   function startNow(start: Pending, pipeline: string) {
-    clearInterval(timers.get(start));
+    timers.get(start)?.();
     timers.delete(start);
     start.left = 0;
     host.announce(t.pending);
@@ -75,11 +81,11 @@ export function boardActions(
     host.reveal("active", `undo-${start.items[0]}`);
     timers.set(
       start,
-      setInterval(() => {
+      host.everySecond(() => {
         start.left--;
         if (start.left) host.counted(start);
         else startNow(start, pipeline);
-      }, 1000),
+      }),
     );
   }
   function begin(choice: Start) {
@@ -97,7 +103,7 @@ export function boardActions(
     errors.delete(runId);
     host.changed();
     try {
-      const answer = (await transport.request(runsRequests.runsMerge, {
+      const answer = (await host.request(runsRequests.runsMerge, {
         ...project,
         runId,
       })) as RunMerge;
@@ -111,7 +117,7 @@ export function boardActions(
       host.announce(message);
       if (!note.failed) await host.reload();
     } catch (error) {
-      const message = `${messageOf(error)} ${t.next}`;
+      const message = `${error instanceof Error ? error.message : String(error)} ${t.next}`;
       errors.set(runId, message);
       host.announce(message);
     } finally {

@@ -4,6 +4,7 @@ import type { StartTarget } from "../start/model.ts";
 import type { Actions } from "./actions.ts";
 import type { Card, Lane } from "./model.ts";
 import { planMove, type Situation } from "./moves.ts";
+import { dragGroup } from "./presentation.ts";
 
 export type Talk = (target: StartTarget, opener: HTMLElement) => void;
 const t = texts.board;
@@ -20,16 +21,6 @@ export function gestures(
     null;
   const hints = new Map<Lane, HTMLElement>();
   const nodes = new Map<Card, HTMLElement>();
-  function group(card: Card) {
-    if (card.lane === "open" && picked.has(card.item.id))
-      return columns.open.filter((c) => picked.has(c.item.id));
-    if (card.lane === "active" && card.run)
-      return [
-        card,
-        ...columns.active.filter((c) => c !== card && c.run === card.run),
-      ];
-    return [card];
-  }
   function perform(cards: Card[], to: Lane, opener: HTMLElement) {
     const move = planMove(cards, to, state, t);
     if (move.kind === "stay") return;
@@ -73,7 +64,7 @@ export function gestures(
     nodes.set(card, node);
     node.draggable = true;
     node.addEventListener("dragstart", (event) => {
-      const cards = group(card);
+      const cards = dragGroup(card, columns, picked);
       const started = { cards, opener, height: node.offsetHeight };
       source = started;
       // The browser takes the picture under the pointer after this event, so the card empties later.
@@ -111,7 +102,8 @@ export function gestures(
       const lanes: Lane[] = ["open", "active", "done"];
       const to =
         lanes[lanes.indexOf(card.lane) + (event.key === "ArrowRight" ? 1 : -1)];
-      if (to && !event.repeat) perform(group(card), to, opener);
+      if (to && !event.repeat)
+        perform(dragGroup(card, columns, picked), to, opener);
     });
   }
   function lane(lane: Lane, node: HTMLElement) {
