@@ -2,6 +2,7 @@
 type: story
 blocked_by: [board/070-drag-orca]
 review: required
+built: 501bc564b2f94638331b6a1b858fc758f2889a22
 ---
 # The board in the herdr app
 
