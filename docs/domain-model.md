@@ -62,6 +62,9 @@ Stored facts:
   the build again, then their own verdict.
 - `skill: <name>` (work item): the skill chosen for this item. It takes precedence over the
   mapping in ProjectContext.
+- `pipeline: <name>` (story, bug, todo, debt) selects the pipeline for this item. Without it
+  the item uses `default`. A run needs one pipeline for all its items. An explicit choice at
+  start applies to that run alone and leaves each item's choice intact.
 - `pays: <debt-id>` (story, bug): the debt this work pays.
 - Todo: `source`, `created`, `due`, `when`, `done`.
 

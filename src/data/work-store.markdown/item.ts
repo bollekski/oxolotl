@@ -133,7 +133,9 @@ export function buildFactsOf(
   frontmatter: Frontmatter,
   path: string,
 ): BuildFacts {
+  const pipeline = scalar(frontmatter, "pipeline", path);
   return {
+    ...(pipeline === null ? {} : { pipeline }),
     reviewRequired: isReviewRequired(frontmatter, path),
     built: scalar(frontmatter, "built", path),
     verified: scalar(frontmatter, "verified", path),

@@ -60,6 +60,7 @@ export function itemRecord(item: StoredWorkItem): WorkRecord {
   const { id, type, title, body, parent, blockedBy, refs, disposition } = item;
   const common = {
     ...none,
+    ...("pipeline" in item ? { pipeline: item.pipeline } : {}),
     ...(item.skill === undefined ? {} : { skill: item.skill }),
     id,
     type,
@@ -114,6 +115,7 @@ function debtRecord(debt: StoredDebt): WorkRecord {
     ...none,
     id,
     type: "debt",
+    ...(debt.pipeline === undefined ? {} : { pipeline: debt.pipeline }),
     title,
     body,
     parent: null,

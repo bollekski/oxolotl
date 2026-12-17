@@ -63,7 +63,7 @@ import { createScale } from "../../logic/scale/index.ts";
 import type { Scale } from "../../logic/scale.contract/index.ts";
 import { createStages } from "../../logic/stages/index.ts";
 import type { Stages } from "../../logic/stages.contract/index.ts";
-import { deliveriesToClose } from "../../logic/work/index.ts";
+import { deliveriesToClose, itemPipelines } from "../../logic/work/index.ts";
 import type {
   VerdictLinePrefix,
   Work,
@@ -141,6 +141,7 @@ import {
   projectAgents,
   writeProjectInstructions,
 } from "./init.ts";
+import { pipelineForRun, unknownItemPipelines } from "./item-pipelines.ts";
 import {
   headCommit,
   parseSha,
@@ -225,6 +226,7 @@ type Project = {
   workDir: string | null;
   work: Work;
   pipelines: Pipelines;
+  itemPipelines: () => ReturnType<typeof itemPipelines>;
   evolution: Evolution;
   checkSettings: () => Promise<CheckFinding[]>;
   scale: Scale;
@@ -957,7 +959,7 @@ const commands: Record<string, Command> = {
   },
   "run start": {
     summary:
-      'Starts a run of stories, bugs, todos and debts, worked in the order given: the worktree choice from Settings for this project (default on, --worktree for a new branch, --no-worktree for the current checkout), a run, the tasks of the pipeline (--pipeline, default "default"), and their coordinator. Every item gets every step of the pipeline; --step, repeated, takes only the steps named. An item that gets a verify step gets review: required; one without a build step must be built. The run adds no step the pipeline does not list. --model and --effort, each <step>=<value> and repeatable, set a step\'s model and effort for this run. --parallel starts a run with a worktree of its own per group of items that no blocked_by connects, so independent items run in parallel. Run it in a terminal of a runner.',
+      'Starts a run of stories, bugs, todos and debts, worked in the order given: the worktree choice from Settings for this project (default on, --worktree for a new branch, --no-worktree for the current checkout), a run, the tasks of the pipeline (each item uses its pipeline or "default", --pipeline overrides all items for this run), and their coordinator. Every item gets every step of the pipeline; --step, repeated, takes only the steps named. An item that gets a verify step gets review: required; one without a build step must be built. The run adds no step the pipeline does not list. --model and --effort, each <step>=<value> and repeatable, set a step\'s model and effort for this run. --parallel starts a run with a worktree of its own per group of items that no blocked_by connects, so independent items run in parallel. Run it in a terminal of a runner.',
     synopsis:
       "<id>... [--pipeline <name>] [--step <step>]... [--model <step>=<model>]... [--effort <step>=<effort>]... [--worktree | --no-worktree] [--parallel] [--json]",
     options: [
@@ -973,8 +975,8 @@ const commands: Record<string, Command> = {
     run: async ({ open, texts, ids, options }) => {
       if (options.worktree && options["no-worktree"])
         throw new UsageError("Choose only one worktree flag.");
-      const { dir, runs, pipelines } = await open();
-      const name = options.pipeline ?? defaultPipelineName;
+      const { dir, runs, pipelines, itemPipelines: selections } = await open();
+      const name = options.pipeline ?? pipelineForRun(ids, await selections());
       const pipeline = await pipelines.pipeline(name);
       const started = await runs.start({
         items: ids,
@@ -1803,6 +1805,7 @@ async function openProject(
     deliveriesToClose: () => deliveriesToClose(store),
     work,
     pipelines,
+    itemPipelines: () => itemPipelines(store),
     evolution: projectEvolution({ projectDir: dir, settings, work, runner }),
     checkSettings: async () => {
       const issue = await settings.contextVersionIssue();
@@ -1896,6 +1899,10 @@ async function openProject(
               },
             ]
           : []),
+        ...unknownItemPipelines(
+          await itemPipelines(store),
+          await settings.pipelines(),
+        ),
         ...settingsFindings,
       ];
     },

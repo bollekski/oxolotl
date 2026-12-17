@@ -12,6 +12,7 @@ Find your wish, then the means. `oxo <command> --help` has the details of a comm
 | Open a pull request at the end of a run | Agent hook on `run.ended`, in a pipeline with `merge: human` |
 | Stop a run when a check of mine fails | A `verify` step in the [pipeline](new-pipeline.md); a hook never stops a run |
 | Review more strictly, or faster with less proof | Another [pipeline](new-pipeline.md): more or fewer `verify` steps and fix rounds |
+| Choose a pipeline ahead of time for a story, bug, todo or debt | `oxo set <id> pipeline <name>`. Use `oxo unset <id> pipeline` to return to `default`, or `--pipeline` at start for one run. |
 | Merge without asking me | `merge: auto` in the pipeline |
 | Use another agent, model or effort | The step file; for one run, `--model` and `--effort` of `oxo run start` |
 | Let a step work with my own skill | [Skill mapping](../oxo-setup/skill-mapping.md) |

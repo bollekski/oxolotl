@@ -39,6 +39,9 @@ Work items:
 - `built: <sha>` and the verdict `verified: <sha> <verifier>` or `changes: <sha> <verifier>`
   (story, bug, todo, debt): recorded through the CLI.
 - `skill: <name>`: the selected skill for a work item. It overrides the project mapping.
+- `pipeline: <name>` (story, bug, todo, debt) selects the pipeline for future runs. Unset it
+  to use `default`. When the items use different pipelines, ask which to pass to
+  `oxo run start` with `--pipeline`. The choice applies to that run alone.
 - `pays: <debt-id>` (story, bug): the debt this work pays, once the story or bug is delivered.
 - Todo: `source`, `created`, `due` (`YYYY-MM-DD`, the day from which it is due), `when`,
   `done`.

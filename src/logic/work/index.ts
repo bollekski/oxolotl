@@ -29,6 +29,8 @@ import { effectiveSkillOf } from "./skills.ts";
 import { statusOf } from "./status.ts";
 import { addTodo, markDone, todosOf } from "./todos.ts";
 
+export { itemPipelines } from "./check.ts";
+
 export function createWork(
   store: WorkStore,
   documents: DocumentStore,

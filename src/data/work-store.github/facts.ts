@@ -46,7 +46,7 @@ export type RecordReader = {
 };
 
 const shared = ["refs", "disposition", "skill"];
-const build = ["review", "built", "verified", "changes"];
+const build = ["pipeline", "review", "built", "verified", "changes"];
 const keysByType: Record<IssueType, string[]> = {
   epic: [...shared, "first_delivered"],
   feature: [...shared, "first_delivered"],

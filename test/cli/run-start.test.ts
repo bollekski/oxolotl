@@ -104,6 +104,58 @@ function runListed(item: string, status: string) {
 }
 
 describe("run start", () => {
+  async function selectPipeline(name: string) {
+    execFileSync("node", [cli, "set", "010-ready", "pipeline", name], {
+      cwd: project,
+    });
+    git("add", ".");
+    git("commit", "--quiet", "-m", "Select pipeline");
+  }
+
+  it("uses the stored pipeline when no flag is given", async () => {
+    await writePipeline(
+      project,
+      {},
+      { steps: [{ step: "build" }], merge: "human" },
+      "quick",
+    );
+    await selectPipeline("quick");
+    const result = run(["start", "010-ready", "--json"]);
+    expect(result.status, result.stderr).toBe(0);
+    expect(JSON.parse(result.stdout).runs[0].pipeline).toBe("quick");
+  });
+
+  it("refuses a missing item pipeline before starting", async () => {
+    await selectPipeline("missing");
+    const result = run(["start", "010-ready"]);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('No pipeline "missing"');
+  });
+
+  it("requires a choice for mixed pipelines and keeps the selected items unchanged", async () => {
+    await writePipeline(
+      project,
+      {},
+      { steps: [{ step: "build" }], merge: "human" },
+      "quick",
+    );
+    await selectPipeline("quick");
+    const args = ["start", "010-ready", "020-blocked", "--json"];
+    const mixed = run(args);
+    expect(mixed.status).toBe(1);
+    expect(mixed.stderr).toMatch(/quick, default.*--pipeline/);
+    const result = run([...args, "--pipeline", "default"]);
+    expect(result.status, result.stderr).toBe(0);
+    expect(JSON.parse(result.stdout).runs[0].pipeline).toBe("default");
+    const checkout = worktree("010-ready");
+    expect(
+      await readFile(join(checkout, "reqs/010-ready.md"), "utf8"),
+    ).toContain("pipeline: quick");
+    expect(
+      await readFile(join(checkout, "reqs/020-blocked.md"), "utf8"),
+    ).not.toContain("pipeline:");
+  });
+
   it("--json matches the snapshot of schema version 2, runs with story beside stories and tasks[].story", async () => {
     const result = run(["start", "010-ready", "--json"]);
     expect(result.stderr).toBe("");

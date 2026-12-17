@@ -37,6 +37,8 @@ export type {
   WorkItemType,
 };
 
+export type ItemPipeline = { id: string; location: string; name: string };
+
 /** The `built` a record carried at an earlier commit (Work.builtAt). */
 export type PastBuilt =
   /** The store's history holds the record's commits; `built` is null when it carried none. */
@@ -168,6 +170,7 @@ export type WorkRecord = {
   area?: string;
   resolution?: string;
   skill?: string;
+  pipeline?: string;
   firstDelivered?: true;
   effectiveSkill?: EffectiveSkill;
   id: string;

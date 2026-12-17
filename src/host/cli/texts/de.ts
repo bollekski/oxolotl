@@ -20,6 +20,8 @@ export const de: Texts = {
         : `${type} hat den ungültigen Eltern-Eintrag ${parent}. Verschiebe es unter einen lesbaren Eintrag vom Typ ${allowed.join(", ")} oder entferne den Eltern-Eintrag.`,
     "unknown-blocker": ({ blocker }) =>
       `blocked_by nennt "${blocker}", das der Work Store nicht kennt. Korrigiere die ID oder entferne sie.`,
+    "unknown-item-pipeline": ({ name }) =>
+      `Es gibt keine Pipeline "${name}". Setze pipeline auf einen vorhandenen Namen oder entferne das Feld.`,
     "unknown-ref": ({ ref }) =>
       `refs nennt "${ref}", das auf kein Dokument und keine Entscheidung zeigt. Nenne eine Markdown-Datei unter docs/, etwa docs/architecture.md, oder eine Entscheidung als ADR-NNNN.`,
     "unknown-debt": ({ debt }) =>

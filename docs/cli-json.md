@@ -301,6 +301,7 @@ runs as canary. `run start` and `run advance` refuse while `check` reports a can
 | `invalid-record` | error | An issue from a trusted author has no recognized work item type or has an invalid facts block, or a local file or a folder above it has a name with a leading dash. It is excluded from the work store. |
 | `invalid-parent` | error | An item has a parent that is absent from the work store or whose type does not allow this child. |
 | `unknown-blocker` | error | `blocked_by` names an id the work store does not list; once per such id. |
+| `unknown-item-pipeline` | error | The pipeline stored on the item or debt does not exist. The finding identifies the item and names the pipeline in its message. |
 | `unknown-ref` | error | A `refs` entry points to no document and no decision; once per distinct entry of an item or debt. An entry is a repository-relative Markdown path under the configured documentation folder, or a decision as `ADR-NNNN`, which resolves by number across that folder; any other form has no target. An entry of a debt may also name a work item or debt by its id. |
 | `unknown-debt` | error | `pays` of a story or bug names no debt of the work store. |
 | `blocker-cycle` | error | `blocked_by` entries form a cycle, an item that blocks itself included; once per group of items that block each other, so cycles sharing an item make one finding. |
@@ -474,6 +475,8 @@ Tracker debts include `area` and `resolution` when their facts block stores thos
 
 `oxo show <id> --json` prints one record with its stored facts and run report.
 An agent reads work items through this command. The `skill` field is present when stored.
+The optional string `pipeline` gives the stored name on a story, bug, todo or debt.
+It is absent when the item uses `default` by omission.
 The `effectiveSkill` field uses the same shape as `next` and is present when a skill applies.
 
 ```json
@@ -732,9 +735,9 @@ and is written as `<fact>: [a, b]`; every other fact takes exactly one value. Th
 | Type | Facts |
 | --- | --- |
 | epic, feature | `type`, `blocked_by`, `refs`, `disposition`, `skill` |
-| story, bug | `type`, `blocked_by`, `refs`, `disposition`, `skill`, `review`, `pays` |
-| todo | `blocked_by`, `refs`, `disposition`, `skill`, `review`, `source`, `created`, `due`, `when`, `done` |
-| debt | `area`, `trigger`, `paths`, `refs`, `size`, `state`, `resolution`, `review` |
+| story, bug | `type`, `blocked_by`, `refs`, `disposition`, `skill`, `pipeline`, `review`, `pays` |
+| todo | `blocked_by`, `refs`, `disposition`, `skill`, `pipeline`, `review`, `source`, `created`, `due`, `when`, `done` |
+| debt | `area`, `trigger`, `paths`, `refs`, `size`, `state`, `resolution`, `pipeline`, `review` |
 
 `built`, `verified` and `changes` have commands of their own. `type` switches only between
 `epic`, `feature` and `story`, and only where the parent takes the new type and every child
@@ -932,8 +935,11 @@ contract.
 ## run start
 
 `oxo run start <id>... [--pipeline <name>] [--step <step>]... [--model <step>=<model>]... [--effort <step>=<effort>]... [--worktree | --no-worktree] [--parallel] --json` starts runs
-of stories, bugs, todos and debts along a pipeline, `default` without `--pipeline`
+of stories, bugs, todos and debts along a pipeline
 (`docs/domain-model.md`, "Runs"). Each run works its items in the order given.
+Each item uses its stored pipeline or `default` when it has none. If the names differ,
+start lists them and asks for `--pipeline <name>`. That option overrides every item's
+choice for this run without changing the stored names. A missing pipeline stops the start.
 
 - **Groups.** Without `--parallel`, one run takes every item. With `--parallel`, every group of
   items that no `blocked_by` connects gets a run of its own, so independent items run in parallel,

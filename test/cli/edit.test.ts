@@ -85,6 +85,28 @@ describe("edit", () => {
 });
 
 describe("set and unset", () => {
+  it.each([
+    open,
+    "release-1/010-alpha/bugs/010-crash",
+    "todos/010-plain",
+    "debt/flaky-parser",
+  ])("stores and removes the pipeline of %s", async (id) => {
+    const show = async () =>
+      JSON.parse((await run(["show", id, "--json"])).stdout);
+    expect((await run(["set", id, "pipeline", "quick"])).exitCode).toBe(0);
+    expect(await show()).toHaveProperty("pipeline", "quick");
+    expect(await findings()).toContainEqual(
+      expect.objectContaining({
+        id,
+        rule: "unknown-item-pipeline",
+        severity: "error",
+        message: expect.stringContaining('No pipeline "quick"'),
+      }),
+    );
+    expect((await run(["unset", id, "pipeline"])).exitCode).toBe(0);
+    expect(await show()).not.toHaveProperty("pipeline");
+  });
+
   it("sets a scalar fact in place and keeps every other byte", async () => {
     const id = "release-1/010-alpha/020-built";
     const before = await record(id);

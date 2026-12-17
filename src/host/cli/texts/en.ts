@@ -29,6 +29,7 @@ import type {
   DebtSize,
   DebtTrigger,
   Finding,
+  ItemPipeline,
 } from "../../../logic/work.contract/index.ts";
 
 type ContextVersionFinding = {
@@ -77,6 +78,7 @@ export type CheckFinding =
       id: string;
       file: string;
     }
+  | (ItemPipeline & { rule: "unknown-item-pipeline"; severity: "error" })
   | MissingRunSkillFinding
   | RunSkillFinding;
 type CheckRule = CheckFinding["rule"];
@@ -203,6 +205,8 @@ export const en: Texts = {
         : `${type} has an invalid parent ${parent}. Move it under a readable ${allowed.join(", ")} or remove the parent.`,
     "unknown-blocker": ({ blocker }) =>
       `blocked_by names "${blocker}", which the work store does not list. Correct the id or remove it.`,
+    "unknown-item-pipeline": ({ name }) =>
+      `No pipeline "${name}". Set pipeline to an existing name or unset it.`,
     "unknown-ref": ({ ref }) =>
       `refs names "${ref}", which points to no document and no decision. Name a Markdown file under docs/, such as docs/architecture.md, or a decision as ADR-NNNN.`,
     "unknown-debt": ({ debt }) =>

@@ -14,6 +14,7 @@ import {
   type Finding,
   type FindingSubject,
   findingRules,
+  type ItemPipeline,
 } from "../work.contract/index.ts";
 import { buildableOf, isDelivered } from "./delivery.ts";
 import { compareIds } from "./ids.ts";
@@ -23,16 +24,30 @@ import { isUnit, type Tree, treeOf } from "./tree.ts";
 
 const criteriaLimit = 10;
 
-/** Every finding of the work store, as `Work.check` reports it. */
-export async function findingsIn(
-  store: WorkStore,
-  documents: DocumentStore,
-): Promise<Finding[]> {
+async function inspectedRecords(store: WorkStore) {
   const inspection = await store.inspect?.();
   const [items, debts] =
     inspection === undefined
       ? await Promise.all([store.list(), store.debts()])
       : [inspection.items, inspection.debts];
+  return { items, debts, inspection };
+}
+
+export async function itemPipelines(store: WorkStore): Promise<ItemPipeline[]> {
+  const { items, debts } = await inspectedRecords(store);
+  return [...items, ...debts].flatMap((record) =>
+    "pipeline" in record && record.pipeline !== undefined
+      ? [{ id: record.id, location: record.location, name: record.pipeline }]
+      : [],
+  );
+}
+
+/** Every finding of the work store, as `Work.check` reports it. */
+export async function findingsIn(
+  store: WorkStore,
+  documents: DocumentStore,
+): Promise<Finding[]> {
+  const { items, debts, inspection } = await inspectedRecords(store);
   return findingsFor(
     {
       items,

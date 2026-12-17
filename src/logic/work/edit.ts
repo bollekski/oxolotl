@@ -28,6 +28,7 @@ const editableFacts: Record<Kind, readonly Fact[]> = {
     "refs",
     "disposition",
     "skill",
+    "pipeline",
     "review",
     "pays",
   ],
@@ -36,6 +37,7 @@ const editableFacts: Record<Kind, readonly Fact[]> = {
     "refs",
     "disposition",
     "skill",
+    "pipeline",
     "review",
     "source",
     "created",
@@ -51,6 +53,7 @@ const editableFacts: Record<Kind, readonly Fact[]> = {
     "size",
     "state",
     "resolution",
+    "pipeline",
     "review",
   ],
 };

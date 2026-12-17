@@ -685,6 +685,19 @@ describe("GitHub work store in the CLI", { timeout: 20_000 }, () => {
     },
   );
 
+  it.each([
+    ["story", ["add", "story"]],
+    ["bug", ["add", "bug"]],
+    ["todo", ["todo", "add", "-s", "test"]],
+    ["debt", ["add", "debt", "--trigger", "plan"]],
+  ] as const)("round-trips the pipeline of a %s issue", async (type, args) => {
+    const { id } = await write([...args], type);
+    await write(["set", id, "pipeline", "quick"]);
+    expect(await write(["show", id])).toHaveProperty("pipeline", "quick");
+    await write(["unset", id, "pipeline"]);
+    expect(await write(["show", id])).not.toHaveProperty("pipeline");
+  });
+
   it("creates all remaining types with labels when native types are unavailable", async () => {
     const scenario = "write-labels";
     const epic = (await write(["add", "epic"], "Epic", scenario)).id;

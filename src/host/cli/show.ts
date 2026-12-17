@@ -46,6 +46,7 @@ export function renderShowJson(
     criteria: record.criteria,
     report,
     skill: record.skill,
+    pipeline: record.pipeline,
     effectiveSkill: record.effectiveSkill,
   };
   return `${JSON.stringify(shown, null, 2)}\n`;
@@ -80,6 +81,7 @@ function factLines(record: WorkRecord): [string, string][] {
     ["refs", record.refs],
     ["disposition", record.disposition],
     ["first_delivered", record.firstDelivered ? "true" : null],
+    ["pipeline", record.pipeline ?? null],
     ["review", record.reviewRequired === true ? "required" : null],
     ["built", record.built],
     ["verified", record.verified],
