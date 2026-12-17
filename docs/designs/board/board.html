@@ -39,11 +39,9 @@
       <h1>Was ein Zug bewirkt</h1>
       <p>Diese Züge gibt es, weitere nicht. Das Board ändert sich nur durch deine Aktion oder den Ablauf der fünf Sekunden.</p>
       <div class="region">
-        <div class="spread task"><span><b>Offen nach In Arbeit</b><br>startet nach 5 Sekunden oder reiht sich ein, wenn kein Platz frei ist</span><button data-scene="start">Ansehen</button></div>
+        <div class="spread task"><span><b>Offen nach In Arbeit</b><br>startet nach 5 Sekunden; blockierte Karten und ohne Worktree ein zweiter Lauf werden abgelehnt</span><button data-scene="start">Ansehen</button></div>
         <div class="spread task"><span><b>Offen nach In Arbeit, mehrere gewählt</b><br>ein Lauf für alle; bei verschiedenen Pipelines fragt das Board</span><button data-scene="mixed">Ansehen</button></div>
         <div class="spread task"><span><b>Offen nach In Arbeit, Gespräch nötig</b><br>öffnet das Gespräch, die Karte bleibt</span><button data-scene="talk">Ansehen</button></div>
-        <div class="spread task"><span><b>Wartende Karte innerhalb von In Arbeit</b><br>ändert die Reihenfolge</span><button data-scene="reorder">Ansehen</button></div>
-        <div class="spread task"><span><b>Wartende Karte nach Offen</b><br>nimmt sie und alles, was auf sie wartet, zurück</span><button data-scene="withdraw">Ansehen</button></div>
         <div class="spread task"><span><b>„Merge fehlt“ nach Fertig</b><br>mergt in main</span><button data-scene="merge">Ansehen</button></div>
         <div class="spread task"><span><b>Jeder andere Zug</b><br>ist gesperrt, die Spalte nennt den Grund</span><button data-scene="refused">Ansehen</button></div>
       </div>

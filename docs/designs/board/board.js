@@ -28,12 +28,11 @@ const section = (title,body)=>'<section><div class="sectionTitle">'+title+'</div
 const fact = (name,value)=>'<div class="fact"><span>'+name+'</span><div>'+value+'</div></div>';
 const b = {
  lanes:{open:local("Open","Offen"),active:local("In progress","In Arbeit"),done:local("Done","Fertig")},
- next:local("Up next","Als Nächstes"), undo:local("Undo","Rückgängig"), older:local("Show older","Ältere anzeigen"),
- openRun:local("Open run","Lauf öffnen"), stopped:local("Queue stopped","Warteschlange angehalten"),
- resume:local("Let the queue go on","Warteschlange weiterlaufen lassen"), runSettings:t.runs,
+ undo:local("Undo","Rückgängig"), older:local("Show older","Ältere anzeigen"),
+ openRun:local("Open run","Lauf öffnen"), runSettings:t.runs,
  failed:local("Review unmet after 2 fix rounds","Prüfung nach 2 Korrekturrunden unerfüllt"),
  merge:local("Merge missing","Merge fehlt"), conflict:local("Merge conflict in print.css","Merge-Konflikt in print.css"),
- worktree:local("Work in a worktree","Im Worktree arbeiten"), places:local("Runs at once","Läufe zugleich")
+ worktree:local("Work in a worktree","Im Worktree arbeiten")
 };
 
 let view = "board";
@@ -77,7 +76,7 @@ function ticket(id,body,style="",pipe=""){
  const mark=picked.has(id)?" picked":"";
  return '<article class="ticket '+style+mark+(selected===id?" current":"")+'" data-id="'+id+'" draggable="true">'
   +'<div class="ticketHead"><span class="row meta">'+feature+(kind==="bug"?'<span title="Bug" role="img" aria-label="Bug">'+icon("bug")+'</span>':"")+'</span>'+pipe+'</div>'
-  +button("card:"+id,'<b>'+title+'</b>',"ghost cardName","",'aria-keyshortcuts="Shift+ArrowRight Shift+ArrowLeft Space" aria-pressed="'+picked.has(id)+'"')
+  +button("card:"+id,'<b>'+title+'</b>',"ghost cardName","",'aria-keyshortcuts="Shift+ArrowRight Space" aria-pressed="'+picked.has(id)+'"')
   +'<div class="ticketFoot">'+body+'</div></article>';
 }
 function openTicket(id){
@@ -99,33 +98,26 @@ function singleTicket(run){
  const [id]=run.ids;
  const pipe='<span class="meta pipeName">'+run.pipeline+'</span>';
  if(run.state==="starting")return ticket(id,countdown(run),"",pipe);
- if(run.state==="waiting")return ticket(id,line("wait",waitReason(run.ids)),"waiting",pipe);
  const need=needOf(run);
  const now=run.state==="working"?line("play",workingNow(run)):run.state==="asking"?line("wait",workingNow(run)):"";
- const stops=stoppedBy===run?line("wait",b.stopped):"";
- return ticket(id,stepsLine(run)+now+(need?line(markSymbol(run),need,"need"):"")+stops,markOf(run),pipe);
+ return ticket(id,stepsLine(run)+now+(need?line(markSymbol(run),need,"need"):""),markOf(run),pipe);
 }
 function groupHead(run){
  if(run.state==="choosing")return '<div class="stack"><b>'+local("Which pipeline for this group?","Welche Pipeline gilt für diese Gruppe?")+'</b>'
   +Object.entries(pipelines).map(([name,steps])=>button("choose:"+run.id+":"+name,'<span class="grow"><b>'+name+'</b>'+meta(steps.map(({step})=>step).join(" · "))+'</span>',"choicePipe")).join("")
   +button("undo:"+run.id,t.cancel,"ghost compact")+'</div>';
  const total=run.ids.length;
- const count=run.state==="waiting"?local(total+" cards",total+" Karten"):run.state==="starting"?"":(run.state==="merge"?total:run.item+1)+local(" of "," von ")+total;
+ const count=run.state==="starting"?"":(run.state==="merge"?total:run.item+1)+local(" of "," von ")+total;
  const need=needOf(run);
  return '<div class="spread"><span class="row">'+icon("layers")+'<b>'+run.pipeline+'</b></span>'+meta(count)+'</div>'
-  +(run.state==="starting"?countdown(run):"")+(run.state==="waiting"?line("wait",waitReason(run.ids)):"")+(need?line(markSymbol(run),need,"need"):"");
+  +(run.state==="starting"?countdown(run):"")+(need?line(markSymbol(run),need,"need"):"");
 }
 function runTickets(run){
  if(run.ids.length===1)return singleTicket(run);
- return '<div class="bundle '+markOf(run)+(run.state==="waiting"?" waiting":"")+'" data-run="'+run.id+'">'+groupHead(run)+run.ids.map((id,at)=>ticket(id,["working","asking","merge"].includes(run.state)?memberBody(run,at):"")).join("")+'</div>';
+ return '<div class="bundle '+markOf(run)+'">'+groupHead(run)+run.ids.map((id,at)=>ticket(id,["working","asking","merge"].includes(run.state)?memberBody(run,at):"")).join("")+'</div>';
 }
 const runIsShown = run=>run.ids.some(isShown);
 const markedFirst = (list,isMarked)=>[...list.filter(isMarked),...list.filter(entry=>!isMarked(entry))];
-function queueHead(){
- return '<div class="queueHead">'+(stoppedBy
-  ?'<div class="spread"><b class="row">'+icon("alert")+b.stopped+'</b>'+button("run:"+stoppedBy.id,b.openRun,"compact")+'</div>'+meta(local("Because of ","Wegen ")+titles(stoppedBy.ids)+local(". Running runs go on.",". Laufende Läufe arbeiten weiter."))
-  :'<b>'+b.next+'</b>')+'</div>';
-}
 function laneContent(lane){
  if(lane==="open"){
   const ids=markedFirst(open.filter(isShown),id=>Boolean(openNeed(id)));
@@ -137,9 +129,7 @@ function laneContent(lane){
   return {count:ids.length,marks:0,html:shown.map(id=>ticket(id,"","done")).join("")+(shown.length<ids.length?button("older",b.older,"ghost","down"):"")};
  }
  const active=markedFirst(runs.filter(runIsShown),run=>Boolean(needOf(run)));
- const waiting=queue.filter(runIsShown);
- return {count:[...active,...waiting].flatMap(run=>run.ids).length,marks:active.filter(needOf).length,
-  html:active.map(runTickets).join("")+(waiting.length||stoppedBy?queueHead()+waiting.map(runTickets).join(""):"")};
+ return {count:active.flatMap(run=>run.ids).length,marks:active.filter(needOf).length,html:active.map(runTickets).join("")};
 }
 function laneView(lane){
  const {count,marks,html}=laneContent(lane);
@@ -158,7 +148,7 @@ function toolbar(){
  return '<div class="wrap"><div class="segment">'+views.map(([key,label])=>button("view:"+key,label,"","",'aria-pressed="'+(key==="board")+'"')).join("")+'</div>'
   +'<select id="scope" aria-label="Epic / Feature">'+scopes+'</select><div class="group" role="group" aria-label="'+local("Also show","Auch zeigen")+'">'+kinds+'</div></div>';
 }
-const keyboardHint = ()=>'<p class="keyHint meta">'+local("Shift+→ start or merge · Shift+← back to Open · Shift+↑↓ order in the queue · Space select · Enter details","Umschalt+→ starten oder mergen · Umschalt+← zurück nach Offen · Umschalt+↑↓ Reihenfolge · Leertaste wählen · Enter Details")+'</p>';
+const keyboardHint = ()=>'<p class="keyHint meta">'+local("Shift+→ start or merge · Space select · Enter details","Umschalt+→ starten oder mergen · Leertaste wählen · Enter Details")+'</p>';
 const boardView = ()=>'<div class="tree board">'+toolbar()+'<div class="lanes '+(stacked()?"stacked":"")+'">'+lanes.map(laneView).join("")+'</div>'+keyboardHint()+'</div>';
 
 function cardDetail(id){
@@ -168,7 +158,7 @@ function cardDetail(id){
  const talk=cards[id].talk;
  const actions=run?button("run:"+run.id,b.openRun,run.state==="asking"?"":"primary","arrow")+button("terminal",t.terminal,run.state==="asking"?"primary":"","terminal")
   :isDelivered(id)?"":(talk?"":button("compose:"+id,t.start,"primary","play")+button("session",t.single+" …","","terminal"))+button("talk",t.discuss,talk?"primary":"ghost","chat");
- const state=run?needOf(run)||(run.state==="waiting"?waitReason(run.ids):t.running):isDelivered(id)?b.lanes.done:openNeed(id)||(talk?t.talk:cards[id].blockedBy&&!isDelivered(cards[id].blockedBy)?local("Blocked","Blockiert"):t.readyToStart);
+ const state=run?needOf(run)||t.running:isDelivered(id)?b.lanes.done:openNeed(id)||(talk?t.talk:cards[id].blockedBy&&!isDelivered(cards[id].blockedBy)?local("Blocked","Blockiert"):t.readyToStart);
  return heading(title,feature,badge(state))+(goal?section(t.goal,'<p>'+goal+'</p>'):"")
   +(criteria.length?section(t.issue,'<div class="divide">'+criteria.map(text=>'<div class="row task">'+icon("ring")+text+'</div>').join("")+'</div>'):"")
   +fact("Pipeline",run?run.pipeline:pipelineOf(id))+'<div class="wrap">'+actions+'</div>';
@@ -179,34 +169,29 @@ function runCard(run){
  const steps=pipelines[run.pipeline];
  const total=steps.length*run.ids.length;
  const done=run.state==="merge"?total:run.item*steps.length+run.step;
- const waiting=run.state==="waiting";
- const note=waiting?waitReason(run.ids):needOf(run)||cards[run.ids[run.item]].title+" · "+(steps[run.step]?.step||"")+" · "+done+" / "+total;
- const bar=waiting?"":'<div class="steps" aria-hidden="true">'+Array.from({length:total},(_,at)=>'<i class="'+(at<done?"done":at===done?"now":"")+'"></i>').join("")+'</div>';
- return button("run:"+run.id,'<span class="grow"><span class="spread"><b>'+nameOf(run)+'</b>'+meta(run.pipeline)+'</span>'+meta(note)+bar+'</span>'+icon("arrow"),"card",waiting?"wait":needOf(run)?markSymbol(run):"play",shownRun===run.id?'aria-current="page"':"");
+ const note=needOf(run)||cards[run.ids[run.item]].title+" · "+(steps[run.step]?.step||"")+" · "+done+" / "+total;
+ const bar='<div class="steps" aria-hidden="true">'+Array.from({length:total},(_,at)=>'<i class="'+(at<done?"done":at===done?"now":"")+'"></i>').join("")+'</div>';
+ return button("run:"+run.id,'<span class="grow"><span class="spread"><b>'+nameOf(run)+'</b>'+meta(run.pipeline)+'</span>'+meta(note)+bar+'</span>'+icon("arrow"),"card",needOf(run)?markSymbol(run):"play",shownRun===run.id?'aria-current="page"':"");
 }
 function runDetail(run){
  const steps=pipelines[run.pipeline];
  const finished=run.state==="merge"||run.state==="conflict";
  const tasks=run.ids.flatMap((id,at)=>steps.map(({step},n)=>{
   const done=finished||at<run.item||at===run.item&&n<run.step;
-  const now=!done&&at===run.item&&n===run.step&&run.state!=="waiting";
+  const now=!done&&at===run.item&&n===run.step;
   const [symbol,text]=done?["ok",local("done","fertig")]:now?run.state==="failed"?["alert",local("unmet","unerfüllt")]:["play",local("running","läuft")]:["ring",local("waiting","wartet")];
   return '<div class="spread task"><span class="row">'+icon(symbol)+cards[id].title+" · "+step+'</span>'+meta(text)+'</div>';
  })).join("");
- const decision=stoppedBy===run?'<div class="callout stack"><b class="row">'+icon("alert")+b.stopped+'</b><p>'
-  +local("Nothing new starts until you decide. If you let it go on, this run stays unmet and the next waiting run starts.","Es startet nichts Neues, bis du entscheidest. Lässt du sie weiterlaufen, bleibt dieser Lauf unerfüllt und der nächste wartende startet.")
-  +'</p><div>'+button("resume",b.resume,"primary","play")+'</div></div>':"";
- return heading(nameOf(run),needOf(run)||(run.state==="waiting"?waitReason(run.ids):t.running),run.state==="waiting"?"":button("terminal",t.terminal,"compact","terminal"))
-  +decision+section("Tasks",'<div class="callout divide">'+tasks+'</div>')
+ return heading(nameOf(run),needOf(run)||t.running,button("terminal",t.terminal,"compact","terminal"))
+  +section("Tasks",'<div class="callout divide">'+tasks+'</div>')
   +'<div class="region">'+fact("Pipeline",run.pipeline)+fact(local("Works in","Arbeitet in"),settings.worktree?local("its own worktree","eigenem Worktree"):local("the checkout · main","dem Checkout · main"))+'</div>'
   +(finished?'<div>'+button("merge:"+run.id,local("Merge","Mergen"),"primary","branch")+'</div>':"");
 }
 function runsView(){
  const list=(title,entries)=>entries.length?section(title+" "+badge(entries.length),'<div class="cards">'+entries.map(runCard).join("")+'</div>'):"";
  const ended=run=>["merge","conflict","failed"].includes(run.state);
- const stop=stoppedBy?'<div class="callout">'+queueHead()+'</div>':"";
- const page='<div class="sheet">'+heading(t.runs,"",host==="orca"?button("go:compose",t.newRun,"compact","plus"):"")+stop+list(b.next,queue)+list(b.lanes.active,runs.filter(run=>!ended(run)))+list(t.done,runs.filter(ended))+'</div>';
- const run=[...runs,...queue].find(({id})=>id===shownRun);
+ const page='<div class="sheet">'+heading(t.runs,"",host==="orca"?button("go:compose",t.newRun,"compact","plus"):"")+list(b.lanes.active,runs.filter(run=>!ended(run)))+list(t.done,runs.filter(ended))+'</div>';
+ const run=runs.find(({id})=>id===shownRun);
  if(!run)return '<div class="page alone">'+page+'</div>';
  if(single())return '<div class="page alone"><div class="sheet">'+button("go:runs",t.allRuns,"back","back")+runDetail(run)+'</div></div>';
  return '<div class="listDetail"><div class="page">'+page+'</div><aside class="page"><div class="sheet"><div class="spread">'+meta(local("Run","Lauf"))+button("go:runs","","icon ghost","x",named(local("Close","Schließen")))+'</div>'+runDetail(run)+'</div></aside></div>';
@@ -224,41 +209,30 @@ function plannedRuns(){
  }
  return planned;
 }
-function previewOf(planned){
- const limit=plan.worktree||plan.parallel?settings.places:1;
- let free=stoppedBy?0:Math.max(0,limit-occupied());
- return planned.map(ids=>{
-  const blocked=blockerOutside(ids);
-  const starts=!blocked&&free>0;
-  if(starts)free--;
-  const why=starts?local("Starts now","Startet sofort"):blocked?waitReason(ids):stoppedBy?b.stopped:local("Waits for a free place","Wartet auf einen freien Platz");
-  return {ids,starts,why};
- });
-}
 function composeView(){
  const groups=[[t.shop,id=>!["todo","debt"].includes(cards[id].kind)],[t.todos,id=>cards[id].kind==="todo"],[t.debts,id=>cards[id].kind==="debt"]];
  const offer=groups.map(([name,fits])=>'<div class="offerGroup"><b>'+name+'</b>'+offered().filter(fits).map(id=>'<label class="check inner"><input type="checkbox" data-pick="'+id+'" '+(plan.ids.has(id)?"checked":"")+'><span>'+cards[id].title+'</span></label>').join("")+'</div>').join("");
  const planned=plannedRuns();
  const chosen=planned.flat();
- const faults=chosen.map(id=>cards[id].blockedBy).filter(id=>id&&laneOf(id)==="open"&&!chosen.includes(id));
+ const blockers=chosen.map(id=>cards[id].blockedBy).filter(id=>id&&!isDelivered(id)&&!chosen.includes(id));
+ const working=plan.worktree||plan.parallel?undefined:checkoutRun();
+ const faults=[...blockers.map(id=>laneOf(id)==="open"?local("Blocked by "+titles([id])+". Add it to the selection.","Blockiert von "+titles([id])+". Nimm das in die Auswahl."):blockedText(id)),...(working?[checkoutText(working)]:[])];
  const toggle=(key,label,hint,on,locked)=>'<label class="check switch"><input type="checkbox" data-plan="'+key+'" '+(on?"checked ":"")+(locked?"disabled":"")+'><span>'+label+meta(hint)+'</span></label>';
- const preview=previewOf(planned);
  return '<div class="page alone"><div class="sheet">'+button("go:runs",t.back,"ghost compact","back")+heading(local("Compose a run","Lauf zusammenstellen"))
   +'<div class="compose"><section><div class="sectionTitle">'+local("Available","Angebot")+'</div><div class="panel">'+offer+'</div></section><section><div class="sectionTitle">'+local("Selection","Auswahl")+" "+badge(chosen.length)+'</div><div class="panel"><ol>'
   +chosen.map((id,at)=>'<li><div class="row">'+meta(at+1)+'<b>'+cards[id].title+'</b></div></li>').join("")+'</ol></div></section></div>'
   +section(local("How it runs","Ablauf"),'<div class="panel options"><label class="pipeline"><span>Pipeline</span><select data-plan="pipeline">'+Object.entries(pipelines).map(([name,steps])=>'<option value="'+name+'" '+(name===plan.pipeline?"selected":"")+'>'+name+" · "+steps.map(({step})=>step).join(", ")+'</option>').join("")+'</select></label>'
    +toggle("worktree",b.worktree,local("Preset from your run settings.","Vorbelegt aus deinen Lauf-Einstellungen."),plan.worktree||plan.parallel,plan.parallel)
    +toggle("parallel",local("Parallel","Parallel"),local("Items that do not wait for each other get a run each.","Arbeitspunkte, die nicht aufeinander warten, bekommen je einen Lauf."),plan.parallel)+'</div>')
-  +(preview.length?section(local("This starts","Das startet"),'<div class="cards">'+preview.map(({ids,starts,why})=>'<div class="callout"><b>'+ids.map(id=>cards[id].title).join(" → ")+'</b>'+line(starts?"play":"wait",why)+'</div>').join("")+'</div>'):"")
-  +faults.map(id=>'<div role="alert" class="row bad">'+icon("alert")+local("Blocked by "+titles([id])+". Add it to the selection.","Blockiert von "+titles([id])+". Nimm das in die Auswahl.")+'</div>').join("")
-  +'<div>'+button("launch",t.newRun,"primary","play",preview.length&&!faults.length?"":"disabled")+'</div></div></div>';
+  +(planned.length&&!faults.length?section(local("This starts","Das startet"),'<div class="cards">'+planned.map(ids=>'<div class="callout"><b>'+ids.map(id=>cards[id].title).join(" → ")+'</b></div>').join("")+'</div>'):"")
+  +faults.map(text=>'<div role="alert" class="row bad">'+icon("alert")+text+'</div>').join("")
+  +'<div>'+button("launch",t.newRun,"primary","play",planned.length&&!faults.length?"":"disabled")+'</div></div></div>';
 }
 function settingsView(){
  const others=[t.about,t.stages,t.gate,t.skills,t.pipelines];
  const fold=(label,note,isOpen,action)=>button(action,'<span class="grow spread"><b>'+label+'</b>'+meta(note)+'</span>'+icon(isOpen?"down":"arrow"),"fold","",'aria-expanded="'+isOpen+'"');
- const summary=(settings.worktree?"Worktree":local("Without worktree","Ohne Worktree"))+" · "+places();
- const body='<div class="foldBody stack"><label class="check switch"><input type="checkbox" id="worktree" '+(settings.worktree?"checked":"")+'><span>'+b.worktree+meta(local("Each run gets a branch of its own, which you merge. Without it, runs work directly in this checkout.","Jeder Lauf bekommt einen eigenen Branch, den du mergst. Ohne Worktree arbeiten Läufe direkt in diesem Checkout."))+'</span></label>'
-  +'<label class="limit"><span>'+b.places+meta(settings.worktree?local("Further runs wait in the queue.","Weitere Läufe warten in der Warteschlange."):local("Always 1 without a worktree.","Ohne Worktree immer 1."))+'</span><input type="number" id="places" min="1" value="'+places()+'" '+(settings.worktree?"":"disabled")+'></label>'
+ const summary=settings.worktree?"Worktree":local("Without worktree","Ohne Worktree");
+ const body='<div class="foldBody stack"><label class="check switch"><input type="checkbox" id="worktree" '+(settings.worktree?"checked":"")+'><span>'+b.worktree+meta(local("Each run gets a branch of its own, which you merge. Without it, runs work directly in this checkout, one at a time.","Jeder Lauf bekommt einen eigenen Branch, den du mergst. Ohne Worktree arbeiten Läufe direkt in diesem Checkout, immer nur einer."))+'</span></label>'
   +meta(local("Applies to you in this project, not to the team.","Gilt für dich in diesem Projekt, nicht für das Team."))+'</div>';
  return '<div class="page alone"><div class="sheet">'+heading(t.settings,t.project)+'<div class="region"><div>'+fold(b.runSettings,summary,true,"unchanged")+body+'</div>'+others.map(name=>'<div>'+fold(name,"",false,"unchanged")+'</div>').join("")+'</div></div></div>';
 }
@@ -283,7 +257,7 @@ function content(){
 function head(){
  const hasData=!["loading","empty","error"].includes(view);
  const asking=hasData?runs.filter(run=>run.state==="asking").length:0;
- const count=hasData?runs.length+queue.length:0;
+ const count=hasData?runs.length:0;
  const inRuns=view==="runs"||view==="compose";
  const nav=(target,label,on)=>button("go:"+target,label,"nav","",on?'aria-current="page"':"");
  return '<header class="bar"><div class="brand">'+icon("layers")+'<strong>'+t.project+'</strong></div><nav class="group">'

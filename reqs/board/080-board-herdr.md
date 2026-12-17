@@ -13,7 +13,7 @@ A user of the herdr app gets the same board, dragging included.
 
 ## Acceptance criteria
 - [ ] The board shows the same columns, cards, steps, marks, filters and details as in Orca, from the same models
-- [ ] Starting, grouping, reordering, withdrawing and merging by dragging work as in Orca, with the same refusals, undo and keyboard way
+- [ ] Starting, grouping and merging by dragging work as in Orca, with the same refusals, undo and keyboard way
 - [ ] Loading, empty, error and content are distinguishable, in English and German
 - [ ] `possibilities.md` names no difference between the hosts for the board, or names the one that remains
 - [ ] `npm run verify` passes

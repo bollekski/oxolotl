@@ -15,9 +15,7 @@ function highlight(){
   hint.textContent=active?move.text:"";
  }
  for(const ticketNode of app.querySelectorAll(".ticket"))ticketNode.classList.toggle("source",Boolean(moving?.ids.includes(ticketNode.dataset.id)));
- for(const node of app.querySelectorAll(".waiting"))node.classList.toggle("insert",Boolean(moving?.before)&&nodeRun(node)===moving.before);
 }
-const nodeRun = node=>node.dataset.run?queue.find(run=>run.id===node.dataset.run):runOf(node.dataset.id);
 
 function tick(run){
  const timer=setInterval(()=>{
@@ -33,10 +31,8 @@ function tick(run){
   render();
  },1000);
 }
-const tellFollowers = ids=>{if(ids.length)notify(local("Also back in Open, because it waits for this card: ","Auch zurück in Offen, weil sie darauf wartet: ")+titles(ids)+".")};
-const beganText = began=>began.length?local(" Now running: "," Es startet: ")+titles(began.flatMap(run=>run.ids))+".":"";
 
-function perform(ids,to,before){
+function perform(ids,to){
  const move=planMove(ids,to);
  const run=runOf(ids[0]);
  switch(move.kind){
@@ -51,13 +47,7 @@ function perform(ids,to,before){
   unfolded.add("active");
   break;
  }
- case "reorder":reorder(run,before);break;
- case "withdraw":{
-  tellFollowers(withdraw(run));
-  unfolded.add("open");
-  break;
- }
- case "merge":notify(local("Merged into main: ","In main gemergt: ")+titles(ids)+"."+beganText(mergeRun(run)));break;
+ case "merge":mergeRun(run);notify(local("Merged into main: ","In main gemergt: ")+titles(ids)+".");break;
  default:throw Error("Unknown move "+move.kind+" in docs/designs/board/moves.js");
  }
  render(cardFocus(ids[0]));
@@ -80,27 +70,18 @@ app.addEventListener("dragover",event=>{
  if(!moving)return;
  const lane=event.target.closest(".lane");
  moving.over=lane?.dataset.lane||null;
- moving.before=null;
  if(lane){
   const {kind}=planMove(moving.ids,moving.over);
   if(kind!=="refused"&&kind!=="stay")event.preventDefault();
-  if(kind==="reorder"){
-   const own=runOf(moving.ids[0]);
-   const node=[...lane.querySelectorAll(".tickets>.waiting")].find(other=>{
-    const {top,height}=other.getBoundingClientRect();
-    return nodeRun(other)!==own&&event.clientY<top+height/2;
-   });
-   moving.before=node?nodeRun(node):null;
-  }
  }
  highlight();
 });
 app.addEventListener("drop",event=>{
  if(!moving?.over)return;
  event.preventDefault();
- const {ids,over,before}=moving;
+ const {ids,over}=moving;
  moving=null;
- perform(ids,over,before);
+ perform(ids,over);
 });
 app.addEventListener("dragend",()=>{
  const refused=moving?.over&&planMove(moving.ids,moving.over);
@@ -123,14 +104,6 @@ function pickRange(id){
 }
 function moveByKey(id,key){
  const ids=draggedWith(id);
- const run=runOf(id);
- if(key==="ArrowUp"||key==="ArrowDown"){
-  if(run?.state!=="waiting")return;
-  const at=queue.indexOf(run);
-  const before=key==="ArrowUp"?queue[Math.max(0,at-1)]:queue[at+2];
-  if(before!==run)reorder(run,before);
-  return render(cardFocus(id));
- }
  const to=lanes[lanes.indexOf(laneOf(id))+(key==="ArrowRight"?1:-1)];
  if(to)perform(ids,to);
 }
@@ -149,7 +122,7 @@ document.addEventListener("keydown",event=>{
   event.preventDefault();
   togglePick(id);
   render(cardFocus(id));
- }else if(event.shiftKey&&event.key.startsWith("Arrow")){
+ }else if(event.shiftKey&&["ArrowLeft","ArrowRight"].includes(event.key)){
   event.preventDefault();
   moveByKey(id,event.key);
  }
@@ -159,7 +132,7 @@ app.addEventListener("keyup",event=>{if(event.key===" "&&event.target.matches(".
 
 const previewOnly = ()=>notify(local("This draft shows only the board. The host opens this in its own tab.","Dieser Entwurf zeigt nur das Board. Der Host öffnet das in einem eigenen Tab."));
 const runById = id=>{
- const run=[...runs,...queue].find(entry=>entry.id===id);
+ const run=runs.find(entry=>entry.id===id);
  if(!run)throw Error("Unknown run "+id+" in docs/designs/board/moves.js");
  return run;
 };
@@ -178,24 +151,22 @@ function act(action){
  case "choose":{
   const run=runById(id);
   choosePipeline(run,value);
-  if(run.state==="starting")tick(run);
+  tick(run);
   break;
  }
  case "undo":{
   const run=runById(id);
-  tellFollowers(undoStart(run));
+  undoStart(run);
   unfolded.add("open");
   return render(cardFocus(run.ids[0]));
  }
  case "run":view="runs";shownRun=id;selected=null;break;
- case "merge":{const run=runById(id);shownRun=null;notify(local("Merged into main: ","In main gemergt: ")+titles(run.ids)+"."+beganText(mergeRun(run)));break}
- case "resume":notify(local("The queue goes on.","Die Warteschlange läuft weiter.")+beganText(resumeQueue()));break;
+ case "merge":{const run=runById(id);shownRun=null;mergeRun(run);notify(local("Merged into main: ","In main gemergt: ")+titles(run.ids)+".");break}
  case "compose":plan.ids=new Set([id]);plan.pipeline=pipelineOf(id);plan.worktree=settings.worktree;selected=null;view="compose";break;
  case "launch":
-  for(const {ids,starts} of previewOf(plannedRuns())){
-   const run=newRun(ids,"waiting",{pipeline:plan.pipeline});
+  for(const ids of plannedRuns()){
    takeFromOpen(ids);
-   if(starts)begin(run);else queue.push(run);
+   runs.unshift(newRun(ids,"working",{pipeline:plan.pipeline}));
   }
   view="runs";
   break;
@@ -217,11 +188,7 @@ app.addEventListener("click",event=>{
 app.addEventListener("change",({target})=>{
  if(target.id==="scope")scope=target.value;
  else if(target.id==="worktree")settings.worktree=target.checked;
- else if(target.id==="places"){
-  if(!target.reportValidity()||!target.value)return;
-  settings.places=target.valueAsNumber;
-  fillPlaces();
- }else if(target.dataset.pick){
+ else if(target.dataset.pick){
   if(target.checked)plan.ids.add(target.dataset.pick);else plan.ids.delete(target.dataset.pick);
  }else if(target.dataset.plan)plan[target.dataset.plan]=target.type==="checkbox"?target.checked:target.value;
  else return;
@@ -229,7 +196,7 @@ app.addEventListener("change",({target})=>{
 });
 addEventListener("resize",()=>render());
 
-const showMove = (ids,over,before=null)=>{moving={ids,over,before};unfolded.add(over);unfolded.add(laneOf(ids[0]))};
+const showMove = (ids,over)=>{moving={ids,over};unfolded.add(over);unfolded.add(laneOf(ids[0]))};
 const scenes = {
  board(){},
  menu(){menuFor="collect";unfolded.add("open")},
@@ -246,22 +213,18 @@ const scenes = {
  select(){picked.add("collect").add("units").add("bug");unfolded.add("open")},
  mixed(){startCards(["collect","units","bug"])},
  group(){begin(startCards(["collect","units"]))},
- queue(){fillPlacesWithExport()},
- reorder(){fillPlacesWithExport();showMove(["notify"],"active",queue[0])},
- withdraw(){fillPlacesWithExport();showMove(["revoke"],"open")},
- stopped(){fillPlacesWithExport();failPrintReview()},
- stoppedRun(){fillPlacesWithExport();failPrintReview();view="runs";shownRun=printLayout.id},
+ failed(){Object.assign(printLayout,{state:"failed",step:1})},
  merge(){showMove(["layout"],"done")},
  groupMerge(){Object.assign(recipes,{state:"merge",item:2,step:2});showMove([...recipes.ids],"done")},
  conflict(){printLayout.state="conflict"},
  direct(){
   settings.worktree=false;
   delivered.unshift(...printLayout.ids);
+  open.unshift(...guestLink.ids);
   runs.splice(0,runs.length,recipes);
-  queue.unshift(Object.assign(guestLink,{state:"waiting",step:0}));
+  showMove(["collect"],"active");
  },
- runs(){fillPlacesWithExport();view="runs"},
- compose(){fillPlacesWithExport();plan.ids.add("bug");plan.parallel=true;view="compose"},
+ compose(){plan.ids.add("bug");plan.parallel=true;view="compose"},
  settings(){view="settings"},
  loading(){view="loading"},
  empty(){view="empty"},

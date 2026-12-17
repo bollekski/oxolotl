@@ -1,12 +1,12 @@
 // What a move does, as board.md decides it. Dragging, the keyboard and the hint in the target column
 // all ask planMove(), so they cannot disagree.
 const lanes = ["open","active","done"];
-const runOf = id=>[...runs,...queue].find(run=>run.ids.includes(id));
+const runOf = id=>runs.find(run=>run.ids.includes(id));
 const laneOf = id=>delivered.includes(id)?"done":runOf(id)?"active":"open";
 const isDelivered = id=>delivered.includes(id);
 const titles = ids=>ids.map(id=>"„"+cards[id].title+"“").join(", ");
-const places = ()=>settings.worktree?settings.places:1;
-const occupied = ()=>runs.filter(run=>["choosing","starting","working","asking"].includes(run.state)).length;
+// Without a worktree every run works in the one checkout, so it holds one run at a time.
+const checkoutRun = ()=>settings.worktree?undefined:runs.find(run=>["choosing","starting","working","asking"].includes(run.state));
 const blockerOutside = ids=>ids.map(id=>cards[id].blockedBy).find(blocker=>blocker&&!ids.includes(blocker)&&!isDelivered(blocker));
 
 // Board order, blockers first.
@@ -20,25 +20,23 @@ function workOrder(ids){
  }
  return ordered;
 }
-function waitReason(ids){
- const blocker=blockerOutside(ids);
- if(blocker)return settings.worktree
-  ?local("Waits until "+titles([blocker])+" is merged","Wartet, bis "+titles([blocker])+" gemergt ist")
-  :local("Waits for "+titles([blocker]),"Wartet auf "+titles([blocker]));
- if(stoppedBy)return local("Queue stopped","Warteschlange angehalten");
- if(occupied()>=places())return local("Waits for a free place","Wartet auf einen freien Platz");
- return "";
+function blockedText(blocker){
+ const name=titles([blocker]);
+ if(laneOf(blocker)==="open")return local("Blocked by "+name+". Drag both together.","Blockiert von "+name+". Zieh beide zusammen.");
+ return settings.worktree
+  ?local("Blocked by "+name+" until it is merged","Blockiert von "+name+", bis das gemergt ist")
+  :local("Blocked by "+name+" until it is done","Blockiert von "+name+", bis das fertig ist");
 }
+const checkoutText = run=>local("Without a worktree only one run works at a time. Now: "+titles(run.ids)+".","Ohne Worktree arbeitet immer nur ein Lauf. Gerade: "+titles(run.ids)+".");
 function startRefusal(ids){
  for(const id of ids){
-  const {missing,pipeline,talk,blockedBy}=cards[id];
+  const {missing,pipeline,talk}=cards[id];
   if(missing)return missing;
   if(pipeline&&!pipelines[pipeline])return unknownPipeline(pipeline);
   if(talk&&ids.length>1)return local(titles([id])+" needs a talk first. Drag it alone.",titles([id])+" braucht zuerst ein Gespräch. Zieh die Karte einzeln.");
-  if(blockedBy&&!ids.includes(blockedBy)&&laneOf(blockedBy)==="open")
-   return local("Blocked by "+titles([blockedBy])+". Start that first or drag both together.","Blockiert von "+titles([blockedBy])+". Starte das zuerst oder zieh beide zusammen.");
  }
- return "";
+ const blocker=blockerOutside(ids);
+ return blocker?blockedText(blocker):"";
 }
 const unknownPipeline = name=>local("Pipeline “"+name+"” does not exist","Pipeline „"+name+"“ gibt es nicht");
 const pipelineOf = id=>cards[id].pipeline||"default";
@@ -51,14 +49,10 @@ function planMove(ids,to){
   const refused=startRefusal(ids);
   if(refused)return {kind:"refused",text:refused};
   if(cards[ids[0]].talk)return {kind:"talk",text:local("Opens a talk. The card stays in Open.","Öffnet ein Gespräch. Die Karte bleibt in Offen.")};
+  const working=checkoutRun();
+  if(working)return {kind:"refused",text:checkoutText(working)};
   if(mixed(ids))return {kind:"start",text:local("One run for "+ids.length+" cards. Asks for the pipeline.","Ein Lauf für "+ids.length+" Karten. Fragt nach der Pipeline.")};
-  const wait=waitReason(ids);
-  if(wait)return {kind:"start",text:local("Joins the queue. ","Reiht sich ein. ")+wait+"."};
   return {kind:"start",text:(ids.length>1?local("Starts one run for "+ids.length+" cards","Startet einen Lauf für "+ids.length+" Karten"):local("Starts","Startet"))+local(" with "," mit ")+pipelineOf(ids[0])};
- }
- if(run?.state==="waiting"){
-  if(to==="active")return {kind:"reorder",text:local("Changes the order","Ändert die Reihenfolge")};
-  if(to==="open")return {kind:"withdraw",text:local("Takes it out of the queue","Nimmt sie aus der Warteschlange")};
  }
  if(to===from)return {kind:"stay",text:""};
  if(to==="done"&&["merge","conflict"].includes(run?.state))
@@ -71,88 +65,33 @@ function planMove(ids,to){
 }
 
 function begin(run){
- const at=queue.indexOf(run);
- if(at>=0)queue.splice(at,1);
  Object.assign(run,{state:"working",item:0,step:0,since:"0 min"});
- if(!runs.includes(run))runs.unshift(run);
-}
-// A free place goes to the first waiting run that can start. Returns the runs that began.
-function fillPlaces(){
- const began=[];
- if(stoppedBy)return began;
- for(const run of [...queue]){
-  if(occupied()>=places())break;
-  if(blockerOutside(run.ids))continue;
-  begin(run);
-  began.push(run);
- }
- return began;
 }
 function takeFromOpen(ids){
  for(const id of ids)open.splice(open.indexOf(id),1);
 }
-function enqueueOrStart(run){
- if(waitReason(run.ids)){
-  run.state="waiting";
-  const at=runs.indexOf(run);
-  if(at>=0)runs.splice(at,1);
-  queue.push(run);
-  return;
- }
- run.state="starting";
- run.left=5;
- if(!runs.includes(run))runs.unshift(run);
+function countDown(run){
+ Object.assign(run,{state:"starting",left:5});
 }
 function startCards(ids){
  const run=newRun(workOrder(ids),"choosing",{openBefore:[...open]});
  takeFromOpen(ids);
- if(mixed(ids))runs.unshift(run);
- else enqueueOrStart(run);
+ runs.unshift(run);
+ if(!mixed(ids))countDown(run);
  return run;
 }
 function choosePipeline(run,pipeline){
  run.pipeline=pipeline;
- runs.splice(runs.indexOf(run),1);
- enqueueOrStart(run);
+ countDown(run);
 }
-// The waiting runs that depend on this one, directly or through each other.
-function followersOf(run){
- const leaving=[run];
- for(const gone of leaving)
-  for(const other of queue)
-   if(!leaving.includes(other)&&other.ids.some(id=>gone.ids.includes(cards[id].blockedBy)))leaving.push(other);
- return leaving.slice(1);
-}
-// Both ways back to Open return the cards that had to follow their blocker.
 function undoStart(run){
- const followers=followersOf(run);
  runs.splice(runs.indexOf(run),1);
  run.state="undone";
- for(const gone of followers)queue.splice(queue.indexOf(gone),1);
- const returning=[...run.ids,...followers.flatMap(gone=>gone.ids)];
- const back=run.openBefore.filter(id=>open.includes(id)||returning.includes(id));
- const rest=[...open,...returning].filter(id=>!back.includes(id));
- open.splice(0,open.length,...back,...rest);
- fillPlaces();
- return followers.flatMap(gone=>gone.ids);
-}
-function withdraw(run){
- const followers=followersOf(run);
- for(const gone of [run,...followers])queue.splice(queue.indexOf(gone),1);
- const back=followers.flatMap(gone=>gone.ids);
- open.unshift(...run.ids,...back);
- return back;
-}
-function reorder(run,before){
- queue.splice(queue.indexOf(run),1);
- queue.splice(before?queue.indexOf(before):queue.length,0,run);
+ const returning=[...open,...run.ids];
+ const back=run.openBefore.filter(id=>returning.includes(id));
+ open.splice(0,open.length,...back,...returning.filter(id=>!back.includes(id)));
 }
 function mergeRun(run){
  runs.splice(runs.indexOf(run),1);
  delivered.unshift(...run.ids);
- return fillPlaces();
-}
-function resumeQueue(){
- stoppedBy=null;
- return fillPlaces();
 }

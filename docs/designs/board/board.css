@@ -38,16 +38,10 @@
 .ticket.dim b,.ticket.done b {color:var(--quiet)}
 .ticket.done {background:none}
 .ticket.done b {text-decoration:line-through;font-weight:400}
-.ticket.waiting {border-style:dashed}
 .bundle {background:none;border-color:var(--edge);padding:12px 8px 8px}
-.bundle.waiting {border-style:dashed}
 .bundle>:not(.ticket) {margin-inline:4px}
 .ticket.picked,.ticket.current {background:var(--hint);border-color:var(--hot)}
 .ticket.source {opacity:.5}
-.insert {position:relative}
-.insert::before {content:"";position:absolute;inset:-8px 0 auto;height:3px;border-radius:2px;background:var(--hot)}
-.queueHead {display:grid;gap:4px;font-size:12px}
-.tickets>.queueHead:not(:first-child) {border-top:1px solid var(--line);padding-top:12px}
 .lane.target {outline:2px dashed var(--hot);outline-offset:-2px;background:var(--hint)}
 .lane.refused {outline-color:var(--orca-destructive);background:var(--tint)}
 .dropHint {position:sticky;top:8px;z-index:2;margin-top:12px;padding:12px;border-radius:8px;border:1px solid var(--hot);background:var(--surface);font-weight:600}
@@ -61,6 +55,4 @@
 .choicePipe .meta {display:block;font-weight:400}
 .keyHint {visibility:hidden}
 .board:has(.cardName:focus-visible) .keyHint {visibility:visible}
-.limit .meta {display:block;margin-top:4px}
-#places {width:80px}
 .state>svg {width:24px;height:24px}
