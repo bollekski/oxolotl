@@ -2,6 +2,7 @@
 type: story
 blocked_by: [board/010-design]
 review: required
+built: a90dca7133bba548b872a44029a04a8a2175b0e6
 ---
 # Setting for working in a worktree
 
