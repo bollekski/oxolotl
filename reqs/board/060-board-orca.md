@@ -2,6 +2,7 @@
 type: story
 blocked_by: [board/010-design, board/030-item-pipeline]
 review: required
+built: bf9b89d51ffdecddae250b8cd63aed0ed23454e6
 ---
 # The board shows the work by its state, in Orca
 
