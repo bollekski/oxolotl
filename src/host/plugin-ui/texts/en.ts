@@ -1015,6 +1015,12 @@ const textsWith = (h: HostPhrases) => ({
     active: "In progress",
     done: "Done",
     older: "Show older",
+    period: "Done since",
+    periods: {
+      today: "Done: today",
+      week: "Done: this week",
+      all: "Done: all",
+    },
     none: "No cards",
     all: "All features",
     scope: "Epic / Feature",

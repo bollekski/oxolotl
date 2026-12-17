@@ -26,7 +26,7 @@ import {
   actionsOf,
   commitTimes,
   createGitRunCheckouts,
-  isRunBranchMerged,
+  runBranchState,
   runBranchTip,
   startedRuns,
 } from "../../data/run-checkouts.git/index.ts";
@@ -128,7 +128,7 @@ export function uiProjectServices(host: UiServicesHost): ProjectServices {
     actionsOf,
     sessionsOf: (projectDir) => sessionsOf(host, projectDir),
     runnerOf: (projectDir) => host.runnerOf(projectDir),
-    isRunBranchMerged,
+    runBranchState,
     unmetInRun,
     runSettings,
     settingsOf: async (dir) =>

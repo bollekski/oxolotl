@@ -87,7 +87,7 @@ function plan(
       live: liveInputs(null, null, []),
       pipelines,
       defaultAgent: "agent",
-      filters: { scope: "", todo: false, debt: false },
+      filters: { scope: "", todo: false, debt: false, done: "all" },
       now: 0,
     },
     t,

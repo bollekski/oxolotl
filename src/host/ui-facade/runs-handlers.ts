@@ -206,7 +206,10 @@ function latestRuns(index: readonly IndexedRun[]): IndexedRun[] {
   });
 }
 
-/** Start of each dispatched task. One the runner cannot tell is left out: its card says so. */
+/**
+ * Start of each task a worker holds now; finished ones are left out, because each question may cost
+ * a process. One the runner cannot tell is left out, too: its card says so.
+ */
 async function startsOf(
   now: RunNow,
   runner: Runner,
@@ -214,8 +217,8 @@ async function startsOf(
 ): Promise<Record<string, number>> {
   const times: Record<string, number> = {};
   if (now.kind !== "known" || !runner.dispatchStartedAt) return times;
-  for (const { taskId, dispatchId } of now.tasks) {
-    if (dispatchId === undefined) continue;
+  for (const { taskId, dispatchId, worker } of now.tasks) {
+    if (worker === null || dispatchId === undefined) continue;
     try {
       const start =
         starts.get(dispatchId) ?? (await runner.dispatchStartedAt(dispatchId));

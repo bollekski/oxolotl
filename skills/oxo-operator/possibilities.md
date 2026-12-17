@@ -108,7 +108,8 @@ Pipelines, hooks and the work store are the same everywhere. These differ:
 | Board | under Work | in the browser, with `oxo ui` | in the browser, with `oxo ui` |
 | Runs, and with them hooks | yes | yes, with Claude Code and Codex | no: `oxo run start` needs a terminal of Orca or the herdr app |
 
-The Board groups stories and bugs by state and marks what needs the user. Filter by epic or
+The Board groups stories and bugs by state and marks what needs the user. Done shows this week's
+work, or today's or all of it on choice. Filter by epic or
 feature, include todos and debts, or select several open cards with Space and choose their pipeline.
 In Orca, drag open cards to In progress to start one run. Undo is available for five seconds;
 leaving the tab starts the run at once.

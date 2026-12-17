@@ -27,6 +27,7 @@ import type { Workspaces } from "../workspaces.contract/index.ts";
 import type {
   IndexedRun,
   ProjectSettingsView,
+  RunBranchState,
   UncommittedAnswer,
   WorkList,
 } from "./index.ts";
@@ -146,7 +147,7 @@ export type ProjectServices = {
     runId: string,
     items: string[],
   ): Promise<string[]>;
-  isRunBranchMerged(projectDir: string, runId: string): Promise<boolean>;
+  runBranchState(projectDir: string, runId: string): Promise<RunBranchState>;
   evolutionOf(
     projectDir: string,
   ): Promise<Pick<Evolution, "coachStatus" | "startCoach">>;

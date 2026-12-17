@@ -165,7 +165,7 @@ function handleAll(
     agents,
     runnerReadsOf: runnerCache.readsOf,
     unmetInRun: services.unmetInRun.bind(services),
-    isRunBranchMerged: services.isRunBranchMerged.bind(services),
+    runBranchState: services.runBranchState.bind(services),
     workOf: services.workOf.bind(services),
     pipelinesOf,
     unreadable,

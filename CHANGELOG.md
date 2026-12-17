@@ -10,6 +10,21 @@ migration instructions.
 
 - The board, the page Runs and the map show runs started with `oxo run start`, too.
   Runs started before this version stay out.
+- A finished run whose branch was deleted no longer asks for a merge on the board
+  and the page Runs.
+- Cards on the board that need you keep their border when the theme has no warning
+  color. Only a card whose agent waits for your answer has a colored, pulsing frame;
+  a missing merge shows a branch symbol.
+
+### Changed
+
+- **Done** on the board shows this week's work; choose today's or all of it in the
+  filter row.
+- The board opens faster: it reads its data before you turn to it and no longer waits
+  for the list of installed agents.
+- Bugs on the board carry the bug icon of the list, the columns are equally tall, and
+  the pipeline of a card is chosen in a menu over the board. The filter lists each
+  feature under its epic.
 
 ## [0.3.0]
 

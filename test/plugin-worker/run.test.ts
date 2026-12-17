@@ -83,7 +83,7 @@ function handle(host: FakeOrcaHost, runs: ReturnType<typeof fakeRuns>) {
     runsOf: runs.runsOf,
     recordedRunsOf: async () => [],
     unmetInRun: async () => [],
-    isRunBranchMerged: () =>
+    runBranchState: () =>
       Promise.reject(new Error("a start reads no merge status")),
     runnerOf: () => {
       throw new Error("a start asks the runner through Runs alone");

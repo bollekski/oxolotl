@@ -72,7 +72,7 @@ const request = vi.fn(
   async (method: string, _input?: unknown): Promise<unknown> => {
     if (method === "project.settings")
       return { kind: "settings", settings: { worktree: true } };
-    if (method === "pipelines.setups") return plans;
+    if (method === "pipelines.list") return plans;
     if (method === "runs.board") return { kind: "runs", runs: [] };
     if (method === "runs.start") return { kind: "started", runId: "r" };
     return { kind: "done" };
@@ -84,6 +84,7 @@ beforeEach(() => {
   vi.stubGlobal("HTMLElement", BoardElement);
   vi.stubGlobal("document", {
     createElement: (tag: string) => new BoardElement(tag),
+    createElementNS: (_namespace: string, tag: string) => new BoardElement(tag),
   });
   vi.stubGlobal(
     "Option",
@@ -112,6 +113,7 @@ async function open(
   locale: string,
   data: WorkContent,
   host = { reload: vi.fn(), talk: vi.fn() },
+  hidden = false,
 ) {
   const { connect } = await import("../../src/host/plugin-ui/frame.ts");
   connect({
@@ -125,6 +127,7 @@ async function open(
   });
   const { mountBoard } = await import("../../src/host/plugin-ui/board/page.ts");
   const root = new BoardElement("div");
+  root.hidden = hidden;
   const page = mountBoard(
     root as unknown as HTMLElement,
     project,
@@ -190,12 +193,22 @@ it("updates the count and frame when a worker waits and pages Done without losin
   );
   page.update({
     ...work,
-    items: Array.from({ length: 21 }, (_, n) => ({
+    items: Array.from({ length: 22 }, (_, n) => ({
       ...story,
       id: String(n),
       delivery: "verified",
       delivered: true,
     })),
+    board: {
+      debts: [],
+      pipelines: {},
+      deliveredAt: Object.fromEntries(
+        Array.from({ length: 22 }, (_, n) => [
+          String(n),
+          n === 21 ? "2020-01-01T00:00:00Z" : new Date().toISOString(),
+        ]),
+      ),
+    },
   });
   expect(root.byKey("done").text).toContain("Fertig21");
   root.byKey("done").press();
@@ -206,6 +219,62 @@ it("updates the count and frame when a worker waits and pages Done without losin
   expect(
     root.descendants().filter((node) => node.tag === "article"),
   ).toHaveLength(21);
+  const period = root.byKey("period") as unknown as HTMLSelectElement;
+  period.value = "all";
+  period.onchange?.(new Event("change"));
+  expect(root.byKey("done").text).toContain("Fertig22");
+  page.close();
+});
+it("reads its data out of sight once, so that turning to it shows the cards at once", async () => {
+  const { root, page } = await open("en", work, undefined, true);
+  await vi.advanceTimersByTimeAsync(20000);
+  expect(
+    request.mock.calls.filter(([method]) => method === "runs.board"),
+  ).toHaveLength(1);
+  root.hidden = false;
+  page.enter();
+  expect(root.byKey("open").text).toContain("Open2");
+  page.close();
+});
+it("marks a bug with its named icon and offers the period of Done beside the other filters", async () => {
+  const { root, page } = await open("en", {
+    ...work,
+    items: [{ ...story, type: "bug" }],
+  });
+  await vi.advanceTimersByTimeAsync(0);
+  root.byKey("open").press();
+  const card = root.find((node) => node.tag === "article");
+  expect(
+    card.find((node) => node.getAttribute("aria-label") === "Bug").title,
+  ).toBe("Bug");
+  const filters = root.find((node) =>
+    node.children.includes(root.byKey("scope")),
+  );
+  expect(filters.children.includes(root.byKey("period"))).toBe(true);
+  page.close();
+});
+it("lists the features of an epic as a group under it", async () => {
+  const { root, page } = await open("en", {
+    ...work,
+    items: [
+      { ...story, id: "epic", type: "epic", title: "Epic" },
+      { ...story, id: "inside", type: "feature", parent: "epic" },
+      { ...story, id: "alone", type: "feature" },
+      story,
+    ],
+  });
+  await vi.advanceTimersByTimeAsync(0);
+  const values = (node: BoardElement | Element) =>
+    node.children.flatMap((child) =>
+      child instanceof Element
+        ? []
+        : [(child as unknown as { value: string }).value],
+    );
+  const scope = root.byKey("scope");
+  const group = scope.find((node) => node.tag === "optgroup");
+  expect(group.getAttribute("label")).toBe("Epic");
+  expect(values(group)).toEqual(["epic", "inside"]);
+  expect(values(scope)).toEqual(["alone"]);
   page.close();
 });
 it("shows loading, a retryable failure and the operator in an empty board", async () => {
@@ -472,6 +541,9 @@ it("merges a finished group as a whole and keeps it with the files of a conflict
   });
   const { root, page } = await open("en", work);
   await vi.advanceTimersByTimeAsync(0);
+  const reason = root.find((node) => node.className === "b-reason");
+  expect(reason.text).toBe("Merge missing");
+  expect(reason.find((node) => node.tag === "svg")).toBeDefined();
   root.fire("card-two", "keydown", moveRight);
   await vi.advanceTimersByTimeAsync(0);
   expect(

@@ -11,6 +11,7 @@ import {
 } from "../../logic/pipeline.contract/index.ts";
 import {
   type EditablePipeline,
+  type PipelinesList,
   type PipelinesSetups,
   parseProjectRequest,
   parseSaveSetupsRequest,
@@ -39,6 +40,9 @@ export function handlePipelineRequests(
   store: PipelinesStore,
 ): void {
   const handle = handleInProject(ui);
+  handle(pipelineRequests.pipelinesList, parseProjectRequest, (dir) =>
+    listOf(dir, store),
+  );
   handle(pipelineRequests.pipelinesSetups, parseProjectRequest, (dir) =>
     setupsOf(dir, store),
   );
@@ -53,7 +57,17 @@ async function setupsOf(
   projectDir: string,
   store: PipelinesStore,
 ): Promise<PipelinesSetups> {
-  const runner = store.runnerOf(projectDir);
+  const [list, agents] = await Promise.all([
+    listOf(projectDir, store),
+    agentOffers(store.runnerOf(projectDir), store.agents),
+  ]);
+  return list.kind === "pipelines" ? { ...list, agents } : list;
+}
+
+async function listOf(
+  projectDir: string,
+  store: PipelinesStore,
+): Promise<PipelinesList> {
   const pipelines = store.pipelinesOf(projectDir);
   let names: string[];
   try {
@@ -64,18 +78,16 @@ async function setupsOf(
       return { kind: "error", cause: error.message };
     else throw error;
   }
-  const [loaded, agents] = await Promise.all([
-    Promise.all(names.map((name) => loadedOf(pipelines, name))),
-    agentOffers(runner, store.agents),
-  ]);
+  const loaded = await Promise.all(
+    names.map((name) => loadedOf(pipelines, name)),
+  );
   const usable = loaded.filter(
     (entry): entry is Pipeline => !("cause" in entry),
   );
   return {
     kind: "pipelines",
     pipelines: loaded.map((entry) => editableOf(entry, usable)),
-    agents,
-    defaultAgent: runner.defaultAgent,
+    defaultAgent: store.runnerOf(projectDir).defaultAgent,
   };
 }
 

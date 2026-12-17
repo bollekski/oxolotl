@@ -1,7 +1,7 @@
 import {
   type ActionAnswer,
   type BoardRuns,
-  type PipelinesSetups,
+  type PipelinesList,
   type ProjectRequest,
   type ProjectSettingsAnswer,
   pipelineRequests,
@@ -24,6 +24,7 @@ import { type Controls, laneView } from "./cards.ts";
 import { gestures, type Talk } from "./drag.ts";
 import {
   columns,
+  donePeriods,
   type Filters,
   itemsOf,
   type Lane,
@@ -35,7 +36,7 @@ import type { Pending } from "./moves.ts";
 const t = texts.board;
 const lanes: Lane[] = ["open", "active", "done"];
 
-function content<T extends BoardRuns | PipelinesSetups | ProjectSettingsAnswer>(
+function content<T extends BoardRuns | PipelinesList | ProjectSettingsAnswer>(
   answer: T,
 ) {
   if (answer.kind === "error") throw new Error(answer.cause);
@@ -62,13 +63,18 @@ export function mountBoard(
   const narrow = matchMedia("(width < 640px)");
   const expanded = new Set<Lane>(["active"]);
   const picked = new Set<string>();
-  const filters: Filters = { scope: "", todo: false, debt: false };
+  const filters: Filters = {
+    scope: "",
+    todo: false,
+    debt: false,
+    done: "week",
+  };
   let menu: string | null = null;
   let older = false;
   let work = first;
   let live: MapLive | null = null;
   let runs: Extract<BoardRuns, { kind: "runs" }> | null = null;
-  let setups: Extract<PipelinesSetups, { kind: "pipelines" }> | null = null;
+  let setups: Extract<PipelinesList, { kind: "pipelines" }> | null = null;
   let failure: string | null = null;
   let closed = false;
   let sending = Promise.resolve();
@@ -161,27 +167,29 @@ export function mountBoard(
     const scope = keyed(el("select", ""), "scope");
     scope.setAttribute("aria-label", t.scope);
     scope.add(new Option(t.all, ""));
-    for (const item of work.items) {
-      if (item.type === "epic" || item.type === "feature")
-        scope.add(
-          new Option(
-            item.type === "epic" ? `${t.epic} · ${item.title}` : item.title,
-            item.id,
-          ),
-        );
+    const scopes = work.items.filter(
+      ({ type }) => type === "epic" || type === "feature",
+    );
+    const epics = new Map<string, HTMLElement>();
+    for (const { id, type, title } of scopes) {
+      if (type !== "epic") continue;
+      const group = el("optgroup", "");
+      group.setAttribute("label", title);
+      group.append(new Option(`${t.epic} · ${title}`, id));
+      epics.set(id, group);
     }
-    if (
-      !Array.from(scope.options).some(
-        (option) => option.value === filters.scope,
-      )
-    )
-      filters.scope = "";
+    for (const { id, type, title, parent } of scopes) {
+      const group = epics.get(type === "epic" ? id : (parent ?? id));
+      if (type === "feature") (group ?? scope).append(new Option(title, id));
+      else if (group) scope.append(group);
+    }
+    if (!scopes.some(({ id }) => id === filters.scope)) filters.scope = "";
     scope.value = filters.scope;
     scope.onchange = () => {
       filters.scope = scope.value;
       filterChanged();
     };
-    const bar = el("div", "b-row", scope);
+    const bar = el("div", "b-row", scope, periodFilter());
     for (const key of ["todo", "debt"] as const) {
       const toggle = keyed(
         button(
@@ -201,6 +209,23 @@ export function mountBoard(
     }
     return bar;
   }
+  function periodFilter() {
+    const select = keyed(el("select", ""), "period");
+    select.setAttribute("aria-label", t.period);
+    for (const period of donePeriods)
+      select.add(new Option(t.periods[period], period));
+    select.value = filters.done;
+    select.onchange = () => {
+      const next = donePeriods.find((period) => period === select.value);
+      if (!next)
+        throw new Error(
+          `board/page.ts: unknown period "${select.value}". Report this bug.`,
+        );
+      filters.done = next;
+      filterChanged();
+    };
+    return select;
+  }
   function filterChanged() {
     picked.clear();
     menu = null;
@@ -209,7 +234,7 @@ export function mountBoard(
   }
   function render(
     data: Extract<BoardRuns, { kind: "runs" }>,
-    choices: Extract<PipelinesSetups, { kind: "pipelines" }>,
+    choices: Extract<PipelinesList, { kind: "pipelines" }>,
     worktree: boolean,
   ) {
     const bar = toolbar();
@@ -366,7 +391,8 @@ export function mountBoard(
   let needSetups = true;
   const refresh = paced(
     async () => {
-      if (closed || root.hidden) return;
+      const loaded = runs !== null && setups !== null;
+      if (closed || (root.hidden && loaded)) return;
       const readSetups = needSetups || !setups;
       needSetups = false;
       try {
@@ -378,9 +404,9 @@ export function mountBoard(
           ) as Promise<BoardRuns>,
           readSetups
             ? (transport.request(
-                pipelineRequests.pipelinesSetups,
+                pipelineRequests.pipelinesList,
                 project,
-              ) as Promise<PipelinesSetups>)
+              ) as Promise<PipelinesList>)
             : null,
           readSetups || worktree === null
             ? (transport.request(
@@ -408,6 +434,12 @@ export function mountBoard(
   }, 5000);
   narrow.addEventListener("change", update);
   addEventListener("pagehide", actions.startCounting);
+  view.addEventListener("click", ({ target }) => {
+    if (!menu || (target instanceof Element && target.closest(".b-picker")))
+      return;
+    menu = null;
+    update();
+  });
   view.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && menu) {
       nextFocus = `pipe-${menu}`;

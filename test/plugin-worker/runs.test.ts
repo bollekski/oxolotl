@@ -6,7 +6,7 @@ import { createMarkdownDocumentStore } from "../../src/data/document-store.markd
 import { createJsonProjectSettings } from "../../src/data/project-settings.json/index.ts";
 import {
   createGitRunCheckouts,
-  isRunBranchMerged,
+  runBranchState,
 } from "../../src/data/run-checkouts.git/index.ts";
 import { WorkStoreError } from "../../src/data/work-store.contract/index.ts";
 import { createMarkdownWorkStore } from "../../src/data/work-store.markdown/index.ts";
@@ -81,7 +81,7 @@ function worker(
     runnerOf: () => kept.runner,
     agents: kept.agents,
     runnerReadsOf: cache.readsOf,
-    isRunBranchMerged,
+    runBranchState,
     unmetInRun: readUnmet,
     workOf: async (projectDir) =>
       createWork(
@@ -227,15 +227,22 @@ describe("runs.list", () => {
         state: "open",
         dispatchId: "d",
       },
+      {
+        taskId: "finished",
+        title: "new plan",
+        worker: null,
+        state: "completed",
+        dispatchId: "earlier",
+      },
     ]);
-    Object.assign(kept.runner, {
-      dispatchStartedAt: async (id: string) => (id === "d" ? 12345 : 0),
-    });
+    const dispatchStartedAt = vi.fn(async () => 12345);
+    Object.assign(kept.runner, { dispatchStartedAt });
     const { ask } = worker({ storage: { [`runs:${project}`]: runs } });
     expect(await ask("runs.board")).toMatchObject({
       kind: "runs",
       runs: [{ runId: "r11", starts: { t: 12345 } }, { runId: "r0" }],
     });
+    expect(dispatchStartedAt.mock.calls).toEqual([["d"]]);
   });
 
   it("keeps the board readable when one run hides its start or its branch", async () => {
@@ -553,6 +560,16 @@ describe("runs.now", () => {
       rows: [{ state: "merged", detail: { merge: null } }],
     });
     expect(runnerTasks).not.toHaveBeenCalled();
+
+    git("worktree", "remove", "--force", runDir);
+    git("branch", "-D", "run/x");
+    const deleted = await ask<RunNowAnswer>("runs.now", { runId });
+    expect(deleted).toMatchObject({ kind: "known", branchGone: true });
+    if (deleted.kind === "no-workspace")
+      throw new Error(JSON.stringify(deleted));
+    expect(pageView(list, en, new Map([[runId, deleted]]))).toMatchObject({
+      rows: [{ state: "finished", detail: { merge: null } }],
+    });
   });
 
   it("asks for the coordinator and the tasks of a running run at once", async () => {

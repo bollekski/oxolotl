@@ -183,7 +183,7 @@ function taskState(task: RunTask): {
 function mergeOf(run: RunWithStatus): RunDetail["merge"] {
   const { now } = run;
   if (!run.worktree || run.merged || now.kind !== "known") return null;
-  if (!allCompleted(now.tasks)) return null;
+  if (now.branchGone || !allCompleted(now.tasks)) return null;
   return now.coordinatorClosed ? "offered" : "close-terminal";
 }
 

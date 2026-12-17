@@ -952,6 +952,12 @@ const textsWith = (h: HostPhrases): Texts => ({
     active: "In Arbeit",
     done: "Fertig",
     older: "Ältere anzeigen",
+    period: "Fertig seit",
+    periods: {
+      today: "Fertig: heute",
+      week: "Fertig: diese Woche",
+      all: "Fertig: alle",
+    },
     none: "Keine Karten",
     all: "Alle Features",
     scope: "Epic / Feature",

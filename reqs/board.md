@@ -17,11 +17,11 @@ Settled with the user in an interview of four rounds on 2026-12-17.
 ## Decisions (user, 2026-12-17)
 Board:
 - It is a third view beside Map and List. The North Star asks new work to keep the number of concepts; the user was told and chose the third view knowingly, because the list also carries todos, debts, search, findings and capture.
-- Three columns: Open, In progress, Done. "Needs you" is no column but a mark on the card, in two strengths: a pulsing frame while an agent stands still and waits for the user; a calm colored frame when something depends on the user and nobody waits (merge missing, review unmet after all fix rounds, information missing). The card always names the reason in words. Marked cards stand at the top of their column, and the column head counts them. Nothing pulses under reduced motion.
+- Three columns: Open, In progress, Done. "Needs you" is no column but a mark on the card, in two strengths: a pulsing frame while an agent stands still and waits for the user; a colored sign before the reason, without a frame, when something depends on the user and nobody waits (merge missing with the branch symbol, review unmet after all fix rounds, information missing). The calm frame of the draft was struck by the user on seeing the built board. The card always names the reason in words. Marked cards stand at the top of their column, and the column head counts them. Nothing pulses under reduced motion.
 - No sub-columns for build and review: steps differ per pipeline, so each card shows its own steps, the current one with its agent and since when.
 - Stories and bugs by default; todos and debts through a filter. The feature stands small above the title, and a filter narrows to an epic or feature. Features without stories do not appear; the map shows them.
 - Blocked cards in Open are dimmed and name their blocker.
-- Done shows the 20 items delivered last, newest first, struck through and dimmed, then "Show older". A click on any card opens the details the list opens.
+- Done shows what was delivered this week, or on choice today or at any time; of these the 20 delivered last, newest first, struck through and dimmed, then "Show older". The count follows the choice. A click on any card opens the details the list opens.
 - In both hosts, Orca first, then the herdr app.
 
 Look: the structure of the board the user showed (large rounded columns, spaced capitals as headings, a large count at the right, airy cards with a title of two lines and a status line below). Colors and fonts come from the host. No clock, date or sidebar.

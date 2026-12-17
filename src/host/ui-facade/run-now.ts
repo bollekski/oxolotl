@@ -5,7 +5,11 @@ import {
   type RunTask,
   UnknownRunError,
 } from "../../logic/runner.contract/index.ts";
-import type { IndexedRun, RunNow } from "../ui-facade.contract/index.ts";
+import type {
+  IndexedRun,
+  RunBranchState,
+  RunNow,
+} from "../ui-facade.contract/index.ts";
 import type { UiState } from "../ui-state.contract/index.ts";
 import {
   brokenRunIndexCause,
@@ -20,7 +24,10 @@ export type RunnerOf = (projectDir: string) => Runner;
 
 export type RunStatusSources = {
   runnerReadsOf: RunnerReadsOf;
-  isRunBranchMerged: (projectDir: string, runId: string) => Promise<boolean>;
+  runBranchState: (
+    projectDir: string,
+    runId: string,
+  ) => Promise<RunBranchState>;
   unreadable: IsUnreadableStore;
 };
 
@@ -44,7 +51,7 @@ export async function runNow(
   uiState: UiState,
   projectDir: string,
   run: IndexedRun,
-  { runnerReadsOf, isRunBranchMerged, unreadable }: RunStatusSources,
+  { runnerReadsOf, runBranchState, unreadable }: RunStatusSources,
 ): Promise<RunNow> {
   try {
     const { tasks, coordinatorClosed } =
@@ -53,18 +60,21 @@ export async function runNow(
         : { tasks: run.finalTasks, coordinatorClosed: true };
     if (run.finalTasks === undefined && hasEnded(coordinatorClosed, tasks))
       await keepFinalTasks(uiState, projectDir, run.runId, tasks);
-    const merged =
-      run.merged ||
-      (run.worktree &&
-        coordinatorClosed &&
-        tasks.length > 0 &&
-        tasks.every(({ state }) => state === "completed") &&
-        (await isRunBranchMerged(projectDir, run.runId)));
+    const mergeable =
+      run.worktree &&
+      !run.merged &&
+      coordinatorClosed &&
+      tasks.length > 0 &&
+      tasks.every(({ state }) => state === "completed");
+    const branch = mergeable
+      ? await runBranchState(projectDir, run.runId)
+      : null;
     return {
       kind: "known",
       tasks,
       coordinatorClosed,
-      ...(merged ? { merged: true } : {}),
+      ...(run.merged || branch === "merged" ? { merged: true } : {}),
+      ...(branch === "gone" ? { branchGone: true } : {}),
     };
   } catch (error) {
     if (error instanceof UnknownRunError) return { kind: "unknown" };

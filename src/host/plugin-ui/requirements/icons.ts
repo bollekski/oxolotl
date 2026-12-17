@@ -1,7 +1,6 @@
 // The icon of each type of the tree.
 import type { WorkItemType } from "../../../logic/work.contract/index.ts";
-
-const svgNamespace = "http://www.w3.org/2000/svg";
+import { outline } from "../element.ts";
 
 /** Outlines in a 16 x 16 box; todos stay off the tree. */
 const outlines: Record<Exclude<WorkItemType, "todo">, string> = {
@@ -22,12 +21,6 @@ export function typeIcon(type: WorkItemType, label: string): HTMLElement {
   icon.title = label;
   icon.setAttribute("role", "img");
   icon.setAttribute("aria-label", label);
-  const svg = document.createElementNS(svgNamespace, "svg");
-  svg.setAttribute("viewBox", "0 0 16 16");
-  svg.setAttribute("aria-hidden", "true");
-  const path = document.createElementNS(svgNamespace, "path");
-  path.setAttribute("d", outlines[type]);
-  svg.append(path);
-  icon.append(svg);
+  icon.append(outline(16, outlines[type]));
   return icon;
 }

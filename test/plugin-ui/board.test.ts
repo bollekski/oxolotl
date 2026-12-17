@@ -61,16 +61,18 @@ const states = [
   run(finished),
   run(finished, false),
   run({ ...finished, merged: true }),
+  run({ ...finished, branchGone: true }),
   { ...run(finished), merged: true },
   run({ kind: "unknown" }),
   run({ kind: "unreadable", cause: "offline" }),
 ];
-describe("board columns with no run, running, stopped, awaiting merge, direct, externally merged, merged here, unknown and unreadable runs", () => {
+describe("board columns with no run, running, stopped, awaiting merge, direct, externally merged, branch deleted, merged here, unknown and unreadable runs", () => {
   const open = [
     "open",
     "active",
     "open",
     "active",
+    "open",
     "open",
     "open",
     "open",
@@ -87,12 +89,14 @@ describe("board columns with no run, running, stopped, awaiting merge, direct, e
     "active",
     "active",
     "active",
+    "active",
   ];
   const done = [
     "done",
     "active",
     "done",
     "active",
+    "done",
     "done",
     "done",
     "done",
@@ -144,10 +148,28 @@ function input(): BoardInput {
         steps: [],
       },
     ],
-    filters: { scope: "", todo: false, debt: false },
+    filters: { scope: "", todo: false, debt: false, done: "all" },
     now: 540000,
   };
 }
+
+it.each([
+  ["today", ["todo"]],
+  ["week", ["todo", "monday"]],
+  ["all", ["todo", "monday", "sunday", "undated"]],
+] as const)("limits Done to %s", (done, ids) => {
+  const data = input();
+  const delivered = { ...story, delivered: true };
+  data.items = [
+    { ...delivered, id: "undated" },
+    { ...delivered, id: "sunday", deliveredAt: "2026-12-13T23:59:00" },
+    { ...delivered, id: "monday", deliveredAt: "2026-12-14T00:00:00" },
+    { ...delivered, id: "todo", type: "todo", done: "2026-12-17" },
+  ];
+  data.filters = { scope: "", todo: true, debt: false, done };
+  data.now = Date.parse("2026-12-17T12:00:00");
+  expect(columns(data, t).done.map((card) => card.item.id)).toEqual(ids);
+});
 
 it("orders deliveries by the verdict even when the older run finished later", () => {
   const data = input();
@@ -215,7 +237,11 @@ it("marks missing information and unmerged work calmly and names blockers", () =
   );
   data.runs = [{ ...run(finished), items: ["merge"] }];
   const { open, active } = columns(data, t);
-  expect(active[0]).toMatchObject({ reason: "Merge missing", waiting: false });
+  expect(active[0]).toMatchObject({
+    reason: "Merge missing",
+    waiting: false,
+    mergeMissing: true,
+  });
   expect(open[0]).toMatchObject({
     reason: "Missing information",
     waiting: false,
@@ -239,7 +265,7 @@ it.each([
       { ...story, id: "todo", type: "todo", parent: null },
       { ...story, id: "debt", type: "debt", parent: null },
     );
-    data.filters = { scope, todo, debt };
+    data.filters = { scope, todo, debt, done: "all" };
     expect(columns(data, t).open.map((c) => c.item.id)).toEqual(ids);
   },
 );

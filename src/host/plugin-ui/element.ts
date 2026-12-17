@@ -33,6 +33,19 @@ export function el(
   return node;
 }
 
+const svgNamespace = "http://www.w3.org/2000/svg";
+
+/** An outline drawn by one path in a square box; its label belongs to the element around it. */
+export function outline(box: number, d: string): SVGElement {
+  const svg = document.createElementNS(svgNamespace, "svg");
+  svg.setAttribute("viewBox", `0 0 ${box} ${box}`);
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(svgNamespace, "path");
+  path.setAttribute("d", d);
+  svg.append(path);
+  return svg;
+}
+
 /** A `<button type="button">` that calls `press` on a click. */
 export function button(
   className: string,

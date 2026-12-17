@@ -78,6 +78,9 @@ export type RunPointsAnswer =
   | RunPoints
   | { kind: "no-workspace"; problem: WorkspaceProblem };
 
+/** A run's branch towards its base; `gone` once it is deleted. */
+export type RunBranchState = "merged" | "unmerged" | "gone";
+
 /** The current status of an indexed run. */
 export type RunNow =
   | {
@@ -86,18 +89,21 @@ export type RunNow =
       coordinatorClosed: boolean;
       /** Present once a finished worktree run's branch is in its base, merged here or elsewhere. */
       merged?: true;
+      /** Present once a finished worktree run's branch is deleted, so nothing is left to merge. */
+      branchGone?: true;
     }
   /** The runner holds no such run any more. */
   | { kind: "unknown" }
   | { kind: "unreadable"; cause: string };
 
-/** Only a completed worktree run with its branch still outside the base needs a merge. */
+/** Only a completed worktree run whose branch still exists outside the base needs a merge. */
 export function awaitsMerge(run: IndexedRun, now: RunNow) {
   return (
     run.worktree &&
     !run.merged &&
     now.kind === "known" &&
     !now.merged &&
+    !now.branchGone &&
     now.coordinatorClosed &&
     now.tasks.length > 0 &&
     now.tasks.every((task) => task.state === "completed")

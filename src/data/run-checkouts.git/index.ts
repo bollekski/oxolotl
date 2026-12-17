@@ -47,20 +47,26 @@ export function createGitRunCheckouts({
   };
 }
 
-/** Whether the run's branch tip is in the history of the branch it started from. */
-export async function isRunBranchMerged(
+/**
+ * Where the run's branch stands towards the branch it started from; `gone` once nobody can merge
+ * it any more, because it was deleted.
+ */
+export async function runBranchState(
   projectDir: string,
   runId: string,
-): Promise<boolean> {
+): Promise<"merged" | "unmerged" | "gone"> {
   const record = await createGitRunCheckouts({ projectDir }).recordOf(runId);
-  if (record === null || record.branches === null) return false;
+  if (record === null || record.branches === null) return "unmerged";
   const { base, run } = record.branches;
   const [baseTip, runTip] = await Promise.all([
     branchTip(projectDir, base),
     branchTip(projectDir, run),
   ]);
-  if (baseTip === null || runTip === null) return false;
-  return isAncestor(projectDir, runTip, baseTip);
+  if (runTip === null) return "gone";
+  if (baseTip === null) return "unmerged";
+  return (await isAncestor(projectDir, runTip, baseTip))
+    ? "merged"
+    : "unmerged";
 }
 
 /** The run branch can still carry verdicts the project checkout has not seen. */

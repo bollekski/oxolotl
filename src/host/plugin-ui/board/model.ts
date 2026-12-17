@@ -89,7 +89,14 @@ export function itemsOf(work: WorkContent): Item[] {
   });
 }
 
-export type Filters = { scope: string; todo: boolean; debt: boolean };
+export const donePeriods = ["today", "week", "all"] as const;
+export type DonePeriod = (typeof donePeriods)[number];
+export type Filters = {
+  scope: string;
+  todo: boolean;
+  debt: boolean;
+  done: DonePeriod;
+};
 export type BoardInput = {
   items: Item[];
   tree: readonly Pick<ItemStatus, "id" | "title" | "parent" | "type">[];
@@ -179,6 +186,7 @@ function cardOf(item: Item, input: BoardInput, t: Words) {
     lane,
     reason,
     waiting,
+    mergeMissing: reason === t.merge,
     steps,
     pipeline,
     minutes,
@@ -192,6 +200,18 @@ function cardOf(item: Item, input: BoardInput, t: Words) {
 /** Cards that need the user first. */
 export const marked = (a: Card, b: Card) =>
   Number(b.reason !== null) - Number(a.reason !== null);
+
+/** Local midnight of today or of this week's Monday. */
+function startOf(period: "today" | "week", now: number) {
+  const day = new Date(now);
+  day.setHours(0, 0, 0, 0);
+  if (period === "week") day.setDate(day.getDate() - ((day.getDay() + 6) % 7));
+  return day.getTime();
+}
+
+/** A date without a time is a local day; `Date.parse` would read it as UTC. */
+const timeOf = (date: string) =>
+  Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T00:00` : date);
 
 export function columns(input: BoardInput, t: Words) {
   const { scope, todo, debt } = input.filters;
@@ -220,7 +240,14 @@ export function columns(input: BoardInput, t: Words) {
       second = date(b);
     if (!first) return second ? 1 : 0;
     if (!second) return -1;
-    return Date.parse(second) - Date.parse(first);
+    return timeOf(second) - timeOf(first);
   });
+  if (input.filters.done !== "all") {
+    const since = startOf(input.filters.done, input.now);
+    lanes.done = lanes.done.filter((card) => {
+      const finished = date(card);
+      return finished !== undefined && timeOf(finished) >= since;
+    });
+  }
   return lanes;
 }

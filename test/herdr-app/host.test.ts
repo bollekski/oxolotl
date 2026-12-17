@@ -272,7 +272,7 @@ function facadeOver(clis: HerdrClis, posted: string[] = []) {
     sessionsOf: refuse("sessions"),
     runnerOf: refuse("runner"),
     unmetInRun: refuse("unmetInRun"),
-    isRunBranchMerged: refuse("isRunBranchMerged"),
+    runBranchState: refuse("runBranchState"),
     evolutionOf: refuse("evolutionOf"),
     runSettings: {
       worktree: async () => true,

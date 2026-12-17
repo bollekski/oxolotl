@@ -3,6 +3,7 @@ node_modules/
 dist/
 build/
 reports/
+.vitest/
 .stryker-tmp/
 deploy/
 .orca/shots/

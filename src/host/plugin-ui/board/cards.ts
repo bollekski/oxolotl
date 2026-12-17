@@ -2,14 +2,17 @@ import type {
   BoardRun,
   EditablePipeline,
 } from "../../ui-facade.contract/index.ts";
-import { button, el, keyed } from "../element.ts";
+import { button, el, keyed, outline } from "../element.ts";
 import { texts } from "../frame.ts";
+import { typeIcon } from "../requirements/icons.ts";
 import type { Actions } from "./actions.ts";
 import type { gestures } from "./drag.ts";
 import type { Card, Lane } from "./model.ts";
 import type { Pending } from "./moves.ts";
 
 const t = texts.board;
+const branchOutline =
+  "M6 3v12m12-6q0 9-9 9M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM21 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z";
 export type Controls = {
   actions: Actions;
   drag: ReturnType<typeof gestures>;
@@ -23,7 +26,7 @@ export type Controls = {
   save(id: string, pipeline: string | null): void;
 };
 
-function pipelineMenu(card: Card, controls: Controls) {
+function pipelinePicker(card: Card, controls: Controls) {
   const { id } = card.item;
   const name = card.pipeline ?? "default";
   const expanded = controls.menu === id;
@@ -40,8 +43,9 @@ function pipelineMenu(card: Card, controls: Controls) {
     "aria-label",
     `${t.pipeline} · ${name} · ${card.item.title}`,
   );
-  const menu = el("div", "b-options");
+  const picker = el("div", "b-picker", toggle);
   if (expanded) {
+    const menu = el("div", "b-options b-menu");
     for (const pipeline of controls.pipelines) {
       if (pipeline.kind !== "usable") continue;
       const choice = button(
@@ -49,6 +53,7 @@ function pipelineMenu(card: Card, controls: Controls) {
         () => controls.save(id, pipeline.name),
         el("b", "", pipeline.name),
       );
+      if (name === pipeline.name) choice.append(el("span", "b-check", "✓"));
       for (const step of pipeline.steps) {
         if (step.kind !== "fix")
           choice.append(
@@ -70,8 +75,9 @@ function pipelineMenu(card: Card, controls: Controls) {
         `unset-${id}`,
       ),
     );
+    picker.append(menu);
   }
-  return { toggle, menu };
+  return picker;
 }
 
 function detailsButton(card: Card, controls: Controls) {
@@ -94,6 +100,12 @@ function detailsButton(card: Card, controls: Controls) {
     else controls.open(id);
   });
   return node;
+}
+
+function reasonLine(card: Card, reason: string) {
+  const sign = el("span", "b-sign", card.mergeMissing ? "" : "!");
+  if (card.mergeMissing) sign.append(outline(24, branchOutline));
+  return el("div", "b-reason", sign, el("span", "", reason));
 }
 
 function status(card: Card) {
@@ -139,7 +151,7 @@ function status(card: Card) {
           : t.notStarted,
       );
   }
-  if (card.reason) foot.append(el("div", "b-reason", `! ${card.reason}`));
+  if (card.reason) foot.append(reasonLine(card, card.reason));
   return foot;
 }
 
@@ -147,30 +159,25 @@ function ticket(card: Card, controls: Controls) {
   const { id, type } = card.item;
   const node = el("article", "b-card");
   if (controls.picked.has(id)) node.classList.add("b-picked");
-  if (card.reason)
-    node.classList.add("b-mark", ...(card.waiting ? ["b-wait"] : []));
+  if (card.reason && card.waiting) node.classList.add("b-wait");
   if (card.lane === "done") node.classList.add("b-done");
   if (card.lane === "open" && card.blocked.length) node.classList.add("b-dim");
   const kind =
-    type === "bug"
-      ? t.bug
-      : type === "todo"
-        ? texts.requirements.tabs.todos
-        : type === "debt"
-          ? texts.requirements.tabs.debts
-          : null;
+    type === "todo"
+      ? texts.requirements.tabs.todos
+      : type === "debt"
+        ? texts.requirements.tabs.debts
+        : null;
   const header = el(
     "header",
     "b-row b-meta",
     el("span", "", [card.feature, kind].filter(Boolean).join(" · ")),
   );
+  if (type === "bug") header.append(typeIcon(type, t.bug));
   node.append(header);
-  if (card.lane === "open") {
-    const { toggle, menu } = pipelineMenu(card, controls);
-    header.append(toggle);
-    if (controls.menu === id) node.append(menu);
-  } else if (card.lane === "active")
-    header.append(el("span", "", card.pipeline ?? "default"));
+  if (card.lane === "open") header.append(pipelinePicker(card, controls));
+  else if (card.lane === "active")
+    header.append(el("span", "b-run-pipe", card.pipeline ?? "default"));
   const title = detailsButton(card, controls);
   node.append(title);
   controls.drag.ticket(card, node, title);

@@ -11,6 +11,7 @@ import {
 } from "./project.ts";
 
 export const pipelineRequests = {
+  pipelinesList: "pipelines.list",
   pipelinesSetups: "pipelines.setups",
   pipelinesSave: "pipelines.save",
 } as const;
@@ -53,20 +54,24 @@ export type AgentOffers =
   | { kind: "agents"; agents: AgentOffer[] }
   | { kind: "error"; cause: string };
 
-/**
- * `pipelines.setups`: every pipeline of the project, none for a project without a pipeline file,
- * and the installed agents.
- */
-export type PipelinesSetups =
-  | {
-      kind: "pipelines";
-      pipelines: EditablePipeline[];
-      agents: AgentOffers;
-      /** The agent a step or coordinator without one runs as. */
-      defaultAgent: string;
-    }
+type ListedPipelines = {
+  kind: "pipelines";
+  pipelines: EditablePipeline[];
+  /** The agent a step or coordinator without one runs as. */
+  defaultAgent: string;
+};
+
+type UnlistedPipelines =
   | { kind: "error"; cause: string }
   | { kind: "no-workspace"; problem: WorkspaceProblem };
+
+/** `pipelines.list`: every pipeline of the project, none for a project without a pipeline file. */
+export type PipelinesList = ListedPipelines | UnlistedPipelines;
+
+/** `pipelines.setups`: the pipelines and the installed agents, which the runner is asked for. */
+export type PipelinesSetups =
+  | (ListedPipelines & { agents: AgentOffers })
+  | UnlistedPipelines;
 
 /** `pipelines.save`: the pipeline, its coordinator and each of its steps by id, with new setups. */
 export type SaveSetupsRequest = ProjectRequest & {

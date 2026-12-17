@@ -444,7 +444,8 @@ function mountProjectPages(
     }
     head.showWorkViews(answer.kind === "content");
     showShown();
-    if (shown === "board" && board !== previousBoard) board?.enter();
+    // A new board reads its data out of sight as well, so that turning to it shows it at once.
+    if (board !== previousBoard) board?.enter();
   }
   runs = mountRuns(pages.runs, {
     project,
