@@ -68,11 +68,16 @@ const plans = {
     steps: [],
   })),
 };
-const request = vi.fn(async (method: string): Promise<unknown> => {
-  if (method === "pipelines.setups") return plans;
-  if (method === "runs.board") return { kind: "runs", runs: [] };
-  return { kind: "done" };
-});
+const request = vi.fn(
+  async (method: string, _input?: unknown): Promise<unknown> => {
+    if (method === "project.settings")
+      return { kind: "settings", settings: { worktree: true } };
+    if (method === "pipelines.setups") return plans;
+    if (method === "runs.board") return { kind: "runs", runs: [] };
+    if (method === "runs.start") return { kind: "started", runId: "r" };
+    return { kind: "done" };
+  },
+);
 beforeEach(() => {
   vi.resetModules();
   vi.useFakeTimers();
@@ -101,7 +106,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
-async function open(locale: string, data: WorkContent) {
+async function open(
+  locale: string,
+  data: WorkContent,
+  host = { reload: vi.fn(), talk: vi.fn() },
+) {
   const { connect } = await import("../../src/host/plugin-ui/frame.ts");
   connect({
     identity: orca,
@@ -118,7 +127,8 @@ async function open(locale: string, data: WorkContent) {
     root as unknown as HTMLElement,
     project,
     data,
-    vi.fn(),
+    host.reload,
+    host.talk,
   );
   page.enter();
   return { root, page };
@@ -270,5 +280,176 @@ it("frames a run of several items in the order it works them", async () => {
       .map((node) => node.dataset.key)
       .filter((key) => key?.startsWith("card-")),
   ).toEqual(["card-two", "card-one"]);
+  page.close();
+});
+
+const moveRight = {
+  key: "ArrowRight",
+  shiftKey: true,
+  preventDefault: vi.fn(),
+};
+const startsSent = () =>
+  request.mock.calls.filter(([method]) => method === "runs.start");
+const notice = (root: BoardElement) =>
+  root.find((node) => node.getAttribute("role") === "status").text;
+/** Answers `answers` by method, else as the project without runs does. */
+function answering(answers: Record<string, unknown>) {
+  const usual = request.getMockImplementation();
+  if (!usual) throw new Error("The request mock has no implementation");
+  request.mockImplementation(async (method) =>
+    Object.hasOwn(answers, method) ? answers[method] : usual(method),
+  );
+  return () => request.mockImplementation(usual);
+}
+const finishedRun = {
+  runId: "r",
+  items: ["one", "two"],
+  pipeline: "quick",
+  worktree: true,
+  coordinator: "c",
+  started: "2026-12-01T10:00:00Z",
+  merged: false,
+  now: {
+    kind: "known",
+    coordinatorClosed: true,
+    tasks: [
+      { taskId: "a", title: "one build", worker: null, state: "completed" },
+    ],
+  },
+  starts: {},
+  unmet: [],
+};
+
+it("starts a card by keyboard only after five seconds", async () => {
+  const { root, page } = await open("en", work);
+  await vi.advanceTimersByTimeAsync(0);
+  root.byKey("open").press();
+  root.fire("card-one", "keydown", moveRight);
+  expect(notice(root)).toBe("Starts with default · Starts in 5 s");
+  await vi.advanceTimersByTimeAsync(4000);
+  expect(startsSent()).toEqual([]);
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(startsSent()[0]).toEqual([
+    "runs.start",
+    expect.objectContaining({
+      items: ["one"],
+      pipeline: "default",
+      worktree: true,
+    }),
+    expect.anything(),
+  ]);
+  page.close();
+});
+it("undoes a start without asking for a run", async () => {
+  const { root, page } = await open("en", work);
+  await vi.advanceTimersByTimeAsync(0);
+  root.byKey("open").press();
+  root.fire("card-one", "keydown", moveRight);
+  await vi.advanceTimersByTimeAsync(4000);
+  root.byKey("undo-one").press();
+  await vi.advanceTimersByTimeAsync(10000);
+  expect(startsSent()).toEqual([]);
+  expect(root.byKey("open").text).toContain("2");
+  page.close();
+});
+it("asks a mixed group once for its pipeline and leaves the items unchanged", async () => {
+  const board = { debts: [], pipelines: { two: "quick" }, deliveredAt: {} };
+  const { root, page } = await open("en", { ...work, board });
+  await vi.advanceTimersByTimeAsync(0);
+  root.byKey("open").press();
+  for (const id of ["one", "two"])
+    root.fire(`card-${id}`, "keydown", { key: " ", preventDefault: vi.fn() });
+  root.fire("card-one", "keydown", moveRight);
+  const frame = root.find((node) => node.className === "b-group");
+  expect(frame.text).toContain("Which pipeline for this group?");
+  root.byKey("choose-one-quick").press();
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(startsSent().map(([, input]) => input)).toEqual([
+    expect.objectContaining({ items: ["one", "two"], pipeline: "quick" }),
+  ]);
+  expect(request).not.toHaveBeenCalledWith(
+    "requirements.pipeline",
+    expect.anything(),
+  );
+  page.close();
+});
+it("puts the card back with the cause of a failed start", async () => {
+  const restore = answering({
+    "runs.start": { kind: "refused", cause: "Branch run/one exists." },
+  });
+  const { root, page } = await open("en", work);
+  await vi.advanceTimersByTimeAsync(0);
+  root.byKey("open").press();
+  root.fire("card-one", "keydown", moveRight);
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(root.byKey("open").text).toContain("2");
+  expect(root.text).toContain("Not started: Branch run/one exists.");
+  restore();
+  page.close();
+});
+it("opens a talk for a ready-for-human card, which stays in Open", async () => {
+  const host = { reload: vi.fn(), talk: vi.fn() };
+  const items = [{ ...story, disposition: "ready-for-human" as const }];
+  const { root, page } = await open("en", { ...work, items }, host);
+  await vi.advanceTimersByTimeAsync(0);
+  root.byKey("open").press();
+  root.fire("card-one", "keydown", moveRight);
+  expect(host.talk).toHaveBeenCalledWith(
+    expect.objectContaining({ id: "one", talk: "ready-for-human" }),
+    expect.anything(),
+  );
+  await vi.advanceTimersByTimeAsync(6000);
+  expect(startsSent()).toEqual([]);
+  expect(root.byKey("open").text).toContain("1");
+  page.close();
+});
+it("says before the release what a drop does or why it is refused, and starts a dropped card", async () => {
+  const { root, page } = await open("en", work);
+  await vi.advanceTimersByTimeAsync(0);
+  root.byKey("open").press();
+  const card = root.find((node) => node.tag === "article");
+  const done = root
+    .descendants()
+    .filter((node) => node.className === "b-lane")[2];
+  if (!done) throw new Error("Missing the lane Done");
+  const fire = (node: Element, type: string, event: object) =>
+    (node.events.get(type) as (event: object) => void)(event);
+  fire(card, "dragstart", { dataTransfer: null });
+  const preventDefault = vi.fn();
+  fire(done, "dragover", { preventDefault });
+  expect(done.text).toContain("Only finished runs go to Done");
+  expect(preventDefault).not.toHaveBeenCalled();
+  const active = root
+    .descendants()
+    .filter((node) => node.className === "b-lane")[1];
+  if (!active) throw new Error("Missing the lane In progress");
+  fire(active, "dragover", { preventDefault });
+  expect(active.text).toContain("Starts with default");
+  fire(active, "drop", { preventDefault });
+  expect(root.byKey("undo-one").text).toBe("Undo");
+  page.close();
+});
+it("merges a finished group as a whole and keeps it with the files of a conflict", async () => {
+  const restore = answering({
+    "runs.board": { kind: "runs", runs: [finishedRun] },
+    "runs.merge": {
+      kind: "conflict",
+      branch: "run/r",
+      base: "main",
+      files: ["print.css"],
+    },
+  });
+  const { root, page } = await open("en", work);
+  await vi.advanceTimersByTimeAsync(0);
+  root.fire("card-two", "keydown", moveRight);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(
+    request.mock.calls.filter(([method]) => method === "runs.merge"),
+  ).toEqual([["runs.merge", { ...project, runId: "r" }]]);
+  expect(notice(root)).toContain("print.css");
+  expect(root.find((node) => node.className === "b-group").text).toContain(
+    "print.css",
+  );
+  restore();
   page.close();
 });

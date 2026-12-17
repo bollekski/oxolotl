@@ -27,6 +27,10 @@ export const BOARD_CSS = `
 .b-done .b-title { text-decoration:line-through; }
 .b-mark { border:2px solid var(--oxo-warning); }
 .b-reason,.b-current { font-weight:600; color:var(--oxo-foreground); }
+.b-count { position:relative; z-index:1; }
+.b-hint { position:sticky; top:8px; z-index:2; margin-top:12px; padding:12px; border:1px solid var(--oxo-primary); border-radius:8px; background:var(--oxo-card); font-weight:600; }
+.b-lane:has(>.b-hint:not([hidden])) { outline:2px dashed var(--oxo-primary); }
+.b-lane:has(>.b-refused:not([hidden])),.b-refused { outline-color:var(--oxo-warning); border-color:var(--oxo-warning); }
 .b-picked { outline:2px solid var(--oxo-primary); }
 @media (prefers-reduced-motion:no-preference) {
  .b-wait { animation:b-pulse 1.8s ease-in-out infinite; }

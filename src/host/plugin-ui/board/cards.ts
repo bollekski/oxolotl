@@ -4,10 +4,15 @@ import type {
 } from "../../ui-facade.contract/index.ts";
 import { button, el, keyed } from "../element.ts";
 import { texts } from "../frame.ts";
+import type { Actions } from "./actions.ts";
+import type { gestures } from "./drag.ts";
 import type { Card, Lane } from "./model.ts";
+import type { Pending } from "./moves.ts";
 
 const t = texts.board;
 export type Controls = {
+  actions: Actions;
+  drag: ReturnType<typeof gestures>;
   picked: Set<string>;
   menu: string | null;
   pipelines: EditablePipeline[];
@@ -79,12 +84,6 @@ function detailsButton(card: Card, controls: Controls) {
   node.title = title;
   if (card.lane === "open") {
     node.setAttribute("aria-pressed", String(controls.picked.has(id)));
-    node.setAttribute("aria-keyshortcuts", "Space Enter");
-    node.addEventListener("keydown", (event) => {
-      if (event.key !== " ") return;
-      event.preventDefault();
-      if (!event.repeat) controls.select(id);
-    });
   }
   node.addEventListener("click", (event) => {
     if (
@@ -172,15 +171,80 @@ function ticket(card: Card, controls: Controls) {
     if (controls.menu === id) node.append(menu);
   } else if (card.lane === "active")
     header.append(el("span", "", card.pipeline ?? "default"));
-  node.append(detailsButton(card, controls));
+  const title = detailsButton(card, controls);
+  node.append(title);
+  controls.drag.ticket(card, node, title);
+  const pending = controls.actions.pending.find((start) =>
+    start.items.includes(id),
+  );
+  if (pending) {
+    if (pending.items.length === 1)
+      node.append(startControls(pending, controls));
+    return node;
+  }
   if (card.lane !== "done") node.append(status(card));
   return node;
+}
+
+function startControls(start: Pending, controls: Controls) {
+  const id = start.items[0];
+  const undo = keyed(
+    button(
+      "",
+      () => controls.actions.undo(start),
+      start.pipeline === null ? t.cancel : t.undo,
+    ),
+    `undo-${id}`,
+  );
+  if (start.pipeline === null) {
+    const choices = el("div", "b-options", el("b", "", t.chooseGroup));
+    let first = true;
+    for (const pipeline of controls.pipelines) {
+      if (pipeline.kind !== "usable") continue;
+      const option = button(
+        "",
+        () => controls.actions.choose(start, pipeline.name),
+        el("b", "", pipeline.name),
+        el("div", "b-small", pipeline.steps.map((step) => step.id).join(" · ")),
+      );
+      choices.append(
+        keyed(option, first ? `choose-${id}` : `choose-${id}-${pipeline.name}`),
+      );
+      first = false;
+    }
+    choices.append(undo);
+    return choices;
+  }
+  const row = el("div", "b-row b-count");
+  if (start.items.length > 1) row.append(el("b", "", start.pipeline));
+  if (start.left > 0) row.append(t.countdown(start.left), undo);
+  else row.append(t.pending);
+  return row;
 }
 
 /** A run of several items stands as one frame where its first card stands, in the order it works. */
 function grouped(cards: Card[], controls: Controls) {
   const framed = new Set<string>();
+  const pending = new Set<Pending>();
   return cards.flatMap((card) => {
+    const start = controls.actions.pending.find((start) =>
+      start.items.includes(card.item.id),
+    );
+    if (start && start.items.length > 1) {
+      if (pending.has(start)) return [];
+      pending.add(start);
+      const members = start.items.flatMap((id) =>
+        cards.filter((member) => member.item.id === id),
+      );
+      return [
+        el(
+          "div",
+          "b-group",
+          startControls(start, controls),
+          ...members.map((member) => ticket(member, controls)),
+        ),
+      ];
+    }
     const { run } = card;
     if (!run || run.items.length === 1) return [ticket(card, controls)];
     if (framed.has(run.runId)) return [];
@@ -242,6 +306,7 @@ export function laneView(
     head.append(el("span", "b-small", t.selected(controls.picked.size)));
   head.append(el("strong", "", String(cards.length)));
   const section = el("section", "b-lane", head);
+  controls.drag.lane(lane, section);
   if (options.folded) return section;
   const limited = lane === "done" && !options.older && cards.length > 20;
   const visible = limited ? cards.slice(0, 20) : cards;

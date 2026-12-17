@@ -336,7 +336,7 @@ function mountProjectPages(
 
   function mountWork(answer: Extract<WorkView, { kind: "content" }>): void {
     head.updateProject(answer.project);
-    board = mountBoard(pages.board, project, answer, reload);
+    board = mountBoard(pages.board, project, answer, reload, start);
 
     map = mountMap(pages.map, {
       project,

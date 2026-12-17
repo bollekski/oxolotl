@@ -110,6 +110,9 @@ Pipelines, hooks and the work store are the same everywhere. These differ:
 
 The Board groups stories and bugs by state and marks what needs the user. Filter by epic or
 feature, include todos and debts, or select several open cards with Space and choose their pipeline.
+In Orca, drag open cards to In progress to start one run. Undo is available for five seconds.
+A card marked ready-for-human opens a talk when moved alone. Drag a finished run to Done to
+merge its whole group. Shift+Right does the same as dragging to the next column.
 
 An agent sees its host in the environment: `HC_TERMINAL_ID` is set in the herdr app, else
 `ORCA_TERMINAL_HANDLE` in Orca; with neither it runs in a terminal alone.

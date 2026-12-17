@@ -3,7 +3,9 @@ import {
   type BoardRuns,
   type PipelinesSetups,
   type ProjectRequest,
+  type ProjectSettingsAnswer,
   pipelineRequests,
+  projectSettingsRequests,
   requirementRequests,
   runsRequests,
 } from "../../ui-facade.contract/index.ts";
@@ -17,7 +19,9 @@ import { causeOf } from "../requirements/page.ts";
 import { operatorActions } from "../settings/operator.ts";
 import { seen } from "../sight.ts";
 import { workspaceMessage } from "../workspace-message.ts";
+import { boardActions } from "./actions.ts";
 import { type Controls, laneView } from "./cards.ts";
+import { gestures, type Talk } from "./drag.ts";
 import {
   columns,
   type Filters,
@@ -29,13 +33,15 @@ import {
 const t = texts.board;
 const lanes: Lane[] = ["open", "active", "done"];
 
-function content<T extends BoardRuns | PipelinesSetups>(answer: T) {
+function content<T extends BoardRuns | PipelinesSetups | ProjectSettingsAnswer>(
+  answer: T,
+) {
   if (answer.kind === "error") throw new Error(answer.cause);
   if (answer.kind === "no-workspace") {
     const { cause, next } = workspaceMessage(answer.problem);
     throw new Error(`${cause} ${next}`);
   }
-  return answer as Extract<T, { kind: "runs" | "pipelines" }>;
+  return answer as Extract<T, { kind: "runs" | "pipelines" | "settings" }>;
 }
 
 export function mountBoard(
@@ -43,6 +49,7 @@ export function mountBoard(
   project: ProjectRequest,
   first: WorkContent,
   reload: () => Promise<void>,
+  talk: Talk,
 ) {
   const view = el("div", "b-board");
   const notice = el("div", "");
@@ -64,6 +71,22 @@ export function mountBoard(
   let closed = false;
   let sending = Promise.resolve();
   let nextFocus: string | null = null;
+  let worktree: boolean | null = null;
+  let drag: ReturnType<typeof gestures> | undefined;
+  function announce(message: string) {
+    notice.textContent = message;
+  }
+  const actions = boardActions(project, {
+    changed: update,
+    announce,
+    reload,
+    refresh: () => refresh.now(),
+    reveal(lane, key) {
+      expanded.add(lane);
+      nextFocus = key;
+      update();
+    },
+  });
   function focus(key: string) {
     for (const node of panel.querySelectorAll<HTMLElement>("[data-key]")) {
       if (node.dataset.key === key) {
@@ -73,9 +96,13 @@ export function mountBoard(
     }
   }
   function update() {
-    if (closed || root.hidden) return;
+    if (closed || root.hidden || drag?.dragging()) return;
     redraw([
       work,
+      worktree,
+      actions.pending,
+      [...actions.errors],
+      [...actions.merging],
       runs,
       setups,
       live?.current(),
@@ -117,12 +144,12 @@ export function mountBoard(
       );
       error.setAttribute("role", "alert");
       panel.replaceChildren(error);
-    } else if (!runs || !setups) {
+    } else if (!runs || !setups || worktree === null) {
       const busy = el("div", "t-center", t.loading);
       busy.setAttribute("aria-busy", "true");
       panel.replaceChildren(busy);
     } else {
-      render(runs, setups);
+      render(runs, setups, worktree);
     }
     if (key) focus(key);
   }
@@ -180,6 +207,7 @@ export function mountBoard(
   function render(
     data: Extract<BoardRuns, { kind: "runs" }>,
     choices: Extract<PipelinesSetups, { kind: "pipelines" }>,
+    worktree: boolean,
   ) {
     const bar = toolbar();
     const items = itemsOf(work);
@@ -201,10 +229,53 @@ export function mountBoard(
       },
       t,
     );
+    for (const lane of lanes) {
+      for (const card of cards[lane]) {
+        const error =
+          lane === "active" && card.run
+            ? actions.errors.get(card.run.runId)
+            : actions.errors.get(card.item.id);
+        if (error) card.reason = error;
+        if (card.run && actions.merging.has(card.run.runId))
+          card.reason = t.pending;
+      }
+    }
+    for (const start of actions.pending) {
+      for (const id of start.items) {
+        const index = cards.open.findIndex((card) => card.item.id === id);
+        if (index < 0) continue;
+        const [card] = cards.open.splice(index, 1);
+        if (!card) throw new Error(t.reload);
+        cards.active.push({
+          ...card,
+          lane: "active",
+          run: undefined,
+          reason: null,
+          pipeline: start.pipeline ?? undefined,
+        });
+      }
+    }
+    drag = gestures(
+      {
+        runs: data.runs,
+        pipelines: choices.pipelines,
+        worktree,
+        pending: actions.pending,
+        merging: actions.merging,
+      },
+      cards,
+      picked,
+      actions,
+      talk,
+      announce,
+      update,
+    );
     const open = new Set(cards.open.map((card) => card.item.id));
     for (const id of picked) if (!open.has(id)) picked.delete(id);
     if (menu && !open.has(menu)) menu = null;
     const controls: Controls = {
+      drag,
+      actions,
       picked,
       menu,
       pipelines: choices.pipelines,
@@ -293,7 +364,7 @@ export function mountBoard(
         if (!work.board) throw new Error(t.reload);
         const readSetups = needSetups || !setups;
         needSetups = false;
-        const [list, plans] = await Promise.all([
+        const [list, plans, settings] = await Promise.all([
           transport.request(
             runsRequests.boardRuns,
             project,
@@ -304,8 +375,16 @@ export function mountBoard(
                 project,
               ) as Promise<PipelinesSetups>)
             : null,
+          readSetups || worktree === null
+            ? (transport.request(
+                projectSettingsRequests.read,
+                project,
+              ) as Promise<ProjectSettingsAnswer>)
+            : null,
         ]);
         runs = content(list);
+        actions.received(new Set(runs.runs.map((run) => run.runId)));
+        if (settings) worktree = content(settings).settings.worktree;
         if (plans) setups = content(plans);
         failure = null;
       } catch (error) {
@@ -324,6 +403,9 @@ export function mountBoard(
     if (event.key === "Escape" && menu) {
       nextFocus = `pipe-${menu}`;
       menu = null;
+      update();
+    } else if (event.key === "Escape" && picked.size) {
+      picked.clear();
       update();
     }
   });
@@ -345,6 +427,7 @@ export function mountBoard(
     },
     close() {
       closed = true;
+      actions.close();
       clearInterval(poll);
       narrow.removeEventListener("change", update);
       root.replaceChildren();

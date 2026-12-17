@@ -183,7 +183,7 @@ async function ask<Answer extends { kind: string }>(
 }
 
 /** The started run's id, or why none started: the refusal word for word. */
-async function askStart(
+export async function askStart(
   project: ProjectRequest,
   request: RunRequest,
 ): Promise<

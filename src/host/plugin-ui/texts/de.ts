@@ -984,7 +984,35 @@ const textsWith = (h: HostPhrases): Texts => ({
     progress: (n: number, total: number) => `${n} von ${total}`,
     blocked: (names: string) => `Blockiert von ${names}`,
     minutes: (n: number) => `seit ${n} min`,
-    keys: "Leertaste wählen · Enter Details",
+    keys: "Umschalt+→ starten oder mergen · Leertaste wählen · Enter Details",
+    alone: (name: string) =>
+      `„${name}“ braucht zuerst ein Gespräch. Zieh die Karte einzeln.`,
+    together: (name: string) => `Blockiert von „${name}“. Zieh beide zusammen.`,
+    untilMerge: (name: string) =>
+      `Blockiert von „${name}“, bis das gemergt ist`,
+    untilDone: (name: string) => `Blockiert von „${name}“, bis das fertig ist`,
+    busy: (name: string) =>
+      `Ohne Worktree arbeitet immer nur ein Lauf. Gerade: ${name}.`,
+    opensTalk: "Öffnet ein Gespräch. Die Karte bleibt in Offen.",
+    mixed: (n: number) => `Ein Lauf für ${n} Karten. Fragt nach der Pipeline.`,
+    starts: (n: number, name: string) =>
+      n === 1
+        ? `Startet mit ${name}`
+        : `Startet einen Lauf für ${n} Karten mit ${name}`,
+    onlyFinished: "Nach „Fertig“ kommen nur fertige Läufe",
+    delivered: "Schon geliefert",
+    aboutToStart: "Startet gleich. „Rückgängig“ steht auf der Karte.",
+    mergeGroup: "Mergt die ganze Gruppe in den Basisbranch",
+    mergeRun: "Mergt in den Basisbranch",
+    locked: "Der Lauf hat begonnen. Sag es dem Koordinator im Terminal.",
+    unfinished: "Noch nicht fertig",
+    chooseGroup: "Welche Pipeline gilt für diese Gruppe?",
+    undo: "Rückgängig",
+    cancel: "Abbrechen",
+    cancelled: "Start abgebrochen. Wieder in Offen.",
+    countdown: (n: number) => `Startet in ${n} s`,
+    startError: (cause: string) => `Nicht gestartet: ${cause}`,
+    started: (id: string) => `Lauf gestartet: ${id}`,
     pipeline: "Pipeline",
     unset: "Vorgabe verwenden",
     pending: "Wird gesendet …",
