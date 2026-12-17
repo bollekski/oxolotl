@@ -217,7 +217,11 @@ function startControls(start: Pending, controls: Controls) {
   }
   const row = el("div", "b-row b-count");
   if (start.items.length > 1) row.append(el("b", "", start.pipeline));
-  if (start.left > 0) row.append(t.countdown(start.left), undo);
+  if (start.left > 0)
+    row.append(
+      keyed(el("span", "", t.countdown(start.left)), `countdown-${id}`),
+      undo,
+    );
   else row.append(t.pending);
   return row;
 }

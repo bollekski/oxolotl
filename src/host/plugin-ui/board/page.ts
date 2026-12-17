@@ -27,8 +27,10 @@ import {
   type Filters,
   itemsOf,
   type Lane,
+  marked,
   type WorkContent,
 } from "./model.ts";
+import type { Pending } from "./moves.ts";
 
 const t = texts.board;
 const lanes: Lane[] = ["open", "active", "done"];
@@ -52,7 +54,7 @@ export function mountBoard(
   talk: Talk,
 ) {
   const view = el("div", "b-board");
-  const notice = el("div", "");
+  const notice = el("div", "b-notice");
   notice.setAttribute("role", "status");
   const panel = el("div", "");
   view.append(notice, panel);
@@ -78,6 +80,7 @@ export function mountBoard(
   }
   const actions = boardActions(project, {
     changed: update,
+    counted: showCountdown,
     announce,
     reload,
     refresh: () => refresh.now(),
@@ -87,20 +90,20 @@ export function mountBoard(
       update();
     },
   });
-  function focus(key: string) {
-    for (const node of panel.querySelectorAll<HTMLElement>("[data-key]")) {
-      if (node.dataset.key === key) {
-        node.focus({ preventScroll: true });
-        return;
-      }
-    }
+  const nodeOf = (key: string) =>
+    Array.from(panel.querySelectorAll<HTMLElement>("[data-key]")).find(
+      (node) => node.dataset.key === key,
+    );
+  /** In place: a redraw each second would swallow a click on Undo that it interrupts. */
+  function showCountdown({ items, left }: Pending) {
+    nodeOf(`countdown-${items[0]}`)?.replaceChildren(t.countdown(left));
   }
   function update() {
     if (closed || root.hidden || drag?.dragging()) return;
     redraw([
       work,
       worktree,
-      actions.pending,
+      actions.pending.map(({ left, ...start }) => [start, left > 0]),
       [...actions.errors],
       [...actions.merging],
       runs,
@@ -151,7 +154,7 @@ export function mountBoard(
     } else {
       render(runs, setups, worktree);
     }
-    if (key) focus(key);
+    if (key) nodeOf(key)?.focus({ preventScroll: true });
   }
   const redraw = redrawOnChange(draw);
   function toolbar() {
@@ -229,7 +232,7 @@ export function mountBoard(
       },
       t,
     );
-    for (const lane of lanes) {
+    for (const lane of ["open", "active"] as const) {
       for (const card of cards[lane]) {
         const error =
           lane === "active" && card.run
@@ -246,7 +249,7 @@ export function mountBoard(
         if (index < 0) continue;
         const [card] = cards.open.splice(index, 1);
         if (!card) throw new Error(t.reload);
-        cards.active.push({
+        cards.active.unshift({
           ...card,
           lane: "active",
           run: undefined,
@@ -255,6 +258,9 @@ export function mountBoard(
         });
       }
     }
+    cards.open.sort(marked);
+    cards.active.sort(marked);
+    const open = new Set(cards.open.map((card) => card.item.id));
     drag = gestures(
       {
         runs: data.runs,
@@ -262,6 +268,8 @@ export function mountBoard(
         worktree,
         pending: actions.pending,
         merging: actions.merging,
+        open,
+        titleOf: (id) => items.find((item) => item.id === id)?.title ?? id,
       },
       cards,
       picked,
@@ -270,7 +278,6 @@ export function mountBoard(
       announce,
       update,
     );
-    const open = new Set(cards.open.map((card) => card.item.id));
     for (const id of picked) if (!open.has(id)) picked.delete(id);
     if (menu && !open.has(menu)) menu = null;
     const controls: Controls = {
@@ -360,10 +367,10 @@ export function mountBoard(
   const refresh = paced(
     async () => {
       if (closed || root.hidden) return;
+      const readSetups = needSetups || !setups;
+      needSetups = false;
       try {
         if (!work.board) throw new Error(t.reload);
-        const readSetups = needSetups || !setups;
-        needSetups = false;
         const [list, plans, settings] = await Promise.all([
           transport.request(
             runsRequests.boardRuns,
@@ -389,6 +396,7 @@ export function mountBoard(
         failure = null;
       } catch (error) {
         failure = messageOf(error);
+        needSetups ||= readSetups;
       }
       update();
     },
@@ -399,6 +407,7 @@ export function mountBoard(
     if (!root.hidden) refresh.ask();
   }, 5000);
   narrow.addEventListener("change", update);
+  addEventListener("pagehide", actions.startCounting);
   view.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && menu) {
       nextFocus = `pipe-${menu}`;
@@ -427,7 +436,8 @@ export function mountBoard(
     },
     close() {
       closed = true;
-      actions.close();
+      removeEventListener("pagehide", actions.startCounting);
+      actions.startCounting();
       clearInterval(poll);
       narrow.removeEventListener("change", update);
       root.replaceChildren();

@@ -1051,8 +1051,8 @@ const textsWith = (h: HostPhrases) => ({
     together: (name: string) => `Blocked by “${name}”. Drag both together.`,
     untilMerge: (name: string) => `Blocked by “${name}” until it is merged`,
     untilDone: (name: string) => `Blocked by “${name}” until it is done`,
-    busy: (name: string) =>
-      `Without a worktree only one run works at a time. Now: ${name}.`,
+    busy: (names: string[]) =>
+      `Without a worktree only one run works at a time. Now: ${names.map((name) => `“${name}”`).join(", ")}.`,
     opensTalk: "Opens a talk. The card stays in Open.",
     mixed: (n: number) => `One run for ${n} cards. Asks for the pipeline.`,
     starts: (n: number, name: string) =>

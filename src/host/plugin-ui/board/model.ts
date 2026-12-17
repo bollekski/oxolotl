@@ -189,6 +189,10 @@ function cardOf(item: Item, input: BoardInput, t: Words) {
   };
 }
 
+/** Cards that need the user first. */
+export const marked = (a: Card, b: Card) =>
+  Number(b.reason !== null) - Number(a.reason !== null);
+
 export function columns(input: BoardInput, t: Words) {
   const { scope, todo, debt } = input.filters;
   const visible = input.items.filter((item) => {
@@ -207,8 +211,6 @@ export function columns(input: BoardInput, t: Words) {
     const card = cardOf(item, input, t);
     lanes[card.lane].push(card);
   }
-  const marked = (a: Card, b: Card) =>
-    Number(b.reason !== null) - Number(a.reason !== null);
   lanes.open.sort(marked);
   lanes.active.sort(marked);
   const date = (card: Card) =>

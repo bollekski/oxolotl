@@ -27,6 +27,8 @@ export const BOARD_CSS = `
 .b-done .b-title { text-decoration:line-through; }
 .b-mark { border:2px solid var(--oxo-warning); }
 .b-reason,.b-current { font-weight:600; color:var(--oxo-foreground); }
+.b-notice { position:sticky; top:0; z-index:3; background:var(--oxo-card); }
+.b-notice,.b-reason { white-space:pre-line; }
 .b-count { position:relative; z-index:1; }
 .b-hint { position:sticky; top:8px; z-index:2; margin-top:12px; padding:12px; border:1px solid var(--oxo-primary); border-radius:8px; background:var(--oxo-card); font-weight:600; }
 .b-lane:has(>.b-hint:not([hidden])) { outline:2px dashed var(--oxo-primary); }

@@ -21,14 +21,24 @@ export type Situation = {
   worktree: boolean;
   pending: Pending[];
   merging: Set<string>;
+  /** The items whose cards stand in Open now: only these can be dragged along. */
+  open: ReadonlySet<string>;
+  titleOf(id: string): string;
 };
 type Words = Texts["board"];
 const refused = (text: string): Move => ({ kind: "refused", text });
 
-function checkout({ pending, runs }: Situation) {
-  const starting = pending.find((start) => !start.worktree);
-  if (starting) return starting.items.join(", ");
-  return runs.find((run) => !run.worktree && phase(run) === "running")?.runId;
+/** The items at work in the one checkout, which holds one run at a time. */
+function checkoutItems({ pending, runs }: Situation) {
+  const busy =
+    pending.find((start) => !start.worktree) ??
+    runs.find((run) => !run.worktree && phase(run) === "running");
+  return busy?.items;
+}
+
+function blockedText(id: string, name: string, state: Situation, t: Words) {
+  if (state.open.has(id)) return t.together(name);
+  return state.worktree ? t.untilMerge(name) : t.untilDone(name);
 }
 
 function planStart(cards: Card[], state: Situation, t: Words): Move {
@@ -52,25 +62,13 @@ function planStart(cards: Card[], state: Situation, t: Words): Move {
     if (index !== -1) {
       const id = card.item.blocked[index];
       if (id === undefined) throw new Error(t.reload);
-      const run = state.runs.find((run) => run.items.includes(id));
-      const active =
-        state.pending.some((start) => start.items.includes(id)) ||
-        phase(run) === "running" ||
-        phase(run) === "merge";
-      const name = card.blocked[index] ?? id;
-      return refused(
-        active
-          ? worktree
-            ? t.untilMerge(name)
-            : t.untilDone(name)
-          : t.together(name),
-      );
+      return refused(blockedText(id, card.blocked[index] ?? id, state, t));
     }
   }
   if (cards[0].item.disposition === "ready-for-human")
     return { kind: "talk", text: t.opensTalk };
-  const busy = checkout(state);
-  if (!worktree && busy) return refused(t.busy(busy));
+  const busy = checkoutItems(state);
+  if (!worktree && busy) return refused(t.busy(busy.map(state.titleOf)));
   const items: string[] = [];
   while (selected.size) {
     const next = cards.find(

@@ -75,6 +75,8 @@ function plan(
     worktree: true,
     pending: [],
     merging: new Set(),
+    open: new Set(),
+    titleOf: (id) => id.toUpperCase(),
     ...changes,
   };
   const lanes = columns(
@@ -90,6 +92,7 @@ function plan(
     },
     t,
   );
+  state.open = new Set(lanes.open.map((card) => card.item.id));
   const cards = Object.values(lanes)
     .flat()
     .filter((card) => moved.includes(card.item.id));
@@ -194,6 +197,14 @@ describe("a refused move names its reason", () => {
       "Blocked by “B” until it is done",
     ],
     [
+      "a blocker that is no card, such as a feature",
+      [item("a", { blocked: ["f"] })],
+      ["a"],
+      "active",
+      {},
+      "Blocked by “f” until it is merged",
+    ],
+    [
       "a missing pipeline",
       [item("a", { pipeline: "gone" })],
       ["a"],
@@ -207,7 +218,7 @@ describe("a refused move names its reason", () => {
       ["a"],
       "active",
       { worktree: false, runs: [run(["b"], "running", false)] },
-      "Without a worktree only one run works at a time. Now: r1.",
+      "Without a worktree only one run works at a time. Now: “B”.",
     ],
     [
       "another start without a worktree",
@@ -215,7 +226,7 @@ describe("a refused move names its reason", () => {
       ["b"],
       "active",
       { worktree: false, pending: [{ ...starting, left: 3 }] },
-      "Without a worktree only one run works at a time. Now: a.",
+      "Without a worktree only one run works at a time. Now: “A”.",
     ],
     [
       "a ready-for-human card among several",

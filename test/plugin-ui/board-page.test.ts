@@ -94,6 +94,8 @@ beforeEach(() => {
       }
     },
   );
+  vi.stubGlobal("addEventListener", vi.fn());
+  vi.stubGlobal("removeEventListener", vi.fn());
   vi.stubGlobal("requestAnimationFrame", (draw: () => void) => draw());
   vi.stubGlobal("matchMedia", () => ({
     matches: true,
@@ -326,7 +328,10 @@ it("starts a card by keyboard only after five seconds", async () => {
   root.byKey("open").press();
   root.fire("card-one", "keydown", moveRight);
   expect(notice(root)).toBe("Starts with default · Starts in 5 s");
+  const undo = root.byKey("undo-one");
   await vi.advanceTimersByTimeAsync(4000);
+  expect(root.text).toContain("Starts in 1 s");
+  expect(root.byKey("undo-one")).toBe(undo);
   expect(startsSent()).toEqual([]);
   await vi.advanceTimersByTimeAsync(1000);
   expect(startsSent()[0]).toEqual([
@@ -339,6 +344,26 @@ it("starts a card by keyboard only after five seconds", async () => {
     expect.anything(),
   ]);
   page.close();
+});
+it("starts a card that still counts down when the host removes the editor, but none that waits for its pipeline", async () => {
+  const board = { debts: [], pipelines: { two: "quick" }, deliveredAt: {} };
+  const items = [...work.items, { ...story, id: "three", title: "Three" }];
+  const { root, page } = await open("en", { ...work, items, board });
+  await vi.advanceTimersByTimeAsync(0);
+  root.byKey("open").press();
+  root.fire("card-three", "keydown", moveRight);
+  for (const id of ["one", "two"])
+    root.fire(`card-${id}`, "keydown", { key: " ", preventDefault: vi.fn() });
+  root.fire("card-one", "keydown", moveRight);
+  const hidden = vi
+    .mocked(addEventListener)
+    .mock.calls.find(([type]) => type === "pagehide")?.[1] as () => void;
+  hidden();
+  page.close();
+  await vi.advanceTimersByTimeAsync(10000);
+  expect(startsSent().map(([, input]) => input)).toEqual([
+    expect.objectContaining({ items: ["three"], pipeline: "default" }),
+  ]);
 });
 it("undoes a start without asking for a run", async () => {
   const { root, page } = await open("en", work);
@@ -380,10 +405,16 @@ it("puts the card back with the cause of a failed start", async () => {
   const { root, page } = await open("en", work);
   await vi.advanceTimersByTimeAsync(0);
   root.byKey("open").press();
-  root.fire("card-one", "keydown", moveRight);
+  root.fire("card-two", "keydown", moveRight);
   await vi.advanceTimersByTimeAsync(5000);
   expect(root.byKey("open").text).toContain("2");
   expect(root.text).toContain("Not started: Branch run/one exists.");
+  expect(
+    root
+      .descendants()
+      .filter((node) => node.className === "b-title")
+      .map((node) => node.dataset.key),
+  ).toEqual(["card-two", "card-one"]);
   restore();
   page.close();
 });

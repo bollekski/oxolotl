@@ -15,6 +15,7 @@ export function boardActions(
   project: ProjectRequest,
   host: {
     changed(): void;
+    counted(start: Pending): void;
     announce(text: string): void;
     reveal(lane: Lane, key: string): void;
     refresh(): void;
@@ -59,6 +60,14 @@ export function boardActions(
     for (const id of items) errors.set(id, message);
     back(start, `${message} ${t.next}`);
   }
+  function startNow(start: Pending, pipeline: string) {
+    clearInterval(timers.get(start));
+    timers.delete(start);
+    start.left = 0;
+    host.announce(t.pending);
+    void launch(start, pipeline);
+    host.changed();
+  }
   function choose(start: Pending, pipeline: string) {
     start.pipeline = pipeline;
     start.left = 5;
@@ -70,13 +79,8 @@ export function boardActions(
       start,
       setInterval(() => {
         start.left--;
-        if (!start.left) {
-          clearInterval(timers.get(start));
-          timers.delete(start);
-          host.announce(t.pending);
-          void launch(start, pipeline);
-        }
-        host.changed();
+        if (start.left) host.counted(start);
+        else startNow(start, pipeline);
       }, 1000),
     );
   }
@@ -132,8 +136,10 @@ export function boardActions(
       for (const start of [...pending])
         if (start.runId && ids.has(start.runId)) forget(start);
     },
-    close() {
-      for (const timer of timers.values()) clearInterval(timer);
+    /** The host removes the editor with its tab: a start still counting down would be lost. */
+    startCounting() {
+      for (const start of [...timers.keys()])
+        if (start.pipeline !== null) startNow(start, start.pipeline);
     },
   };
 }
