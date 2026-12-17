@@ -18,6 +18,7 @@ import {
 } from "./skills.ts";
 
 export const projectSettingsRequests = {
+  saveWorktree: "runs.saveWorktree",
   agents: "agents.settings",
   saveAgents: "agents.save",
   evolution: "project.evolution",
@@ -32,6 +33,7 @@ type ProjectGate = { source: string } & (
 );
 
 export type ProjectSettingsView = Pick<ScaleStatus, "size" | "risk"> & {
+  worktree: boolean;
   initialized: boolean;
   backend: string;
   stages: StageStatus[];

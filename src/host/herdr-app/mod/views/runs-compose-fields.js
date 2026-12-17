@@ -28,6 +28,7 @@ import {
   regionHead,
   space,
   stateSign,
+  switchLine,
   textField,
   tick,
   toneColor,
@@ -75,24 +76,6 @@ function glyphButton(ui, id, glyph, label, run) {
     compact: true,
     disabled: ui.draft.busy,
   });
-}
-
-/** A row that switches with a click, its box at the lead, its hint below. */
-function switchLine(ui, id, { label, on, set, note }) {
-  const { t, draft } = ui;
-  return v_flex()
-    .child(
-      line(t, id, {
-        depth: 0,
-        selected: false,
-        lead: [foldLane(t, `${id}-fold`, null), tick(t, on ? "all" : "none")],
-        title: lineTitle(t, label, { strong: false, quiet: false }),
-        after: [],
-        trailing: [],
-        select: draft.busy ? null : set,
-      }),
-    )
-    .child(inset(hint(t, note)));
 }
 
 function offers(ui, view) {
@@ -397,7 +380,8 @@ function pipeline(ui, view) {
     );
   if (view.steps.length > 0) box.child(inset(hint(t, c.steps(view.steps))));
   box.child(
-    switchLine(ui, "runs-worktree", {
+    switchLine(t, "runs-worktree", {
+      disabled: draft.busy,
       label: c.worktree,
       on: worktree,
       note: c.worktreeHint,
@@ -406,7 +390,8 @@ function pipeline(ui, view) {
   );
   if (worktree)
     box.child(
-      switchLine(ui, "runs-parallel", {
+      switchLine(t, "runs-parallel", {
+        disabled: draft.busy,
         label: c.parallel,
         on: parallel,
         note: c.parallelHint,

@@ -989,3 +989,24 @@ export function agentPopup(
       ),
     );
 }
+
+/** A row that switches with a click, its box at the lead, its hint below. */
+export function switchLine(
+  t,
+  id,
+  { label, on, set, note, disabled, selected = false },
+) {
+  return v_flex()
+    .child(
+      line(t, id, {
+        depth: 0,
+        selected,
+        lead: [foldLane(t, `${id}-fold`, null), tick(t, on ? "all" : "none")],
+        title: lineTitle(t, label, { strong: false, quiet: false }),
+        after: [],
+        trailing: [],
+        select: disabled ? null : set,
+      }),
+    )
+    .child(inset(hint(t, note)));
+}

@@ -183,6 +183,10 @@ function fakeServices(runs: Runs): ProjectServices {
     runnerOf: () => untouched("runner"),
     isRunBranchMerged: refuse("isRunBranchMerged"),
     evolutionOf: refuse("evolutionOf"),
+    runSettings: {
+      worktree: async () => true,
+      saveWorktree: refuse("saveWorktree"),
+    },
     settingsOf: refuse("settingsOf"),
     skills: {
       prepare: async () => ({ kind: "ready" }),

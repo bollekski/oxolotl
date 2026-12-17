@@ -77,6 +77,7 @@ function workerWith(
 
 function handle(host: FakeOrcaHost, runs: ReturnType<typeof fakeRuns>) {
   handleRunRequests(host.views, {
+    runSettings: { worktree: async () => false, saveWorktree: async () => {} },
     actionsOf: async () => [],
     skills: { prepare: async () => ({ kind: "ready" }) },
     runsOf: runs.runsOf,

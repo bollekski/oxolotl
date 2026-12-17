@@ -154,6 +154,7 @@ function handleAll(
   });
   handleSkillRequests(ui, services.skills);
   handleRunRequests(ui, {
+    runSettings: services.runSettings,
     actionsOf: services.actionsOf.bind(services),
     skills: services.skills,
     runsOf,
@@ -182,6 +183,7 @@ function handleAll(
   handlePipelineRequests(ui, { pipelinesOf, runnerOf, agents, unreadable });
   handleEvolution(ui, services);
   handleProjectSettings(ui, {
+    runSettings: services.runSettings,
     read: services.settingsOf.bind(services),
     runnerOf,
     agents,

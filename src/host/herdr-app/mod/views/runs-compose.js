@@ -87,7 +87,10 @@ export class RunComposition {
       if (this.draft !== draft) return;
       draft.offer = offer;
       if (offer.kind === "offer") {
-        Object.assign(draft, prefill(this.last, offer.items, offer.pipelines));
+        Object.assign(
+          draft,
+          prefill(this.last, offer.items, offer.pipelines, offer.worktree),
+        );
         for (const { id } of offer.items)
           draft.grips.set(id, cx.focus_handle());
         draft.search = this.input(

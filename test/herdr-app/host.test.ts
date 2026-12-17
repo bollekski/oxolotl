@@ -272,6 +272,10 @@ function facadeOver(clis: HerdrClis, posted: string[] = []) {
     runnerOf: refuse("runner"),
     isRunBranchMerged: refuse("isRunBranchMerged"),
     evolutionOf: refuse("evolutionOf"),
+    runSettings: {
+      worktree: async () => true,
+      saveWorktree: refuse("saveWorktree"),
+    },
     settingsOf: refuse("settingsOf"),
     skills: {
       prepare: async () => ({ kind: "ready" }),

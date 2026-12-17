@@ -1,5 +1,6 @@
 // The project's services of the UI facade, alike for every host that carries the views: the files
 // of the project, its work store and runs, the agents' activity, and the runner the host names.
+
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import {
@@ -66,6 +67,8 @@ import {
 } from "../ui-facade.contract/index.ts";
 import type { UiState } from "../ui-state.contract/index.ts";
 import { activityFolder } from "../ui-state.json/index.ts";
+import { UserSettingsError } from "../user-settings.contract/index.ts";
+import { createRunSettings } from "../user-settings.json/index.ts";
 import {
   createWorkWatches,
   type SettingsFolder,
@@ -92,6 +95,7 @@ export type UiServicesHost = {
 /** The project's services of the facade over the files of the project and the given runner. */
 export function uiProjectServices(host: UiServicesHost): ProjectServices {
   const { observation, agents } = host;
+  const runSettings = createRunSettings();
   const pipelinesOf = (projectDir: string) =>
     createPipelines(createJsonProjectSettings({ projectDir }));
   return {
@@ -117,7 +121,9 @@ export function uiProjectServices(host: UiServicesHost): ProjectServices {
     sessionsOf: (projectDir) => sessionsOf(host, projectDir),
     runnerOf: (projectDir) => host.runnerOf(projectDir),
     isRunBranchMerged,
-    settingsOf: settingsView,
+    runSettings,
+    settingsOf: async (dir) =>
+      settingsView(dir, await runSettings.worktree(dir)),
     evolutionOf: async (projectDir) =>
       projectEvolution({
         projectDir,
@@ -164,7 +170,10 @@ async function watchedStoreOf(
   return watchedStore(projectDir, selection, settings.refreshSeconds * 1_000);
 }
 
-async function settingsView(projectDir: string): Promise<ProjectSettingsView> {
+async function settingsView(
+  projectDir: string,
+  worktree: boolean,
+): Promise<ProjectSettingsView> {
   const { stage, scale, docsFolder, ...project } =
     await readProjectSettings(projectDir);
   const [stages, pipelines] = await Promise.all([
@@ -178,6 +187,7 @@ async function settingsView(projectDir: string): Promise<ProjectSettingsView> {
   ]);
   return {
     ...project,
+    worktree,
     ...readScaleValues(scale),
     stages,
     skills: stage.skills,
@@ -346,6 +356,7 @@ function workWith(projectDir: string, selection: ProjectContext["work"]): Work {
 function isUnreadableStore(error: unknown): error is Error {
   return (
     error instanceof WorkStoreError ||
+    error instanceof UserSettingsError ||
     error instanceof RunCheckoutError ||
     error instanceof ProjectSettingsError ||
     error instanceof MissingPipelinesError ||

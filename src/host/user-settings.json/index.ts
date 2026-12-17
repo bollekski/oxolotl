@@ -14,6 +14,7 @@ import { homedir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
 import { name } from "../../cross-cutting/product.model/index.ts";
 import {
+  type RunSettings,
   type UserSettings,
   UserSettingsError,
 } from "../user-settings.contract/index.ts";
@@ -100,7 +101,7 @@ async function readSettings(file: string): Promise<Record<string, unknown>> {
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return {};
     throw new UserSettingsError(
-      `The settings in ${file} cannot be read: ${messageOf(error)}`,
+      `The settings in ${file} cannot be read: ${messageOf(error)}. Check read access and retry.`,
       { cause: error },
     );
   }
@@ -135,4 +136,45 @@ export function userModelsFile(): string {
     }),
     "models.json",
   );
+}
+
+/** One preference per checkout, shared by the hosts and the command line. */
+export function createRunSettings(
+  folders: UserFolders = {
+    platform: process.platform,
+    home: homedir(),
+    env: process.env,
+  },
+): RunSettings {
+  async function read(projectDir: string) {
+    const file = join(configDir(folders), "runs.json");
+    const values = await readSettings(file);
+    const value = values[projectDir];
+    if (value !== undefined && typeof value !== "boolean")
+      throw unusable(
+        file,
+        `set the worktree value for ${projectDir} to true or false`,
+      );
+    return { file, values, worktree: value ?? true };
+  }
+  return {
+    async worktree(projectDir) {
+      return (await read(projectDir)).worktree;
+    },
+    async saveWorktree(projectDir, value) {
+      const { file, values } = await read(projectDir);
+      try {
+        await mkdir(dirname(file), { recursive: true });
+        await replaceFile(
+          await linkTarget(file),
+          `${JSON.stringify({ ...values, [projectDir]: value }, null, 2)}\n`,
+        );
+      } catch (error) {
+        throw new UserSettingsError(
+          `Cannot save ${file}: ${messageOf(error)}. Check write access and retry.`,
+          { cause: error },
+        );
+      }
+    },
+  };
 }

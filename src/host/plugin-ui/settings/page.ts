@@ -43,6 +43,9 @@ export const SETTINGS_CSS = `
 .settings-agent :focus-visible{outline:2px solid var(--oxo-ring)}
 .settings-appearance{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .settings-appearance select{margin-inline-start:8px;min-height:28px;font:inherit;color:inherit;background:var(--oxo-background);border:1px solid var(--oxo-border);border-radius:4px}
+.settings-worktree{display:flex;align-items:flex-start;gap:8px;cursor:pointer}
+.settings-worktree input{min-width:24px;min-height:24px;margin:0;accent-color:var(--oxo-primary)}
+.settings-worktree input:focus-visible{outline:2px solid var(--oxo-ring)}
 .settings-panel{padding:16px var(--settings-inset)}
 .settings-panel[hidden],.settings-article[hidden]{display:none}
 .settings-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;width:100%}
@@ -76,6 +79,7 @@ export const SETTINGS_CSS = `
 `;
 
 const labels = {
+  runs: texts.runs.tab,
   agents: texts.agentPreferences.title,
   evolution: texts.evolution.title,
   appearance: texts.appearance.title,
@@ -87,6 +91,7 @@ const labels = {
 };
 
 const marks = {
+  runs: "M6 4v16l13-8z",
   agents: "M4 20v-2a8 6 0 0 1 16 0v2 M12 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8",
   evolution: "M3 17 10 10l4 4 7-9 M14 5h7v7",
   appearance: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M12 3v18",
@@ -120,6 +125,7 @@ export function mountSettings(
     });
   }
   const panels = {
+    runs: makeGroup("runs"),
     project: makeGroup("project"),
     stages: makeGroup("stages"),
     gates: makeGroup("gates"),
@@ -128,6 +134,42 @@ export function mountSettings(
     evolution: makeGroup("evolution"),
     agents: makeGroup("agents"),
   };
+  const worktree = el("input", "");
+  worktree.type = "checkbox";
+  const feedback = el("div", "a-note");
+  feedback.setAttribute("role", "status");
+  panels.runs.panel.append(
+    el(
+      "label",
+      "settings-worktree",
+      worktree,
+      el(
+        "span",
+        "",
+        texts.compose.worktree,
+        el("div", "a-hint", s.worktreeDetail),
+      ),
+    ),
+    el("p", "a-hint", s.worktreeScope),
+    feedback,
+  );
+  worktree.addEventListener("change", async () => {
+    worktree.disabled = true;
+    feedback.textContent = texts.agentPreferences.saving;
+    try {
+      await transport.request(projectSettingsRequests.saveWorktree, {
+        ...project,
+        worktree: worktree.checked,
+      });
+      feedback.textContent = "";
+      await reload();
+    } catch (error) {
+      feedback.textContent = messageOf(error);
+      if (current !== null) worktree.checked = current.worktree;
+    } finally {
+      worktree.disabled = false;
+    }
+  });
   const agents = agentPanel(panels.agents.panel, project);
   panels.agents.summary.textContent = texts.agentPreferences.scope;
   const groups = Object.values(panels);
@@ -220,6 +262,7 @@ export function mountSettings(
           group.section !== "evolution"
         )
           group.summary.textContent = summary[group.section];
+      worktree.checked = settings.worktree;
       panels.project.panel.replaceChildren(projectValues(facts));
       panels.stages.panel.replaceChildren(
         stageDetails(settings.stages, operator.action),
@@ -349,6 +392,7 @@ function summaries(
     ),
   );
   return {
+    runs: settings.worktree ? s.withWorktree : s.withoutWorktree,
     project: facts.map(([, value]) => value).join(" · "),
     stages: s.stageProgress(reached, settings.stages.length),
     gates: s.gateSummary(

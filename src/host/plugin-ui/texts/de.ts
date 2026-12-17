@@ -286,9 +286,8 @@ const textsWith = (h: HostPhrases): Texts => ({
     pipelineTitle: "Pipeline",
     pipelineLabel: "Pipeline wählen",
     steps: (steps) => `Steps: ${steps.join(", ")}`,
-    worktree: "Worktree anlegen",
-    worktreeHint:
-      "Der Lauf arbeitet in einem neuen Worktree auf eigenem Branch; ohne ihn in diesem Checkout auf dem aktuellen Branch.",
+    worktree: "Im Worktree arbeiten",
+    worktreeHint: "Vorbelegt aus deinen Lauf-Einstellungen.",
     parallel: "Parallel",
     parallelHint:
       "Work Items, die nicht aufeinander warten, bekommen je einen Lauf mit eigenem Worktree und Branch und werden einzeln gemergt. Läufe, die dieselben Dateien ändern, können beim Merge kollidieren.",
@@ -476,6 +475,11 @@ const textsWith = (h: HostPhrases): Texts => ({
       `Agenteneinstellungen: ${cause} Prüfe die Werte und den Zugriff auf die Einstellungen und versuche es erneut.`,
   },
   settings: {
+    withWorktree: "Worktree",
+    withoutWorktree: "Ohne Worktree",
+    worktreeDetail:
+      "Jeder Lauf bekommt einen eigenen Branch, den du mergst. Ohne Worktree arbeiten Läufe direkt in diesem Checkout, immer nur einer.",
+    worktreeScope: "Gilt für dich in diesem Projekt, nicht für das Team.",
     tab: "Einstellungen",
     loading: "Projekteinstellungen werden gelesen …",
     error: "Projekteinstellungen nicht lesbar",

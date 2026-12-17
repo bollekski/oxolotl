@@ -13,7 +13,13 @@ import { settingFaultText } from "../setting-fault.ts";
 import type { Texts } from "../texts/index.ts";
 
 /** The groups of the page in the HTML view's order; Pipelines is a view of its own in the pane. */
-export const settingsGroups = ["project", "stages", "gates", "skills"] as const;
+export const settingsGroups = [
+  "runs",
+  "project",
+  "stages",
+  "gates",
+  "skills",
+] as const;
 export type SettingsGroup = (typeof settingsGroups)[number];
 
 /** The answer of `project.settings` as data, or an Error naming why there is none. */
@@ -57,6 +63,7 @@ export function groupSummaries(
     ),
   );
   return {
+    runs: settings.worktree ? s.withWorktree : s.withoutWorktree,
     project: projectFacts(settings, texts)
       .map(([, value]) => value)
       .join(" · "),
@@ -82,6 +89,7 @@ export function pipelineSummary(
 /** The name of each group's header. */
 export function groupLabel(group: SettingsGroup, texts: Texts): string {
   return {
+    runs: texts.runs.tab,
     project: texts.shell.project,
     stages: texts.settings.stages,
     gates: texts.settings.gates,

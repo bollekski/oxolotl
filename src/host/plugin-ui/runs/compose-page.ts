@@ -250,17 +250,17 @@ export function mountComposition(
   function openPage(chosen?: string[]): void {
     if (open !== null && open.result === "busy") return;
     const draft = host.memory.draft();
-    openWith(draft?.query ?? "", ({ items, pipelines }) => {
+    openWith(draft?.query ?? "", ({ items, pipelines, worktree }) => {
       const last = host.memory.last();
       if (chosen !== undefined && draft !== null)
-        return joinChosen(chosen, draft.run, last, items, pipelines);
+        return joinChosen(chosen, draft.run, last, items, pipelines, worktree);
       if (chosen !== undefined)
         return {
-          compose: prefillChosen(chosen, last, items, pipelines),
+          compose: prefillChosen(chosen, last, items, pipelines, worktree),
           dropped: [],
         };
       return draft === null
-        ? prefill(last, items, pipelines)
+        ? prefill(last, items, pipelines, worktree)
         : resume(draft.run, items, pipelines);
     });
   }
@@ -269,7 +269,7 @@ export function mountComposition(
     if (open !== null) end(open);
     const mine: Open = {
       offer: null,
-      ...prefill(null, [], []),
+      ...prefill(null, [], [], true),
       query,
       paramsOpen: false,
       preOpen: false,

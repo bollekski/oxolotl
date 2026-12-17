@@ -67,6 +67,7 @@ function worker(
   const host = fakeOrcaHost(storage);
   const cache = createRunnerCache(() => kept.runner);
   handleRunRequests(host.views, {
+    runSettings: { worktree: async () => false, saveWorktree: async () => {} },
     actionsOf,
     skills: { prepare: async () => ({ kind: "ready" }) },
     runsOf: async () => runsOf(project, kept),
@@ -583,6 +584,7 @@ describe("runs.offer", () => {
     const { ask } = worker();
     const answer = await ask<RunsOffer>("runs.offer");
     if (answer.kind !== "offer") throw new Error(JSON.stringify(answer));
+    expect(answer.worktree).toBe(false);
 
     expect(answer.pipelines).toEqual(["default"]);
     expect(answer.items.map((item) => [item.id, item.blocked])).toEqual([

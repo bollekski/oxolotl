@@ -814,6 +814,7 @@ describe("composing a run in place of the list", () => {
         case "runs.offer":
           return {
             kind: "offer",
+            worktree: true,
             items: [item("010", "Cart"), item("020", "Pay")],
             pipelines: ["default"],
             agents: { kind: "agents", agents: [] },

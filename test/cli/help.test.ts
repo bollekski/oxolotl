@@ -63,7 +63,7 @@ describe("--help", () => {
     const result = await run("run", "start", "--help");
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toContain(
-      "run start <id>... [--pipeline <name>] [--step <step>]... [--model <step>=<model>]... [--effort <step>=<effort>]... [--no-worktree | --parallel] [--json]",
+      "run start <id>... [--pipeline <name>] [--step <step>]... [--model <step>=<model>]... [--effort <step>=<effort>]... [--worktree | --no-worktree] [--parallel] [--json]",
     );
   });
 

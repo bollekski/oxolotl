@@ -30,6 +30,7 @@ import {
   region,
   space,
   stateOf,
+  switchLine,
 } from "../ui.js";
 import { AgentPreferences } from "./agent-preferences.js";
 import { REFRESH_MS, refresh } from "./form-data.js";
@@ -47,6 +48,8 @@ export class SettingsView {
     this.open = null;
     this.handle = null;
     this.skillNote = null;
+    this.savingWorktree = false;
+    this.worktreeError = null;
   }
 
   show(cx) {
@@ -89,6 +92,26 @@ export class SettingsView {
       ? evolutionSection(await readEvolution(this.facade), this.pane.text)
       : null;
     return { ...settings, installedSkills: skills, evolution };
+  }
+
+  saveWorktree(cx, worktree) {
+    this.savingWorktree = true;
+    this.worktreeError = null;
+    cx.spawn(async (cx) => {
+      try {
+        await this.facade.request(
+          "runs.saveWorktree",
+          { project: null, worktree },
+          cx,
+        );
+        await refresh(this.data, () => this.ask(), notSetUp);
+      } catch (error) {
+        this.worktreeError = messageOf(error);
+      } finally {
+        this.savingWorktree = false;
+        cx.notify();
+      }
+    });
   }
 
   removeSkills(cx, x) {
@@ -253,6 +276,30 @@ export class SettingsView {
     const { t } = f;
     const s = x.settings;
     switch (group) {
+      case "runs": {
+        const id = "settings-worktree";
+        const run = (cx) => this.saveWorktree(cx, !settings.worktree);
+        const selected =
+          !this.savingWorktree && f.cursor.place({ id, kind: "action", run });
+        return column(
+          switchLine(t, id, {
+            label: this.savingWorktree
+              ? x.agentPreferences.saving
+              : x.compose.worktree,
+            on: settings.worktree,
+            selected,
+            disabled: this.savingWorktree,
+            note: s.worktreeDetail,
+            set: (cx) => {
+              f.leave();
+              f.cursor.point(id);
+              run(cx);
+            },
+          }),
+          hint(t, s.worktreeScope),
+          ...(this.worktreeError === null ? [] : [hint(t, this.worktreeError)]),
+        );
+      }
       case "agents":
         return this.preferences.render(f, x);
       case "evolution":
@@ -417,6 +464,7 @@ export function operatorFeedback(t, x, state) {
 }
 
 const groupGlyphs = {
+  runs: "play",
   agents: "network",
   evolution: "arrow-up",
   project: "folder",

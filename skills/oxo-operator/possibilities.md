@@ -16,6 +16,7 @@ Find your wish, then the means. `oxo <command> --help` has the details of a comm
 | Use another agent, model or effort | The step file; for one run, `--model` and `--effort` of `oxo run start` |
 | Let a step work with my own skill | [Skill mapping](../oxo-setup/skill-mapping.md) |
 | See which runs will start | In Orca and the herdr app, open **Runs**, choose **Compose run** and drag the grips or use the arrow keys. **This starts** shows the runs, their branches and any work without review. |
+| Choose where runs work | In Orca and the herdr app, **Settings › Runs** sets your default for this project. A new worktree is on by default. Change it for one run while composing or with `oxo run start --worktree` or `--no-worktree`. |
 | Work on independent items at the same time | `oxo run start` with `--parallel` |
 | Keep the work in GitHub Issues | [Setup](../oxo-setup/SKILL.md), tracker `github` |
 | Have the steps improve from past runs | Enable [coaching](../oxo-setup/factory.md#coaching), then choose **Agents** and **Coach** in the header of Orca or the herdr app, run `oxo evolve` or let a merge start the coach. Only the window uses `coachAgent`, `coachModel` and `coachEffort` from the host’s user settings. Empty fields use single-session defaults. Answer proposals in the coach’s terminal. Your own brief in `.oxolotl/evolution/coach.md` replaces the bundled one. |

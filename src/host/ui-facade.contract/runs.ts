@@ -160,6 +160,7 @@ export type OfferedItem = {
 export type RunsOffer =
   | {
       kind: "offer";
+      worktree: boolean;
       items: OfferedItem[];
       pipelines: string[];
       agents: AgentOffers;

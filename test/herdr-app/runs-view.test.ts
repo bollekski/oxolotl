@@ -131,7 +131,7 @@ describe("native Compose run", () => {
       due: null,
     },
   ];
-  const { compose } = prefill(null, items, ["default"]);
+  const { compose } = prefill(null, items, ["default"], true);
   const steps = [
     {
       id: "build",

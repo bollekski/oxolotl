@@ -18,6 +18,7 @@ const en = textsFor("en", herdr);
 
 const settings: ProjectSettingsView = {
   initialized: true,
+  worktree: false,
   backend: "local",
   size: null,
   risk: null,
@@ -59,7 +60,13 @@ describe("native settings", () => {
   });
 
   it("has no group Appearance: theme and language come from the app", () => {
-    expect(settingsGroups).toEqual(["project", "stages", "gates", "skills"]);
+    expect(settingsGroups).toEqual([
+      "runs",
+      "project",
+      "stages",
+      "gates",
+      "skills",
+    ]);
   });
 
   it("names backend, size and risk, unset ones as unset", () => {
@@ -72,6 +79,7 @@ describe("native settings", () => {
 
   it("sums up each group in its header", () => {
     expect(groupSummaries(settings, en)).toMatchObject({
+      runs: "Without worktree",
       stages: en.settings.stageProgress(1, 2),
       gates: en.settings.gateSummary(
         en.settings.verifyCount(1),

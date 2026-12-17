@@ -20,6 +20,7 @@ import {
   parseProjectRequest,
   projectSettingsRequests,
 } from "../ui-facade.contract/index.ts";
+import type { RunSettings } from "../user-settings.contract/index.ts";
 import { WorkspaceNotFoundError } from "../workspaces.contract/index.ts";
 import {
   operatorPick,
@@ -33,6 +34,7 @@ import { projectDirOf, workspaceOf } from "./workspace.ts";
 
 type SettingsStore = {
   read(projectDir: string): Promise<ProjectSettingsView>;
+  runSettings: RunSettings;
   runnerOf: RunnerOf;
   /** What oxolotl knows of the agents the runner starts. */
   agents: Pick<AgentCatalog, "skillInvocation">;
@@ -45,6 +47,18 @@ export function handleProjectSettings(
   ui: UiContext,
   store: SettingsStore,
 ): void {
+  ui.handle(projectSettingsRequests.saveWorktree, async (input) => {
+    const dir = await projectDirOf(ui, parseProjectRequest(input));
+    if (
+      !input ||
+      typeof input !== "object" ||
+      !("worktree" in input) ||
+      typeof input.worktree !== "boolean"
+    )
+      throw new Error("runs.saveWorktree: send worktree as true or false.");
+    await store.runSettings.saveWorktree(dir, input.worktree);
+    return { kind: "saved" };
+  });
   ui.handle(projectSettingsRequests.agents, async (input) => {
     parseProjectRequest(input);
     return readAgentPreferences(ui);

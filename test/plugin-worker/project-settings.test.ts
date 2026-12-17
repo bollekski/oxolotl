@@ -1,4 +1,5 @@
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { contextFile } from "../../src/cross-cutting/product.model/index.ts";
@@ -30,6 +31,26 @@ function worker() {
 }
 
 describe("project.settings", () => {
+  it("saves the worktree choice for the project and reads it on reopening", async () => {
+    const home = await mkdtemp(join(tmpdir(), "oxo-preferences-"));
+    try {
+      for (const key of ["HOME", "XDG_CONFIG_HOME", "APPDATA"])
+        vi.stubEnv(key, home);
+      const { host } = worker();
+      await host.request(projectSettingsRequests.saveWorktree, {
+        project,
+        worktree: false,
+      });
+      expect(await worker().read()).toMatchObject({
+        kind: "settings",
+        settings: { worktree: false },
+      });
+    } finally {
+      vi.unstubAllEnvs();
+      await rm(home, { recursive: true, force: true });
+    }
+  });
+
   it("shows the effective stage skills, current scale and the sources of project and pipeline gates", async () => {
     await writeContextFile(
       project,
@@ -47,6 +68,7 @@ describe("project.settings", () => {
     expect(await worker().read()).toEqual({
       kind: "settings",
       settings: {
+        worktree: true,
         initialized: true,
         backend: "github",
         size: "m",
@@ -89,6 +111,7 @@ describe("project.settings", () => {
     expect(await read()).toEqual({
       kind: "settings",
       settings: {
+        worktree: true,
         initialized: false,
         backend: "local",
         size: null,

@@ -931,7 +931,7 @@ contract.
 
 ## run start
 
-`oxo run start <id>... [--pipeline <name>] [--step <step>]... [--model <step>=<model>]... [--effort <step>=<effort>]... [--no-worktree | --parallel] --json` starts runs
+`oxo run start <id>... [--pipeline <name>] [--step <step>]... [--model <step>=<model>]... [--effort <step>=<effort>]... [--worktree | --no-worktree] [--parallel] --json` starts runs
 of stories, bugs, todos and debts along a pipeline, `default` without `--pipeline`
 (`docs/domain-model.md`, "Runs"). Each run works its items in the order given.
 
@@ -955,7 +955,8 @@ of stories, bugs, todos and debts along a pipeline, `default` without `--pipelin
 - **Review.** Every item that gets a verify step gets `review: required` where the run works,
   committed there. The run adds no task the pipeline does not list: a code review is a verify
   step whose brief asks for it.
-- **Worktree.** By default a worktree per run on the branch `run/<first id of the run>`, started from the current
+- **Worktree.** Settings › Runs stores your choice for this project outside the repository.
+  With no choice set, each run gets a worktree. `--worktree` requests one for this run on the branch `run/<first id of the run>`, started from the current
   branch. `--no-worktree` works in the current checkout on its current branch.
 - **Coordinator.** Started last, with the agent, model and effort of the pipeline's `coordinator`.
   Its brief names the items and their tasks with the agent, model and effort of each. The

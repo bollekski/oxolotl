@@ -17,3 +17,8 @@ export class UserSettingsError extends Error {
     this.name = "UserSettingsError";
   }
 }
+
+export interface RunSettings {
+  worktree(projectDir: string): Promise<boolean>;
+  saveWorktree(projectDir: string, value: boolean): Promise<void>;
+}

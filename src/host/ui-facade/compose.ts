@@ -1,6 +1,7 @@
 // What "Compose run" asks before a start: the entries that may run, the start conditions of a
 // selection, the runs it would make and an entry's text. The conditions name what `Runs.start` would
 // refuse; the start decides.
+
 import type { ModelCatalog } from "../../logic/agent-catalog.contract/index.ts";
 import {
   type Fix,
@@ -23,6 +24,7 @@ import type {
   RunsPreview,
   RunsRead,
 } from "../ui-facade.contract/index.ts";
+import type { RunSettings } from "../user-settings.contract/index.ts";
 import { agentOffers } from "./agent-offers.ts";
 import type { IsUnreadableStore, RunsOf } from "./run.ts";
 import type { WorkOf } from "./run-list.ts";
@@ -32,6 +34,7 @@ import type { RunnerOf } from "./run-now.ts";
 export type PipelinesOf = (projectDir: string) => Pipelines;
 
 export type ComposeStore = {
+  runSettings: RunSettings;
   workOf: WorkOf;
   pipelinesOf: PipelinesOf;
   runnerOf: RunnerOf;
@@ -55,6 +58,7 @@ export function offer(
     ]);
     return {
       kind: "offer",
+      worktree: await store.runSettings.worktree(projectDir),
       pipelines,
       agents,
       items: [

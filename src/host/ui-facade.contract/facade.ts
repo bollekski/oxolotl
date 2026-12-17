@@ -1,3 +1,4 @@
+import type { RunSettings } from "../user-settings.contract/index.ts";
 import type { SkillService } from "./skills.ts";
 // The UI facade: the one place that answers every request of the views and posts their events
 // (docs/components.md, "ui-facade"). A transport, such as a host's plugin worker or a local
@@ -123,6 +124,7 @@ export type RequirementsProject = {
 
 /** The project's services the facade calls, each for the project in a folder. */
 export type ProjectServices = {
+  runSettings: RunSettings;
   /** The work list of the project. */
   workList(projectDir: string): Promise<WorkList>;
   /** A watch factory: `changed` hears the project whose work store changed, once per burst. */

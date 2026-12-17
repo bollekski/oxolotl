@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// Composition root of the CLI.
 import { readFileSync, realpathSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -108,6 +107,8 @@ import {
 } from "../project-skills/index.ts";
 import { agentCatalog, runnerFor } from "../runner/index.ts";
 import type { LocalUi } from "../ui-composition/index.ts";
+// Composition root of the CLI.
+import { createRunSettings } from "../user-settings.json/index.ts";
 import { parseAddRequest, renderAddJson, renderAddLine } from "./add.ts";
 import {
   HookSettingsError,
@@ -259,6 +260,7 @@ const optionSpecs = {
   step: { type: "string", multiple: true },
   model: { type: "string", multiple: true },
   effort: { type: "string", multiple: true },
+  worktree: { type: "boolean" },
   "no-worktree": { type: "boolean" },
   parallel: { type: "boolean" },
   evidence: { type: "string" },
@@ -955,19 +957,31 @@ const commands: Record<string, Command> = {
   },
   "run start": {
     summary:
-      'Starts a run of stories, bugs, todos and debts, worked in the order given: a worktree on a branch of its own (--no-worktree: the current checkout), a run, the tasks of the pipeline (--pipeline, default "default"), and their coordinator. Every item gets every step of the pipeline; --step, repeated, takes only the steps named. An item that gets a verify step gets review: required; one without a build step must be built. The run adds no step the pipeline does not list. --model and --effort, each <step>=<value> and repeatable, set a step\'s model and effort for this run. --parallel starts a run with a worktree of its own per group of items that no blocked_by connects, so independent items run in parallel. Run it in a terminal of a runner.',
+      'Starts a run of stories, bugs, todos and debts, worked in the order given: the worktree choice from Settings for this project (default on, --worktree for a new branch, --no-worktree for the current checkout), a run, the tasks of the pipeline (--pipeline, default "default"), and their coordinator. Every item gets every step of the pipeline; --step, repeated, takes only the steps named. An item that gets a verify step gets review: required; one without a build step must be built. The run adds no step the pipeline does not list. --model and --effort, each <step>=<value> and repeatable, set a step\'s model and effort for this run. --parallel starts a run with a worktree of its own per group of items that no blocked_by connects, so independent items run in parallel. Run it in a terminal of a runner.',
     synopsis:
-      "<id>... [--pipeline <name>] [--step <step>]... [--model <step>=<model>]... [--effort <step>=<effort>]... [--no-worktree | --parallel] [--json]",
-    options: ["pipeline", "step", "model", "effort", "no-worktree", "parallel"],
+      "<id>... [--pipeline <name>] [--step <step>]... [--model <step>=<model>]... [--effort <step>=<effort>]... [--worktree | --no-worktree] [--parallel] [--json]",
+    options: [
+      "pipeline",
+      "step",
+      "model",
+      "effort",
+      "worktree",
+      "no-worktree",
+      "parallel",
+    ],
     positionals: "several",
     run: async ({ open, texts, ids, options }) => {
-      const { runs, pipelines } = await open();
+      if (options.worktree && options["no-worktree"])
+        throw new UsageError("Choose only one worktree flag.");
+      const { dir, runs, pipelines } = await open();
       const name = options.pipeline ?? defaultPipelineName;
       const pipeline = await pipelines.pipeline(name);
       const started = await runs.start({
         items: ids,
         pipeline: name,
-        worktree: options["no-worktree"] !== true,
+        worktree: options["no-worktree"]
+          ? false
+          : (options.worktree ?? (await createRunSettings().worktree(dir))),
         parallel: options.parallel === true,
         max: null,
         only: onlySteps(pipeline, options.step, ids),

@@ -49,7 +49,7 @@ function offeredIds(offered: OfferedItem[]): Set<string> {
 }
 
 /**
- * The page as it opens: the last start, as far as it is still offered, in a new worktree, not
+ * The page as it opens: the last start, as far as it is still offered, with the project preference, not
  * parallel.
  * `dropped` names the ids of the last start that are gone.
  */
@@ -57,6 +57,7 @@ export function prefill(
   last: LastStart | null,
   offered: OfferedItem[],
   pipelines: string[],
+  worktree: boolean,
 ): { compose: Compose; dropped: string[] } {
   const fresh: Compose = {
     ids: [],
@@ -64,7 +65,7 @@ export function prefill(
     max: "",
     setups: {},
     pipeline: preferred(pipelines),
-    worktree: true,
+    worktree,
     parallel: false,
   };
   if (last === null) return { compose: fresh, dropped: [] };
@@ -98,12 +99,14 @@ export function prefillChosen(
   last: LastStart | null,
   offered: OfferedItem[],
   pipelines: string[],
+  worktree: boolean,
 ): Compose {
   const pipeline = last === null ? preferred(pipelines) : last.pipeline;
   return prefill(
     { items: ids, pipeline, only: {}, max: null },
     offered,
     pipelines,
+    worktree,
   ).compose;
 }
 
@@ -145,12 +148,13 @@ export function joinChosen(
   last: LastStart | null,
   offered: OfferedItem[],
   pipelines: string[],
+  worktree: boolean,
 ): { compose: Compose; dropped: string[] } {
   const { compose, dropped } = resume(kept, offered, pipelines);
-  const opening = prefill(last, offered, pipelines).compose;
+  const opening = prefill(last, offered, pipelines, worktree).compose;
   if (sameRun(compose, opening))
     return {
-      compose: prefillChosen(ids, last, offered, pipelines),
+      compose: prefillChosen(ids, last, offered, pipelines, worktree),
       dropped: [],
     };
   const open = offeredIds(offered);

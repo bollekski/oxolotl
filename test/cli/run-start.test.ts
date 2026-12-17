@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { contextFile } from "../../src/cross-cutting/product.model/index.ts";
+import { createRunSettings } from "../../src/host/user-settings.json/index.ts";
 import {
   cli,
   gitProject,
@@ -308,6 +309,26 @@ describe("run start", () => {
     expect(result.stderr).toContain("need a worktree of their own");
     expect(() => calls()).toThrow();
   });
+
+  it.each([
+    [[], "main"],
+    [["--worktree"], "run/010-ready"],
+  ] as const)(
+    "uses the project preference unless overridden by %j",
+    async (flags, branch) => {
+      const settings = createRunSettings({
+        platform: process.platform,
+        home: workspaces,
+        env: { APPDATA: workspaces, XDG_CONFIG_HOME: workspaces },
+      });
+      const dir = git("rev-parse", "--show-toplevel");
+      await settings.saveWorktree(dir, false);
+      const result = run(["start", "010-ready", ...flags, "--json"]);
+      expect(result.stderr).toBe("");
+      expect(JSON.parse(result.stdout).runs[0].worktree.branch).toBe(branch);
+      expect(await settings.worktree(dir)).toBe(false);
+    },
+  );
 
   it("--no-worktree works in the checkout and commits review: required on its branch", () => {
     const result = run(["start", "010-ready", "--no-worktree", "--json"]);

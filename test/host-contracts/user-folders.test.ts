@@ -13,7 +13,10 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createFileUiState } from "../../src/host/ui-state.json/index.ts";
 import { UserSettingsError } from "../../src/host/user-settings.contract/index.ts";
-import { createFileUserSettings } from "../../src/host/user-settings.json/index.ts";
+import {
+  createFileUserSettings,
+  createRunSettings,
+} from "../../src/host/user-settings.json/index.ts";
 
 // Story portable-views/040: without a host's own storage, UI state lives per project folder in the
 // user's state folder and settings in one file of the user's config folder (feature
@@ -178,5 +181,43 @@ describe("user settings in a file", () => {
     await expect(
       readFile(join(settingsFolder(), "settings.json")),
     ).rejects.toThrow();
+  });
+});
+
+describe("run settings", () => {
+  it("keeps a user's choice across restarts without changing another project or user", async () => {
+    const checkout = join(home, "checkout");
+    await mkdir(checkout);
+    await createRunSettings(linux()).saveWorktree(checkout, false);
+    const restarted = createRunSettings(linux());
+    expect(await restarted.worktree(checkout)).toBe(false);
+    expect(await restarted.worktree(project)).toBe(true);
+    expect(
+      await createRunSettings({
+        ...linux(),
+        home: join(home, "other"),
+      }).worktree(checkout),
+    ).toBe(true);
+    expect(await readdir(checkout)).toEqual([]);
+  });
+  it.each(["{", '{"/work/shop":null}', '{"/work/shop":"false"}'])(
+    "reports invalid settings %s with the file and repair",
+    async (text) => {
+      const settings = createRunSettings(linux());
+      await settings.saveWorktree(project, false);
+      const file = join(home, ".config", "oxolotl", "runs.json");
+      await writeFile(file, text);
+      await expect(settings.worktree(project)).rejects.toThrow(
+        /runs\.json.*Correct the file/,
+      );
+    },
+  );
+  it("reports an unreadable file and the next step", async () => {
+    await mkdir(join(home, ".config", "oxolotl", "runs.json"), {
+      recursive: true,
+    });
+    await expect(createRunSettings(linux()).worktree(project)).rejects.toThrow(
+      /runs\.json.*Check read access/,
+    );
   });
 });

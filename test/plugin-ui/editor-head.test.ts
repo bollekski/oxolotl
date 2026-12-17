@@ -386,6 +386,7 @@ describe("editor navigation", () => {
 
 const configuredSettings: ProjectSettingsView = {
   initialized: true,
+  worktree: true,
   backend: "local",
   size: "m",
   risk: "medium",
@@ -454,6 +455,7 @@ describe("Settings accordion", () => {
     expect(
       headers.map((node) => [node.child(1).text, node.child(2).text]),
     ).toEqual([
+      ["Runs", "Worktree"],
       ["Project", "Local · m · Medium"],
       ["Stages", "1 of 2 done"],
       ["Gates", "1 verify command · Merge approval: Manual"],
@@ -553,7 +555,10 @@ describe("Settings accordion", () => {
       "pipelines",
       vi.fn(),
     );
-    const model = () => root.find((node) => node.tag === "input");
+    const model = () =>
+      root
+        .find((node) => node.className === "settings-pipeline" && !node.hidden)
+        .find((node) => node.tag === "input");
 
     expect(root.text).toContain("Reading project settings");
     await settings.reload();

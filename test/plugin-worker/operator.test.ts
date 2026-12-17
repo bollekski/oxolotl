@@ -15,10 +15,12 @@ function worker(settings: Record<string, string>, cli = "bundled-oxo") {
     ],
   });
   handleProjectSettings(host.views, {
+    runSettings: { worktree: async () => true, saveWorktree: vi.fn() },
     runnerOf: () => runner,
     agents,
     read: async () => ({
       initialized: true,
+      worktree: true,
       backend: "local",
       size: null,
       risk: null,

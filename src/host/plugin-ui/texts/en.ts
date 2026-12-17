@@ -345,9 +345,8 @@ const textsWith = (h: HostPhrases) => ({
     pipelineTitle: "Pipeline",
     pipelineLabel: "Choose pipeline",
     steps: (steps: string[]) => `Steps: ${steps.join(", ")}`,
-    worktree: "Create worktree",
-    worktreeHint:
-      "The run works in a new worktree on a branch of its own; without it, in this checkout on its current branch.",
+    worktree: "Work in a worktree",
+    worktreeHint: "Preset from your run settings.",
     parallel: "Parallel",
     parallelHint:
       "Work items that do not wait for each other get a run each, with a worktree and branch of its own, merged one by one. Runs that change the same files can conflict at the merge.",
@@ -534,6 +533,11 @@ const textsWith = (h: HostPhrases) => ({
       `Agent settings: ${cause} Check the values and access to the settings, then try again.`,
   },
   settings: {
+    withWorktree: "Worktree",
+    withoutWorktree: "Without worktree",
+    worktreeDetail:
+      "Each run gets a branch of its own, which you merge. Without it, runs work directly in this checkout, one at a time.",
+    worktreeScope: "Applies to you in this project, not to the team.",
     tab: "Settings",
     loading: "Reading project settings …",
     error: "Could not read the project settings",

@@ -100,24 +100,27 @@ describe("prefillChosen", () => {
   it("chooses the offered ones in the given order along the last pipeline, without a cap", () => {
     const last = { items: ["debt/x"], pipeline: "careful", only: {}, max: 2 };
     expect(
-      prefillChosen(["f/020", "built", "f/010"], last, offered, [
-        "careful",
-        "default",
-      ]),
+      prefillChosen(
+        ["f/020", "built", "f/010"],
+        last,
+        offered,
+        ["careful", "default"],
+        true,
+      ),
     ).toEqual(chosen(["f/020", "f/010"], { pipeline: "careful" }));
   });
 
   it("takes the default pipeline without a last run", () => {
     expect(
-      prefillChosen(["f/010"], null, offered, ["careful", "default"]),
+      prefillChosen(["f/010"], null, offered, ["careful", "default"], true),
     ).toEqual(chosen(["f/010"]));
   });
 });
 
 describe("prefill", () => {
-  it("opens empty on the default pipeline with a worktree", () => {
-    expect(prefill(null, offered, ["careful", "default"])).toEqual({
-      compose: empty,
+  it("opens empty on the default pipeline with the worktree preference off", () => {
+    expect(prefill(null, offered, ["careful", "default"], false)).toEqual({
+      compose: { ...empty, worktree: false },
       dropped: [],
     });
   });
@@ -129,7 +132,7 @@ describe("prefill", () => {
       only: { verify: ["debt/x"] },
       max: 2,
     };
-    expect(prefill(last, offered, ["careful", "default"])).toEqual({
+    expect(prefill(last, offered, ["careful", "default"], true)).toEqual({
       compose: {
         ids: ["f/010", "debt/x"],
         off: { verify: ["f/010"] },
@@ -145,7 +148,7 @@ describe("prefill", () => {
 
   it("falls back to the default pipeline when the last one is gone", () => {
     const last = { items: [], pipeline: "gone", only: {}, max: null };
-    expect(prefill(last, offered, ["default"]).compose.pipeline).toBe(
+    expect(prefill(last, offered, ["default"], true).compose.pipeline).toBe(
       "default",
     );
   });
@@ -188,7 +191,7 @@ describe("joinChosen", () => {
     max: null,
   };
   const join = (kept: Compose) =>
-    joinChosen(["f/010", "f/020"], kept, last, offered, ["default"]);
+    joinChosen(["f/010", "f/020"], kept, last, offered, ["default"], true);
 
   it("adds the items to the end of an unfinished selection and keeps its settings", () => {
     const kept = chosen(["todos/soon", "gone", "f/020"], {
