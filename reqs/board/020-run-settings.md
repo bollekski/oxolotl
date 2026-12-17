@@ -3,6 +3,7 @@ type: story
 blocked_by: [board/010-design]
 review: required
 built: a90dca7133bba548b872a44029a04a8a2175b0e6
+verified: 8908c33921a6b27e66d3f4fba973c7555a2f3c16 review
 ---
 # Setting for working in a worktree
 
