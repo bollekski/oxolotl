@@ -2,6 +2,7 @@
 type: story
 review: required
 built: 4b3d32b6129b39db7f46f640aba71a064217a10b
+verified: 1a5176088aad900a6bda696547cfaea5b8b22fdb review
 ---
 # A work item can name its pipeline
 
