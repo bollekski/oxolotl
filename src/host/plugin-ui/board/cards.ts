@@ -1,4 +1,7 @@
-import type { EditablePipeline } from "../../ui-facade.contract/index.ts";
+import type {
+  BoardRun,
+  EditablePipeline,
+} from "../../ui-facade.contract/index.ts";
 import { button, el, keyed } from "../element.ts";
 import { texts } from "../frame.ts";
 import type { Card, Lane } from "./model.ts";
@@ -174,39 +177,42 @@ function ticket(card: Card, controls: Controls) {
   return node;
 }
 
+/** A run of several items stands as one frame where its first card stands, in the order it works. */
 function grouped(cards: Card[], controls: Controls) {
-  const groups = new Map<string, HTMLElement>();
-  const nodes: HTMLElement[] = [];
-  for (const card of cards) {
-    const run = card.run;
-    if (!run || run.items.length === 1) {
-      nodes.push(ticket(card, controls));
-      continue;
-    }
-    let group = groups.get(run.runId);
-    if (!group) {
-      const tasks = run.now.kind === "known" ? run.now.tasks : [];
-      const index = run.items.findIndex((id) =>
-        tasks.some(
-          (task) =>
-            task.title.startsWith(`${id} `) && task.state !== "completed",
-        ),
-      );
-      const progress = t.progress(
-        index === -1 ? run.items.length : index + 1,
-        run.items.length,
-      );
-      group = el(
+  const framed = new Set<string>();
+  return cards.flatMap((card) => {
+    const { run } = card;
+    if (!run || run.items.length === 1) return [ticket(card, controls)];
+    if (framed.has(run.runId)) return [];
+    framed.add(run.runId);
+    const members = run.items.flatMap((id) =>
+      cards.filter((member) => member.run === run && member.item.id === id),
+    );
+    return [
+      el(
         "div",
         "b-group",
-        el("header", "b-row b-meta", el("b", "", run.pipeline), progress),
-      );
-      groups.set(run.runId, group);
-      nodes.push(group);
-    }
-    group.append(ticket(card, controls));
-  }
-  return nodes;
+        groupHead(run),
+        ...members.map((member) => ticket(member, controls)),
+      ),
+    ];
+  });
+}
+
+function groupHead(run: BoardRun) {
+  const tasks = run.now.kind === "known" ? run.now.tasks : [];
+  const index = run.items.findIndex((id) =>
+    tasks.some(
+      (task) => task.title.startsWith(`${id} `) && task.state !== "completed",
+    ),
+  );
+  const total = run.items.length;
+  return el(
+    "header",
+    "b-row b-meta",
+    el("b", "", run.pipeline),
+    t.progress(index === -1 ? total : index + 1, total),
+  );
 }
 
 export function laneView(

@@ -62,7 +62,7 @@ export function mountBoard(
   let setups: Extract<PipelinesSetups, { kind: "pipelines" }> | null = null;
   let failure: string | null = null;
   let closed = false;
-  let sending = false;
+  let sending = Promise.resolve();
   let nextFocus: string | null = null;
   function focus(key: string) {
     for (const node of panel.querySelectorAll<HTMLElement>("[data-key]")) {
@@ -215,7 +215,7 @@ export function mountBoard(
         update();
       },
       open(id) {
-        void act(requirementRequests.open, { id });
+        act(requirementRequests.open, { id });
       },
       choose(id) {
         menu = id;
@@ -226,7 +226,7 @@ export function mountBoard(
         nextFocus = `pipe-${id}`;
         menu = null;
         update();
-        void act(requirementRequests.pipeline, { ids, pipeline });
+        act(requirementRequests.pipeline, { ids, pipeline });
       },
     };
     const sections = lanes.map((lane) =>
@@ -266,9 +266,11 @@ export function mountBoard(
         el("p", "b-small", t.keys),
       );
   }
-  async function act(method: string, input: object) {
-    if (sending) return;
-    sending = true;
+  /** One after another, so that a choice made while another is sent is kept. */
+  function act(method: string, input: object) {
+    sending = sending.then(() => send(method, input));
+  }
+  async function send(method: string, input: object) {
     notice.textContent = t.pending;
     try {
       const answer = (await transport.request(method, {
@@ -280,10 +282,8 @@ export function mountBoard(
       notice.textContent = "";
     } catch (error) {
       notice.textContent = `${messageOf(error)} ${t.next}`;
-    } finally {
-      sending = false;
-      if (method === requirementRequests.pipeline && !closed) await reload();
     }
+    if (method === requirementRequests.pipeline && !closed) await reload();
   }
   let needSetups = true;
   const refresh = paced(

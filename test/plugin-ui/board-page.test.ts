@@ -134,13 +134,14 @@ it("keeps the active lane expanded, saves selected cards together and opens list
   root.fire("card-two", "click", { ctrlKey: true });
   root.byKey("pipe-one").press();
   root.byKey("one-quick").press();
+  await vi.advanceTimersByTimeAsync(0);
   expect(request).toHaveBeenCalledWith("requirements.pipeline", {
     ...project,
     ids: ["one", "two"],
     pipeline: "quick",
   });
-  await vi.advanceTimersByTimeAsync(0);
   root.fire("card-one", "click");
+  await vi.advanceTimersByTimeAsync(0);
   expect(request).toHaveBeenCalledWith("requirements.open", {
     ...project,
     id: "one",
@@ -205,5 +206,69 @@ it("shows loading, a retryable failure and the operator in an empty board", asyn
   await vi.advanceTimersByTimeAsync(1600);
   expect(root.text).toContain("No stories or bugs yet");
   expect(root.text).toContain("Operator");
+  page.close();
+});
+it("keeps a pipeline chosen while the details are still opening", async () => {
+  const { root, page } = await open("en", work);
+  await vi.advanceTimersByTimeAsync(0);
+  root.byKey("open").press();
+  let opened = (_: unknown) => {};
+  request.mockReturnValueOnce(
+    new Promise((resolve) => {
+      opened = resolve;
+    }),
+  );
+  root.fire("card-two", "click");
+  root.byKey("pipe-one").press();
+  root.byKey("one-quick").press();
+  opened({ kind: "done" });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(request).toHaveBeenCalledWith("requirements.pipeline", {
+    ...project,
+    ids: ["one"],
+    pipeline: "quick",
+  });
+  page.close();
+});
+it("frames a run of several items in the order it works them", async () => {
+  request.mockResolvedValueOnce({
+    kind: "runs",
+    runs: [
+      {
+        runId: "r",
+        items: ["two", "one"],
+        pipeline: "quick",
+        worktree: true,
+        coordinator: "c",
+        started: "2026-12-01T10:00:00Z",
+        merged: false,
+        now: {
+          kind: "known",
+          coordinatorClosed: false,
+          tasks: [
+            {
+              taskId: "a",
+              title: "two build",
+              worker: null,
+              state: "completed",
+            },
+            { taskId: "b", title: "one build", worker: "w", state: "open" },
+          ],
+        },
+        starts: {},
+        unmet: [],
+      },
+    ],
+  });
+  const { root, page } = await open("en", work);
+  await vi.advanceTimersByTimeAsync(0);
+  const group = root.find((node) => node.className === "b-group");
+  expect(group.text).toContain("2 of 2");
+  expect(
+    group
+      .descendants()
+      .map((node) => node.dataset.key)
+      .filter((key) => key?.startsWith("card-")),
+  ).toEqual(["card-two", "card-one"]);
   page.close();
 });

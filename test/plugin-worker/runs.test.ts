@@ -64,6 +64,7 @@ afterEach(() => removeRunProject(project));
 function worker(
   storage: Parameters<typeof fakeOrcaHost>[0] = {},
   actionsOf: ProjectServices["actionsOf"] = async () => [],
+  readUnmet: ProjectServices["unmetInRun"] = unmetInRun,
 ) {
   const host = fakeOrcaHost(storage);
   const cache = createRunnerCache(() => kept.runner);
@@ -76,7 +77,7 @@ function worker(
     agents: kept.agents,
     runnerReadsOf: cache.readsOf,
     isRunBranchMerged,
-    unmetInRun,
+    unmetInRun: readUnmet,
     workOf: async (projectDir) =>
       createWork(
         createMarkdownWorkStore({
@@ -229,6 +230,54 @@ describe("runs.list", () => {
     expect(await ask("runs.board")).toMatchObject({
       kind: "runs",
       runs: [{ runId: "r11", starts: { t: 12345 } }, { runId: "r0" }],
+    });
+  });
+
+  it("keeps the board readable when one run hides its start or its branch", async () => {
+    execFileSync("git", ["init", "--quiet"], { cwd: project });
+    const entry = (runId: string, worktree: boolean) => ({
+      runId,
+      items: [runId],
+      pipeline: "default",
+      worktree,
+      coordinator: `term_${runId}`,
+      started: "2026-12-01T00:00:00Z",
+      merged: false,
+    });
+    const task = { taskId: "t", title: "timeless build" } as const;
+    kept.runner.tasks.set("timeless", [
+      { ...task, worker: "w", state: "open", dispatchId: "d" },
+    ]);
+    kept.runner.tasks.set("broken", [
+      { ...task, worker: null, state: "completed" },
+    ]);
+    kept.runner.closed.add("term_broken");
+    Object.assign(kept.runner, {
+      dispatchStartedAt: () =>
+        Promise.reject(new RunnerError("invalid-dispatch-start", "no start")),
+    });
+    const { ask } = worker(
+      {
+        storage: {
+          [`runs:${project}`]: [
+            entry("broken", true),
+            entry("timeless", false),
+          ],
+        },
+      },
+      undefined,
+      () => Promise.reject(new WorkStoreError("broken verdict")),
+    );
+
+    expect(await ask("runs.board")).toMatchObject({
+      kind: "runs",
+      runs: [
+        { runId: "timeless", now: { kind: "known" }, starts: {} },
+        {
+          runId: "broken",
+          now: { kind: "unreadable", cause: "broken verdict" },
+        },
+      ],
     });
   });
 

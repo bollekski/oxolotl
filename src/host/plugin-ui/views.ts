@@ -422,6 +422,7 @@ function mountProjectPages(
   function updateWork(answer: WorkView): void {
     clearTimeout(loading);
     const previous = work;
+    const previousBoard = board;
     work = answer;
     if (answer.kind === "content") {
       if (
@@ -443,7 +444,7 @@ function mountProjectPages(
     }
     head.showWorkViews(answer.kind === "content");
     showShown();
-    if (shown === "board" && previous?.kind !== "content") board?.enter();
+    if (shown === "board" && board !== previousBoard) board?.enter();
   }
   runs = mountRuns(pages.runs, {
     project,

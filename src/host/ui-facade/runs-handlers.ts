@@ -1,9 +1,14 @@
 // The answers to the requests of the Runs page, of "Compose run" and the editor's state.
 
 import { PipelineError } from "../../logic/pipeline.contract/index.ts";
+import { type Runner, RunnerError } from "../../logic/runner.contract/index.ts";
 import type {
+  BoardRun,
+  BoardRuns,
+  IndexedRun,
   ProjectServices,
   RunActions,
+  RunNow,
   RunPoints,
   SkillService,
 } from "../ui-facade.contract/index.ts";
@@ -53,40 +58,9 @@ export function handleRunRequests(ui: UiContext, store: RunStore): void {
   const handle = handleInProject(ui);
 
   const starts = new Map<string, number>();
-  handle(runsRequests.boardRuns, parseProjectRequest, async (dir) => {
-    const index = await readRunIndex(ui.uiState, dir);
-    if (index === null)
-      return { kind: "error", cause: brokenRunIndexCause(dir) };
-    // The Runs page limits history to ten. An older group may still hold a card.
-    const seen = new Set<string>();
-    const latest = index.reverse().filter((run) => {
-      const needed = run.items.some((id) => !seen.has(id));
-      for (const id of run.items) seen.add(id);
-      return needed;
-    });
-    const runner = store.runnerOf(dir);
-    const runs = await Promise.all(
-      latest.map(async (run) => {
-        const now = await runNow(ui.uiState, dir, run, store);
-        const times: Record<string, number> = {};
-        if (now.kind === "known" && runner.dispatchStartedAt) {
-          for (const { taskId, dispatchId } of now.tasks) {
-            if (dispatchId === undefined) continue;
-            const start =
-              starts.get(dispatchId) ??
-              (await runner.dispatchStartedAt(dispatchId));
-            starts.set(dispatchId, start);
-            times[taskId] = start;
-          }
-        }
-        const unmet = awaitsMerge(run, now)
-          ? await store.unmetInRun(dir, run.runId, run.items)
-          : [];
-        return { ...run, now, starts: times, unmet };
-      }),
-    );
-    return { kind: "runs", runs };
-  });
+  handle(runsRequests.boardRuns, parseProjectRequest, (dir) =>
+    readBoardRuns(ui, dir, store, starts),
+  );
   handle(runsRequests.runsList, parseProjectRequest, (dir) =>
     listRuns(ui, dir, store),
   );
@@ -178,4 +152,70 @@ async function saveEditorState(
     if (isHostRefusal(error)) return { kind: "error", cause: error.message };
     throw error;
   }
+}
+
+/** The latest run of every item; `starts` remembers when each dispatch began. */
+async function readBoardRuns(
+  ui: UiContext,
+  dir: string,
+  store: RunStore,
+  starts: Map<string, number>,
+): Promise<BoardRuns> {
+  const index = await readRunIndex(ui.uiState, dir);
+  if (index === null) return { kind: "error", cause: brokenRunIndexCause(dir) };
+  const runner = store.runnerOf(dir);
+  const runs = await Promise.all(
+    latestRuns(index).map(async (run): Promise<BoardRun> => {
+      const now = await runNow(ui.uiState, dir, run, store);
+      const times = await startsOf(now, runner, starts);
+      try {
+        const unmet = awaitsMerge(run, now)
+          ? await store.unmetInRun(dir, run.runId, run.items)
+          : [];
+        return { ...run, now, starts: times, unmet };
+      } catch (error) {
+        // One broken run branch marks its own cards; the others stay readable.
+        if (!store.unreadable(error)) throw error;
+        return {
+          ...run,
+          now: { kind: "unreadable", cause: error.message },
+          starts: times,
+          unmet: [],
+        };
+      }
+    }),
+  );
+  return { kind: "runs", runs };
+}
+
+/** Newest first. The Runs page limits history to ten; an older group may still hold a card. */
+function latestRuns(index: readonly IndexedRun[]): IndexedRun[] {
+  const seen = new Set<string>();
+  return index.toReversed().filter((run) => {
+    const needed = run.items.some((id) => !seen.has(id));
+    for (const id of run.items) seen.add(id);
+    return needed;
+  });
+}
+
+/** Start of each dispatched task. One the runner cannot tell is left out: its card says so. */
+async function startsOf(
+  now: RunNow,
+  runner: Runner,
+  starts: Map<string, number>,
+): Promise<Record<string, number>> {
+  const times: Record<string, number> = {};
+  if (now.kind !== "known" || !runner.dispatchStartedAt) return times;
+  for (const { taskId, dispatchId } of now.tasks) {
+    if (dispatchId === undefined) continue;
+    try {
+      const start =
+        starts.get(dispatchId) ?? (await runner.dispatchStartedAt(dispatchId));
+      starts.set(dispatchId, start);
+      times[taskId] = start;
+    } catch (error) {
+      if (!(error instanceof RunnerError)) throw error;
+    }
+  }
+  return times;
 }
