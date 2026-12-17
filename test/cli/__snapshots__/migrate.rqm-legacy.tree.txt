@@ -121,6 +121,7 @@ The build takes under one minute.
 ---
 type: feature
 archive: 1a2b3c4
+first_delivered: true
 ---
 # Archived feature
 
@@ -141,7 +142,9 @@ built: <HEAD>
 === reqs/release-1/020-shop/020-started.md
 ---
 type: story
-blocked_by: [release-1/020-shop/010-finished]
+blocked_by:
+  - release-1/010-archived
+  - release-1/020-shop/010-finished
 built: <HEAD>
 verified: <HEAD> rqm-migration
 ---
@@ -178,6 +181,7 @@ disposition: wontfix
 ---
 type: feature
 disposition: ready-for-agent
+blocked_by: [release-1/010-archived]
 ---
 # Shop
 

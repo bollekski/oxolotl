@@ -147,9 +147,9 @@ current folder.
 | `items[].parent` | string or null | Id of the item it lies under; null on the top level. A bug in `<id>/bugs/` has the parent `<id>`. |
 | `items[].blockedBy` | array of strings | `blocked_by` of the item as written, in its order, met targets included. Empty without the key. Unlike `blocked`, it neither inherits nor drops a met target. |
 | `items[].delivery` | string or null | For story, bug and todo: `open`, `built`, `verified`, `unmet` or `accepted` (`docs/domain-model.md`, "Derived dimensions"). Null for epic and feature. `accepted` is part of the contract but not derived yet. |
-| `items[].delivered` | boolean or null | `built` without `review: required`, `verified` or `accepted`; also a done todo without `review: required`. Null for epic and feature. |
+| `items[].delivered` | boolean or null | `built` without `review: required`, `verified` or `accepted`; also a done todo without `review: required`. For epic and feature true once an external source completed it, or with `first_delivered` and no story or bug below; else null. |
 | `items[].awaitsReview` | boolean or null | `built` with `review: required` and no verdict. Null for epic and feature. |
-| `items[].maturity` | string or null | For epic and feature: `cut` with a story or feature below, else `raw` (bugs alone leave it `raw`). `specified` is part of the contract but not derived yet. Null for story, bug and todo. |
+| `items[].maturity` | string or null | For epic and feature: `cut` with a story or feature below or `first_delivered`, else `raw` (bugs alone leave it `raw`). `specified` is part of the contract but not derived yet. Null for story, bug and todo. |
 | `items[].due` | string or null | For a todo, `due` as `YYYY-MM-DD`: the day from which it is due. Null for a todo without `due` and for every other type. |
 | `items[].done` | string or null | For a todo, `done` as written once it is done. Null for an open todo and for every other type. |
 | `items[].disposition` | string or null | `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human` or `wontfix`, from the item or else from its nearest ancestor that has one. Null if none has. |
@@ -1530,7 +1530,8 @@ or with `--dry-run` what it would change, writing nothing. A second run plans no
   criterion the line `- unmet: offen bei der Migration aus rqm` below it.
 - A debt under `debt/` gets `area: code`, `trigger: [read]` with `paths` or else
   `trigger: [review]`, `size` from its body line `Size: S|M|L`, which goes, and `state: open`.
-- A `blocked_by` entry that names an item with `archive:` and no story or bug below it goes.
+- An epic or feature with `archive:` gets `first_delivered: true`, so it counts as delivered and
+  blocks nothing.
 - `HISTORY.md` of the work store moves to `docs/requirements-history.md`, and the link
   `.claude/rules/debt` goes.
 - `archive`, `review`, `skill`, `prototype` and every unknown key stay.
@@ -1544,8 +1545,7 @@ or with `--dry-run` what it would change, writing nothing. A second run plans no
       "file": "reqs/release-1/020-shop.md",
       "edits": [
         { "edit": "drop-key", "key": "status", "value": "doing" },
-        { "edit": "rename-key", "from": "triage", "to": "disposition" },
-        { "edit": "drop-blocker", "blocker": "release-1/010-archived" }
+        { "edit": "rename-key", "from": "triage", "to": "disposition" }
       ]
     }
   ]
@@ -1562,7 +1562,6 @@ or with `--dry-run` what it would change, writing nothing. A second run plans no
 | `edit: drop-key` | `key`, `value` | The frontmatter key went; `value` as it was written. |
 | `edit: rename-key` | `from`, `to` | The key was renamed, its value kept. |
 | `edit: set-key` | `key`, `value` | The key was set to `value` as written, a list as `[a, b]`. |
-| `edit: drop-blocker` | `blocker` | The id went from `blocked_by`; the key goes with its last id. |
 | `edit: drop-line` | `line` | The body line went. |
 | `edit: add-line` | `line`, `criterion` | `line` was added right below the criterion. |
 | `edit: move` | `to` | The file moved to `to`, relative to the project folder. |

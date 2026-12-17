@@ -11,7 +11,7 @@ export function oneLine(key: string, value: string): string {
   return value;
 }
 
-/** An entry of `[a, b]`: the parser splits at commas and knows no quotes. */
+/** An entry of `[a, b]`, written without quotes, so a comma would split it. */
 function listEntry(key: string, value: string): string {
   if (/[,[\]]/.test(oneLine(key, value))) {
     throw new RecordValueError(

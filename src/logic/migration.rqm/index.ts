@@ -33,9 +33,8 @@ type Parsed = { file: string; id: string; source: Source };
 
 export const planRqmMigration: PlanMigration = (project) => {
   const parsed = project.files.map((file) => parsedOf(file, project.workDir));
-  const unitless = archivedWithoutUnits(parsed);
   return parsed
-    .flatMap((item) => changeOf(item, project, unitless) ?? [])
+    .flatMap((item) => changeOf(item, project) ?? [])
     .sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
 };
 
@@ -53,27 +52,7 @@ function parsedOf({ file, source }: LegacyFile, workDir: string): Parsed {
   };
 }
 
-/** Ids of the items rqm archived whose stories and bugs it deleted: in oxolotl they never finish. */
-function archivedWithoutUnits(parsed: Parsed[]): Set<string> {
-  const units = parsed.filter((item) => {
-    const type = scalarOf(item.source, "type");
-    return type === "story" || type === "bug";
-  });
-  return new Set(
-    parsed
-      .filter((item) => hasKey(item.source, "archive"))
-      .filter(
-        (item) => !units.some((unit) => unit.id.startsWith(`${item.id}/`)),
-      )
-      .map((item) => item.id),
-  );
-}
-
-function changeOf(
-  item: Parsed,
-  project: LegacyProject,
-  unitless: Set<string>,
-): FileChange | null {
+function changeOf(item: Parsed, project: LegacyProject): FileChange | null {
   if (item.id === "HISTORY") {
     return {
       file: item.file,
@@ -85,7 +64,7 @@ function changeOf(
   }
   const step = item.id.startsWith("debt/")
     ? apply(liftDebt(item.source), (source) => liftReview(source, project.head))
-    : liftItem(item, project.head, unitless);
+    : liftItem(item, project.head);
   if (step.edits.length === 0) return null;
   return {
     file: item.file,
@@ -104,14 +83,14 @@ function apply(step: Step, change: (source: Source) => Step | null): Step {
     : { source: next.source, edits: [...step.edits, ...next.edits] };
 }
 
-function liftItem(item: Parsed, head: string, unitless: Set<string>): Step {
+function liftItem(item: Parsed, head: string): Step {
   const type = scalarOf(item.source, "type");
   if (type === undefined) return { source: item.source, edits: [] };
   if (type === "todo") requireDoneDate(item);
   const steps = [
     dropStatus,
     renameTriage,
-    (source: Source) => dropUnitlessBlockers(source, unitless),
+    ...(type === "epic" || type === "feature" ? [recordFirstDelivery] : []),
     ...(type === "todo" || type === "story" || type === "bug"
       ? [(source: Source) => liftReview(source, head)]
       : []),
@@ -148,20 +127,13 @@ function renameTriage(source: Source): Step | null {
   };
 }
 
-function dropUnitlessBlockers(
-  source: Source,
-  unitless: Set<string>,
-): Step | null {
-  const blockers = listOf(source, "blocked_by");
-  const dropped = blockers.filter((id) => unitless.has(id));
-  if (dropped.length === 0) return null;
-  const kept = blockers.filter((id) => !unitless.has(id));
+// rqm archived a container once it was delivered and deleted its stories and bugs.
+function recordFirstDelivery(source: Source): Step | null {
+  if (!hasKey(source, "archive") || hasKey(source, "first_delivered"))
+    return null;
   return {
-    source:
-      kept.length === 0
-        ? withoutKey(source, "blocked_by")
-        : withKey(source, "blocked_by", kept),
-    edits: dropped.map((blocker) => ({ edit: "drop-blocker", blocker })),
+    source: withKey(source, "first_delivered", "true"),
+    edits: [{ edit: "set-key", key: "first_delivered", value: "true" }],
   };
 }
 

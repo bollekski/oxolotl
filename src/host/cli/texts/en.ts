@@ -399,8 +399,6 @@ export const en: Texts = {
     "drop-key": ({ key, value }) => `drop ${key}: ${value}`,
     "rename-key": ({ from, to }) => `rename ${from} to ${to}`,
     "set-key": ({ key, value }) => `set ${key}: ${value}`,
-    "drop-blocker": ({ blocker }) =>
-      `drop ${blocker} from blocked_by: archived without units, it would never finish`,
     "drop-line": ({ line }) => `drop line "${line}"`,
     "add-line": ({ line, criterion }) =>
       `add "${line}" below criterion "${criterion}"`,

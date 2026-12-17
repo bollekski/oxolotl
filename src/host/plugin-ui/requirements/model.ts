@@ -460,7 +460,9 @@ function treeOf({ items: all, frontier }: PageData): Tree {
     if (item.disposition === "wontfix") return true;
     if (isUnit(item)) return item.delivered === true;
     const units = unitsBelow(item);
-    return units.length > 0 && units.every((unit) => unit.delivered === true);
+    return units.length === 0
+      ? item.delivered === true
+      : units.every((unit) => unit.delivered === true);
   };
   const isNext = (item: ItemStatus) => frontier.includes(item.id);
   const tests: Record<ChipKey, (item: ItemStatus) => boolean> = {

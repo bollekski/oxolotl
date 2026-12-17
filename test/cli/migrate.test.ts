@@ -95,7 +95,16 @@ describe("migrate", () => {
     const items = JSON.parse(run(dir, "status", "--json").stdout).items as {
       id: string;
       delivery: string | null;
+      delivered: boolean | null;
+      maturity: string | null;
+      blocked: string[];
     }[];
+    expect(
+      items.find((item) => item.id === "release-1/010-archived"),
+    ).toMatchObject({ delivered: true, maturity: "cut" });
+    expect(
+      items.find((item) => item.id === "release-1/020-shop")?.blocked,
+    ).toEqual([]);
     const delivery = Object.fromEntries(
       items.map((item) => [item.id, item.delivery]),
     );

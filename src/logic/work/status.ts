@@ -1,4 +1,5 @@
 import type {
+  StoredContainer,
   StoredUnit,
   StoredWorkItem,
 } from "../../data/work-store.contract/index.ts";
@@ -53,7 +54,7 @@ function ownStatus(item: StoredWorkItem, tree: Tree): ItemStatus {
     delivered: item.completed
       ? true
       : buildable === null
-        ? null
+        ? emptyDelivered(item, tree)
         : isDelivered(buildable),
     awaitsReview: buildable === null ? null : awaitsReview(buildable),
     maturity: isContainer(item) ? maturityOf(item, tree) : null,
@@ -68,9 +69,21 @@ function ownStatus(item: StoredWorkItem, tree: Tree): ItemStatus {
   };
 }
 
-// docs/domain-model.md: cut when stories or features lie below; bugs alone leave it raw.
-function maturityOf(container: StoredWorkItem, tree: Tree): Maturity {
-  return isCut(tree.childrenOf(container)) ? "cut" : "raw";
+// docs/domain-model.md: cut when stories or features lie below or it was delivered once; bugs
+// alone leave it raw.
+function maturityOf(container: StoredContainer, tree: Tree): Maturity {
+  return container.firstDelivered || isCut(tree.childrenOf(container))
+    ? "cut"
+    : "raw";
+}
+
+/** True for a container delivered once whose units are gone; null when its units tell. */
+function emptyDelivered(item: StoredWorkItem, tree: Tree): true | null {
+  return isContainer(item) &&
+    item.firstDelivered &&
+    tree.unitsAt(item).length === 0
+    ? true
+    : null;
 }
 
 export function isCut(children: readonly StoredWorkItem[]): boolean {

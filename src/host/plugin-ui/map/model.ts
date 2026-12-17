@@ -144,8 +144,8 @@ function unitsBelow(nodes: ItemStatus[]): Map<string, ItemStatus[]> {
 
 /**
  * Wontfix, or delivered (docs/domain-model.md, "Derived dimensions"): an epic or feature once
- * every story and bug `below` it is delivered or wontfix. A container without any stays open, as
- * it keeps blocking.
+ * every story and bug `below` it is delivered or wontfix. A container without any is closed only
+ * when its status says delivered.
  */
 function isClosed(
   item: ItemStatus,
@@ -153,9 +153,8 @@ function isClosed(
 ): boolean {
   if (isWontfix(item)) return true;
   const units = below.get(item.id);
-  return (
-    units?.every((unit) => isWontfix(unit) || unit.delivered === true) === true
-  );
+  if (units === undefined) return item.delivered === true;
+  return units.every((unit) => isWontfix(unit) || unit.delivered === true);
 }
 
 /** A disposition that holds the item for the user: no run starts for it, so not free. */

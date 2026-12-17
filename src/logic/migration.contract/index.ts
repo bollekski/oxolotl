@@ -19,7 +19,6 @@ export type Edit =
   | { edit: "drop-key"; key: string; value: string }
   | { edit: "rename-key"; from: string; to: string }
   | { edit: "set-key"; key: string; value: string }
-  | { edit: "drop-blocker"; blocker: string }
   | { edit: "drop-line"; line: string }
   | { edit: "add-line"; line: string; criterion: string }
   | { edit: "move"; to: string }

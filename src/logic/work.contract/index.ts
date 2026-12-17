@@ -82,7 +82,8 @@ export type ItemStatus = {
   delivery: Delivery | null;
   /**
    * Built without `review: required`, or verified or accepted; a done todo without
-   * `review: required` too. null for epic and feature.
+   * `review: required` too. For epic and feature true once the source completed it or when it was
+   * delivered once and has no units below, else null: its units tell.
    */
   delivered: boolean | null;
   /** Built with `review: required` and no verdict. null for epic and feature. */

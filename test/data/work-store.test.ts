@@ -114,6 +114,27 @@ describe("add", () => {
   });
 
   it.each([
+    ["list lines", "paths:\n  - \"src/{a,b}.ts\"\n  - 'docs/**'"],
+    ["an inline list", "paths: [\"src/{a,b}.ts\", 'docs/**']"],
+  ])(
+    "reads quoted paths of a debt in %s without their quotes",
+    async (_, paths) => {
+      await mkdir(join(projectDir, "reqs/debt"));
+      await writeFile(
+        join(projectDir, "reqs/debt/slow.md"),
+        `---\ntrigger: [read]\n${paths}\nstate: "open"\n---\n# Slow\n`,
+      );
+
+      expect(await store().debts()).toEqual([
+        expect.objectContaining({
+          paths: ["src/{a,b}.ts", "docs/**"],
+          state: "open",
+        }),
+      ]);
+    },
+  );
+
+  it.each([
     ["a missing parent", { parent: "release-2" }],
     ["a name with a slash", { name: "a/b" }],
     ["a name with a leading dot", { name: ".hidden" }],

@@ -97,7 +97,7 @@ keys and stay English; the text after them is in the project language.
 | Dimension | Values | Derived from |
 | --- | --- | --- |
 | delivery (story, bug, todo, debt) | `open`, `built`, `verified`, `unmet` | `built`, the verdict, ticks |
-| maturity (epic, feature) | `raw`, `cut` | children |
+| maturity (epic, feature) | `raw`, `cut` | children, `first_delivered` |
 | progress | counts of units per delivery value; ticked/total criteria | the tree |
 | blocked | yes/no plus blockers | `blocked_by` of the item and its ancestors |
 | disposition | as stored, inherited | ancestors |
@@ -109,7 +109,8 @@ keys and stay English; the text after them is in the project language.
   open. An item is **delivered** when it
   is `built` without `review: required`, or `verified`. A done todo and a paid or
   superseded debt without `review: required` are delivered too, also without `built`. A `built`
-  item with `review: required` and no verdict awaits its review.- **maturity**: `cut` when the container has stories or features below it, else `raw`.
+  item with `review: required` and no verdict awaits its review.- **maturity**: `cut` when the container has stories or features below it or a recorded first
+  delivery, else `raw`. With a first delivery and no units below, the container is delivered.
 - A human accepts work through a criterion of a story with `disposition: ready-for-human`.
 - **blocked**: a target blocks until it is delivered or `wontfix`. A container with a recorded
   first delivery stays settled as a blocker when work is added under it. Its progress still
@@ -425,6 +426,7 @@ How a run reaches the agents that work it, and how the views reach the program t
 
 - `status:` is no longer stored, and nothing writes into ancestors.
 - `review: pending` gives way to `review: required`, `built` and the verdict `verified` or `changes`.
+- `archive` on an epic or feature becomes `first_delivered: true` beside it.
 - `triage` is renamed `disposition`; `prototype` passes through.
 - Debt carries full frontmatter and is no longer itself an agent's rule file; paid debt stays.
 - `offer` leaves the core and becomes pipeline policy.

@@ -86,6 +86,11 @@
           "edit": "drop-key",
           "key": "status",
           "value": "done"
+        },
+        {
+          "edit": "set-key",
+          "key": "first_delivered",
+          "value": "true"
         }
       ]
     },
@@ -101,10 +106,6 @@
           "edit": "rename-key",
           "from": "triage",
           "to": "disposition"
-        },
-        {
-          "edit": "drop-blocker",
-          "blocker": "release-1/010-archived"
         }
       ]
     },
@@ -135,10 +136,6 @@
           "edit": "drop-key",
           "key": "status",
           "value": "doing"
-        },
-        {
-          "edit": "drop-blocker",
-          "blocker": "release-1/010-archived"
         },
         {
           "edit": "set-key",

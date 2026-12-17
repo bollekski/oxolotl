@@ -16,17 +16,16 @@ reqs/release-1.md
   drop status: doing
 reqs/release-1/010-archived.md
   drop status: done
+  set first_delivered: true
 reqs/release-1/020-shop.md
   drop status: doing
   rename triage to disposition
-  drop release-1/010-archived from blocked_by: archived without units, it would never finish
 reqs/release-1/020-shop/010-finished.md
   drop status: done
   set review: required
   set built: <HEAD>
 reqs/release-1/020-shop/020-started.md
   drop status: doing
-  drop release-1/010-archived from blocked_by: archived without units, it would never finish
   set built: <HEAD>
   set verified: <HEAD> rqm-migration
   add "- unmet: offen bei der Migration aus rqm" below criterion "Checkout sends a receipt"

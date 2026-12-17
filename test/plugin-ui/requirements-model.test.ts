@@ -338,6 +338,17 @@ describe("the tree", () => {
     expect(row(page, "e/open/b").next).toBe(false);
   });
 
+  it("draws a delivered feature without units as done", () => {
+    const page = pageAfter(
+      {
+        kind: "listed",
+        data: { ...data, items: [container("f", null, { delivered: true })] },
+      },
+      { kind: "finished", key: ROOT_KEY },
+    );
+    expect(row(page, "f").state).toBe("done");
+  });
+
   it("marks the most pressing deviation of a row", () => {
     const page = opened(data);
     expect(row(page, "e/open/b").mark).toEqual({ mark: "waits", slug: "c" });

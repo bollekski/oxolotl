@@ -2,7 +2,7 @@ import { WorkStoreError } from "../work-store.contract/index.ts";
 import { captured } from "./match.ts";
 
 // The flat frontmatter subset: `key: value`, a list as `key: [a, b]` or as `key:` followed by
-// lines `- item`. Every value is a string.
+// lines `- item`. Every value is a string; quotes around a whole value are YAML syntax and go.
 
 export type Frontmatter = ReadonlyMap<string, string | string[]>;
 
@@ -38,7 +38,7 @@ export function parseEntries(lines: string[], path: string): Frontmatter {
     if (line.trim() === "") return;
     const item = itemLine.exec(line);
     if (item && openList) {
-      openList.push(captured(item, 1).trim());
+      openList.push(unquoted(captured(item, 1).trim()));
       return;
     }
     const entry = keyLine.exec(line);
@@ -161,7 +161,7 @@ export function withRenamed(
       }
       const item = itemLine.exec(line);
       if (!inList || !item) return line;
-      const value = captured(item, 1).trim();
+      const value = unquoted(captured(item, 1).trim());
       return values.has(value)
         ? `${line.slice(0, line.indexOf("- ") + 2)}${renamed(value)}`
         : line;
@@ -175,7 +175,17 @@ export function lineEnding(text: string): string {
 }
 
 function parseValue(text: string): string | string[] {
-  if (!(text.startsWith("[") && text.endsWith("]"))) return text;
+  if (!(text.startsWith("[") && text.endsWith("]"))) return unquoted(text);
   const inner = text.slice(1, -1).trim();
-  return inner === "" ? [] : inner.split(",").map((item) => item.trim());
+  return inner === ""
+    ? []
+    : inner.split(commaOutsideQuotes).map((item) => unquoted(item.trim()));
+}
+
+const commaOutsideQuotes = /,(?=(?:[^"]*"[^"]*")*[^"]*$)/;
+const quotedValue = /^(?:"([^"\\]*)"|'([^']*)')$/;
+
+function unquoted(text: string): string {
+  const match = quotedValue.exec(text);
+  return match?.[1] ?? match?.[2] ?? text;
 }

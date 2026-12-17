@@ -426,12 +426,14 @@ test("buildField: a container whose every story is wontfix is closed and frees i
     item("g", "feature", null, { blockedBy: ["f"], blocked: [] }),
     item("g/010", "story", "g"),
     item("h", "feature", null),
+    { ...item("i", "feature", null), delivered: true },
   ];
   const top = buildField(items, null, "P");
   assert.equal(star(top, "f").state, "closed");
   assert.equal(star(top, "g").state, "free");
-  // A container without any story or bug keeps blocking, as in work.contract.
+  // A container without any story or bug keeps blocking unless it was delivered once.
   assert.equal(star(top, "h").state, "free");
+  assert.equal(star(top, "i").state, "closed");
 });
 
 test("standingLevel: an existing epic or feature stays, a vanished one gives way to its nearest ancestor, else the project", () => {

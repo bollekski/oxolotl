@@ -3,7 +3,6 @@ import type { StageStatus } from "../../logic/stages.contract/index.ts";
 import type {
   DebtStatus,
   ItemStatus,
-  Progress,
 } from "../../logic/work.contract/index.ts";
 import type { Texts } from "./texts/index.ts";
 
@@ -77,7 +76,7 @@ function workFacts(item: ItemStatus, texts: Texts): string[] {
   const { ticked, total } = item.progress.criteria;
   return [
     ...(item.maturity === null ? [] : [item.maturity]),
-    item.delivery ?? unitCounts(item.progress, texts),
+    item.delivery ?? unitCounts(item, texts),
     texts.criteria(ticked, total),
   ];
 }
@@ -100,9 +99,10 @@ function debtLine(debt: DebtStatus, texts: Texts): string {
   return `debt ${debt.id}: ${debt.title} [${facts.join(", ")}]\n`;
 }
 
-function unitCounts(progress: Progress, texts: Texts): string {
+function unitCounts({ progress, delivered }: ItemStatus, texts: Texts): string {
   const counts = Object.entries(progress.units)
     .filter(([, count]) => count > 0)
     .map(([delivery, count]) => `${count} ${delivery}`);
-  return counts.length > 0 ? counts.join(", ") : texts.noUnits;
+  if (counts.length > 0) return counts.join(", ");
+  return delivered === true ? "delivered" : texts.noUnits;
 }

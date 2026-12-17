@@ -215,8 +215,6 @@ export const de: Texts = {
     "drop-key": ({ key, value }) => `entferne ${key}: ${value}`,
     "rename-key": ({ from, to }) => `benenne ${from} in ${to} um`,
     "set-key": ({ key, value }) => `setze ${key}: ${value}`,
-    "drop-blocker": ({ blocker }) =>
-      `entferne ${blocker} aus blocked_by: archiviert ohne Einheiten, es würde nie fertig`,
     "drop-line": ({ line }) => `entferne Zeile "${line}"`,
     "add-line": ({ line, criterion }) =>
       `füge "${line}" unter Kriterium "${criterion}" ein`,
