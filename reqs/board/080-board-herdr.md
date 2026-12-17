@@ -8,7 +8,7 @@ blocked_by: [board/070-drag-orca]
 A user of the herdr app gets the same board, dragging included.
 
 ## Context
-- Decisions: feature `board`. Design: `docs/designs/board/` (from `board/010-design`), redrawn with the app's kit as `.claude/rules/ui-herdr-app.md` requires.
+- Decisions: feature `board`. Design: `docs/designs/board/` (`view.html`, `board.js`, `board.css`, `rules.js`, `moves.js`), every scene of `board.html`, redrawn with the app's kit as `.claude/rules/ui-herdr-app.md` requires.
 - The models of `board/060-board-orca` and `board/070-drag-orca` are shared; this story adds the native view.
 
 ## Acceptance criteria

@@ -8,7 +8,7 @@ blocked_by: [board/010-design, board/020-run-settings, board/030-item-pipeline, 
 The user starts work whenever they think of it. What finds no free place waits and starts by itself.
 
 ## Context
-- Decisions: feature `board`, "Queue". Design: `docs/designs/board/` (from `board/010-design`).
+- Decisions: feature `board`, "Queue". Design: `docs/designs/board/` (`view.html`, `board.js`, `board.css`, `rules.js`), scenes `queue`, `reorder`, `withdraw`, `stopped`, `stoppedRun`, `direct`, `runs`, `compose` in `board.html`.
 - Today `requireIdleCheckout` in `src/logic/pipeline/start.ts` refuses a second run without a worktree, and a parallel start launches all its runs at once.
 - The queue is local data of the clone, like the records of its runs, and is no fact of a work item.
 - If this exceeds a session, split off the page Runs and keep the start logic with the CLI together.

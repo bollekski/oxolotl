@@ -8,7 +8,7 @@ blocked_by: [board/010-design]
 The user sets once per project whether runs work in a worktree and how many work at once, instead of choosing at every start.
 
 ## Context
-- Decisions: feature `board`, "Settings". Design: `docs/designs/board/` (from `board/010-design`).
+- Decisions: feature `board`, "Settings". Design: `docs/designs/board/` (`view.html`, `board.js`, `board.css`), scenes `settings`, `direct`, `compose` in `board.html`.
 - Today composing always opens with the worktree on (`src/host/plugin-ui/runs/compose-model.ts`). User settings so far hold for all projects (`src/host/user-settings.contract/`); these two hold per user and project.
 - The limit is stored and shown here; `board/050-queue` enforces it.
 - Fits a session: two values, one section of the settings and one default.

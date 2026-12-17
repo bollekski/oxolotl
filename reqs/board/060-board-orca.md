@@ -8,7 +8,7 @@ blocked_by: [board/010-design, board/030-item-pipeline, board/050-queue]
 The user sees at a glance what is open, what is being worked on, what is done and what needs them.
 
 ## Context
-- Decisions: feature `board`, "Board" and "Look". Design: `docs/designs/board/` (from `board/010-design`).
+- Decisions: feature `board`, "Board" and "Look". Design: `docs/designs/board/` (`view.html`, `board.js`, `board.css`, `sample.js`), scenes `board`, `menu`, `detail`, `history`, `select`, `group`, `queue`, `stopped`, `conflict`, `loading`, `empty`, `error` in `board.html`.
 - The state is derived on every read and never stored. A run in a worktree records `built` and its verdict on its own branch, so the project's checkout learns them only with the merge: the column comes from the work store and the runs together.
 - Reuse the live data of the map (`src/host/plugin-ui/map/live-model.ts`), the run list and the details of the list.
 - Dragging follows in `board/070-drag-orca`.

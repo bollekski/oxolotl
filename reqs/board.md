@@ -47,10 +47,17 @@ Settings, per user and project, outside the repository:
 - Whether runs work in a worktree (default: yes).
 - How many runs work at once (default 3). Without a worktree it is always 1.
 
-## Open, for the design session
-- How the user lets a stopped queue go on.
-- What dropping a `ready-for-human` card does: today "Start" on one opens a talk, while a run may take it too.
-- How the pane shows the three columns at 320 CSS pixels. Proposal: collapsible sections, one below the other.
+## Settled with the draft (user, 2026-12-17)
+- A stopped queue names its cause above the waiting cards and on the failed card. The user opens the affected run and lets the queue go on there; that run stays unmet.
+- Dropping a `ready-for-human` card opens a talk and the card stays in Open. Among several dragged cards it refuses the drop.
+- In a narrow pane the columns are collapsible sections, one below the other. In progress is open at first, and every head keeps its count.
+- The target column says before the release what the drop does, or why it is refused. A card dropped in its own column does nothing and reports nothing.
+- The five seconds of undo belong to cards that start at once, and the countdown stands on the card or the group's frame. A card that joins the queue has none: the user drags it back.
+- Undoing a start takes the waiting cards that depend on it back to Open, like withdrawing does.
+- The question for the pipeline of a mixed group stands in the group's frame.
+- Keyboard: Shift with left or right moves a card between columns, Shift with up or down orders the queue, Space selects, Enter opens the details. With the mouse, Ctrl or Shift click selects.
+
+The draft is `docs/designs/board/board.html`; its page "Konzept" lists every allowed move. `rules.js` beside it holds the moves as the draft plays them. Of Runs, composing and the settings it shows only what this feature adds; the rest of these pages stays as built.
 
 ## Cut
 `010` draws the views. `020` and `030` bring settings and pipeline per item, `040` checks the assumption, `050` builds the queue; they help without a board. `060` shows the board in Orca, `070` adds dragging, `080` brings both to the herdr app.

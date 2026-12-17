@@ -13,10 +13,17 @@ Start here in a fresh session with the user: read the feature `board` (decisions
 The draft goes to `docs/designs/board/` with a `board.html` that shows every state per theme, language and width side by side. Existing drafts under `docs/designs/app-shell/` hold the head bar, the list and the settings accordion into which the new parts go.
 
 ## Acceptance criteria
-- [ ] The draft shows the board with cards open, blocked, waiting in the queue, working with their steps, marked in both strengths with the reason, in a group, and done
-- [ ] It shows dragging: the target, a refused drop with its reason, the five seconds of undo, the question for the pipeline of a mixed group, and the keyboard way
-- [ ] It shows the stopped queue and how the user lets it go on
-- [ ] It shows waiting runs on the page Runs and in composing, and the two run settings
-- [ ] It shows loading, empty and error, light and dark, in English and German, at 320, 900 and 1280 CSS pixels
-- [ ] The open questions of the feature `board` are answered there
-- [ ] The user has approved the draft, and it is committed under `docs/designs/board/`
+- [x] The draft shows the board with cards open, blocked, waiting in the queue, working with their steps, marked in both strengths with the reason, in a group, and done
+  - evidence: docs/designs/board/board.html, scenes board, queue, stopped, group, history
+- [x] It shows dragging: the target, a refused drop with its reason, the five seconds of undo, the question for the pipeline of a mixed group, and the keyboard way
+  - evidence: scenes start, refused, missing, undo, mixed; keyboard handling in moves.js, hint line in board.js; dragging and keys exercised in Chromium
+- [x] It shows the stopped queue and how the user lets it go on
+  - evidence: scenes stopped and stoppedRun: the affected run holds the button that lets the queue go on
+- [x] It shows waiting runs on the page Runs and in composing, and the two run settings
+  - evidence: scenes runs, compose, settings, direct
+- [x] It shows loading, empty and error, light and dark, in English and German, at 320, 900 and 1280 CSS pixels
+  - evidence: scenes loading, empty, error; board.html filters by theme, language and width; all 30 scenes loaded in both languages at the three widths without horizontal overflow
+- [x] The open questions of the feature `board` are answered there
+  - evidence: reqs/board.md, "Settled with the draft"
+- [x] The user has approved the draft, and it is committed under `docs/designs/board/`
+  - evidence: approved by the user on 2026-12-17, committed with this story

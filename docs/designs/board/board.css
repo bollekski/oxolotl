@@ -1,0 +1,66 @@
+.board {display:grid;gap:16px}
+.board select {font-size:12px;padding:4px 8px;border-color:var(--edge)}
+.lanes {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.lanes.stacked {grid-template-columns:minmax(0,1fr);gap:8px}
+.lane {position:relative;background:var(--tint);border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}
+.stacked .lane {padding:8px 12px}
+.laneTitle {display:flex;align-items:center;justify-content:flex-start;gap:8px;width:100%;min-height:32px;padding:0;flex-wrap:wrap;text-align:left}
+.laneTitle h2 {text-transform:uppercase;letter-spacing:.14em;font-size:12px}
+.laneTitle strong {font-size:24px;font-weight:500;line-height:1.2}
+.tickets {display:grid;gap:12px;margin-top:12px}
+.ticket,.bundle {display:grid;gap:8px;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
+.ticket {cursor:grab}
+.ticket:hover {border-color:var(--edge)}
+.ticket .cardName,.ticket .cardName:hover:enabled,.ticket .cardName[aria-pressed=true] {display:block;padding:0;border:0;min-height:24px;text-align:left;background:none;color:inherit;cursor:inherit;box-shadow:none}
+.cardName b {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px}
+.ticketFoot {display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--quiet);font-size:12px}
+.ticketFoot:empty {display:none}
+.ticketFoot>* {flex:1 1 100%}
+.ticketHead {display:flex;align-items:center;gap:8px;min-height:24px}
+.ticketHead svg {width:14px;height:14px}
+.state-line {align-items:flex-start}
+.need {color:var(--ink);font-weight:600}
+.need svg {color:var(--hot)}
+.pipe,.pipeName {margin-left:auto}
+.stepLine {display:flex;flex-wrap:wrap;gap:4px 12px}
+.stepLine span {display:inline-flex;align-items:center;gap:4px}
+.stepLine svg {width:12px;height:12px}
+.stepLine .now {color:var(--ink);font-weight:600}
+.stepLine .now svg {color:var(--hot)}
+.countdown {color:var(--ink);font-size:12px}
+.marked,.asking {border-color:var(--hot)}
+.asking {box-shadow:0 0 0 1px var(--hot)}
+.ticket.marked:hover,.ticket.asking:hover {border-color:var(--hot)}
+@media(prefers-reduced-motion:no-preference){
+ .asking {animation:ask 2s ease-in-out infinite}
+ @keyframes ask {50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--hot) 36%,transparent)}}
+}
+.ticket.dim b,.ticket.done b {color:var(--quiet)}
+.ticket.done {background:none}
+.ticket.done b {text-decoration:line-through;font-weight:400}
+.ticket.waiting {border-style:dashed}
+.bundle {background:none;border-color:var(--edge);padding:12px 8px 8px}
+.bundle.waiting {border-style:dashed}
+.bundle>:not(.ticket) {margin-inline:4px}
+.ticket.picked,.ticket.current {background:var(--hint);border-color:var(--hot)}
+.ticket.source {opacity:.5}
+.insert {position:relative}
+.insert::before {content:"";position:absolute;inset:-8px 0 auto;height:3px;border-radius:2px;background:var(--hot)}
+.queueHead {display:grid;gap:4px;font-size:12px}
+.tickets>.queueHead:not(:first-child) {border-top:1px solid var(--line);padding-top:12px}
+.lane.target {outline:2px dashed var(--hot);outline-offset:-2px;background:var(--hint)}
+.lane.refused {outline-color:var(--orca-destructive);background:var(--tint)}
+.dropHint {position:sticky;top:8px;z-index:2;margin-top:12px;padding:12px;border-radius:8px;border:1px solid var(--hot);background:var(--surface);font-weight:600}
+.refused .dropHint {border-color:var(--orca-destructive)}
+.pipe {position:relative;margin-right:-8px}
+.pipe>button {color:var(--ink)}
+.pipe>.unset {color:var(--quiet);opacity:.8}
+.pipe>button::after {content:"▾"}
+.pipeMenu {position:absolute;right:0;top:100%;z-index:3;display:grid;width:224px;max-width:72vw;padding:4px;border-radius:8px;border:1px solid var(--edge);background:var(--surface);box-shadow:0 8px 24px color-mix(in srgb,var(--orca-foreground) 16%,transparent)}
+.choicePipe {justify-content:flex-start;text-align:left;padding:8px}
+.choicePipe .meta {display:block;font-weight:400}
+.keyHint {visibility:hidden}
+.board:has(.cardName:focus-visible) .keyHint {visibility:visible}
+.limit .meta {display:block;margin-top:4px}
+#places {width:80px}
+.state>svg {width:24px;height:24px}
