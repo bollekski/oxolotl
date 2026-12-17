@@ -16,14 +16,14 @@ The user sets once per project whether runs work in a worktree, instead of choos
 
 ## Acceptance criteria
 - [x] Settings shows the value for the project, with worktree on while the user set nothing, in Orca and in the herdr app
-  - evidence: test/plugin-worker/project-settings.test.ts checks the initial value and saved choice. test/plugin-ui/editor-head.test.ts and test/herdr-app/settings-view.test.ts check both headers. herdr-app check passed.
+  - evidence: test/plugin-worker/project-settings.test.ts: worktree true while nothing is stored, false after saving. test/plugin-ui/editor-head.test.ts: the Runs section of Settings shows the value, saves the switch and takes it back when saving fails. test/herdr-app/settings-view.test.ts: summary of the herdr section; views/settings.js draws the same switch, herdr-app check passed on a fresh copy of the mod.
 - [x] The value holds for this user and project only, and no file of the repository changes
-  - evidence: test/host-contracts/user-folders.test.ts verifies persistence across restarts, isolation by home and checkout, and an empty checkout after saving.
+  - evidence: test/host-contracts/user-folders.test.ts: the value survives a restart, stays apart per user and project, holds for every worktree of the project, and git status stays empty after saving.
 - [x] Composing a run opens with the worktree choice of the settings and can change it for one run
-  - evidence: test/plugin-ui/compose-model.test.ts checks prefill with worktree off and the start request with each choice. test/plugin-worker/runs.test.ts checks runs.offer.
+  - evidence: test/plugin-ui/compose-model.test.ts: prefill takes the setting, followSetting keeps a choice made for this run. test/plugin-ui/runs-page.test.ts: an unfinished run opens with a setting changed since. test/plugin-worker/runs.test.ts: runs.offer carries the setting. Both hosts pass it to prefill.
 - [x] `oxo run start` without a worktree flag follows the setting, and a flag for each choice overrides it for one run
-  - evidence: test/cli/run-start.test.ts starts in the checkout with the preference off, on a branch with --worktree, and in the checkout with --no-worktree.
+  - evidence: test/cli/run-start.test.ts: with the setting off it starts on main without a flag and on run/010-ready with --worktree; --no-worktree works in the checkout with the setting unset; both flags at once exit 2.
 - [x] An unreadable or invalid stored value is reported with its place and the next step; no default replaces it silently
-  - evidence: test/host-contracts/user-folders.test.ts checks malformed JSON, null, non-boolean text and an unreadable runs.json with repair instructions.
+  - evidence: test/host-contracts/user-folders.test.ts: malformed JSON, null, a text value and an unreadable runs.json are refused with the file and the repair; a failed save names file and next step (user-settings.json/index.ts, saveWorktree).
 - [x] `npm run verify` passes
-  - evidence: npm run verify passed typecheck, lint and all 2048 tests across 151 files.
+  - evidence: npm run verify on 94fa273: typecheck and lint pass, 2056 tests in 151 files pass.
