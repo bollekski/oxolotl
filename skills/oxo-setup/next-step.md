@@ -21,7 +21,7 @@ Close setup or a stage with these steps.
      Name the model and effort with the stage's own reason: stages 1 and 4 shape every later
      decision. Leave the unset risk out of the reason, since stage 1 always comes before sizing.
      When the model and effort fit at the handover from setup to stage 1, continue here from
-     the opening answer and carry forward both review choices. At other handovers, offer to
+     the opening answer. At other handovers, offer to
      start or pause with the command and note path. Ask for the required effort if it needs
      adjusting. Give another reason for a fresh session only when it holds, such as a context
      that is nearly full by its measured use.

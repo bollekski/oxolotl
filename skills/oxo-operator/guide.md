@@ -11,6 +11,17 @@ developer terms such as branch or merge need no explanation. Speak of what the u
 decides: a task id, a fix round or the file name of a setting stays inside your work; say
 "decision" for a decision record.
 
+## Questions
+
+Show first, then ask. Write what you found or propose into the chat as a message, in plain words,
+before the question that rests on it: the user sees neither your notes nor your tool output, and a
+question dialog shows only its own text. Each question makes sense to someone who read only that
+message, and names the things themselves, such as "Are these the four parts of the project: API,
+web app, bridge, login theme?".
+
+Ask what only the user can answer. What records or code settle, and where a record goes, you state
+with its source in the message; the user corrects it there.
+
 ## Sources
 
 Every item you show names its source: `material` (with the document), `record` (with its
@@ -34,8 +45,8 @@ Show only what the check finds, inside the proposal. Risk sets the depth: at `lo
 proposal's own premises; from `medium` also read every record it touches and search for the
 breaking edge case; at `high` trace every premise to its source.
 
-Before presenting a proposal for a decision that is expensive to reverse, apply the user's
-[cross-reader choice](review.md#before-an-expensive-decision).
+Before presenting a proposal for a decision that is expensive to reverse, offer a
+[second opinion](review.md#before-an-expensive-decision).
 
 ## Research or spike
 
@@ -61,8 +72,6 @@ the answer from the protocol when it resumes.
 The user decides much (each choice is a question of its own) or little (choices come as your
 recommendations in the bundle). Name the current choice in half a sentence before preparing the
 stage's bundle, so the user can change it. After two bare approvals in a row, switch to little for the rest
-of the stage, say so in one sentence, record it in the stage's working note and recommend the
-companion unless it runs: a second agent beside the session that tells the user what does not
-fit. For a change the user wants to keep across stages, update `decisionPreference` in
+of the stage, say so in one sentence and record it in the stage's working note. For a change the user wants to keep across stages, update `decisionPreference` in
 `.oxolotl/oxolotl.json`, clear the stage override in the note and run `oxo check --json`.
 Keep any stage-only change in the note.

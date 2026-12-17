@@ -17,8 +17,7 @@ the change. Keep existing settings unless the user approves a change.
    an existing repository being adopted. In an existing repository, ask what the user wants
    to achieve with the project as it stands. When their request already supplies the answer,
    reflect it back and pick up from there. Use an existing stage 1 working note when resuming.
-2. Use that answer to guide the rest of the conversation. Offer the two review options as
-   [second opinions](../oxo-operator/review.md#at-entry) describes. Ask how much the user wants
+2. Use that answer to guide the rest of the conversation. Ask how much the user wants
    to decide in the stages as [the guide](../oxo-operator/guide.md#decide-much-or-little)
    describes. Start from any recorded preference.
 3. Inspect the repository as

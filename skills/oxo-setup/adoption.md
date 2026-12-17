@@ -22,11 +22,14 @@ Settle with the user what they leave open:
 
 ## Confirm
 
-Show the map, the workflow and the gaps in one summary and apply the user's corrections. With
-approval, record the map in the existing record that lists the deployables, or as a decision
-with `category: architecture` that cites its sources. Track gaps as
-[open points](../oxo-operator/open-points.md). On a repeat visit, recheck what changed since
+Write one message into the chat, as the guide's [questions](../oxo-operator/guide.md#questions)
+describe: the parts you found, each with how it is built and tested; how a feature becomes work
+today; what you could not find; and the file you will record this in. "Map" and "gap" are your
+words, so the message names the parts and what is missing. Then ask whether it is right and
+apply the user's corrections. With approval, record the map in the existing record that lists the
+deployables, or as a decision with `category: architecture` that cites its sources, and track
+each gap as an [open point](../oxo-operator/open-points.md). On a repeat visit, recheck what changed since
 the recorded map.
 
 Done when every deployable has a source path and a build and test command or a named gap, and
-the user has confirmed how a feature enters the work store.
+the user has confirmed, from the message in the chat, how a feature enters the work store.

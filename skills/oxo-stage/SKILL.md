@@ -62,9 +62,7 @@ agent's strongest model and high effort. At risk `low` every stage runs at the a
    On direct invocation, apply **Model** and the restart instructions in
    [the next step](../oxo-setup/next-step.md) before continuing. Prepare the note before a pause
    or restart, and carry the selected model and effort into its prompt.
-2. Offer the two review options as [at entry](../oxo-operator/review.md#at-entry) describes,
-   using the answers already given in the same session. Name the
-   current choice of deciding much or little in half a sentence. Read any stage override from the
+2. Name the current choice of deciding much or little in half a sentence. Read any stage override from the
    note, otherwise use `decisionPreference` in the project settings. If neither exists, ask
    the user and handle the answer as [the guide](../oxo-operator/guide.md#decide-much-or-little) says.
 3. In an [adopted project](project-records.md#adopted-project), take the answers its records
