@@ -1,5 +1,6 @@
 ---
 type: bug
+pipeline: cheaper
 ---
 # Init from the plugin writes paths of one computer into hook files that Git tracks
 

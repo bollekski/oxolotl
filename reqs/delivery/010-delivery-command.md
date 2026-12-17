@@ -1,5 +1,6 @@
 ---
 type: story
+pipeline: cheaper
 ---
 # Deliver the project's current version from the terminal
 
