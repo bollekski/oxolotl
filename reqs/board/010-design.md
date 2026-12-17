@@ -1,6 +1,7 @@
 ---
 type: story
 disposition: ready-for-human
+built: bd4c0f36e41465e2698130e4e330642feb3d6b7a
 ---
 # Draft of the board, the queue and the run settings
 
