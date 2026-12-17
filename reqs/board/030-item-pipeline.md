@@ -15,18 +15,18 @@ The user decides ahead of the start, per story, bug, todo or debt, which pipelin
 
 ## Acceptance criteria
 - [x] `oxo set <id> pipeline <name>` and `oxo unset <id> pipeline` work for stories, bugs, todos and debts, in the local store and with GitHub issues
-  - evidence: test/cli/edit.test.ts and test/cli/github.test.ts round-trip pipeline on stories, bugs, todos and debts through both stores.
+  - evidence: test/cli/edit.test.ts (local store) and test/cli/github.test.ts (GitHub issues): set and unset round-trip for a story, bug, todo and debt.
 - [x] `oxo show --json` names the item's pipeline
-  - evidence: Both CLI round-trip suites assert show --json returns the stored pipeline and omits it after unset.
+  - evidence: test/cli/edit.test.ts and test/cli/github.test.ts: show --json carries pipeline after set and lacks it after unset; field listed in docs/cli-json.md.
 - [x] `oxo run start` without `--pipeline` uses the item's pipeline, and `default` when it names none
-  - evidence: test/cli/run-start.test.ts starts quick from 010-ready and checks default in the existing run-start.json snapshot.
+  - evidence: test/cli/run-start.test.ts: 010-ready with pipeline quick starts quick without a flag; the run start snapshot of an item without one shows default.
 - [x] `--pipeline` overrides the items' pipelines for that run and leaves the items unchanged
-  - evidence: test/cli/run-start.test.ts starts a mixed group with --pipeline default and checks both files in the run checkout.
+  - evidence: test/cli/run-start.test.ts: a mixed group starts with --pipeline default, and both item files in the run's checkout keep their facts.
 - [x] A start of several items with different pipelines and without `--pipeline` is refused, names the pipelines and asks for `--pipeline`
-  - evidence: test/cli/run-start.test.ts checks exit 1, quick, default and --pipeline for a mixed group.
+  - evidence: test/cli/run-start.test.ts: the mixed start exits 1 and stderr names quick, default and --pipeline.
 - [x] `oxo check` reports an item whose pipeline does not exist, and a start of that item is refused with the same cause
-  - evidence: test/cli/edit.test.ts checks unknown-item-pipeline and the item id for all four types. test/cli/run-start.test.ts checks the missing pipeline name and exit 1.
+  - evidence: test/cli/edit.test.ts: check reports unknown-item-pipeline for all four types; test/cli/check.test.ts: order by id, also with an unsupported settings version; test/cli/run-start.test.ts: the start exits 1 with No pipeline "missing".
 - [x] The domain model, the skill `oxolotl` and `docs/cli-json.md` describe the fact
-  - evidence: docs/domain-model.md, skills/oxolotl/SKILL.md and docs/cli-json.md describe selection, fallback and override.
+  - evidence: docs/domain-model.md (Work items), skills/oxolotl/SKILL.md (Stored facts) and docs/cli-json.md (check, show, set, run start) describe fact, fallback and override.
 - [x] `npm run verify` passes
-  - evidence: npm run verify passed typecheck, lint and all 2,067 tests in 151 files.
+  - evidence: npm run verify on f7fbafa: typecheck and lint pass, 2068 tests in 151 files pass.
