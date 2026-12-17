@@ -1,6 +1,7 @@
 ---
 type: story
 blocked_by: [board/010-design, board/030-item-pipeline]
+review: required
 ---
 # The board shows the work by its state, in Orca
 

@@ -1,6 +1,7 @@
 ---
 type: story
 blocked_by: [board/010-design]
+review: required
 ---
 # Setting for working in a worktree
 

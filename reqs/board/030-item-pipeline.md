@@ -1,5 +1,6 @@
 ---
 type: story
+review: required
 ---
 # A work item can name its pipeline
 
