@@ -39,14 +39,21 @@ export function createEditorHead(
     icon("list"),
     el("span", "t-view-label", texts.views.list),
   );
+  const board = tab(
+    "t-view",
+    () => pick("board"),
+    icon("board"),
+    el("span", "t-view-label", texts.views.board),
+  );
   for (const [control, label] of [
     [map, texts.views.map],
     [list, texts.views.list],
+    [board, texts.views.board],
   ] as const) {
     control.title = label;
     control.setAttribute("aria-label", label);
   }
-  const views = tabList("t-views", texts.views.label, map, list);
+  const views = tabList("t-views", texts.views.label, map, list, board);
   const divider = element("span", "t-divider");
   const work = tab("t-tab", () => pick(workView), texts.shell.work);
   const count = element("span", "t-count");
@@ -134,6 +141,10 @@ export function createEditorHead(
     list.setAttribute(
       "aria-selected",
       String(onWork && current.view === "list"),
+    );
+    board.setAttribute(
+      "aria-selected",
+      String(onWork && current.view === "board"),
     );
     drawPath();
   }

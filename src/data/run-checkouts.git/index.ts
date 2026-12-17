@@ -63,6 +63,47 @@ export async function isRunBranchMerged(
   return isAncestor(projectDir, runTip, baseTip);
 }
 
+/** The run branch can still carry verdicts the project checkout has not seen. */
+export async function runBranchTip(projectDir: string, runId: string) {
+  const record = await createGitRunCheckouts({ projectDir }).recordOf(runId);
+  return record?.branches ? branchTip(projectDir, record.branches.run) : null;
+}
+
+/** Commit times of the recorded builds and verdicts available in this clone. */
+export async function commitTimes(
+  projectDir: string,
+  revisions: Record<string, string>,
+) {
+  const commits = [
+    ...new Set(
+      Object.values(revisions).filter((sha) =>
+        /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(sha),
+      ),
+    ),
+  ];
+  if (commits.length === 0) return {};
+  const lines = await git(projectDir, [
+    "log",
+    "--no-walk",
+    "--ignore-missing",
+    "--format=%H %cI",
+    ...commits,
+    "--",
+  ]);
+  const times = new Map(
+    lines
+      .trim()
+      .split("\n")
+      .map((line) => line.split(" ") as [string, string]),
+  );
+  return Object.fromEntries(
+    Object.entries(revisions).flatMap(([id, sha]) => {
+      const time = times.get(sha);
+      return time === undefined ? [] : [[id, time]];
+    }),
+  );
+}
+
 async function isAncestor(
   projectDir: string,
   commit: string,

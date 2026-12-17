@@ -181,6 +181,7 @@ function fakeServices(runs: Runs): ProjectServices {
     pipelinesOf: () => untouched("pipelines"),
     sessionsOf: async () => untouched("sessions"),
     runnerOf: () => untouched("runner"),
+    unmetInRun: refuse("unmetInRun"),
     isRunBranchMerged: refuse("isRunBranchMerged"),
     evolutionOf: refuse("evolutionOf"),
     runSettings: {

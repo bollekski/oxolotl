@@ -13,6 +13,7 @@ import { createMarkdownWorkStore } from "../../src/data/work-store.markdown/inde
 import { orca } from "../../src/host/plugin-ui/binding/identity.ts";
 import { pageView } from "../../src/host/plugin-ui/runs/model.ts";
 import { textsFor } from "../../src/host/plugin-ui/texts/index.ts";
+import { unmetInRun } from "../../src/host/ui-composition/ui-services.ts";
 import { createRunnerCache } from "../../src/host/ui-facade/runner-reads.ts";
 import { handleRunRequests } from "../../src/host/ui-facade/runs-handlers.ts";
 import type {
@@ -75,6 +76,7 @@ function worker(
     agents: kept.agents,
     runnerReadsOf: cache.readsOf,
     isRunBranchMerged,
+    unmetInRun,
     workOf: async (projectDir) =>
       createWork(
         createMarkdownWorkStore({
@@ -198,6 +200,36 @@ describe("runs.list", () => {
     expect(runs).toHaveLength(10);
     expect(runs[0]?.runId).toBe("run_12");
     expect(runs.at(-1)?.runId).toBe("run_3");
+  });
+
+  it("keeps an older board run beyond the list limit and times the latest dispatch", async () => {
+    const runs = Array.from({ length: 12 }, (_, i) => ({
+      runId: `r${i}`,
+      items: [i === 0 ? "older" : "new"],
+      pipeline: "default",
+      worktree: false,
+      coordinator: "term",
+      started: "2026-12-01T00:00:00Z",
+      merged: false,
+    }));
+    kept.runner.tasks.set("r0", []);
+    kept.runner.tasks.set("r11", [
+      {
+        taskId: "t",
+        title: "new build",
+        worker: "w",
+        state: "open",
+        dispatchId: "d",
+      },
+    ]);
+    Object.assign(kept.runner, {
+      dispatchStartedAt: async (id: string) => (id === "d" ? 12345 : 0),
+    });
+    const { ask } = worker({ storage: { [`runs:${project}`]: runs } });
+    expect(await ask("runs.board")).toMatchObject({
+      kind: "runs",
+      runs: [{ runId: "r11", starts: { t: 12345 } }, { runId: "r0" }],
+    });
   });
 
   it("says that the index is no list of runs, naming its key", async () => {
@@ -381,6 +413,10 @@ describe("runs.now", () => {
     const runId = await started(ask, { items: [item] });
     oxo("criterion", item, "1", "--evidence", "Checked in the run");
     oxo("built", item);
+    oxo("changes", item, "--by", "test");
+    git("-C", runDir, "commit", "--quiet", "-am", "Request changes");
+    expect(await unmetInRun(project, runId, [item])).toEqual(["010-ready"]);
+    oxo("built", item);
     oxo("verified", item, "--by", "test");
     git("-C", runDir, "commit", "--quiet", "-am", "Record the verdict");
     git("commit", "--quiet", "--allow-empty", "-m", "Advance the base");
@@ -397,6 +433,9 @@ describe("runs.now", () => {
       tasks: tasks.map((task) => ({ ...task, state: "completed" })),
     });
 
+    expect(await ask("runs.board")).toMatchObject({
+      runs: [{ runId, unmet: [] }],
+    });
     const run = runsOf(runDir, {
       runner: kept.runner,
       checkouts: {

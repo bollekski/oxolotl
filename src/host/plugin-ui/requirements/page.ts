@@ -306,7 +306,7 @@ function typed(entry: Entry) {
 }
 
 /** Why a request did not work, in words to show; null when it did. */
-function causeOf(answer: ActionAnswer | CaptureAnswer): string | null {
+export function causeOf(answer: ActionAnswer | CaptureAnswer): string | null {
   switch (answer.kind) {
     case "done":
     case "launched":

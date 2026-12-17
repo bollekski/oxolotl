@@ -270,6 +270,7 @@ function facadeOver(clis: HerdrClis, posted: string[] = []) {
     actionsOf: refuse("actionsOf"),
     sessionsOf: refuse("sessions"),
     runnerOf: refuse("runner"),
+    unmetInRun: refuse("unmetInRun"),
     isRunBranchMerged: refuse("isRunBranchMerged"),
     evolutionOf: refuse("evolutionOf"),
     runSettings: {

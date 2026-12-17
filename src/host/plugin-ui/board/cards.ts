@@ -1,0 +1,249 @@
+import type { EditablePipeline } from "../../ui-facade.contract/index.ts";
+import { button, el, keyed } from "../element.ts";
+import { texts } from "../frame.ts";
+import type { Card, Lane } from "./model.ts";
+
+const t = texts.board;
+export type Controls = {
+  picked: Set<string>;
+  menu: string | null;
+  pipelines: EditablePipeline[];
+  defaultAgent: string;
+  select(id: string): void;
+  open(id: string): void;
+  choose(id: string | null): void;
+  save(id: string, pipeline: string | null): void;
+};
+
+function pipelineMenu(card: Card, controls: Controls) {
+  const { id } = card.item;
+  const name = card.pipeline ?? "default";
+  const expanded = controls.menu === id;
+  const toggle = keyed(
+    button(
+      `b-pipe${card.pipeline === undefined ? " b-unset" : ""}`,
+      () => controls.choose(expanded ? null : id),
+      name,
+    ),
+    `pipe-${id}`,
+  );
+  toggle.setAttribute("aria-expanded", String(expanded));
+  toggle.setAttribute(
+    "aria-label",
+    `${t.pipeline} · ${name} · ${card.item.title}`,
+  );
+  const menu = el("div", "b-options");
+  if (expanded) {
+    for (const pipeline of controls.pipelines) {
+      if (pipeline.kind !== "usable") continue;
+      const choice = button(
+        "",
+        () => controls.save(id, pipeline.name),
+        el("b", "", pipeline.name),
+      );
+      for (const step of pipeline.steps) {
+        if (step.kind !== "fix")
+          choice.append(
+            el(
+              "div",
+              "b-small",
+              step.id +
+                " · " +
+                texts.agentName(step.agent ?? controls.defaultAgent),
+            ),
+          );
+      }
+      choice.setAttribute("aria-pressed", String(name === pipeline.name));
+      menu.append(keyed(choice, `${id}-${pipeline.name}`));
+    }
+    menu.append(
+      keyed(
+        button("", () => controls.save(id, null), t.unset),
+        `unset-${id}`,
+      ),
+    );
+  }
+  return { toggle, menu };
+}
+
+function detailsButton(card: Card, controls: Controls) {
+  const { id, title } = card.item;
+  const node = keyed(
+    el("button", "b-title", el("span", "", title)),
+    `card-${id}`,
+  );
+  node.type = "button";
+  node.title = title;
+  if (card.lane === "open") {
+    node.setAttribute("aria-pressed", String(controls.picked.has(id)));
+    node.setAttribute("aria-keyshortcuts", "Space Enter");
+    node.addEventListener("keydown", (event) => {
+      if (event.key !== " ") return;
+      event.preventDefault();
+      if (!event.repeat) controls.select(id);
+    });
+  }
+  node.addEventListener("click", (event) => {
+    if (
+      card.lane === "open" &&
+      (event.ctrlKey || event.metaKey || event.shiftKey)
+    )
+      controls.select(id);
+    else controls.open(id);
+  });
+  return node;
+}
+
+function status(card: Card) {
+  const foot = el("div", "b-small");
+  if (card.lane === "open") {
+    if (card.blocked.length)
+      foot.append(el("div", "", t.blocked(card.blocked.join(", "))));
+    else if (!card.reason)
+      foot.append(
+        card.item.disposition === "ready-for-human" ? t.talk : t.ready,
+      );
+  }
+  if (card.lane === "active") {
+    const line = el("div", "b-row");
+    for (const step of card.steps) {
+      const sign = step.current
+        ? "▶"
+        : step.state === "completed"
+          ? "✓"
+          : step.state === "failed"
+            ? "×"
+            : "○";
+      line.append(
+        el("span", step.current ? "b-current" : "", `${sign} ${step.name}`),
+      );
+    }
+    foot.append(line);
+    if (card.agent && card.steps.some((step) => step.current)) {
+      foot.append(
+        el(
+          "div",
+          "b-current",
+          texts.agentName(card.agent) +
+            " · " +
+            (card.minutes === null ? t.unavailable : t.minutes(card.minutes)),
+        ),
+      );
+    } else if (card.item.awaitsReview && !card.reason) foot.append(t.review);
+    else if (!card.reason && !card.steps.some((step) => step.current))
+      foot.append(
+        card.steps.every((step) => step.state === "completed")
+          ? t.checked
+          : t.notStarted,
+      );
+  }
+  if (card.reason) foot.append(el("div", "b-reason", `! ${card.reason}`));
+  return foot;
+}
+
+function ticket(card: Card, controls: Controls) {
+  const { id, type } = card.item;
+  const node = el("article", "b-card");
+  if (controls.picked.has(id)) node.classList.add("b-picked");
+  if (card.reason)
+    node.classList.add("b-mark", ...(card.waiting ? ["b-wait"] : []));
+  if (card.lane === "done") node.classList.add("b-done");
+  if (card.lane === "open" && card.blocked.length) node.classList.add("b-dim");
+  const kind =
+    type === "bug"
+      ? t.bug
+      : type === "todo"
+        ? texts.requirements.tabs.todos
+        : type === "debt"
+          ? texts.requirements.tabs.debts
+          : null;
+  const header = el(
+    "header",
+    "b-row b-meta",
+    el("span", "", [card.feature, kind].filter(Boolean).join(" · ")),
+  );
+  node.append(header);
+  if (card.lane === "open") {
+    const { toggle, menu } = pipelineMenu(card, controls);
+    header.append(toggle);
+    if (controls.menu === id) node.append(menu);
+  } else if (card.lane === "active")
+    header.append(el("span", "", card.pipeline ?? "default"));
+  node.append(detailsButton(card, controls));
+  if (card.lane !== "done") node.append(status(card));
+  return node;
+}
+
+function grouped(cards: Card[], controls: Controls) {
+  const groups = new Map<string, HTMLElement>();
+  const nodes: HTMLElement[] = [];
+  for (const card of cards) {
+    const run = card.run;
+    if (!run || run.items.length === 1) {
+      nodes.push(ticket(card, controls));
+      continue;
+    }
+    let group = groups.get(run.runId);
+    if (!group) {
+      const tasks = run.now.kind === "known" ? run.now.tasks : [];
+      const index = run.items.findIndex((id) =>
+        tasks.some(
+          (task) =>
+            task.title.startsWith(`${id} `) && task.state !== "completed",
+        ),
+      );
+      const progress = t.progress(
+        index === -1 ? run.items.length : index + 1,
+        run.items.length,
+      );
+      group = el(
+        "div",
+        "b-group",
+        el("header", "b-row b-meta", el("b", "", run.pipeline), progress),
+      );
+      groups.set(run.runId, group);
+      nodes.push(group);
+    }
+    group.append(ticket(card, controls));
+  }
+  return nodes;
+}
+
+export function laneView(
+  lane: Lane,
+  cards: Card[],
+  controls: Controls,
+  options: {
+    folded: boolean | null;
+    toggle(): void;
+    older: boolean;
+    more(): void;
+  },
+) {
+  const head =
+    options.folded === null
+      ? el("div", "b-row b-head")
+      : keyed(
+          button("b-row b-head", options.toggle, options.folded ? "▸" : "▾"),
+          lane,
+        );
+  if (options.folded !== null)
+    head.setAttribute("aria-expanded", String(!options.folded));
+  const count = cards.filter((card) => card.reason !== null).length;
+  head.append(el("b", "", t[lane]));
+  if (count) head.append(el("span", "b-small", t.needs(count)));
+  if (lane === "open" && controls.picked.size)
+    head.append(el("span", "b-small", t.selected(controls.picked.size)));
+  head.append(el("strong", "", String(cards.length)));
+  const section = el("section", "b-lane", head);
+  if (options.folded) return section;
+  const limited = lane === "done" && !options.older && cards.length > 20;
+  const visible = limited ? cards.slice(0, 20) : cards;
+  const body = el("div", "b-cards");
+  if (!visible.length) body.append(el("span", "b-small", t.none));
+  else if (lane === "active") body.append(...grouped(visible, controls));
+  else body.append(...visible.map((card) => ticket(card, controls)));
+  if (limited) body.append(keyed(button("", options.more, t.older), "older"));
+  section.append(body);
+  return section;
+}

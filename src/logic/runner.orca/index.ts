@@ -32,6 +32,7 @@ import {
   type WorktreeAgentLaunch,
 } from "../runner.contract/index.ts";
 import { executionOf, messagesOf } from "./task-execution.ts";
+import { timestamp } from "./usage-record.ts";
 
 export {
   createOrcaSessionObservation,
@@ -73,6 +74,16 @@ export function createOrcaRunner(settings: OrcaRunnerSettings): Runner {
     coordinatorClosed: async (handle) =>
       (await connectedTerminal(orca, handle)) === null,
     tasksOf: (runId) => tasksOf(orca, runId),
+    async dispatchStartedAt(id) {
+      const details = await workerDetails(orca, id);
+      const start = timestamp(valueAt(details, ["dispatch", "dispatchedAt"]));
+      if (start === undefined)
+        throw new RunnerError(
+          "invalid-dispatch-start",
+          `worker-show for ${id} lacks a valid dispatch.dispatchedAt. Check the worker in Orca.`,
+        );
+      return start;
+    },
     taskExecutions: (runId, taskIds) =>
       taskExecutions(orca, agents, settings.repoDir, runId, taskIds),
     userMessages: (runId, taskIds) =>
@@ -890,7 +901,11 @@ function nextCursorOf(result: unknown, command: string): string | null {
 
 function runTaskOf(task: unknown, command: string): RunTask {
   const status = stringAt(task, ["status"], command);
+  const dispatchId = valueAt(task, ["dispatchId"]);
   return {
+    ...(status === "dispatched" && typeof dispatchId === "string"
+      ? { dispatchId }
+      : {}),
     taskId: stringAt(task, ["id"], command),
     title: stringAt(task, ["title"], command),
     state: runTaskStateOf(status, command),

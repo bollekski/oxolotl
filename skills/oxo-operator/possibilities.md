@@ -105,7 +105,11 @@ Pipelines, hooks and the work store are the same everywhere. These differ:
 | --- | --- | --- | --- |
 | Views | the oxolotl editor, from the status bar | the **oxolotl** tab, from the command palette | the browser, with `oxo ui` |
 | Map | yes | in the browser, with `oxo ui` | in the browser, with `oxo ui` |
+| Board | under Work | in the browser, with `oxo ui` | in the browser, with `oxo ui` |
 | Runs, and with them hooks | yes | yes, with Claude Code and Codex | no: `oxo run start` needs a terminal of Orca or the herdr app |
+
+The Board groups stories and bugs by state and marks what needs the user. Filter by epic or
+feature, include todos and debts, or select several open cards with Space and choose their pipeline.
 
 An agent sees its host in the environment: `HC_TERMINAL_ID` is set in the herdr app, else
 `ORCA_TERMINAL_HANDLE` in Orca; with neither it runs in a terminal alone.

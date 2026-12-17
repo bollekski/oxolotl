@@ -1,4 +1,5 @@
 import type {
+  BoardFacts,
   DebtStatus,
   ItemStatus,
   TodoStatus,
@@ -57,6 +58,9 @@ export type WorkList =
           project: string;
           /** Every work item, each parent before its children, siblings ordered by id. */
           items: ItemStatus[];
+          board?: Omit<BoardFacts, "revisions"> & {
+            deliveredAt: Record<string, string>;
+          };
           /** Every open todo, ordered by id. */
           todos: TodoStatus[];
           /** Every debt that is neither paid nor superseded, ordered by id. */

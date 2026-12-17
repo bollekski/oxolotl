@@ -79,6 +79,7 @@ type MapInit = {
   settings: MapSettings;
   reload: (() => Promise<void>) | null;
   showPath: HeadView["showPath"];
+  onLive: (live: MapLive) => void;
   showWaitingCount: (count: number | null) => void;
   /** Opens the dialog "Start" for a star; `opener` gets the focus back. */
   start: (target: StartTarget, opener: HTMLElement) => void;
@@ -251,7 +252,10 @@ function createView(root: HTMLElement, init: MapInit): MapView {
         ),
     }),
     // Its first answer comes after the view exists.
-    live: followLive(init.project, () => liveChanged(view)),
+    live: followLive(init.project, () => {
+      liveChanged(view);
+      init.onLive(view.live);
+    }),
     history: createSelectionHistory({
       frame: dom.frame,
       current: () => ({ level: view.level, selected: view.selected }),

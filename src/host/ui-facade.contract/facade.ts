@@ -138,6 +138,11 @@ export type ProjectServices = {
   actionsOf(projectDir: string, runId: string): Promise<HookAction[]>;
   sessionsOf(projectDir: string): Promise<Sessions>;
   runnerOf(projectDir: string): Runner;
+  unmetInRun(
+    projectDir: string,
+    runId: string,
+    items: string[],
+  ): Promise<string[]>;
   isRunBranchMerged(projectDir: string, runId: string): Promise<boolean>;
   evolutionOf(
     projectDir: string,

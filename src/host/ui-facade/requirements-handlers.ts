@@ -12,6 +12,7 @@ import {
   type ProjectRequest,
   parseCaptureRequest,
   parseEntryRequest,
+  parseItemPipeline,
   parseMoveRequest,
   parseProjectRequest,
   parseTodoAddRequest,
@@ -96,6 +97,15 @@ export function handleRequirementRequests(
   handle(requirementRequests.todoDone, (project, input) => {
     const { id } = parseEntryRequest(project, input);
     return act(project, (work) => work.markDone(id, bindings.now()));
+  });
+  handle(requirementRequests.pipeline, (project, input) => {
+    const { ids, pipeline } = parseItemPipeline(project, input);
+    return act(project, async (work) => {
+      for (const id of ids) {
+        if (pipeline === null) await work.removeFact(id, "pipeline");
+        else await work.setFact(id, "pipeline", [pipeline]);
+      }
+    });
   });
   handle(requirementRequests.move, (project, input) => {
     const { id, to } = parseMoveRequest(project, input);

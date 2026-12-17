@@ -11,6 +11,7 @@ import {
   openDebts,
   readDebtsOf,
   settledDebts,
+  statusOfDebt,
 } from "./debts.ts";
 import { isDelivered } from "./delivery.ts";
 import { editText, removeFact, setFact } from "./edit.ts";
@@ -30,6 +31,7 @@ import { statusOf } from "./status.ts";
 import { addTodo, markDone, todosOf } from "./todos.ts";
 
 export { itemPipelines } from "./check.ts";
+export { deliveryOf } from "./delivery.ts";
 
 export function createWork(
   store: WorkStore,
@@ -62,6 +64,7 @@ export function createWork(
         store.debts(),
       ]);
       const statuses = statusOf(items);
+      const settled = settledDebts(storedDebts, items);
       const todos = items.filter((item) => item.type === "todo");
       return {
         items: statuses,
@@ -69,7 +72,24 @@ export function createWork(
           todos.filter((todo) => todo.done === null),
           day,
         ),
-        debts: openDebts(settledDebts(storedDebts, items)),
+        debts: openDebts(settled),
+        board: {
+          debts: settled.map(statusOfDebt),
+          revisions: Object.fromEntries(
+            [...items, ...storedDebts].flatMap((record) => {
+              if (!("built" in record)) return [];
+              const revision = record.verified?.split(" ")[0] ?? record.built;
+              return revision === null ? [] : [[record.id, revision]];
+            }),
+          ),
+          pipelines: Object.fromEntries(
+            [...items, ...storedDebts].flatMap((record) =>
+              "pipeline" in record && record.pipeline !== undefined
+                ? [[record.id, record.pipeline]]
+                : [],
+            ),
+          ),
+        },
         frontier: frontierOf(statuses, day, [])
           .filter((item) => item.type === "story" || item.type === "bug")
           .map((item) => item.id),

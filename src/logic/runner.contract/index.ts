@@ -117,6 +117,8 @@ export type AskedQuestion = { questionId: string };
 
 /** A task of an existing run, as the runner lists it. */
 export type RunTask = {
+  /** The current dispatch, when the runner identifies it. */
+  dispatchId?: string;
   taskId: string;
   title: string;
   /** open until its worker finished it (completed) or gave up on it (failed). */
@@ -239,6 +241,8 @@ export interface Runner {
   runsOf(item: string): Promise<StoryRun[]>;
   /** Every task of the run. Throws UnknownRunError when the runner does not know the run. */
   tasksOf(runId: string): Promise<RunTask[]>;
+  /** Start of a worker dispatch, in milliseconds since the epoch. */
+  dispatchStartedAt?(dispatchId: string): Promise<number>;
   /** Latest execution of each requested task that the runner can identify, keyed by task ID. */
   taskExecutions(
     runId: string,

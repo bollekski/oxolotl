@@ -335,9 +335,16 @@ export type FindingOf<R extends FindingRule> = Extract<Finding, { rule: R }>;
 /** Today in the user's time zone as YYYY-MM-DD; the frontier compares due with it. */
 export type Today = () => string;
 
+export type BoardFacts = {
+  revisions: Record<string, string>;
+  pipelines: Record<string, string>;
+  debts: DebtStatus[];
+};
+
 export interface Work {
   /** One read per request, with open todos and debts and the frontier of stories and bugs. */
   list(): Promise<{
+    board: BoardFacts;
     items: ItemStatus[];
     todos: TodoStatus[];
     debts: DebtStatus[];

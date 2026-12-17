@@ -23,10 +23,13 @@ import { RunCheckoutError } from "../../data/run-checkouts.contract/index.ts";
 import {
   type AgentHookWorker,
   actionsOf,
+  commitTimes,
   createGitRunCheckouts,
   isRunBranchMerged,
+  runBranchTip,
 } from "../../data/run-checkouts.git/index.ts";
 import { WorkStoreError } from "../../data/work-store.contract/index.ts";
+import { buildAt } from "../../data/work-store.markdown/index.ts";
 import { createSocketAgentActivity } from "../../logic/agent-activity.socket/index.ts";
 import type { AgentCatalog } from "../../logic/agent-catalog.contract/index.ts";
 import { createAgentFocus } from "../../logic/agent-focus/index.ts";
@@ -40,6 +43,7 @@ import type { Runner } from "../../logic/runner.contract/index.ts";
 import { readScaleValues } from "../../logic/scale/index.ts";
 import type { SessionObservation } from "../../logic/session-observation.contract/index.ts";
 import { createStages } from "../../logic/stages/index.ts";
+import { deliveryOf } from "../../logic/work/index.ts";
 import type { Work } from "../../logic/work.contract/index.ts";
 import { WorkError } from "../../logic/work.contract/index.ts";
 import {
@@ -121,6 +125,7 @@ export function uiProjectServices(host: UiServicesHost): ProjectServices {
     sessionsOf: (projectDir) => sessionsOf(host, projectDir),
     runnerOf: (projectDir) => host.runnerOf(projectDir),
     isRunBranchMerged,
+    unmetInRun,
     runSettings,
     settingsOf: async (dir) =>
       settingsView(dir, await runSettings.worktree(dir)),
@@ -309,6 +314,29 @@ function watchedStore(
   return { key, watch: (listener) => store.watch(listener) };
 }
 
+export async function unmetInRun(
+  projectDir: string,
+  runId: string,
+  items: string[],
+) {
+  const selection = await workSelectionOf(projectDir);
+  if (typeof selection !== "string") return [];
+  const tip = await runBranchTip(projectDir, runId);
+  if (tip === null) return [];
+  const settings = {
+    projectDir,
+    workDir: selection,
+    checkouts: createGitRunCheckouts({ projectDir }),
+  };
+  const unmet: string[] = [];
+  for (const id of items) {
+    const build = await buildAt(settings, id, tip);
+    if (build && deliveryOf(build.facts, build.criteria) === "unmet")
+      unmet.push(id);
+  }
+  return unmet;
+}
+
 async function readWorkList(projectDir: string): Promise<WorkList> {
   if ((await statOf(join(projectDir, contextFile))) === null)
     return { kind: "not-set-up" };
@@ -324,15 +352,20 @@ async function readWorkList(projectDir: string): Promise<WorkList> {
       return { kind: "empty", workDir };
     const work = workWith(projectDir, selection);
     const list = await work.list();
-    return !list.items.some((item) => item.type !== "todo") &&
-      list.todos.length === 0 &&
-      list.debts.length === 0
+    return list.items.length === 0 && list.board.debts.length === 0
       ? { kind: "empty", workDir, ...capability }
       : {
           kind: "content",
           ...capability,
           project: basename(projectDir),
           ...list,
+          board: {
+            debts: list.board.debts,
+            pipelines: list.board.pipelines,
+            deliveredAt: (await statOf(join(projectDir, ".git")))
+              ? await commitTimes(projectDir, list.board.revisions)
+              : {},
+          },
         };
   } catch (error) {
     if (isUnreadableStore(error))

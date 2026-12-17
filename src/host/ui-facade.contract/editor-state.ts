@@ -16,6 +16,7 @@ export const editorStateRequests = {
 export const editorPages = [
   "map",
   "list",
+  "board",
   "runs",
   "pipelines",
   "settings",

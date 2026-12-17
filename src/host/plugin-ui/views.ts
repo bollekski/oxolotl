@@ -13,6 +13,8 @@ import {
   requests,
   type WorkList,
 } from "../ui-facade.contract/index.ts";
+import { BOARD_CSS } from "./board/css.ts";
+import { mountBoard } from "./board/page.ts";
 import { COMPANION_CSS } from "./companion/css.ts";
 import { mountCompanion } from "./companion/page.ts";
 import { createEditorHead } from "./editor-head.ts";
@@ -64,6 +66,7 @@ document.head.append(
     transport.theme +
       editorStyle +
       MAP_CSS +
+      BOARD_CSS +
       REQUIREMENTS_CSS +
       RUNS_CSS +
       START_CSS +
@@ -229,6 +232,7 @@ function mountProjectPages(
   const pages = {
     workState: element("div", "t-page"),
     map: element("div", "t-page"),
+    board: element("div", "t-page"),
     list: element("div", "t-page"),
     runs: element("div", "t-page"),
     settings: element("div", "t-page"),
@@ -301,9 +305,10 @@ function mountProjectPages(
     // Only typing needs to rest before a save; a turn is saved at once.
     void kept.flush();
   }
-  function turn(page: "map" | "list" | "runs" | "companion"): void {
+  function turn(page: "map" | "list" | "board" | "runs" | "companion"): void {
     if (page === shown) return;
     reveal(page);
+    if (page === "board") board?.enter();
     if (page === "runs") enterRuns();
     if (page === "companion") enterCompanion();
   }
@@ -321,6 +326,7 @@ function mountProjectPages(
   };
   const start = (target: StartTarget, opener: HTMLElement) =>
     openStart(starts, target, opener);
+  let board: ReturnType<typeof mountBoard> | null = null;
   let map: ReturnType<typeof mountMap> | null = null;
   let list: ReturnType<typeof requirementsPage> | null = null;
   // The host may recreate the editor briefly on a tab switch. Keep the head ready and
@@ -330,6 +336,8 @@ function mountProjectPages(
 
   function mountWork(answer: Extract<WorkView, { kind: "content" }>): void {
     head.updateProject(answer.project);
+    board = mountBoard(pages.board, project, answer, reload);
+
     map = mountMap(pages.map, {
       project,
       name: answer.project,
@@ -338,6 +346,7 @@ function mountProjectPages(
       settings: stored.settings,
       reload: answer.refreshable === true ? reload : null,
       showPath: head.updateMapPath,
+      onLive: (live) => board?.live(live),
       showWaitingCount: head.updateWaitingCount,
       start,
       composeRun: (items) => {
@@ -354,6 +363,8 @@ function mountProjectPages(
   }
 
   function closeWork(): void {
+    board?.close();
+    board = null;
     map?.close();
     map = null;
     list = null;
@@ -420,6 +431,7 @@ function mountProjectPages(
         head.updateProject(answer.project);
         map?.update(answer.project, answer.items, answer.todos);
         list?.update(answer);
+        board?.update(answer);
       } else {
         closeWork();
         mountWork(answer);
@@ -431,6 +443,7 @@ function mountProjectPages(
     }
     head.showWorkViews(answer.kind === "content");
     showShown();
+    if (shown === "board" && previous?.kind !== "content") board?.enter();
   }
   runs = mountRuns(pages.runs, {
     project,

@@ -26,6 +26,7 @@ import {
 
 export const runsRequests = {
   runsList: "runs.list",
+  boardRuns: "runs.board",
   runsPoints: "runs.points",
   runsActions: "runs.actions",
   runsNow: "runs.now",
@@ -89,6 +90,29 @@ export type RunNow =
   /** The runner holds no such run any more. */
   | { kind: "unknown" }
   | { kind: "unreadable"; cause: string };
+
+/** Only a completed worktree run with its branch still outside the base needs a merge. */
+export function awaitsMerge(run: IndexedRun, now: RunNow) {
+  return (
+    run.worktree &&
+    !run.merged &&
+    now.kind === "known" &&
+    !now.merged &&
+    now.coordinatorClosed &&
+    now.tasks.length > 0 &&
+    now.tasks.every((task) => task.state === "completed")
+  );
+}
+
+export type BoardRun = IndexedRun & {
+  now: RunNow;
+  starts: Record<string, number>;
+  unmet: string[];
+};
+export type BoardRuns =
+  | { kind: "runs"; runs: BoardRun[] }
+  | { kind: "error"; cause: string }
+  | { kind: "no-workspace"; problem: WorkspaceProblem };
 
 /** `runs.now`: the status of one indexed run in the project. */
 export type RunNowAnswer =

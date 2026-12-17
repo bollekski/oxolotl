@@ -60,7 +60,7 @@ export function debtsUnderReview(debts: SettledDebt[]): DebtStatus[] {
     .filter((debt) => debt.awaitsReview || debt.delivery === "unmet");
 }
 
-function statusOfDebt(debt: SettledDebt): DebtStatus {
+export function statusOfDebt(debt: SettledDebt): DebtStatus {
   const { id, title, size, state, trigger } = debt;
   const record = { ...debt, criteria: [], closed: !isOpen(debt) };
   return {

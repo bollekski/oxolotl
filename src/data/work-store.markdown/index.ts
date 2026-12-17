@@ -11,7 +11,7 @@ import {
 } from "../work-store.contract/index.ts";
 import { addRecord } from "./add.ts";
 import { withBodyCriterion, withCriterion } from "./criterion.ts";
-import { decodeDebt } from "./debt.ts";
+import { decodeDebt, parseDebt } from "./debt.ts";
 import {
   parseEntries,
   parseFrontmatter,
@@ -20,7 +20,7 @@ import {
   withRenamed,
   withText,
 } from "./frontmatter.ts";
-import { decodeItem, scalar } from "./item.ts";
+import { decodeItem, parseItem, scalar } from "./item.ts";
 import {
   checkpoint,
   listDebts,
@@ -130,6 +130,24 @@ export function createMarkdownWorkStore(
         ),
       ),
   };
+}
+
+/** Build facts on a run branch before its files reach this checkout. */
+export async function buildAt(
+  settings: MarkdownWorkStoreSettings,
+  id: string,
+  commit: string,
+) {
+  rejectInvalidWorkDir(settings.workDir);
+  const [file] = filesOf(settings, [id]) as [string];
+  const text = await inHistory(() => settings.checkouts.fileAt(commit, file));
+  if (text === null) return null;
+  const place = { file, path: `${file} at ${commit}`, id, parent: null };
+  const item = id.startsWith("debt/")
+    ? parseDebt(text, place)
+    : parseItem(text, place);
+  if (!("built" in item)) return null;
+  return { facts: item, criteria: "criteria" in item ? item.criteria : [] };
 }
 
 async function builtAt(

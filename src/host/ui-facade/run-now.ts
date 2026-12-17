@@ -40,7 +40,7 @@ export async function readRunNow(
     : runNow(uiState, projectDir, run, sources);
 }
 
-async function runNow(
+export async function runNow(
   uiState: UiState,
   projectDir: string,
   run: IndexedRun,

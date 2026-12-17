@@ -25,6 +25,7 @@ export function editorLocation(page: EditorPage) {
   switch (page) {
     case "map":
     case "list":
+    case "board":
       return { page: "work", view: page } as const;
     case "runs":
       return { page: "runs" } as const;

@@ -12,6 +12,7 @@ export const requirementRequests = {
   todoAdd: "requirements.todoAdd",
   todoDone: "requirements.todoDone",
   move: "requirements.move",
+  pipeline: "requirements.pipeline",
   remove: "requirements.remove",
   capture: "requirements.capture",
   sourceControl: "requirements.sourceControl",
@@ -130,6 +131,22 @@ export function parseEntryRequest(
   if (!isText(id))
     throw refused("An entry request", '{"project", "id"}', input);
   return { ...project, id };
+}
+
+export function parseItemPipeline(project: ProjectRequest, input: unknown) {
+  const { ids, pipeline } = fieldsOf(project, input);
+  if (
+    !Array.isArray(ids) ||
+    ids.length === 0 ||
+    !ids.every(isText) ||
+    !isOptionalText(pipeline)
+  )
+    throw refused(
+      requirementRequests.pipeline,
+      '{"project", "ids": [...], "pipeline": name or null}',
+      input,
+    );
+  return { ids: [...new Set(ids)], pipeline };
 }
 
 export function parseMoveRequest(

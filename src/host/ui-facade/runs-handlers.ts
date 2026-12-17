@@ -8,6 +8,7 @@ import type {
   SkillService,
 } from "../ui-facade.contract/index.ts";
 import {
+  awaitsMerge,
   editorStateRequests,
   isHostRefusal,
   parseProjectRequest,
@@ -29,15 +30,20 @@ import {
   readEditorState,
   writeEditorState,
 } from "./editor-state.ts";
-import { type RunsOf, startIndexedRun } from "./run.ts";
+import {
+  brokenRunIndexCause,
+  type RunsOf,
+  readRunIndex,
+  startIndexedRun,
+} from "./run.ts";
 import { listRuns, mergeRun } from "./run-list.ts";
-import { type RunStatusSources, readRunNow } from "./run-now.ts";
+import { type RunStatusSources, readRunNow, runNow } from "./run-now.ts";
 import { handleInProject } from "./workspace.ts";
 
 /** What these answers need of the project; index.ts binds it from ProjectServices. */
 type RunStore = ComposeStore &
   RunStatusSources &
-  Pick<ProjectServices, "actionsOf"> & {
+  Pick<ProjectServices, "actionsOf" | "unmetInRun"> & {
     runsOf: RunsOf;
     skills: Pick<SkillService, "prepare">;
   };
@@ -46,6 +52,41 @@ type RunStore = ComposeStore &
 export function handleRunRequests(ui: UiContext, store: RunStore): void {
   const handle = handleInProject(ui);
 
+  const starts = new Map<string, number>();
+  handle(runsRequests.boardRuns, parseProjectRequest, async (dir) => {
+    const index = await readRunIndex(ui.uiState, dir);
+    if (index === null)
+      return { kind: "error", cause: brokenRunIndexCause(dir) };
+    // The Runs page limits history to ten. An older group may still hold a card.
+    const seen = new Set<string>();
+    const latest = index.reverse().filter((run) => {
+      const needed = run.items.some((id) => !seen.has(id));
+      for (const id of run.items) seen.add(id);
+      return needed;
+    });
+    const runner = store.runnerOf(dir);
+    const runs = await Promise.all(
+      latest.map(async (run) => {
+        const now = await runNow(ui.uiState, dir, run, store);
+        const times: Record<string, number> = {};
+        if (now.kind === "known" && runner.dispatchStartedAt) {
+          for (const { taskId, dispatchId } of now.tasks) {
+            if (dispatchId === undefined) continue;
+            const start =
+              starts.get(dispatchId) ??
+              (await runner.dispatchStartedAt(dispatchId));
+            starts.set(dispatchId, start);
+            times[taskId] = start;
+          }
+        }
+        const unmet = awaitsMerge(run, now)
+          ? await store.unmetInRun(dir, run.runId, run.items)
+          : [];
+        return { ...run, now, starts: times, unmet };
+      }),
+    );
+    return { kind: "runs", runs };
+  });
   handle(runsRequests.runsList, parseProjectRequest, (dir) =>
     listRuns(ui, dir, store),
   );

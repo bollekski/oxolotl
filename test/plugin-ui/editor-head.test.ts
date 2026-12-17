@@ -89,6 +89,11 @@ describe("editor navigation", () => {
     const views = header.child(1);
     const tabs = header.child(3);
     const gear = header.child(4).child(2);
+    expect(views.child(2).attributes.get("aria-label")).toBe("Board");
+    views.child(2).press();
+    expect(pick).toHaveBeenLastCalledWith("board");
+    head.turn("board");
+    expect(views.child(2).attributes.get("aria-selected")).toBe("true");
     expect(tabs.child(0).text).toBe("Work");
     expect(tabs.child(0).attributes.get("aria-selected")).toBe("true");
     head.updateRunCount(3);
@@ -317,6 +322,7 @@ describe("editor navigation", () => {
   it.each([
     ["map", 1280, { page: "work", view: "map" }],
     ["map", 320, { page: "work", view: "list" }],
+    ["board", 320, { page: "work", view: "board" }],
     ["list", 320, { page: "work", view: "list" }],
     ["settings", 320, { page: "settings", section: null }],
     ["pipelines", 320, { page: "settings", section: "pipelines" }],

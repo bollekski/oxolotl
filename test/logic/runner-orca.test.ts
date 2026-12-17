@@ -164,6 +164,9 @@ describe("Orca runner", () => {
           },
         },
       ]);
+      expect(await runner().dispatchStartedAt?.("ctx_1")).toBe(
+        Date.UTC(2026, 11, 4, 12),
+      );
       const folder = join(dir, "sessions/2026/12/04");
       await mkdir(folder, { recursive: true });
       const prompt = {
@@ -808,6 +811,7 @@ describe("Orca runner", () => {
           title: "release-1/010-a verify",
           state: "open",
           worker: "term_v",
+          dispatchId: "ctx_v",
         },
         {
           taskId: "task_r",

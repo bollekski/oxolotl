@@ -82,6 +82,24 @@ const details = async () =>
 const change = async (request: string, input: object) =>
   (await workerOn().request(request, { project, ...input })) as ActionAnswer;
 
+it("sets the pipeline of selected cards and restores the implicit default", async () => {
+  const ids = ["s", "other"];
+  expect(
+    await change("requirements.pipeline", { ids, pipeline: "default" }),
+  ).toEqual({ kind: "done" });
+  const list = () => workerOn().request("work.list", { project });
+  expect(await list()).toMatchObject({
+    board: {
+      pipelines: { s: "default", other: "default" },
+      debts: [{ id: "debt/d", awaitsReview: true }],
+    },
+  });
+  expect(
+    await change("requirements.pipeline", { ids, pipeline: null }),
+  ).toEqual({ kind: "done" });
+  expect(await list()).toHaveProperty("board.pipelines", {});
+});
+
 describe("requirements.details", () => {
   it("answers findings, uncommitted files, done todos and what a review holds", async () => {
     execFileSync("git", ["init", "--quiet"], { cwd: project });
