@@ -2,6 +2,7 @@
 type: story
 blocked_by: [board/020-run-settings, board/060-board-orca]
 review: required
+built: 2e9408298b83b3ca211874fa7d6d34774ae67192
 ---
 # Dragging cards starts and merges work, in Orca
 
