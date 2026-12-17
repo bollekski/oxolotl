@@ -1,6 +1,6 @@
-import { BoardView } from "./board.js";
 // The module of each view of views.js, by the view's name (ui.js, "How to add a native view").
 
+import { BoardView } from "./board.js";
 import { CompanionView } from "./companion.js";
 import { ListView } from "./list.js";
 import { PipelinesView } from "./pipelines.js";

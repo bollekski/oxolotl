@@ -12,6 +12,7 @@ import {
 } from "../ui.js";
 import { boardContent } from "./board-cards.js";
 import { BoardController, lanes } from "./board-controller.js";
+
 export class BoardView extends BoardController {
   empty(t) {
     const setup = this.load.setup;
@@ -52,7 +53,7 @@ export class BoardView extends BoardController {
             retry: {
               id: "board-retry",
               label: b.retry,
-              run: () => this.refresh(),
+              run: () => this.retry(),
             },
           }),
         );
@@ -69,13 +70,9 @@ export class BoardView extends BoardController {
       .p(space.sm)
       .gap(space.sm)
       .overflow_hidden()
-      .on_size_change(({ width }, cx) => {
-        const narrow = scriptWidth(width) < frame.wideHead;
-        if (this.narrow !== narrow) {
-          this.narrow = narrow;
-          cx.notify();
-        }
-      })
+      .on_size_change(({ width }) =>
+        this.resize(scriptWidth(width) < frame.wideHead),
+      )
       .on_mouse_down("left", () => {
         if (this.message) this.notice(null);
       })

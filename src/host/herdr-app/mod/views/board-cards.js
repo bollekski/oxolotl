@@ -18,7 +18,7 @@ import {
   type,
 } from "../ui.js";
 
-function menu(view, t, id, label, options, pick) {
+function menu(view, t, { id, name, label }, options, pick) {
   const open = view.menu === id;
   const close = () => {
     view.menu = null;
@@ -28,6 +28,7 @@ function menu(view, t, id, label, options, pick) {
   const trigger = control(t, {
     id,
     label,
+    hint: `${name} · ${label}`,
     compact: true,
     extra: icon("chevron-down", t.muted),
     run: () => {
@@ -103,16 +104,22 @@ function filters(view, t) {
     menu(
       view,
       t,
-      "board-scope",
-      options.find((o) => o.value === filters.scope).label,
+      {
+        id: "board-scope",
+        name: b.scope,
+        label: options.find((o) => o.value === filters.scope).label.trim(),
+      },
       options.map((o) => ({ ...o, selected: o.value === filters.scope })),
       (value) => view.change("scope", value),
     ),
     menu(
       view,
       t,
-      "board-period",
-      b.periods[filters.done],
+      {
+        id: "board-period",
+        name: b.period,
+        label: b.periods[filters.done],
+      },
       donePeriods.map((value) => ({
         value,
         label: b.periods[value],
@@ -154,8 +161,12 @@ function picker(view, t, c) {
     .id(`picker-${c.item.id}`)
     .on_mouse_down("left", (_, cx) => cx.stop_propagation())
     .child(
-      menu(view, t, `pipe-${c.item.id}`, name, choices, (value) =>
-        view.save(c.item.id, value),
+      menu(
+        view,
+        t,
+        { id: `pipe-${c.item.id}`, name: view.t.pipeline, label: name },
+        choices,
+        (value) => view.save(c.item.id, value),
       ),
     );
 }
@@ -328,11 +339,8 @@ function column(view, t, lane) {
           glyph: folded ? "chevron-right" : "chevron-down",
           variant: "ghost",
           compact: true,
-          run: () => {
-            if (folded) expanded.add(lane);
-            else expanded.delete(lane);
-          },
-        })
+          run: () => view.fold(lane),
+        }).track_focus(view.handle(`fold-${lane}`))
       : hint(t, b[lane].toUpperCase()).font_semibold(),
     gap(),
     div().text_size(type.title).font_semibold().child(String(cards.length)),

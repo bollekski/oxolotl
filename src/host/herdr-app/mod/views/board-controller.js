@@ -34,6 +34,8 @@ export class BoardController {
     this.expanded = new Set(["active"]);
     this.picked = new Set();
     this.handles = new Map();
+    /** The item each focus handle belongs to, by the handle's key. */
+    this.owners = new Map();
     this.heights = new Map();
     this.filters = { scope: "", done: "week", todo: false, debt: false };
     this.sending = Promise.resolve();
@@ -99,16 +101,21 @@ export class BoardController {
       announce: (text) => this.notice(text),
       reveal: (lane, key) => this.reveal(lane, key),
       refresh: () => this.refresh(),
-      reload: async () => this.refresh(),
+      reload: () => this.refresh(),
     });
   }
 
   prepareOptions(id, count) {
-    for (let i = 0; i < count; i++) this.handle(`${id}-${i}`);
+    for (let i = 0; i < count; i++)
+      this.handleOf(this.owners.get(id), `${id}-${i}`);
   }
   handle(id) {
     if (!this.handles.has(id)) this.handles.set(id, this.cx.focus_handle());
     return this.handles.get(id);
+  }
+  handleOf(item, key) {
+    this.owners.set(key, item);
+    return this.handle(key);
   }
   reveal(lane, key) {
     this.expanded.add(lane);
@@ -142,13 +149,21 @@ export class BoardController {
         throw new Error(workspaceCause(answer.problem, this.x));
       return answer;
     };
+    // As in the HTML view, the board stays without the agents' marks when nobody can name them.
+    const askLive = async (name) => {
+      try {
+        return await this.pane.facade.request(name, project);
+      } catch {
+        return { kind: "failed" };
+      }
+    };
     const [work, list, plans, settings, live, sessions] = await Promise.all([
       readList(this.pane.facade, this.x),
       ask(runsRequests.boardRuns),
       ask(pipelineRequests.pipelinesList),
       ask(projectSettingsRequests.read),
-      ask(requests.workLive),
-      ask(startRequests.sessionsList),
+      askLive(requests.workLive),
+      askLive(startRequests.sessionsList),
     ]);
     if (work.kind !== "content")
       return { kind: "empty", setup: work.kind === "not-set-up" };
@@ -172,29 +187,43 @@ export class BoardController {
     };
   }
 
+  /** Reads the board anew, after a read under way; settles once the answer is taken. */
   refresh() {
     if (this.reading) {
-      this.again = true;
-      return;
+      this.following ??= this.reading.then(() => {
+        this.following = null;
+        return this.refresh();
+      });
+      return this.following;
     }
-    this.reading = true;
-    this.cx.spawn(async () => {
-      try {
-        this.incoming = await this.read();
-      } catch (error) {
-        this.incoming = { kind: "error", detail: messageOf(error) };
-      }
-      this.reading = false;
-      if (!this.press) this.update();
-      if (this.again) {
-        this.again = false;
-        this.refresh();
-      }
+    this.reading = new Promise((done) => {
+      this.cx.spawn(async () => {
+        try {
+          this.incoming = await this.read();
+        } catch (error) {
+          this.incoming = { kind: "error", detail: messageOf(error) };
+        }
+        this.reading = null;
+        try {
+          this.update();
+        } finally {
+          done();
+        }
+      });
     });
+    return this.reading;
+  }
+
+  retry() {
+    this.load = { kind: "loading" };
+    this.pane.focus();
+    this.refresh();
+    this.cx.notify();
   }
 
   update() {
     if (this.press) return;
+    const held = this.heldFocus();
     if (this.incoming) {
       this.load = this.incoming;
       this.incoming = null;
@@ -209,9 +238,10 @@ export class BoardController {
         this.handle("board-scope");
         this.handle("board-period");
         for (const { id } of this.load.input.items) {
-          this.handle(`card-${id}`);
-          this.handle(`pipe-${id}`);
+          this.handleOf(id, `card-${id}`);
+          this.handleOf(id, `pipe-${id}`);
         }
+        for (const lane of lanes) this.handle(`fold-${lane}`);
         if (!this.options.some((option) => option.value === this.filters.scope))
           this.filters.scope = "";
       }
@@ -219,12 +249,11 @@ export class BoardController {
     if (this.load.kind === "content") {
       for (const start of this.actions.pending) {
         const id = start.items[0];
-        this.handle(`undo-${id}`);
-        this.handle(`choose-${id}`);
+        this.handleOf(id, `undo-${id}`);
+        this.handleOf(id, `choose-${id}`);
         for (const p of this.load.input.pipelines)
-          this.handle(`choose-${id}-${p.name}`);
+          this.handleOf(id, `choose-${id}-${p.name}`);
       }
-      const previous = this.focusedItem();
       this.model = boardView(
         { ...this.load.input, filters: this.filters, now: Date.now() },
         this.load.worktree,
@@ -232,26 +261,56 @@ export class BoardController {
         this.picked,
         this.t,
       );
-      if (previous) {
-        const lane = lanes.find((name) =>
-          this.model.cards[name].some((c) => c.item.id === previous),
-        );
-        if (lane) {
-          this.expanded.add(lane);
-          this.focusAfterDraw(`card-${previous}`);
-        } else this.focusAfterDraw("board-scope");
+      if (this.menu && this.owners.get(this.menu)) {
+        const lane = this.laneOf(this.owners.get(this.menu));
+        if (lane !== "open") this.menu = null;
       }
     }
+    if (held) this.keepFocus(held);
     this.cx.notify();
   }
 
-  focusedItem() {
-    if (!this.pane.showing("board") || !this.model) return null;
-    for (const lane of lanes)
-      for (const { item } of this.model.cards[lane]) {
-        if (this.handles.get(`card-${item.id}`)?.is_focused()) return item.id;
+  laneOf(id) {
+    return lanes.find((lane) =>
+      this.model?.cards[lane].some((c) => c.item.id === id),
+    );
+  }
+
+  /** The item and lane of the element that holds the keyboard; null when it is outside the board. */
+  heldFocus() {
+    if (!this.pane.showing("board")) return null;
+    for (const [key, handle] of this.handles)
+      if (handle.is_focused()) {
+        const item = this.owners.get(key);
+        return { item, lane: this.laneOf(item) };
       }
     return null;
+  }
+
+  /** An element no longer drawn takes the keyboard with it, so its focus moves on. */
+  keepFocus({ item, lane }) {
+    if (this.load.kind !== "content") return this.pane.focus();
+    if (item === undefined) return;
+    const now = this.laneOf(item);
+    if (now === lane) return;
+    if (now) {
+      this.expanded.add(now);
+      this.focusAfterDraw(`card-${item}`);
+    } else this.focusAfterDraw("board-scope");
+  }
+
+  fold(lane) {
+    if (this.expanded.has(lane)) this.expanded.delete(lane);
+    else this.expanded.add(lane);
+    this.handle(`fold-${lane}`).focus();
+  }
+
+  resize(narrow) {
+    if (this.narrow === narrow) return;
+    this.narrow = narrow;
+    const lane = this.heldFocus()?.lane;
+    if (lane) this.expanded.add(lane);
+    this.cx.notify();
   }
 
   change(name, value) {

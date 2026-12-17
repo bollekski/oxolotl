@@ -116,6 +116,8 @@ export default class OxolotlPane extends View {
                 ? client.request(name, input)
                 : this.skillConsent.request(client, name, input, cx),
           },
+          /** Takes the keyboard when the element that held it is no longer drawn. */
+          focus: () => this.handle.focus(),
           /** Shows `view`, as the HTML editor's links between its pages do. */
           show: (view, cx) => this.pick(view, cx),
           /** Whether `view` is in sight: the pane shows it and the pane is on screen. */

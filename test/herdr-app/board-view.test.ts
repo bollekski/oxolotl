@@ -69,6 +69,7 @@ async function board(overrides: Record<string, unknown> = {}) {
   const request = vi.fn(
     async (name: string, _input: object, _context?: unknown) => {
       if (!(name in answers)) throw new Error(name);
+      if (answers[name] instanceof Error) throw answers[name];
       return answers[name];
     },
   );
@@ -99,17 +100,19 @@ async function board(overrides: Record<string, unknown> = {}) {
   };
   const startAt = vi.fn();
   const showing = vi.fn(() => true);
+  const paneFocus = vi.fn();
   const view = new BoardController({
     text: texts.en,
     facade: { request },
     startAt,
     showing,
+    focus: paneFocus,
   });
   view.show(context);
   await vi.advanceTimersByTimeAsync(0);
   const key = (key: string, shift = false) =>
     view.key({ key, modifiers: { shift } }, context);
-  return { view, request, answers, context, startAt, showing, key };
+  return { view, request, answers, context, startAt, showing, paneFocus, key };
 }
 
 it("preloads with the lightweight pipeline list and reports a failed read instead of empty cards", async () => {
@@ -270,6 +273,81 @@ it("merges the run of the second card once and keeps the conflict on both cards"
   ]);
   for (const card of view.model.cards.active)
     expect(card.reason).toContain("page.css");
+});
+
+it("keeps a merged card busy until the board has read the merge", async () => {
+  const run = {
+    runId: "solo",
+    items: ["one"],
+    pipeline: "default",
+    worktree: true,
+    coordinator: "c",
+    started: "2026-12-01T10:00:00Z",
+    merged: false,
+    now: {
+      kind: "known",
+      coordinatorClosed: true,
+      tasks: [
+        { taskId: "a", title: "one build", worker: null, state: "completed" },
+      ],
+    },
+    starts: {},
+    unmet: [],
+  };
+  const { view, answers, key } = await board({
+    "runs.board": { kind: "runs", runs: [run] },
+    "runs.merge": { kind: "merged", branch: "run/solo", base: "main" },
+  });
+  let answerWork = (_work: object) => {};
+  answers["work.list"] = new Promise((resolve) => {
+    answerWork = resolve;
+  });
+  view.handle("card-one").focus();
+  key("right", true);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(view.model.cards.active[0].reason).toBe("Sending…");
+  answerWork({ ...work, items: [{ ...story, delivered: true }] });
+  answers["runs.board"] = {
+    kind: "runs",
+    runs: [{ ...run, merged: true }],
+  };
+  await vi.advanceTimersByTimeAsync(0);
+  expect(view.actions.merging.size).toBe(0);
+});
+
+it("shows the cards without the agents' marks when nobody can name the agents", async () => {
+  const { view } = await board({
+    "work.live": new Error("no answer"),
+    "sessions.list": { kind: "error", cause: "Broken" },
+  });
+  expect(view.load.kind).toBe("content");
+  expect(view.model.cards.open).toHaveLength(1);
+});
+
+it("moves the keyboard on when its element goes, and leaves a folded section folded", async () => {
+  const { view, answers, paneFocus } = await board();
+  const read = async () => {
+    view.refresh();
+    await vi.advanceTimersByTimeAsync(0);
+  };
+  view.handle("card-one").focus();
+  view.expanded.delete("open");
+  await read();
+  expect(view.expanded.has("open")).toBe(false);
+
+  view.menu = "pipe-one";
+  view.handle("pipe-one").focus();
+  answers["work.list"] = {
+    ...work,
+    items: [{ ...story, awaitsReview: true }],
+  };
+  await read();
+  expect(view.handle("card-one").is_focused()).toBe(true);
+  expect(view.menu).toBeNull();
+
+  answers["work.list"] = { kind: "error", cause: "Busy" };
+  await read();
+  expect(paneFocus).toHaveBeenCalledOnce();
 });
 
 it("applies a card pipeline to the selection and shows an inline failure until a press", async () => {
