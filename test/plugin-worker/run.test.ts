@@ -81,6 +81,7 @@ function handle(host: FakeOrcaHost, runs: ReturnType<typeof fakeRuns>) {
     actionsOf: async () => [],
     skills: { prepare: async () => ({ kind: "ready" }) },
     runsOf: runs.runsOf,
+    recordedRunsOf: async () => [],
     unmetInRun: async () => [],
     isRunBranchMerged: () =>
       Promise.reject(new Error("a start reads no merge status")),

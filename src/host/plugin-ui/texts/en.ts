@@ -188,7 +188,7 @@ const textsWith = (h: HostPhrases) => ({
     loadingStatus: "Reading run status …",
     loadingTasks: "Reading tasks …",
     emptyTitle: "No run in this project yet.",
-    emptyHint: "Runs you start in this editor appear here, the newest ten.",
+    emptyHint: "Runs of this project appear here, the newest ten.",
     errorTitle: "Runs unreadable",
     errorNext: "Fix the cause, then read again.",
     readAgain: "Read again",

@@ -30,7 +30,10 @@ import {
 import { workspaceOf } from "./workspace.ts";
 
 /** What the map reads of a project; index.ts binds it from ProjectServices. */
-type MapStore = Pick<LiveSources, "runsOf" | "unreadable" | "sessions"> & {
+type MapStore = Pick<
+  LiveSources,
+  "runsOf" | "recordedRunsOf" | "unreadable" | "sessions"
+> & {
   /** The work items of the project in this folder. */
   itemsOf(projectDir: string): Promise<readonly NamedItem[]>;
   focusOf(sources: AgentFocusSources): AgentFocus;

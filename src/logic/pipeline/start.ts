@@ -431,6 +431,12 @@ async function launch(
             canaryTaskOf({ step: step.id, item, taskId }, canaries) ?? [],
         ),
         setups,
+        start: {
+          runner: runner.name,
+          items: [...ids],
+          pipeline: pipeline.name,
+          started: new Date().toISOString(),
+        },
       }),
     );
     if (dependencies.hooks && starts.length > 0) {

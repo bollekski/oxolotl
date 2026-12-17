@@ -37,9 +37,10 @@ import {
 } from "./editor-state.ts";
 import {
   brokenRunIndexCause,
+  type RecordedRunsOf,
   type RunsOf,
-  readRunIndex,
   startIndexedRun,
+  syncRunIndex,
 } from "./run.ts";
 import { listRuns, mergeRun } from "./run-list.ts";
 import { type RunStatusSources, readRunNow, runNow } from "./run-now.ts";
@@ -50,6 +51,7 @@ type RunStore = ComposeStore &
   RunStatusSources &
   Pick<ProjectServices, "actionsOf" | "unmetInRun"> & {
     runsOf: RunsOf;
+    recordedRunsOf: RecordedRunsOf;
     skills: Pick<SkillService, "prepare">;
   };
 
@@ -161,7 +163,13 @@ async function readBoardRuns(
   store: RunStore,
   starts: Map<string, number>,
 ): Promise<BoardRuns> {
-  const index = await readRunIndex(ui.uiState, dir);
+  let index: IndexedRun[] | null;
+  try {
+    index = await syncRunIndex(ui.uiState, dir, store.recordedRunsOf);
+  } catch (error) {
+    if (store.unreadable(error)) return { kind: "error", cause: error.message };
+    throw error;
+  }
   if (index === null) return { kind: "error", cause: brokenRunIndexCause(dir) };
   const runner = store.runnerOf(dir);
   const runs = await Promise.all(

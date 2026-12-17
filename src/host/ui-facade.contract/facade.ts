@@ -25,6 +25,7 @@ import type { JsonValue, UiState } from "../ui-state.contract/index.ts";
 import type { UserSettings } from "../user-settings.contract/index.ts";
 import type { Workspaces } from "../workspaces.contract/index.ts";
 import type {
+  IndexedRun,
   ProjectSettingsView,
   UncommittedAnswer,
   WorkList,
@@ -135,6 +136,8 @@ export type ProjectServices = {
   requirementsOf(projectDir: string): Promise<RequirementsProject>;
   pipelinesOf(projectDir: string): Pipelines;
   runsOf(projectDir: string): Promise<Runs>;
+  /** The runs of the project's checkout on its runner, wherever they were started. */
+  recordedRunsOf(projectDir: string): Promise<IndexedRun[]>;
   actionsOf(projectDir: string, runId: string): Promise<HookAction[]>;
   sessionsOf(projectDir: string): Promise<Sessions>;
   runnerOf(projectDir: string): Runner;

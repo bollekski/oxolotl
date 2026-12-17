@@ -30,6 +30,7 @@ function runnerWith(run: StoryRun | null): Runner {
     throw new Error("defer changes nothing in the runner");
   };
   return {
+    name: "fake",
     runsOf: async () => [],
     userMessages: async () => new Map(),
     taskExecutions: async (_runId, taskIds) =>

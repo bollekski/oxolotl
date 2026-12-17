@@ -173,6 +173,7 @@ function fakeServices(runs: Runs): ProjectServices {
   };
   return Object.assign(new RunService(runs), {
     actionsOf: async () => [],
+    recordedRunsOf: async () => [],
     workList: refuse("workList"),
     watches: () => refuse("a watch"),
     locationOf: refuse("locationOf"),

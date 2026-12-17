@@ -3,6 +3,7 @@ import { PipelineError } from "../../logic/pipeline.contract/index.ts";
 import { RunnerError } from "../../logic/runner.contract/index.ts";
 import { type Work, WorkError } from "../../logic/work.contract/index.ts";
 import {
+  type IndexedRun,
   LISTED_RUNS,
   type RunMerge,
   type RunsList,
@@ -12,15 +13,17 @@ import {
   brokenRunIndexCause,
   type IsUnreadableStore,
   markMerged,
+  type RecordedRunsOf,
   type RunsOf,
-  readRunIndex,
   runIndexName,
+  syncRunIndex,
 } from "./run.ts";
 
 /** The work of the project in this folder; index.ts binds it from ProjectServices. */
 export type WorkOf = (projectDir: string) => Promise<Work>;
 
 type ListStore = {
+  recordedRunsOf: RecordedRunsOf;
   workOf: WorkOf;
   unreadable: IsUnreadableStore;
 };
@@ -30,7 +33,13 @@ export async function listRuns(
   projectDir: string,
   store: ListStore,
 ): Promise<RunsList> {
-  const index = await readRunIndex(ui.uiState, projectDir);
+  let index: IndexedRun[] | null;
+  try {
+    index = await syncRunIndex(ui.uiState, projectDir, store.recordedRunsOf);
+  } catch (error) {
+    if (store.unreadable(error)) return { kind: "error", cause: error.message };
+    throw error;
+  }
   if (index === null)
     return {
       kind: "error",

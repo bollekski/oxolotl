@@ -24,8 +24,20 @@ export type RunRecord = {
   canaryTasks: CanaryTask[];
   /** Planned build tasks and the commit before their item's first dispatch. Older runs lack these. */
   buildTasks?: { taskId: string; item: string; start: string | null }[];
+  /** How the run was started, for the lists of runs. Older runs lack it. */
+  start?: RunStart;
   /** Who the run's start set in place of the pipeline's own; a fix round's tasks follow it too. */
   setups: RunSetups;
+};
+
+export type RunStart = {
+  /** The name of the runner that carries the run; another runner cannot read its state. */
+  runner: string;
+  /** The ids of the run's items, in the order it works them. */
+  items: string[];
+  pipeline: string;
+  /** ISO 8601. */
+  started: string;
 };
 
 /** Agent, model and effort of a role; null agent: the runner's default, null model or effort: the agent's. */

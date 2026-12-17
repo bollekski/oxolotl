@@ -117,6 +117,7 @@ function runner(): Runner & { addedTasks: number } {
     launchAgentInWorktree: refuse,
     installedAgents: refuse,
     coordinatorClosed: refuse,
+    name: "fake",
     defaultAgent: "agent-a",
     tasksOf: refuse,
     create: refuse,

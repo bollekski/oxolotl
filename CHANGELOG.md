@@ -6,6 +6,11 @@ migration instructions.
 
 ## [Unreleased]
 
+### Fixed
+
+- The board, the page Runs and the map show runs started with `oxo run start`, too.
+  Runs started before this version stay out.
+
 ## [0.3.0]
 
 ### Added

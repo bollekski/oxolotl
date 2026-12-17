@@ -41,7 +41,7 @@ export const runsRequests = {
 /** How many runs `runs.list` answers at most, the newest ones. */
 export const LISTED_RUNS = 10;
 
-/** A run the worker started, as its index in the plugin's storage keeps it. */
+/** A run of the project, as the index in the UI state keeps it. */
 export type IndexedRun = {
   runId: string;
   /** The ids of the run's items, in the order it works them. */
@@ -52,7 +52,7 @@ export type IndexedRun = {
   worktree: boolean;
   /** The runner's handle of the coordinator's terminal, for `terminal.focus`. */
   coordinator: string;
-  /** When the worker started it, ISO 8601. */
+  /** When it was started, ISO 8601. */
   started: string;
   /** Whether `runs.merge` merged it. */
   merged: boolean;
@@ -119,7 +119,7 @@ export type RunNowAnswer =
   | RunNow
   | { kind: "no-workspace"; problem: WorkspaceProblem };
 
-/** `runs.list`: the newest runs the worker started in the project, newest first. */
+/** `runs.list`: the newest runs of the project, newest first. */
 export type RunsList =
   | {
       kind: "runs";

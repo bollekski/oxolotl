@@ -97,6 +97,7 @@ export function createHerdrRunner({
 }: HerdrRunnerSettings): Runner {
   const launch = (request: AgentLaunch) => launchAgent(sessions, request);
   return {
+    name: "herdr",
     create: graph.create,
     runBranch: worktreeBranch,
     runOf: graph.runOf,

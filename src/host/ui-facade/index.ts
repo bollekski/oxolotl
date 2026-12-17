@@ -122,6 +122,7 @@ function handleAll(
   const runnerOf = services.runnerOf.bind(services);
   const pipelinesOf = services.pipelinesOf.bind(services);
   const runsOf = services.runsOf.bind(services);
+  const recordedRunsOf = services.recordedRunsOf.bind(services);
   const runnerCache = createRunnerCache(runnerOf);
   handleRequests(ui, {
     read: async (projectDir) => {
@@ -146,6 +147,7 @@ function handleAll(
     focusOf: services.focusOf.bind(services),
     itemsOf: async (projectDir) => (await services.workOf(projectDir)).status(),
     runsOf,
+    recordedRunsOf,
     unreadable,
     sessions,
     agentsChanged: runnerCache.agentsChanged,
@@ -158,6 +160,7 @@ function handleAll(
     actionsOf: services.actionsOf.bind(services),
     skills: services.skills,
     runsOf,
+    recordedRunsOf,
     runnerOf,
     agents,
     runnerReadsOf: runnerCache.readsOf,

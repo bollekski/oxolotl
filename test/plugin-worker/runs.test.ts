@@ -13,7 +13,10 @@ import { createMarkdownWorkStore } from "../../src/data/work-store.markdown/inde
 import { orca } from "../../src/host/plugin-ui/binding/identity.ts";
 import { pageView } from "../../src/host/plugin-ui/runs/model.ts";
 import { textsFor } from "../../src/host/plugin-ui/texts/index.ts";
-import { unmetInRun } from "../../src/host/ui-composition/ui-services.ts";
+import {
+  recordedRunsOf,
+  unmetInRun,
+} from "../../src/host/ui-composition/ui-services.ts";
 import { createRunnerCache } from "../../src/host/ui-facade/runner-reads.ts";
 import { handleRunRequests } from "../../src/host/ui-facade/runs-handlers.ts";
 import type {
@@ -73,6 +76,8 @@ function worker(
     actionsOf,
     skills: { prepare: async () => ({ kind: "ready" }) },
     runsOf: async () => runsOf(project, kept),
+    recordedRunsOf: (projectDir) =>
+      recordedRunsOf({ runnerOf: () => kept.runner }, projectDir),
     runnerOf: () => kept.runner,
     agents: kept.agents,
     runnerReadsOf: cache.readsOf,
@@ -279,6 +284,48 @@ describe("runs.list", () => {
         },
       ],
     });
+  });
+
+  it("shows the recorded runs of this checkout and runner once, also when no view started them", async () => {
+    execFileSync("git", ["init", "--quiet"], { cwd: project });
+    const checkouts = createGitRunCheckouts({ projectDir: project });
+    const { ask } = worker();
+    const runId = await started(ask, { items: ["010-ready"] });
+    const [viewRun] = kept.checkouts.saved;
+    if (viewRun === undefined) throw new Error("the start saved no record");
+    const recorded = (id: string, runner = "fake") => ({
+      ...viewRun,
+      runId: id,
+      coordinator: `term_${id}`,
+      branches: null,
+      start: {
+        runner,
+        items: ["050-bug"],
+        pipeline: "quick",
+        started: "2026-01-01T00:00:00.000Z",
+      },
+    });
+    const { start: _, ...older } = recorded("older");
+    await checkouts.record(viewRun);
+    await checkouts.record(recorded("terminal"));
+    await checkouts.record(recorded("foreign", "other"));
+    await checkouts.record({ ...recorded("elsewhere"), checkout: "/other" });
+    await checkouts.record(older);
+    kept.runner.tasks.set("terminal", []);
+
+    const fromTerminal = {
+      runId: "terminal",
+      items: ["050-bug"],
+      pipeline: "quick",
+      worktree: false,
+      coordinator: "term_terminal",
+      started: "2026-01-01T00:00:00.000Z",
+    };
+    expect(await ask("runs.board")).toMatchObject({
+      kind: "runs",
+      runs: [{ runId }, { ...fromTerminal, now: { kind: "known" } }],
+    });
+    expect((await listed(ask)).runs).toMatchObject([{ runId }, fromTerminal]);
   });
 
   it("says that the index is no list of runs, naming its key", async () => {

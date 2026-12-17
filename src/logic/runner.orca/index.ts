@@ -59,6 +59,7 @@ export function createOrcaRunner(settings: OrcaRunnerSettings): Runner {
   const own = orcaCli(settings.cli, "own-terminal");
   const { agents } = settings;
   return {
+    name: "orca",
     create: (plan) => createRun(orca, settings.repoDir, plan),
     runBranch: (item) => worktreeBranch("run", item),
     launchCompanion: (launch) => launchCompanion(orca, agents, launch),

@@ -197,6 +197,12 @@ describe("run records", () => {
       coordinator: { agent: "codex", model: "m-1", effort: null },
       steps: { build: { agent: null, model: "opus", effort: "high" } },
     },
+    start: {
+      runner: "runner-a",
+      items: ["010-ready", "020-next"],
+      pipeline: "default",
+      started: "2026-12-17T09:00:00.000Z",
+    },
   };
   const inCheckout = {
     runId: "run_2",

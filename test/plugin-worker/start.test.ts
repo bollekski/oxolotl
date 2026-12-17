@@ -80,6 +80,7 @@ function workerWith(options: FakeOrcaHostOptions = {}) {
     focusOf: createAgentFocus,
     itemsOf: async () => [],
     runsOf: async (projectDir) => runsOf(projectDir, rec),
+    recordedRunsOf: async () => [],
     unreadable,
     sessions,
     agentsChanged: () => {},

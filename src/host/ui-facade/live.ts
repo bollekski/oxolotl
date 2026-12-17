@@ -1,5 +1,5 @@
-// What the map shows live (docs/domain-model.md, "Runs"): the workers that hold a task of the runs
-// the worker started, which its index in the UI state names, and the agents the host runs in the
+// What the map shows live (docs/domain-model.md, "Runs"): the workers that hold a task of the
+// project's runs, which the index in the UI state names, and the agents the host runs in the
 // project's workspace with the work item each one works on; a peek into a terminal and a way to
 // bring it to the front.
 import type { AgentFocus } from "../../logic/agent-focus.contract/index.ts";
@@ -30,8 +30,9 @@ import { type UiContext, withoutNavigation } from "./context.ts";
 import {
   brokenRunIndexCause,
   type IsUnreadableStore,
+  type RecordedRunsOf,
   type RunsOf,
-  readRunIndex,
+  syncRunIndex,
 } from "./run.ts";
 import {
   BrokenSessionsError,
@@ -46,6 +47,7 @@ type LiveAgents = Extract<LiveWork, { kind: "live" }>["agents"];
 /** Where the live state of a project comes from. */
 export type LiveSources = {
   runsOf: RunsOf;
+  recordedRunsOf: RecordedRunsOf;
   unreadable: IsUnreadableStore;
   focus: Pick<AgentFocus, "place">;
   sessions: Pick<SessionTracker, "running">;
@@ -72,14 +74,18 @@ async function workersOf(
   workspace: Workspace,
   sources: LiveSources,
 ): Promise<LiveWorkers> {
-  const index = await readRunIndex(ui.uiState, projectDir);
-  if (index === null)
-    return {
-      kind: "error",
-      cause: brokenRunIndexCause(projectDir),
-    };
-  if (index.length === 0) return { kind: "workers", workers: [] };
   try {
+    const index = await syncRunIndex(
+      ui.uiState,
+      projectDir,
+      sources.recordedRunsOf,
+    );
+    if (index === null)
+      return {
+        kind: "error",
+        cause: brokenRunIndexCause(projectDir),
+      };
+    if (index.length === 0) return { kind: "workers", workers: [] };
     const workspaces = await ui.workspaces.list();
     const agents = await projectAgents(
       sources.observation,

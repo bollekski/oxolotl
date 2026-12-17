@@ -252,6 +252,7 @@ function facadeOver(clis: HerdrClis, posted: string[] = []) {
     throw new Error(`the scenario uses ${what}`);
   };
   const services = {
+    recordedRunsOf: async () => [],
     workList: refuse("workList"),
     watches: () => refuse("a watch"),
     locationOf: refuse("locationOf"),

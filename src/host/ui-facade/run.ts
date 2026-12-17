@@ -1,5 +1,5 @@
 // Starts runs for the editor through the same Runs contract as `run start` of the CLI, and keeps
-// the runs it started in the UI state: an index that may be lost (docs/domain-model.md, "Runs").
+// the project's runs in the UI state: an index that may be lost (docs/domain-model.md, "Runs").
 import {
   PipelineError,
   type RunRequest,
@@ -25,7 +25,10 @@ import { entryName, updateEntry } from "./storage.ts";
 /** The runs of the project in this folder, the contract `run start` of the CLI uses; index.ts binds it from ProjectServices. */
 export type RunsOf = (projectDir: string) => Promise<Runs>;
 
-/** The entry of the UI state that holds the index of runs the worker started in a project. */
+/** The runs started in the project from anywhere, as their records tell; index.ts binds it from ProjectServices. */
+export type RecordedRunsOf = (projectDir: string) => Promise<IndexedRun[]>;
+
+/** The entry of the UI state that holds the index of a project's runs. */
 const runIndexEntry = "runs";
 
 /** How a message names the run index of the project in `projectDir`. */
@@ -107,13 +110,41 @@ async function indexRun(
         ui.log(
           `the run index under "${key}" is no list of runs, so it starts anew: ${JSON.stringify(stored)}`,
         );
-      return [...(runs ?? []), run];
+      return withMissing(runs ?? [], [run]);
     });
   } catch (error) {
     ui.log(
       `run ${run.runId} of ${run.items.join(", ")} started, but ${ui.uiState.place} did not keep it under "${key}": ${error instanceof Error ? error.message : String(error)}`,
     );
   }
+}
+
+/**
+ * The project's runs, oldest first, after adding the recorded ones the index lacks, such as those
+ * started from a terminal; null when the index is no list of runs.
+ */
+export async function syncRunIndex(
+  uiState: UiState,
+  projectDir: string,
+  recordedRunsOf: RecordedRunsOf,
+): Promise<IndexedRun[] | null> {
+  const recorded = await recordedRunsOf(projectDir);
+  const index = await readRunIndex(uiState, projectDir);
+  if (index === null || withMissing(index, recorded) === index) return index;
+  await updateEntry(uiState, projectDir, runIndexEntry, (stored) => {
+    const runs = stored === null ? [] : indexedRuns(stored);
+    return runs === null ? undefined : withMissing(runs, recorded);
+  });
+  return readRunIndex(uiState, projectDir);
+}
+
+/** `index` itself when it holds every run of `runs`; a view and a record may both name a new run. */
+function withMissing(index: IndexedRun[], runs: IndexedRun[]): IndexedRun[] {
+  const known = new Set(index.map(({ runId }) => runId));
+  const missing = runs.filter(({ runId }) => !known.has(runId));
+  return missing.length === 0
+    ? index
+    : [...index, ...missing].sort((a, b) => a.started.localeCompare(b.started));
 }
 
 /** Notes in the index that the run's branch is merged. */
@@ -152,10 +183,10 @@ export async function keepFinalTasks(
 
 /** Why the project's run index cannot be listed, for an index that is no list of runs. */
 export function brokenRunIndexCause(projectDir: string): string {
-  return `The index of the runs this editor started, under "${runIndexName(projectDir)}" in the plugin's storage, is no list of runs; the next run started here starts it anew.`;
+  return `The index of the project's runs, under "${runIndexName(projectDir)}" in the plugin's storage, is no list of runs; the next run started here starts it anew.`;
 }
 
-/** The runs the worker started in the project, oldest first; null when the index is no list of runs. */
+/** The runs the index holds, oldest first; null when the index is no list of runs. */
 export async function readRunIndex(
   uiState: UiState,
   projectDir: string,

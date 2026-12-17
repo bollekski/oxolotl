@@ -48,6 +48,7 @@ type Added = { runId: string; tasks: PlannedTask[] };
 function runnerWith(run: StoryRun | null): Runner & { added: Added[] } {
   const added: Added[] = [];
   return {
+    name: "fake",
     added,
     taskExecutions: async () => new Map(),
     runsOf: async () => [],

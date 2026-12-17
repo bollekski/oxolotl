@@ -220,6 +220,8 @@ export type StartedCoordinator = {
 };
 
 export interface Runner {
+  /** Tells this runner's runs from those of another in the records of runs. */
+  readonly name: string;
   /**
    * Creates the run and every task of the plan, and the worktree of a plan that asks for one.
    * Throws RunnerError when the runner refuses a step; what it created before stays.

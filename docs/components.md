@@ -138,7 +138,8 @@ remembers them in the local git config under `oxolotl-run.<runId>`: `checkout`,
 `base`, `builds` (JSON: each planned build task with its item and the commit at the item's first
 build dispatch, null before it, from which the end report compares the test files), and one
 `canary` value per task created while a canary ran on its step, `<task id> <step>
-<since> candidate|live`, which the end report names. Every worktree of the clone shares the records, no commit carries them, and they may be
+<since> candidate|live`, which the end report names. `start` (JSON: the runner's name, the items,
+the pipeline and the start time) comes last and tells the views about runs they did not start. Every worktree of the clone shares the records, no commit carries them, and they may be
 lost: `run merge` then refuses the run, and its branch is merged by hand.
 
 The pipeline validates `hooks` from the project and the user's settings before creating any run.

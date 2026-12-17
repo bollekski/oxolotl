@@ -1,6 +1,7 @@
 // The project's services of the UI facade, alike for every host that carries the views: the files
 // of the project, its work store and runs, the agents' activity, and the runner the host names.
 
+import { realpath } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import {
@@ -27,6 +28,7 @@ import {
   createGitRunCheckouts,
   isRunBranchMerged,
   runBranchTip,
+  startedRuns,
 } from "../../data/run-checkouts.git/index.ts";
 import { WorkStoreError } from "../../data/work-store.contract/index.ts";
 import { buildAt } from "../../data/work-store.markdown/index.ts";
@@ -62,6 +64,7 @@ import {
 import { BrokenMapSettingsError, readMapSettings } from "../ui-facade/index.ts";
 import {
   DEFAULT_MAP_SETTINGS,
+  type IndexedRun,
   type ProjectServices,
   type ProjectSettingsView,
   type RequirementsProject,
@@ -121,6 +124,7 @@ export function uiProjectServices(host: UiServicesHost): ProjectServices {
     requirementsOf: requirementsProject,
     pipelinesOf,
     runsOf: (projectDir) => runsOf(host, projectDir),
+    recordedRunsOf: (projectDir) => recordedRunsOf(host, projectDir),
     actionsOf,
     sessionsOf: (projectDir) => sessionsOf(host, projectDir),
     runnerOf: (projectDir) => host.runnerOf(projectDir),
@@ -270,6 +274,27 @@ async function runsOf(host: UiServicesHost, projectDir: string): Promise<Runs> {
     cli: host.cli(),
     workAt: workIn,
   });
+}
+
+/** Records lie in the clone's git config, which other checkouts and runners share. */
+export async function recordedRunsOf(
+  host: Pick<UiServicesHost, "runnerOf">,
+  projectDir: string,
+): Promise<IndexedRun[]> {
+  if ((await statOf(join(projectDir, ".git"))) === null) return [];
+  const checkout = await realpath(projectDir);
+  const runner = host.runnerOf(projectDir).name;
+  return (await startedRuns(projectDir))
+    .filter((run) => run.checkout === checkout && run.start.runner === runner)
+    .map(({ runId, branches, coordinator, start }) => ({
+      runId,
+      items: start.items,
+      pipeline: start.pipeline,
+      worktree: branches !== null,
+      coordinator,
+      started: start.started,
+      merged: false,
+    }));
 }
 
 async function workSelectionOf(

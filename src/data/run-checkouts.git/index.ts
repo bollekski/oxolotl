@@ -9,7 +9,7 @@ import { mergeBranch } from "./merge.ts";
 import { appendPoint, readPoints } from "./points.ts";
 import { addCanaryTasks, readRecords, writeRecord } from "./records.ts";
 
-export { recordBuildStart } from "./records.ts";
+export { recordBuildStart, startedRuns } from "./records.ts";
 
 type GitRunCheckoutsSettings = {
   /** The project root: a checkout of a git repository. */

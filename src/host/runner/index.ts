@@ -78,6 +78,7 @@ const noRunner = () =>
 
 /** Outside any runner's terminal every runner call refuses, naming the runners there are. */
 const absentRunner: Runner = {
+  name: "none",
   create: () => Promise.reject(noRunner()),
   runBranch: () => {
     throw noRunner();

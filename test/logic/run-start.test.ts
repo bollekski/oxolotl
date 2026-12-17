@@ -1032,6 +1032,12 @@ describe("run start", () => {
         buildTasks: [{ taskId: "task_1", item: "010-ready", start: null }],
         canaryTasks: [],
         setups: { coordinator: null, steps: {} },
+        start: {
+          runner: "fake",
+          items: ["010-ready"],
+          pipeline: "default",
+          started: expect.stringMatching(/^\d{4}-\d\d-\d\dT.*Z$/),
+        },
       },
     ]);
   });

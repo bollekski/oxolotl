@@ -14,7 +14,10 @@ import type { ListedAgent } from "../../src/host/plugin-worker/orca.ts";
 import { handleRequests } from "../../src/host/ui-facade/handlers.ts";
 import { handleMap } from "../../src/host/ui-facade/map-handlers.ts";
 import { createSessionTracker } from "../../src/host/ui-facade/sessions.ts";
-import type { LiveWork } from "../../src/host/ui-facade.contract/index.ts";
+import type {
+  IndexedRun,
+  LiveWork,
+} from "../../src/host/ui-facade.contract/index.ts";
 import { activityFolder } from "../../src/host/ui-state.json/index.ts";
 import type { Workspace } from "../../src/host/workspaces.contract/index.ts";
 import { createSocketAgentActivity } from "../../src/logic/agent-activity.socket/index.ts";
@@ -77,7 +80,7 @@ afterEach(async () => {
 });
 
 /** The worker as main.ts composes it, with the fake CLI as Orca's. */
-function workerWith(options: FakeOrcaHostOptions) {
+function workerWith(options: FakeOrcaHostOptions, recorded: IndexedRun[] = []) {
   const host = fakeOrcaHost({ workspaces: [workspace], ...options });
   const runsOf = async (projectDir: string) => {
     const settings = createJsonProjectSettings({ projectDir });
@@ -117,6 +120,7 @@ function workerWith(options: FakeOrcaHostOptions) {
     focusOf: createAgentFocus,
     itemsOf: (projectDir) => workOf(projectDir).status(),
     runsOf,
+    recordedRunsOf: async () => recorded,
     unreadable,
     sessions: createSessionTracker(host.views, observation),
     agentsChanged,
@@ -157,19 +161,16 @@ const agent = (over: Partial<ListedAgent>): ListedAgent => ({
   ...over,
 });
 
-const indexed = {
-  [`runs:${project}`]: [
-    {
-      runId: "run_71c663abf176",
-      items: [story],
-      pipeline: "default",
-      worktree: true,
-      coordinator: "term_c",
-      started: "2026-11-25T09:00:00.000Z",
-      merged: false,
-    },
-  ],
+const run: IndexedRun = {
+  runId: "run_71c663abf176",
+  items: [story],
+  pipeline: "default",
+  worktree: true,
+  coordinator: "term_c",
+  started: "2026-11-25T09:00:00.000Z",
+  merged: false,
 };
+const indexed = { [`runs:${project}`]: [run] };
 
 describe("work.live", () => {
   const ask = async (host: ReturnType<typeof workerWith>) =>
@@ -200,6 +201,15 @@ describe("work.live", () => {
       },
     });
     expect(waitingAgentCount(answer)).toBe(2);
+  });
+
+  it("shows the worker of a run no view started", async () => {
+    const agents = {
+      "ws-1": [agent({ terminalId: fixer, task: { title: `${story} build` } })],
+    };
+    expect(await ask(workerWith({ agents }, [run]))).toMatchObject({
+      workers: { kind: "workers", workers: [{ story, terminal: fixer }] },
+    });
   });
 
   it("gives the story whose task a worker holds that worker, with its step, the step's agent and Orca's state of its terminal in the run's worktree", async () => {

@@ -92,6 +92,7 @@ export function recording(project: string): Recording {
     calls,
     agents: slashSkills(),
     runner: {
+      name: "fake",
       plans,
       coordinators,
       sessions,

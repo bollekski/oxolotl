@@ -6,6 +6,7 @@ import {
   RunCheckoutError,
   type RunRecord,
   type RunSetups,
+  type RunStart,
 } from "../run-checkouts.contract/index.ts";
 import { git, gitOr } from "./git.ts";
 import { readPlan } from "./hooks.ts";
@@ -13,7 +14,8 @@ import { readPlan } from "./hooks.ts";
 // A record per run in the local git config, as `<section>.<run id>.<key>`: every worktree of the
 // clone shares it, and no branch carries it. `canary` holds one value per canary task,
 // `<task id> <step> <since> <version>`; `setups` holds the run's setups and `builds` its build
-// tasks, both as JSON.
+// tasks, both as JSON. `start` holds how the run was started, as JSON, and is written last: a
+// record that has it is complete.
 
 export async function writeRecord(
   folder: string,
@@ -26,6 +28,7 @@ export async function writeRecord(
     hooks,
     buildTasks,
     setups,
+    start,
   }: RunRecord,
 ): Promise<void> {
   const values = {
@@ -40,6 +43,13 @@ export async function writeRecord(
     await git(folder, ["config", "--local", keyOf(runId, key), value]);
   }
   await addCanaryTasks(folder, runId, canaryTasks);
+  if (start !== undefined)
+    await git(folder, [
+      "config",
+      "--local",
+      keyOf(runId, "start"),
+      JSON.stringify(start),
+    ]);
 }
 
 /** Capture HEAD in the coordinator's checkout before a builder can commit there. */
@@ -85,13 +95,33 @@ const keyOf = (runId: string, key: string) =>
   `${runConfigSection}.${runId}.${key}`;
 
 export async function readRecords(folder: string): Promise<RunRecord[]> {
+  return [...(await recordValues(folder))].map(([runId, values]) =>
+    recordOf(runId, values),
+  );
+}
+
+/** The runs whose record says how they were started; skips older records and one still being written. */
+export async function startedRuns(
+  folder: string,
+): Promise<(RunRecord & { start: RunStart })[]> {
+  return [...(await recordValues(folder))].flatMap(([runId, values]) => {
+    if (!values.has("start")) return [];
+    const { start, ...record } = recordOf(runId, values);
+    return start === undefined ? [] : [{ ...record, start }];
+  });
+}
+
+/** The values of each run's record by key, by run id. */
+async function recordValues(
+  folder: string,
+): Promise<Map<string, Map<string, string[]>>> {
   // git config exits 1 when no key matches.
   const { exit, stdout } = await gitOr(
     folder,
     ["config", "--local", "--null", "--get-regexp", `^${runConfigSection}\\.`],
     [1],
   );
-  if (exit === 1) return [];
+  if (exit === 1) return new Map();
   const runs = new Map<string, Map<string, string[]>>();
   for (const entry of stdout.split("\0").filter(Boolean)) {
     const newline = entry.indexOf("\n");
@@ -103,7 +133,7 @@ export async function readRecords(folder: string): Promise<RunRecord[]> {
     values.set(key, [...(values.get(key) ?? []), entry.slice(newline + 1)]);
     runs.set(runId, values);
   }
-  return [...runs].map(([runId, values]) => recordOf(runId, values));
+  return runs;
 }
 
 function recordOf(
@@ -121,6 +151,7 @@ function recordOf(
     return value;
   };
   const builds = values.get("builds")?.at(-1);
+  const start = values.get("start")?.at(-1);
   const hasBranches = values.has("branch") || values.has("base");
   return {
     runId,
@@ -134,6 +165,14 @@ function recordOf(
           buildTasks: buildTasksOf(
             builds,
             `Invalid build tasks in the record of run ${runId}. ${fix}`,
+          ),
+        }),
+    ...(start === undefined
+      ? {}
+      : {
+          start: startOf(
+            start,
+            `The record of the run ${runId} holds a start that is no {"runner", "items", "pipeline", "started"}. ${fix}`,
           ),
         }),
     coordinator: required("coordinator"),
@@ -178,6 +217,31 @@ function buildTasksOf(
   )
     throw new RunCheckoutError(refusal);
   return tasks;
+}
+
+function startOf(value: string, refusal: string): RunStart {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(value);
+  } catch (error) {
+    throw new RunCheckoutError(refusal, { cause: error });
+  }
+  if (typeof parsed !== "object" || parsed === null)
+    throw new RunCheckoutError(refusal);
+  const { runner, items, pipeline, started } = parsed as Record<
+    string,
+    unknown
+  >;
+  if (
+    typeof runner !== "string" ||
+    !Array.isArray(items) ||
+    items.length === 0 ||
+    !items.every((item) => typeof item === "string") ||
+    typeof pipeline !== "string" ||
+    typeof started !== "string"
+  )
+    throw new RunCheckoutError(refusal);
+  return { runner, items, pipeline, started };
 }
 
 /** The setups of a record; a record from before setups were kept set none. */

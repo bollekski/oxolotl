@@ -334,9 +334,11 @@ current branch; one such run works in a checkout at a time.
   leaves that branch as it was.
 
 A `run:` key in the item would mean a commit per start and merge conflicts between parallel
-runs. The plugin worker keeps the runs it started in the host's plugin storage as an index that
-may be lost: per run its id, items, pipeline, coordinator, start, whether it has a worktree and
-whether it was merged.
+runs. The views keep the project's runs in their host's storage as an index that may be lost. They
+add the runs started elsewhere, such as in a terminal, from the run records of the clone, when
+these ran from the same checkout on the same runner. The index holds
+per run its id, items, pipeline, coordinator, start, whether it has a worktree and whether it was
+merged.
 
 Besides runs, the user can start a **single session** on one item: one agent with a prompt, no
 task, no coordinator, and nothing written into the item. It works in the workspace's checkout, or

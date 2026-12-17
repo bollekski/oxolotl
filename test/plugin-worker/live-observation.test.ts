@@ -81,6 +81,7 @@ function workerWith(
     focusOf: createAgentFocus,
     itemsOf: async () => [{ id: story }],
     runsOf: () => Promise.reject(new Error("no run is indexed")),
+    recordedRunsOf: async () => [],
     unreadable: (error): error is Error => false,
     sessions,
     agentsChanged,
