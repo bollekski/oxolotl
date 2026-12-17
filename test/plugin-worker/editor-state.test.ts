@@ -45,6 +45,7 @@ const left: EditorState = {
       worktree: true,
       parallel: false,
     },
+    worktreeSetting: false,
     query: "login",
     shown: false,
   },
@@ -141,7 +142,11 @@ describe("editor.state", () => {
   });
 
   it("shows a run stored while Compose run was a dialog", async () => {
-    const { shown: _, ...composing } = left.composing as ComposeDraft;
+    const {
+      shown: _,
+      worktreeSetting: __,
+      ...composing
+    } = left.composing as ComposeDraft;
     const host = started(
       fakeOrcaHost({
         storage: {
@@ -152,7 +157,10 @@ describe("editor.state", () => {
 
     expect(await ask(host)).toEqual({
       kind: "state",
-      state: { ...left, composing: { ...composing, shown: true } },
+      state: {
+        ...left,
+        composing: { ...composing, worktreeSetting: null, shown: true },
+      },
     });
   });
 

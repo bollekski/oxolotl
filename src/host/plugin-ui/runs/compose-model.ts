@@ -49,8 +49,8 @@ function offeredIds(offered: OfferedItem[]): Set<string> {
 }
 
 /**
- * The page as it opens: the last start, as far as it is still offered, with the project preference, not
- * parallel.
+ * The page as it opens: the last start, as far as it is still offered, with the worktree choice of
+ * the settings, not parallel.
  * `dropped` names the ids of the last start that are gone.
  */
 export function prefill(
@@ -108,6 +108,18 @@ export function prefillChosen(
     pipelines,
     worktree,
   ).compose;
+}
+
+/**
+ * The unfinished run after the worktree setting went from `before` to `now`: a worktree choice the
+ * user made for this run stays, one that came from the setting follows it.
+ */
+export function followSetting(
+  kept: Compose,
+  before: boolean | null,
+  now: boolean,
+): Compose {
+  return kept.worktree === before ? { ...kept, worktree: now } : kept;
 }
 
 /**

@@ -24,6 +24,7 @@ import {
   type Compose,
   type ComposeView,
   composeView,
+  followSetting,
   joinChosen,
   move,
   type PipelineStep,
@@ -252,16 +253,20 @@ export function mountComposition(
     const draft = host.memory.draft();
     openWith(draft?.query ?? "", ({ items, pipelines, worktree }) => {
       const last = host.memory.last();
-      if (chosen !== undefined && draft !== null)
-        return joinChosen(chosen, draft.run, last, items, pipelines, worktree);
+      const kept =
+        draft === null
+          ? null
+          : followSetting(draft.run, draft.worktreeSetting, worktree);
+      if (chosen !== undefined && kept !== null)
+        return joinChosen(chosen, kept, last, items, pipelines, worktree);
       if (chosen !== undefined)
         return {
           compose: prefillChosen(chosen, last, items, pipelines, worktree),
           dropped: [],
         };
-      return draft === null
+      return kept === null
         ? prefill(last, items, pipelines, worktree)
-        : resume(draft.run, items, pipelines);
+        : resume(kept, items, pipelines);
     });
   }
 
@@ -318,9 +323,10 @@ export function mountComposition(
     if (d?.offer?.kind !== "offer" || d.result === "busy") return;
     void ask<RunsOffer>(runsRequests.runsOffer, host.project).then((offer) => {
       if (open !== d || offer.kind !== "offer" || d.result === "busy") return;
+      if (d.offer?.kind !== "offer") return;
       const before = JSON.stringify([d.offer, d.compose]);
       const { compose, dropped } = resume(
-        d.compose,
+        followSetting(d.compose, d.offer.worktree, offer.worktree),
         offer.items,
         offer.pipelines,
       );
@@ -705,7 +711,12 @@ export function mountComposition(
    */
   function keepDraft(d: Open): void {
     if (d.offer?.kind !== "offer" || d.result === "busy") return;
-    host.memory.keepDraft({ run: d.compose, query: d.query, shown: true });
+    host.memory.keepDraft({
+      run: d.compose,
+      worktreeSetting: d.offer.worktree,
+      query: d.query,
+      shown: true,
+    });
   }
 
   /** "/" goes to the search, unless a field takes the key; a checkbox takes none. */

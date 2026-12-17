@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import {
   lstat,
   mkdir,
@@ -185,6 +186,12 @@ describe("user settings in a file", () => {
 });
 
 describe("run settings", () => {
+  let project: string;
+  beforeEach(async () => {
+    project = join(home, "shop");
+    await mkdir(project);
+  });
+
   it("keeps a user's choice across restarts without changing another project or user", async () => {
     const checkout = join(home, "checkout");
     await mkdir(checkout);
@@ -200,13 +207,44 @@ describe("run settings", () => {
     ).toBe(true);
     expect(await readdir(checkout)).toEqual([]);
   });
-  it.each(["{", '{"/work/shop":null}', '{"/work/shop":"false"}'])(
-    "reports invalid settings %s with the file and repair",
+
+  it("holds for every worktree of the project and leaves the repository unchanged", async () => {
+    const git = (...args: string[]) =>
+      execFileSync("git", ["-C", project, ...args], { encoding: "utf8" });
+    git("init", "--quiet");
+    git(
+      ...["-c", "user.name=Test", "-c", "user.email=test@example.com"],
+      ...["commit", "--quiet", "--allow-empty", "-m", "fixture"],
+    );
+    const linked = join(home, "linked");
+    git("worktree", "add", "--quiet", linked);
+
+    const settings = createRunSettings(linux());
+    await settings.saveWorktree(linked, false);
+    expect(await settings.worktree(project)).toBe(false);
+    expect(git("status", "--porcelain")).toBe("");
+  });
+
+  it("is the same with and without XDG_CONFIG_HOME, which a host may not see", async () => {
+    const terminal = createRunSettings(
+      linux({ XDG_CONFIG_HOME: join(home, "xdg") }),
+    );
+    await createRunSettings(linux()).saveWorktree(project, false);
+    expect(await terminal.worktree(project)).toBe(false);
+  });
+
+  it.each([
+    () => "{",
+    ...[null, "false"].map(
+      (value) => () => JSON.stringify({ [project]: value }),
+    ),
+  ])(
+    "reports invalid settings (case %#) with the file and repair",
     async (text) => {
       const settings = createRunSettings(linux());
       await settings.saveWorktree(project, false);
       const file = join(home, ".config", "oxolotl", "runs.json");
-      await writeFile(file, text);
+      await writeFile(file, text());
       await expect(settings.worktree(project)).rejects.toThrow(
         /runs\.json.*Correct the file/,
       );

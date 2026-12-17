@@ -1,6 +1,7 @@
 // The user's settings in one JSON file of the user's config folder, for a host without settings of
 // its own (feature portable-views, "Decisions"). The file is read on every call, so an edit
 // counts at once.
+import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import {
   mkdir,
@@ -12,6 +13,7 @@ import {
 } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
+import { promisify } from "node:util";
 import { name } from "../../cross-cutting/product.model/index.ts";
 import {
   type RunSettings,
@@ -138,7 +140,11 @@ export function userModelsFile(): string {
   );
 }
 
-/** One preference per checkout, shared by the hosts and the command line. */
+/**
+ * One preference per project in `runs.json` of the config folder, shared by the hosts and the
+ * command line. The folder is the one without `XDG_CONFIG_HOME`, because a host may not see the
+ * variable the terminal sees (Orca starts its plugin worker with HOME, LANG and PATH only).
+ */
 export function createRunSettings(
   folders: UserFolders = {
     platform: process.platform,
@@ -146,28 +152,30 @@ export function createRunSettings(
     env: process.env,
   },
 ): RunSettings {
+  const { XDG_CONFIG_HOME: _, ...env } = folders.env;
   async function read(projectDir: string) {
-    const file = join(configDir(folders), "runs.json");
+    const file = join(configDir({ ...folders, env }), "runs.json");
+    const project = await projectKeyOf(projectDir);
     const values = await readSettings(file);
-    const value = values[projectDir];
+    const value = values[project];
     if (value !== undefined && typeof value !== "boolean")
       throw unusable(
         file,
-        `set the worktree value for ${projectDir} to true or false`,
+        `set the worktree value for ${project} to true or false`,
       );
-    return { file, values, worktree: value ?? true };
+    return { file, project, values, worktree: value ?? true };
   }
   return {
     async worktree(projectDir) {
       return (await read(projectDir)).worktree;
     },
     async saveWorktree(projectDir, value) {
-      const { file, values } = await read(projectDir);
+      const { file, project, values } = await read(projectDir);
       try {
         await mkdir(dirname(file), { recursive: true });
         await replaceFile(
           await linkTarget(file),
-          `${JSON.stringify({ ...values, [projectDir]: value }, null, 2)}\n`,
+          `${JSON.stringify({ ...values, [project]: value }, null, 2)}\n`,
         );
       } catch (error) {
         throw new UserSettingsError(
@@ -177,4 +185,30 @@ export function createRunSettings(
       }
     },
   };
+}
+
+const exec = promisify(execFile);
+
+/** The git folder a project shares with all its worktrees; the folder itself outside a repository. */
+async function projectKeyOf(projectDir: string): Promise<string> {
+  try {
+    const { stdout } = await exec(
+      "git",
+      [
+        "-C",
+        projectDir,
+        "rev-parse",
+        "--path-format=absolute",
+        "--git-common-dir",
+      ],
+      { env: { ...process.env, LC_ALL: "C" } },
+    );
+    return stdout.trim();
+  } catch (error) {
+    if (messageOf(error).includes("not a git repository")) return projectDir;
+    throw new UserSettingsError(
+      `Cannot find the project of ${projectDir} for its run settings: ${messageOf(error)}. Check the folder and the git on PATH.`,
+      { cause: error },
+    );
+  }
 }

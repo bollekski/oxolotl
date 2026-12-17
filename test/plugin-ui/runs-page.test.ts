@@ -791,14 +791,17 @@ describe("composing a run in place of the list", () => {
       parallel: true,
       setups: {},
     },
+    worktreeSetting: true,
     query: "",
     shown: true,
   };
+  let worktreeSetting: boolean;
   const start = vi.fn<(input: unknown) => Promise<RunsStarted>>();
 
   beforeEach(() => {
     list.mockResolvedValue(listed("older"));
     start.mockReset();
+    worktreeSetting = true;
     const runsPage = request.getMockImplementation();
     const own = { agent: "claude", model: null, effort: null };
     const item = (id: string, title: string) => ({
@@ -814,7 +817,7 @@ describe("composing a run in place of the list", () => {
         case "runs.offer":
           return {
             kind: "offer",
-            worktree: true,
+            worktree: worktreeSetting,
             items: [item("010", "Cart"), item("020", "Pay")],
             pipelines: ["default"],
             agents: { kind: "agents", agents: [] },
@@ -877,6 +880,17 @@ describe("composing a run in place of the list", () => {
     press(key);
     expect([listPage.hidden, composePage.hidden]).toEqual([false, true]);
     expect(draft()).toEqual(kept);
+    page.close();
+  });
+
+  it("opens the unfinished run with a worktree setting changed since", async () => {
+    worktreeSetting = false;
+    const { page, draft } = await composing();
+    expect(draft()).toEqual({
+      ...unfinished,
+      run: { ...unfinished.run, worktree: false },
+      worktreeSetting: false,
+    });
     page.close();
   });
 

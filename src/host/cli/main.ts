@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Composition root of the CLI.
 import { readFileSync, realpathSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -107,7 +108,6 @@ import {
 } from "../project-skills/index.ts";
 import { agentCatalog, runnerFor } from "../runner/index.ts";
 import type { LocalUi } from "../ui-composition/index.ts";
-// Composition root of the CLI.
 import { createRunSettings } from "../user-settings.json/index.ts";
 import { parseAddRequest, renderAddJson, renderAddLine } from "./add.ts";
 import {

@@ -955,8 +955,9 @@ of stories, bugs, todos and debts along a pipeline, `default` without `--pipelin
 - **Review.** Every item that gets a verify step gets `review: required` where the run works,
   committed there. The run adds no task the pipeline does not list: a code review is a verify
   step whose brief asks for it.
-- **Worktree.** Settings › Runs stores your choice for this project outside the repository.
-  With no choice set, each run gets a worktree. `--worktree` requests one for this run on the branch `run/<first id of the run>`, started from the current
+- **Worktree.** Settings › Runs stores your choice for this project and all its worktrees outside
+  the repository, in `runs.json` of oxolotl's config folder (Linux: `~/.config/oxolotl/`, also
+  with `XDG_CONFIG_HOME` set). With no choice set, each run gets a worktree. `--worktree` requests one for this run on the branch `run/<first id of the run>`, started from the current
   branch. `--no-worktree` works in the current checkout on its current branch.
 - **Coordinator.** Started last, with the agent, model and effort of the pipeline's `coordinator`.
   Its brief names the items and their tasks with the agent, model and effort of each. The
@@ -1023,7 +1024,8 @@ or bug is outside the frontier (not open, blocked by an item not listed before i
 its disposition), when a todo is done or a debt paid or superseded, when the pipeline is unknown or
 invalid, when `--step` names no step of it, when an item without a build step is not `built`, when the
 checkout has no branch checked out, when an item's file differs from the last commit and the run
-takes a worktree, with `--no-worktree` while a run works in the checkout, and for `--parallel` with `--no-worktree`. It exits 1 as well
+takes a worktree, without a worktree, by flag or setting, while a run works in the checkout, and for `--parallel`
+without a worktree. It exits 1 as well
 when the runner refuses a call; then the message names the runner's error code, and what was
 created before the refusal stays, earlier runs of the start included. Without `--json` it prints
 `started <ids>: <runId> in <path>`, one line per task and one for the coordinator; that text is no

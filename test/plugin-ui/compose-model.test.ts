@@ -4,6 +4,7 @@ import {
   type Compose,
   type ComposeInput,
   composeView,
+  followSetting,
   joinChosen,
   move,
   type PipelineStep,
@@ -180,6 +181,19 @@ describe("resume", () => {
     ]);
 
     expect(compose).toMatchObject({ pipeline: "default", off: {}, setups: {} });
+  });
+});
+
+describe("followSetting", () => {
+  it.each([
+    ["follows a changed setting", true, true, false, false],
+    ["keeps the user's choice for this run", false, true, true, false],
+    ["keeps a choice stored without its setting", true, null, false, true],
+  ])("%s", (_, kept, before, now, worktree) => {
+    expect(followSetting({ ...empty, worktree: kept }, before, now)).toEqual({
+      ...empty,
+      worktree,
+    });
   });
 });
 

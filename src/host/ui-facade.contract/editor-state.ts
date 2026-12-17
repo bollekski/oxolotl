@@ -73,6 +73,8 @@ export type ComposedRun = {
  */
 export type ComposeDraft = {
   run: ComposedRun;
+  /** The worktree setting the run last followed; null in an entry stored before there was one. */
+  worktreeSetting: boolean | null;
   /** The text of the search over the offer. */
   query: string;
   /** Whether the Runs page shows it; false once the user went back to the list of runs. */
@@ -179,6 +181,9 @@ function parseComposing(value: unknown): ComposeDraft | null {
     !isRecord(value) ||
     typeof value.query !== "string" ||
     (value.shown !== undefined && typeof value.shown !== "boolean") ||
+    (value.worktreeSetting !== undefined &&
+      value.worktreeSetting !== null &&
+      typeof value.worktreeSetting !== "boolean") ||
     !isRecord(run) ||
     !isStrings(run.ids) ||
     !isStringLists(run.off) ||
@@ -190,12 +195,13 @@ function parseComposing(value: unknown): ComposeDraft | null {
   )
     throw broken(
       "composing",
-      "null or an object with query, shown and a run of ids, off, max, setups, pipeline, worktree and parallel",
+      "null or an object with query, shown, worktreeSetting and a run of ids, off, max, setups, pipeline, worktree and parallel",
       value,
     );
   return {
     query: value.query,
     shown: value.shown !== false,
+    worktreeSetting: value.worktreeSetting ?? null,
     run: {
       ids: run.ids,
       off: run.off,

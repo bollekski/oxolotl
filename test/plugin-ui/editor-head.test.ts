@@ -498,6 +498,56 @@ describe("Settings accordion", () => {
     expect(selected).toHaveBeenLastCalledWith(null);
   });
 
+  it("saves the worktree choice and takes it back when saving fails", async () => {
+    let saved = true;
+    let refuse = false;
+    const request = vi.fn(
+      async (method: string, input?: { worktree: boolean }) => {
+        if (method === "runs.saveWorktree") {
+          if (refuse || input === undefined)
+            throw new Error("Cannot save runs.json. Check write access.");
+          saved = input.worktree;
+          return { kind: "saved" };
+        }
+        if (method === "project.settings")
+          return {
+            kind: "settings",
+            settings: { ...configuredSettings, worktree: saved },
+          };
+        return { kind: "error", cause: "not asked here" };
+      },
+    );
+    await openFrame({ locale: "en", plugin: { request } });
+    const { mountSettings } = await import(
+      "../../src/host/plugin-ui/settings/page.ts"
+    );
+    const root = new Element("div");
+    const settings = mountSettings(
+      root as unknown as HTMLElement,
+      { project: "/project" },
+      "runs",
+      vi.fn(),
+    );
+    await settings.reload();
+    const box = root
+      .find((node) => node.className === "settings-worktree")
+      .find((node) => node.tag === "input") as Element & { checked: boolean };
+    const toggle = async (on: boolean) => {
+      box.checked = on;
+      await box.events.get("change")?.();
+    };
+    expect(box.checked).toBe(true);
+
+    await toggle(false);
+    expect(saved).toBe(false);
+    expect(root.text).toContain("RunsWithout worktree");
+
+    refuse = true;
+    await toggle(true);
+    expect(box.checked).toBe(false);
+    expect(root.text).toContain("Cannot save runs.json. Check write access.");
+  });
+
   it("keeps an in-progress pipeline edit through collapse and a settings read error", async () => {
     let bad = false;
     let badPipelines = false;

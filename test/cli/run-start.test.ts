@@ -330,6 +330,12 @@ describe("run start", () => {
     },
   );
 
+  it("refuses both worktree flags at once", () => {
+    const result = run(["start", "010-ready", "--worktree", "--no-worktree"]);
+    expect(result.status).toBe(2);
+    expect(() => calls()).toThrow();
+  });
+
   it("--no-worktree works in the checkout and commits review: required on its branch", () => {
     const result = run(["start", "010-ready", "--no-worktree", "--json"]);
     expect(result.stderr).toBe("");

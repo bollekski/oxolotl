@@ -18,7 +18,9 @@ export class UserSettingsError extends Error {
   }
 }
 
+/** What the user set for the runs of one project, in no file of it; all its worktrees share it. */
 export interface RunSettings {
+  /** Whether runs work in a worktree, true while the user set nothing; throws UserSettingsError. */
   worktree(projectDir: string): Promise<boolean>;
   saveWorktree(projectDir: string, value: boolean): Promise<void>;
 }
