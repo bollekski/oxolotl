@@ -3,7 +3,7 @@
 /** The part of the text modules that labels the pages and views. */
 type Texts = {
   shell: { work: string };
-  views: { list: string };
+  views: { list: string; board: string };
   runs: { tab: string };
   settings: { tab: string };
   pipelines: { tab: string };
@@ -13,6 +13,7 @@ type Texts = {
 
 export type View =
   | "list"
+  | "board"
   | "runs"
   | "settings"
   | "pipelines"

@@ -105,14 +105,16 @@ Pipelines, hooks and the work store are the same everywhere. These differ:
 | --- | --- | --- | --- |
 | Views | the oxolotl editor, from the status bar | the **oxolotl** tab, from the command palette | the browser, with `oxo ui` |
 | Map | yes | in the browser, with `oxo ui` | in the browser, with `oxo ui` |
-| Board | under Work | in the browser, with `oxo ui` | in the browser, with `oxo ui` |
+| Board | under Work | under Work | in the browser, with `oxo ui` |
 | Runs, and with them hooks | yes | yes, with Claude Code and Codex | no: `oxo run start` needs a terminal of Orca or the herdr app |
 
 The Board groups stories and bugs by state and marks what needs the user. Done shows this week's
 work, or today's or all of it on choice. Filter by epic or
 feature, include todos and debts, or select several open cards with Space and choose their pipeline.
-In Orca, drag open cards to In progress to start one run. Undo is available for five seconds;
-leaving the tab starts the run at once.
+Drag open cards to In progress to start one run. Undo is available for five seconds.
+In the herdr app, switching tabs or views keeps the countdown running. Closing the tab during
+the countdown cancels the start and leaves the cards in Open. In Orca, leaving the tab starts
+the run at once.
 A card marked ready-for-human opens a talk when moved alone. Drag a finished run to Done to
 merge its whole group. Shift+Right does the same as dragging to the next column.
 

@@ -6,6 +6,12 @@ migration instructions.
 
 ## [Unreleased]
 
+### Added
+
+- The herdr app offers Board beside List under Work. Drag cards or press Shift+Right to
+  start a run, open a talk or merge a finished run. Switching views or tabs keeps the
+  five-second countdown running. Closing the tab cancels a pending start.
+
 ### Fixed
 
 - The board, the page Runs and the map show runs started with `oxo run start`, too.

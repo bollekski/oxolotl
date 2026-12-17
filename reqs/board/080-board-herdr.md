@@ -66,13 +66,23 @@ The frame of a waiting card takes `blocked`, the sign before any other reason `t
 Each move redraws the window. Set the position at most every 40 ms. Measure first with 60 cards in an isolated app (`docs/herdr-facts.md`, "Motion, floating lists and hover"). When a redraw takes longer than 40 ms, leave the floating box out and keep the empty frame, the place and the lit column. Record the measurement and the outcome in `docs/herdr-facts.md` either way.
 
 ## Acceptance criteria
-- [ ] Work offers Board beside List in the herdr app, and Orca's board and the mod use the same modules for columns, moves, starts, merges and groups
-- [ ] The board shows the same columns, cards, steps, groups, marks, filters and details as the built board in Orca, with every correction listed above, the immediate content on switching to it included
-- [ ] Dropping starts one card or a group as one run, asks a mixed group once for its pipeline, opens a talk for a `ready-for-human` card and merges a finished run, with the same refusals as in Orca
-- [ ] While dragging, the empty frame, the place or the reason, the lit column and the floating card appear as described; `docs/herdr-facts.md` records the measurement behind the floating card
-- [ ] A click, a Ctrl or Shift click, a press on a control in the card, Escape and a release outside the pane start nothing
-- [ ] Undo within five seconds leaves no run; another tab or view lets the countdown go on; closing the tab drops the start and leaves the card in Open
-- [ ] Start, merge, selection, undo, pipeline and details work by keyboard, and Shift with Left or Right never switches the view
-- [ ] Loading, empty, error and content are distinguishable, in English and German, and a 320 px wide pane shows collapsible sections that scroll vertically only
-- [ ] `possibilities.md` offers the board in the herdr app and names the difference on closing the tab; `mod.json` finds the pane by the word "board"; `docs/components.md` and `CHANGELOG.md` describe the view
-- [ ] `herdr-app check` passes on the mod, and `npm run verify` passes
+- [x] Work offers Board beside List in the herdr app, and Orca's board and the mod use the same modules for columns, moves, starts, merges and groups
+  - evidence: test/herdr-app/pane.test.ts checks Work order and labels. native/board.ts imports the same model, moves, actions and presentation used by board/page.ts, cards.ts and drag.ts.
+- [x] The board shows the same columns, cards, steps, groups, marks, filters and details as the built board in Orca, with every correction listed above, the immediate content on switching to it included
+  - evidence: board-cards.js renders the shared cardStatus, grouped and progress with toolbar filters and requirements.open. main.js preloads Board. board-view.test.ts checks pipelines.list, selection, details and refresh. The isolated pane drew marks and a floating pipeline menu.
+- [x] Dropping starts one card or a group as one run, asks a mixed group once for its pipeline, opens a talk for a `ready-for-human` card and merges a finished run, with the same refusals as in Orca
+  - evidence: test/herdr-app/board-view.test.ts exercises mixed selection, talk and group merge. test/plugin-ui/board-moves.test.ts checks the shared refusals. An isolated mouse drop sent one runs.start after the countdown.
+- [x] While dragging, the empty frame, the place or the reason, the lit column and the floating card appear as described; `docs/herdr-facts.md` records the measurement behind the floating card
+  - evidence: docs/herdr-facts.md records 48 ms per redraw across 30 intervals for 60 cards, above 40 ms. board-cards.js draws source frames, highlighted target with a place or warning alone. The pointer copy is omitted by the measured rule.
+- [x] A click, a Ctrl or Shift click, a press on a control in the card, Escape and a release outside the pane start nothing
+  - evidence: board-view.test.ts covers four-pixel plain and modified clicks, Escape and release outside. In isolated herdr-app a pipeline press opened its popup without a card press. Both picker and Undo stop mouse-down propagation.
+- [x] Undo within five seconds leaves no run; another tab or view lets the countdown go on; closing the tab drops the start and leaves the card in Open
+  - evidence: board-view.test.ts covers undo at four seconds and one hidden start after five. BoardController binds each timer to the pane context and has no close flush. docs/herdr-facts.md documents timer lifetime. The isolated pane sent only the non-cancelled start.
+- [x] Start, merge, selection, undo, pipeline and details work by keyboard, and Shift with Left or Right never switches the view
+  - evidence: board-view.test.ts covers shifted arrows, Space, Enter, merge, pipeline and undo. board-controller.js consumes shifted horizontal arrows at the edges. board-cards.js uses tracked buttons for choices and undo, with Up, Down and Escape in popups.
+- [x] Loading, empty, error and content are distinguishable, in English and German, and a 320 px wide pane shows collapsible sections that scroll vertically only
+  - evidence: board.js distinguishes loading, empty, error and content using shared English and German texts. An isolated 320 px German pane rendered folded sections, popup, marks, mixed choice, undo and start without errors. board-cards.js uses a vertical scroller.
+- [x] `possibilities.md` offers the board in the herdr app and names the difference on closing the tab; `mod.json` finds the pane by the word "board"; `docs/components.md` and `CHANGELOG.md` describe the view
+  - evidence: skills/oxo-operator/possibilities.md describes both tab lifetimes. mod.json includes board in palette words. docs/components.md and CHANGELOG.md describe Work and Board.
+- [x] `herdr-app check` passes on the mod, and `npm run verify` passes
+  - evidence: herdr-app 0.1.21 check passed on the installed mod. npm run verify passed with 2146 tests in 155 files.

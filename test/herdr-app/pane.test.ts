@@ -97,12 +97,9 @@ describe("installMod", () => {
 });
 
 describe("the pane's views", () => {
-  it("hold every page of the HTML editor but the map and board, and its start dialog, with Pipelines under Settings", () => {
+  it("hold every page of the HTML editor but the map, and its start dialog, with Pipelines under Settings", () => {
     expect([...views].sort()).toEqual(
-      [
-        ...editorPages.filter((page) => page !== "map" && page !== "board"),
-        "start",
-      ].sort(),
+      [...editorPages.filter((page) => page !== "map"), "start"].sort(),
     );
     expect(pages.map(({ page }) => page)).toEqual([
       "work",
@@ -112,6 +109,7 @@ describe("the pane's views", () => {
       "start",
     ]);
     expect(views.map(pageOf)).toEqual([
+      "work",
       "work",
       "runs",
       "settings",
@@ -132,6 +130,7 @@ describe("the pane's views", () => {
     ]);
     expect(views.map((view) => viewLabel(view, en))).toEqual([
       "List",
+      "Board",
       "Runs",
       "Settings",
       "Pipelines",
@@ -146,7 +145,8 @@ describe("the pane's views", () => {
 
   it.each([
     ["list", -1, "start"],
-    ["list", 1, "runs"],
+    ["list", 1, "board"],
+    ["board", 1, "runs"],
     ["settings", 1, "pipelines"],
     ["pipelines", 1, "companion"],
     ["start", 1, "list"],

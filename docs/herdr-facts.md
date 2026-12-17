@@ -556,3 +556,16 @@ prompt and replied (isolated instance under `xvfb-run`).
   the agent stays `live` with `status: null`.
 - With the window closed, `herdr-app ls` prints `no Herdr window at <socket>` as plain text on
   stderr and exits 2, while `hc` keeps working.
+
+## Board redraw while dragging
+
+Measured on 2026-12-17 in herdr-app 0.1.21 under Xvfb (1280 × 1024, zoom 1,
+software rendering, no overlays), with a separate `HERDR_APP_HOME`, `HC_SESSION`
+and XDG directories. A temporary mod drew the native Board with 60 open stories,
+one lifted, its empty frame in Open and its target in In progress. After warm-up
+the mod requested continuous redraws with `cx.timer.every(1, …)` and `cx.notify()`.
+The 31 render starts spanned 1,440 ms. The 30 intervals averaged 48 ms (47–49 ms).
+Building the element tree in the script took 6–11 ms of each redraw.
+
+The window cannot keep up with a floating card updated every 40 ms on this setup.
+The board leaves it out and redraws the drag feedback when the target changes.

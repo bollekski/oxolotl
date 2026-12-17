@@ -1,7 +1,16 @@
 import { h_flex } from "gpui-base";
 import { div } from "gpui-kit";
-import { badge, control, frame, head, headRow, space, type } from "./ui.js";
-import { pageOf, viewLabel } from "./views.js";
+import {
+  badge,
+  control,
+  frame,
+  head,
+  headRow,
+  segments,
+  space,
+  type,
+} from "./ui.js";
+import { pageOf, viewLabel, viewsOf } from "./views.js";
 
 /** One head. On narrow panes the location moves below the tabs. */
 export function paneHead(
@@ -73,7 +82,22 @@ export function paneHead(
         compact: true,
         disabled: true,
       });
-  const feedback = agents ? agents.feedback(t) : [];
+  const feedback = agents ? [...agents.feedback(t)] : [];
+  if (work)
+    feedback.unshift(
+      headRow(
+        segments(
+          t,
+          viewsOf("work").map((name) => ({
+            id: `work-${name}`,
+            label: viewLabel(name, x),
+            selected: view === name,
+            count: null,
+            run: (cx) => pick(name, cx),
+          })),
+        ),
+      ),
+    );
   if (narrow)
     return head(
       t,

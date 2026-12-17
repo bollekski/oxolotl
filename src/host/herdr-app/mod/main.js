@@ -139,6 +139,7 @@ export default class OxolotlPane extends View {
         this.state = { kind: "connected", shown };
         shown[this.view].show(cx);
         if (this.view !== "runs") shown.runs.show(cx);
+        if (this.view !== "board") shown.board.show(cx);
       } catch (error) {
         this.state =
           error instanceof PaneFault
@@ -177,6 +178,8 @@ export default class OxolotlPane extends View {
   pick(view, cx) {
     if (this.skillConsent.pending !== null) return;
     if (this.agents) this.agents.open = false;
+    if (this.view === "board" && this.state.kind === "connected")
+      this.state.shown.board.cancelDrag();
     this.view = view;
     this.lastView[pageOf(view)] = view;
     // The view before may hold the focus, and keys reach the pane only through a drawn element.

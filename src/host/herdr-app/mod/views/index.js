@@ -1,3 +1,4 @@
+import { BoardView } from "./board.js";
 // The module of each view of views.js, by the view's name (ui.js, "How to add a native view").
 
 import { CompanionView } from "./companion.js";
@@ -9,6 +10,7 @@ import { StartView } from "./start.js";
 
 export const viewModules = {
   list: ListView,
+  board: BoardView,
   runs: RunsView,
   settings: SettingsView,
   pipelines: PipelinesView,

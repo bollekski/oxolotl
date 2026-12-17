@@ -17,7 +17,7 @@
 //   docs/live-check/portable-views-<story>.md     its click steps
 //   docs/herdr-facts.md                           a section of its own, appended
 //
-// The views are list (the requirements), runs, settings, pipelines, companion and start. A view's class:
+// The views are list (the requirements), board, runs, settings, pipelines, companion and start. A view's class:
 //
 //   constructor(pane)   pane.facade.request(name, input) asks the facade (facade.js);
 //                       pane.project is the project's folder
