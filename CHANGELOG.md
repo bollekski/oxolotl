@@ -25,6 +25,9 @@ migration instructions.
 - Bugs on the board carry the bug icon of the list, the columns are equally tall, and
   the pipeline of a card is chosen in a menu over the board. The filter lists each
   feature under its epic.
+- Dragging a card on the board leaves an empty frame at its place. The column that takes
+  it lights up and shows a place of the card's height. Messages of the board float at the
+  bottom right and disappear by themselves.
 
 ## [0.3.0]
 

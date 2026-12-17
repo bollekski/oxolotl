@@ -16,8 +16,10 @@ export function gestures(
   announce: (message: string) => void,
   finish: () => void,
 ) {
-  let source: { cards: Card[]; opener: HTMLElement } | null = null;
+  let source: { cards: Card[]; opener: HTMLElement; height: number } | null =
+    null;
   const hints = new Map<Lane, HTMLElement>();
+  const nodes = new Map<Card, HTMLElement>();
   function group(card: Card) {
     if (card.lane === "open" && picked.has(card.item.id))
       return columns.open.filter((c) => picked.has(c.item.id));
@@ -51,16 +53,33 @@ export function gestures(
   function clear() {
     for (const hint of hints.values()) hint.hidden = true;
   }
-  function end() {
-    clear();
+  /** Leaves a hole where each dragged card stood. */
+  function lift(cards: Card[]) {
+    for (const card of cards) {
+      const node = nodes.get(card);
+      if (node) node.dataset.lifted = "";
+    }
+  }
+  function putDown() {
+    for (const node of nodes.values()) delete node.dataset.lifted;
     source = null;
+    clear();
+  }
+  function end() {
+    putDown();
     finish();
   }
   function ticket(card: Card, node: HTMLElement, opener: HTMLElement) {
+    nodes.set(card, node);
     node.draggable = true;
     node.addEventListener("dragstart", (event) => {
       const cards = group(card);
-      source = { cards, opener };
+      const started = { cards, opener, height: node.offsetHeight };
+      source = started;
+      // The browser takes the picture under the pointer after this event, so the card empties later.
+      requestAnimationFrame(() => {
+        if (source === started) lift(cards);
+      });
       if (event.dataTransfer) {
         event.dataTransfer.effectAllowed = "move";
         event.dataTransfer.setData(
@@ -110,8 +129,9 @@ export function gestures(
       if (move.kind === "stay") return;
       hint.hidden = false;
       hint.className = move.kind === "refused" ? "b-hint b-refused" : "b-hint";
+      hint.style.minHeight =
+        move.kind === "refused" ? "" : `${source.height}px`;
       hint.textContent = move.text;
-      announce(move.text);
     });
     node.addEventListener("dragleave", (event) => {
       if (!node.contains(event.relatedTarget as Node | null))
@@ -121,8 +141,7 @@ export function gestures(
       if (!source) return;
       event.preventDefault();
       const { cards, opener } = source;
-      source = null;
-      clear();
+      putDown();
       perform(cards, lane, opener);
       finish();
     });

@@ -35,6 +35,7 @@ import type { Pending } from "./moves.ts";
 
 const t = texts.board;
 const lanes: Lane[] = ["open", "active", "done"];
+const NOTICE_MS = 5000;
 
 function content<T extends BoardRuns | PipelinesList | ProjectSettingsAnswer>(
   answer: T,
@@ -81,8 +82,15 @@ export function mountBoard(
   let nextFocus: string | null = null;
   let worktree: boolean | null = null;
   let drag: ReturnType<typeof gestures> | undefined;
-  function announce(message: string) {
+  let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Stays until the next message or a press on the board. */
+  function hold(message: string) {
+    clearTimeout(noticeTimer);
     notice.textContent = message;
+  }
+  function announce(message: string) {
+    hold(message);
+    noticeTimer = setTimeout(() => hold(""), NOTICE_MS);
   }
   const actions = boardActions(project, {
     changed: update,
@@ -374,7 +382,7 @@ export function mountBoard(
     sending = sending.then(() => send(method, input));
   }
   async function send(method: string, input: object) {
-    notice.textContent = t.pending;
+    hold(t.pending);
     try {
       const answer = (await transport.request(method, {
         ...project,
@@ -382,9 +390,9 @@ export function mountBoard(
       })) as ActionAnswer;
       const cause = causeOf(answer);
       if (cause) throw new Error(cause);
-      notice.textContent = "";
+      hold("");
     } catch (error) {
-      notice.textContent = `${messageOf(error)} ${t.next}`;
+      hold(`${messageOf(error)} ${t.next}`);
     }
     if (method === requirementRequests.pipeline && !closed) await reload();
   }
@@ -434,6 +442,7 @@ export function mountBoard(
   }, 5000);
   narrow.addEventListener("change", update);
   addEventListener("pagehide", actions.startCounting);
+  view.addEventListener("pointerdown", () => hold(""));
   view.addEventListener("click", ({ target }) => {
     if (!menu || (target instanceof Element && target.closest(".b-picker")))
       return;
@@ -471,6 +480,7 @@ export function mountBoard(
       removeEventListener("pagehide", actions.startCounting);
       actions.startCounting();
       clearInterval(poll);
+      clearTimeout(noticeTimer);
       narrow.removeEventListener("change", update);
       root.replaceChildren();
     },

@@ -39,15 +39,19 @@ export const BOARD_CSS = `
 .b-sign svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .b-wait { border:2px solid var(--oxo-warning,var(--oxo-primary)); }
 .b-reason,.b-current { font-weight:600; color:var(--oxo-foreground); }
-.b-notice { position:sticky; top:0; z-index:3; background:var(--oxo-card); }
+.b-notice:not(:empty) { position:fixed; right:16px; bottom:16px; z-index:60; max-width:min(440px,calc(100vw - 32px)); padding:10px 14px; border:1px solid var(--oxo-border); border-radius:10px; background:var(--oxo-card); line-height:1.45; pointer-events:none; }
 .b-notice,.b-reason { white-space:pre-line; }
 .b-count { position:relative; z-index:1; }
-.b-hint { position:sticky; top:8px; z-index:2; margin-top:12px; padding:12px; border:1px solid var(--oxo-primary); border-radius:8px; background:var(--oxo-card); font-weight:600; }
-.b-lane:has(>.b-hint:not([hidden])) { outline:2px dashed var(--oxo-primary); }
-.b-lane:has(>.b-refused:not([hidden])),.b-refused { outline-color:var(--oxo-warning,var(--oxo-primary)); border-color:var(--oxo-warning,var(--oxo-primary)); }
+.b-hint { position:sticky; top:8px; z-index:2; display:grid; place-items:center; margin-top:12px; padding:12px; border:1px dashed var(--oxo-primary); border-radius:12px; background:color-mix(in srgb,var(--oxo-primary) 14%,var(--oxo-card)); font-weight:600; text-align:center; }
+.b-hint[hidden] { display:none; }
+.b-lane:has(>.b-hint:not([hidden],.b-refused)) { border-color:var(--oxo-primary); background:color-mix(in srgb,var(--oxo-primary) 14%,var(--oxo-muted)); }
+.b-lane:has(>.b-refused:not([hidden])),.b-refused { border-color:var(--oxo-warning,var(--oxo-primary)); }
+.b-refused { border-style:solid; background:var(--oxo-card); }
 .b-picked { outline:2px solid var(--oxo-primary); }
+.b-card[data-lifted] { border-style:dashed; border-color:var(--oxo-border); outline:none; background:none; }
+.b-card[data-lifted]>* { visibility:hidden; }
 @media (prefers-reduced-motion:no-preference) {
- .b-wait { animation:b-pulse 1.8s ease-in-out infinite; }
+ .b-wait:not([data-lifted]) { animation:b-pulse 1.8s ease-in-out infinite; }
  @keyframes b-pulse { 50% { box-shadow:0 0 0 3px var(--oxo-warning,var(--oxo-primary)); } }
 }
 @media (width < 640px) {

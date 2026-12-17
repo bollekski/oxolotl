@@ -35,6 +35,7 @@ Dragging:
 - In progress to Done merges the branch when only the merge is missing. A run without a worktree has nothing to merge, so its cards move to Done by themselves.
 - Cards of a running run stay, those of its group that no step has begun included: the user can tell the coordinator in its terminal.
 - Every other move is locked.
+- While a card is dragged, its place stays as an empty dashed frame. A column that takes it lights up and holds a dashed place of the card's height, which names what the drop does. A refusing column shows only the reason, in the warning color. These texts stand only in the column and go with the drag. Messages after an action float at the bottom right, move nothing and disappear after five seconds; a failure without a card stays until the next press.
 
 No queue:
 - A start never waits. With a worktree every run starts at once, however many work already. Without one, a second run is refused while the first works, as today, and the refusal names that run.
@@ -52,6 +53,12 @@ Setting, per user and project, outside the repository:
 - The question for the pipeline of a mixed group stands in the group's frame.
 - Keyboard: Shift with right starts or merges a card, Space selects, Enter opens the details. With the mouse, Ctrl or Shift click selects.
 
+## In the herdr app (user, 2026-12-17)
+- The dragged card floats at the pointer, straight, as the browser shows it in Orca. When measuring shows that the app cannot redraw fast enough, it is left out.
+- Closing the tab within the five seconds drops the start, and the card stays in Open. Orca starts the run at once instead. The herdr app leaves 250 ms for closing and ends the server that would start the run.
+- The frame of a waiting card always pulses: the app does not tell a mod whether the user wants reduced motion.
+
+## Draft
 The draft is `docs/designs/board/board.html`; its page "Konzept" lists every allowed move. `rules.js` beside it holds the moves as the draft plays them. Of composing and the settings it shows only what this feature adds; the rest of these pages and the page Runs stay as built.
 
 ## Cut

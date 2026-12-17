@@ -12,6 +12,7 @@ function highlight(){
   lane.classList.toggle("refused",active&&move.kind==="refused");
   const hint=lane.querySelector(".dropHint");
   hint.hidden=!active;
+  hint.style.minHeight=active&&move.kind!=="refused"?app.querySelector('.ticket[data-id="'+moving.ids[0]+'"]').offsetHeight+"px":"";
   hint.textContent=active?move.text:"";
  }
  for(const ticketNode of app.querySelectorAll(".ticket"))ticketNode.classList.toggle("source",Boolean(moving?.ids.includes(ticketNode.dataset.id)));
@@ -64,7 +65,7 @@ app.addEventListener("dragstart",event=>{
  moving={ids:draggedWith(id),over:null};
  event.dataTransfer.setData("text/plain",titles(moving.ids));
  event.dataTransfer.effectAllowed="move";
- highlight();
+ requestAnimationFrame(highlight);
 });
 app.addEventListener("dragover",event=>{
  if(!moving)return;

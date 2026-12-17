@@ -71,9 +71,7 @@ export function boardActions(
   function choose(start: Pending, pipeline: string) {
     start.pipeline = pipeline;
     start.left = 5;
-    host.announce(
-      `${t.starts(start.items.length, pipeline)} · ${t.countdown(5)}`,
-    );
+    host.announce(t.starts(start.items.length, pipeline));
     host.reveal("active", `undo-${start.items[0]}`);
     timers.set(
       start,

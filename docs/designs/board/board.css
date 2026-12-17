@@ -41,11 +41,13 @@
 .bundle {background:none;border-color:var(--edge);padding:12px 8px 8px}
 .bundle>:not(.ticket) {margin-inline:4px}
 .ticket.picked,.ticket.current {background:var(--hint);border-color:var(--hot)}
-.ticket.source {opacity:.5}
-.lane.target {outline:2px dashed var(--hot);outline-offset:-2px;background:var(--hint)}
-.lane.refused {outline-color:var(--orca-destructive);background:var(--tint)}
-.dropHint {position:sticky;top:8px;z-index:2;margin-top:12px;padding:12px;border-radius:8px;border:1px solid var(--hot);background:var(--surface);font-weight:600}
-.refused .dropHint {border-color:var(--orca-destructive)}
+.ticket.source {border-style:dashed;border-color:var(--line);background:none}
+.ticket.source>* {visibility:hidden}
+.lane.target {border-color:var(--hot);background:var(--hint)}
+.lane.refused {border-color:var(--orca-destructive);background:var(--tint)}
+.dropHint {position:sticky;top:8px;z-index:2;display:grid;place-items:center;margin-top:12px;padding:12px;border-radius:12px;border:1px dashed var(--hot);background:var(--surface);font-weight:600;text-align:center}
+.dropHint[hidden] {display:none}
+.refused .dropHint {border-style:solid;border-color:var(--orca-destructive)}
 .pipe {position:relative;margin-right:-8px}
 .pipe>button {color:var(--ink)}
 .pipe>.unset {color:var(--quiet);opacity:.8}

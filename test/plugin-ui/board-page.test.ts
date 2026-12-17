@@ -396,7 +396,7 @@ it("starts a card by keyboard only after five seconds", async () => {
   await vi.advanceTimersByTimeAsync(0);
   root.byKey("open").press();
   root.fire("card-one", "keydown", moveRight);
-  expect(notice(root)).toBe("Starts with default · Starts in 5 s");
+  expect(notice(root)).toBe("Starts with default");
   const undo = root.byKey("undo-one");
   await vi.advanceTimersByTimeAsync(4000);
   expect(root.text).toContain("Starts in 1 s");
@@ -503,7 +503,7 @@ it("opens a talk for a ready-for-human card, which stays in Open", async () => {
   expect(root.byKey("open").text).toContain("1");
   page.close();
 });
-it("says before the release what a drop does or why it is refused, and starts a dropped card", async () => {
+it("says before the release what a drop does or why it is refused, shows hole and place in the card's size, and starts a dropped card", async () => {
   const { root, page } = await open("en", work);
   await vi.advanceTimersByTimeAsync(0);
   root.byKey("open").press();
@@ -514,10 +514,18 @@ it("says before the release what a drop does or why it is refused, and starts a 
   if (!done) throw new Error("Missing the lane Done");
   const fire = (node: Element, type: string, event: object) =>
     (node.events.get(type) as (event: object) => void)(event);
+  Object.assign(card, { offsetHeight: 96 });
+  fire(card, "dragstart", { dataTransfer: null });
+  expect(card.dataset).toHaveProperty("lifted");
+  fire(card, "dragend", {});
+  expect(card.dataset).not.toHaveProperty("lifted");
   fire(card, "dragstart", { dataTransfer: null });
   const preventDefault = vi.fn();
+  const hintOf = (lane: Element) =>
+    lane.find((node) => node.className.startsWith("b-hint"));
   fire(done, "dragover", { preventDefault });
   expect(done.text).toContain("Only finished runs go to Done");
+  expect(hintOf(done).style.minHeight).toBe("");
   expect(preventDefault).not.toHaveBeenCalled();
   const active = root
     .descendants()
@@ -525,8 +533,15 @@ it("says before the release what a drop does or why it is refused, and starts a 
   if (!active) throw new Error("Missing the lane In progress");
   fire(active, "dragover", { preventDefault });
   expect(active.text).toContain("Starts with default");
+  expect(hintOf(active).style.minHeight).toBe("96px");
+  expect(notice(root)).toBe("");
   fire(active, "drop", { preventDefault });
+  expect(hintOf(active).hidden).toBe(true);
   expect(root.byKey("undo-one").text).toBe("Undo");
+  root.byKey("undo-one").press();
+  expect(notice(root)).toBe("Start cancelled. Back in Open.");
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(notice(root)).toBe("");
   page.close();
 });
 it("merges a finished group as a whole and keeps it with the files of a conflict", async () => {
