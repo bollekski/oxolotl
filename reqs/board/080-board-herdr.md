@@ -68,22 +68,22 @@ Each move redraws the window. Set the position at most every 40 ms. Measure firs
 
 ## Acceptance criteria
 - [x] Work offers Board beside List in the herdr app, and Orca's board and the mod use the same modules for columns, moves, starts, merges and groups
-  - evidence: test/herdr-app/pane.test.ts checks Work order and labels. native/board.ts imports the same model, moves, actions and presentation used by board/page.ts, cards.ts and drag.ts.
+  - evidence: By reading: native/board.ts and Orca's board/page.ts, cards.ts and drag.ts import the same model, moves, actions and presentation. test/herdr-app/pane.test.ts: Work holds List and Board in order.
 - [x] The board shows the same columns, cards, steps, groups, marks, filters and details as the built board in Orca, with every correction listed above, the immediate content on switching to it included
-  - evidence: board-cards.js renders the shared cardStatus, grouped and progress with toolbar filters and requirements.open. main.js preloads Board. board-view.test.ts checks pipelines.list, selection, details and refresh. The isolated pane drew marks and a floating pipeline menu.
+  - evidence: By reading: board-cards.js draws the shared cardStatus, grouped and progress, and main.js reads the board before the switch. test/herdr-app/board-view.test.ts: asks pipelines.list; keeps the cards when the agents or sessions cannot be read, as in Orca (fixed in review).
 - [x] Dropping starts one card or a group as one run, asks a mixed group once for its pipeline, opens a talk for a `ready-for-human` card and merges a finished run, with the same refusals as in Orca
-  - evidence: test/herdr-app/board-view.test.ts exercises mixed selection, talk and group merge. test/plugin-ui/board-moves.test.ts checks the shared refusals. An isolated mouse drop sent one runs.start after the countdown.
+  - evidence: test/herdr-app/board-view.test.ts: a mixed selection becomes one run, a human card opens a talk, a group merges once and keeps its conflict, a merged card stays busy until the merge is read (fixed in review). test/plugin-ui/board-moves.test.ts: refusals of the shared planMove.
 - [x] While dragging, the empty frame, the place or the reason, the lit column and the floating card appear as described; `docs/herdr-facts.md` records the measurement behind the floating card
-  - evidence: docs/herdr-facts.md records 48 ms per redraw across 30 intervals for 60 cards, above 40 ms. board-cards.js draws source frames, highlighted target with a place or warning alone. The pointer copy is omitted by the measured rule.
+  - evidence: By reading: board-cards.js draws the empty frames, the lit column with its place and the refusal as text alone. docs/herdr-facts.md records 48 ms per redraw with 60 cards, above the 40 ms limit, so the story's rule leaves the floating card out.
 - [x] A click, a Ctrl or Shift click, a press on a control in the card, Escape and a release outside the pane start nothing
-  - evidence: board-view.test.ts covers four-pixel plain and modified clicks, Escape and release outside. In isolated herdr-app a pipeline press opened its popup without a card press. Both picker and Undo stop mouse-down propagation.
+  - evidence: test/herdr-app/board-view.test.ts: plain, Ctrl and Shift clicks within 4 px, Escape and a release outside start nothing. By reading: pipeline picker and Undo stop the press before the card hears it.
 - [x] Undo within five seconds leaves no run; another tab or view lets the countdown go on; closing the tab drops the start and leaves the card in Open
-  - evidence: board-view.test.ts covers undo at four seconds and one hidden start after five. BoardController binds each timer to the pane context and has no close flush. docs/herdr-facts.md documents timer lifetime. The isolated pane sent only the non-cancelled start.
+  - evidence: test/herdr-app/board-view.test.ts: undo after four seconds sends no runs.start; a board out of sight sends one after five. By reading: the countdown runs on the pane's cx.timer and close() in main.js sends no start, so closing the tab drops it.
 - [x] Start, merge, selection, undo, pipeline and details work by keyboard, and Shift with Left or Right never switches the view
-  - evidence: board-view.test.ts covers shifted arrows, Space, Enter, merge, pipeline and undo. board-controller.js consumes shifted horizontal arrows at the edges. board-cards.js uses tracked buttons for choices and undo, with Up, Down and Escape in popups.
+  - evidence: test/herdr-app/board-view.test.ts: Shift with Left and Right at the edges, Space, Enter, merge by key, and the keyboard moves on when its element goes (fixed in review). Isolated herdr-app 0.1.21: focus went from a pipeline menu to the moved card and from an error to the pane.
 - [x] Loading, empty, error and content are distinguishable, in English and German, and a 320 px wide pane shows collapsible sections that scroll vertically only
-  - evidence: board.js distinguishes loading, empty, error and content using shared English and German texts. An isolated 320 px German pane rendered folded sections, popup, marks, mixed choice, undo and start without errors. board-cards.js uses a vertical scroller.
+  - evidence: By reading: board.js draws the four states apart, with texts of en.ts and de.ts. Isolated herdr-app 0.1.21 at 320 px: sections fold, stay folded after a poll (fixed in review), error and retry work without render errors; the sections scroll with overflow_y_scrollbar only.
 - [x] `possibilities.md` offers the board in the herdr app and names the difference on closing the tab; `mod.json` finds the pane by the word "board"; `docs/components.md` and `CHANGELOG.md` describe the view
-  - evidence: skills/oxo-operator/possibilities.md describes both tab lifetimes. mod.json includes board in palette words. docs/components.md and CHANGELOG.md describe Work and Board.
+  - evidence: By reading: possibilities.md names the board and the difference on closing the tab, mod.json lists the word board, docs/components.md and CHANGELOG.md describe the view. test/skills/possibilities.test.ts passes.
 - [x] `herdr-app check` passes on the mod, and `npm run verify` passes
-  - evidence: herdr-app 0.1.21 check passed on the installed mod. npm run verify passed with 2146 tests in 155 files.
+  - evidence: herdr-app 0.1.21: check passed on the mod installed from the fixed code. npm run verify on the fixed code: exit 0, 155 test files, 2149 tests passed.
